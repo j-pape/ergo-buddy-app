@@ -300,10 +300,6 @@ async function main() {
   configure()
   const ids = Object.keys(phrases).filter((id) => id.startsWith(only))
   if (!ids.length) throw new UsageError(`no clip id starts with ${only}`)
-  if (engine === 'azure') loadAzure()
-  mkdirSync(cacheDir, { recursive: true })
-  if (engine === 'edge') await ensureVenv()
-
   // ids with the same spoken text share one render
   const units = new Map()
   for (const id of ids) {
@@ -317,6 +313,10 @@ async function main() {
   let toRequest = [...units.values()].filter((u) => !nonEmpty(u.cached) && !nonEmpty(u.raw)).length
   const timeLeft = () => (engine === 'azure' && toRequest ? `, about ${Math.ceil((toRequest * interval()) / 60_000)} min left` : '')
   if (engine === 'azure') console.log(`${ids.length} clips, ${toRequest} texts to request at most ${rpm} a minute${timeLeft()}`)
+  // the key is only needed (and only read) when something has to be requested: with everything in the cache no Azure call is possible
+  if (engine === 'azure') { if (toRequest > 0) loadAzure(); else console.log('everything is in the cache: no request to Azure') }
+  mkdirSync(cacheDir, { recursive: true })
+  if (engine === 'edge') await ensureVenv()
 
   const entries = []
   let done = 0, rendered = 0, reported = Date.now(), failure
