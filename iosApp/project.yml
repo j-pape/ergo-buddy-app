@@ -55,6 +55,14 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: ErgoBuddy
 schemes:
+  ErgoBuddy: # given explicitly: with a custom scheme in the file, xcodegen no longer makes the default one
+    build:
+      targets:
+        ErgoBuddy: all
+    run:
+      config: Debug
+    archive:
+      config: Release
   ErgoBuddyUI:
     build:
       targets:
