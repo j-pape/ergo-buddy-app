@@ -1,0 +1,78 @@
+{
+  "schemaVersion": 1,
+  "id": "tempotraining-4x6",
+  "name": "Tempotraining 4×6",
+  "category": "drempel",
+  "description": "Vier blokken van 6 minuten op tempo-split (zone 3, ongeveer 85 tot 95 % FTP), met 2 minuten rust. Je doel is een vaste split.",
+  "steps": [
+    {
+      "type": "block",
+      "name": "Warming-up",
+      "kind": "warmup",
+      "length": {
+        "type": "time",
+        "seconds": 600
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 50,
+        "max": 65
+      },
+      "strokeRate": {
+        "min": 18,
+        "max": 20
+      }
+    },
+    {
+      "type": "repeat",
+      "times": 4,
+      "steps": [
+        {
+          "type": "block",
+          "name": "Tempo",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 360
+          },
+          "target": {
+            "type": "splitPctFtp",
+            "min": 85,
+            "max": 95
+          },
+          "strokeRate": {
+            "min": 22,
+            "max": 24
+          }
+        }
+      ],
+      "restBetween": {
+        "type": "block",
+        "name": "Rust",
+        "kind": "rest",
+        "length": {
+          "type": "time",
+          "seconds": 120
+        }
+      }
+    },
+    {
+      "type": "block",
+      "name": "Cooldown",
+      "kind": "cooldown",
+      "length": {
+        "type": "time",
+        "seconds": 300
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 45,
+        "max": 60
+      },
+      "strokeRate": {
+        "min": 16,
+        "max": 20
+      }
+    }
+  ]
+}

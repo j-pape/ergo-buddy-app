@@ -1,0 +1,94 @@
+package nl.ergobuddy.ui.group
+
+import androidx.compose.runtime.Composable
+import nl.ergobuddy.group.Lobby
+import nl.ergobuddy.group.GroupStep
+import kotlinx.coroutines.delay
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.group.GroupLibrary
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.workout.library.resolveContext
+import nl.ergobuddy.erg.ErgConnState
+import nl.ergobuddy.core.ble.BleDeviceKind
+import nl.ergobuddy.group.GroupController
+import nl.ergobuddy.group.GroupWorkoutRef
+import nl.ergobuddy.storage.AccountStatus
+import nl.ergobuddy.ui.app.AppViewModel
+import nl.ergobuddy.ui.app.NavItem
+import nl.ergobuddy.ui.app.SettingsPage
+
+/** The group screens wired to the controller. */
+@Composable
+fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, profile: UserProfile, landscape: Boolean) {
+    val state by controller.state.collectAsState()
+    val connections by host.devices.connections.collectAsState()
+    val rower = connections.values.any { it.kind != BleDeviceKind.HEART_RATE && it.state is ErgConnState.Connected }
+    LaunchedEffect(controller, rower) { controller.setRowerConnected(rower) }
+    val account = host.account?.state?.collectAsState()
+    LaunchedEffect(host.account) { host.account?.refresh() }
+    val year = vm.currentYear
+    val choices = remember(profile, year) {
+        GroupLibrary.offers(profile.resolveContext(year))
+            .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
+    }
+    val context = GroupContext(
+        name = profile.name.trim().substringBefore(' ').take(20),
+        linked = account?.value?.status?.state == AccountStatus.State.LINKED,
+        choices = choices,
+        nowMs = vm.nowMs,
+        utcOffsetMinutes = vm::utcOffsetMinutes,
+        clock = { vm.nowMs },
+    )
+    val actions = GroupActions(
+        onLookup = controller::lookup,
+        onJoin = controller::join,
+        onCreate = { name, choice, plannedAt -> controller.create(name, choice.ref, choice.name, plannedAt) },
+        onLeave = controller::leave,
+        onRemove = controller::remove,
+        onStart = controller::start,
+        onCancelStart = controller::cancelStart,
+        onDismiss = controller::dismiss,
+        onShare = host::shareText,
+        onAccount = { vm.openSettings(SettingsPage.ACCOUNT) },
+        onBack = { vm.open(NavItem.WORKOUTS) },
+        onResume = controller::resume,
+        onForget = controller::forget,
+    )
+    val lobby = (state.step as? GroupStep.InLobby)?.lobby
+    val firstLines = remember(lobby?.preview) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0) }.orEmpty() }
+    CountdownVoice(lobby != null, controller.countdown, firstLines) { host.speaker }
+    // the workout is in landscape: the phone turns (at the latest) when the countdown begins, not after it
+    val counting = lobby?.startsInSec != null
+    DisposableEffect(counting) {
+        if (counting) host.lockLandscape(true)
+        onDispose { if (counting) host.lockLandscape(false) }
+    }
+    KeepScreenOn(host, lobby, vm.nowMs)
+    val begun = lobby?.startsInSec == 0 && lobby.preview != null
+    LaunchedEffect(begun) { if (begun) vm.openGroupWorkout() }
+    GroupPage(state, context, actions, landscape)
+}
+
+/** A lobby this long before a planned start, or waiting this long, lets the screen sleep again. */
+private const val AWAKE_MS = 30 * 60_000L
+
+@Composable
+private fun KeepScreenOn(host: AppHost, lobby: Lobby?, nowMs: Long) {
+    val waiting = lobby != null && lobby.startsInSec == null
+    val soon = lobby?.plannedAtMs?.let { it - nowMs <= AWAKE_MS } ?: true
+    val on = lobby != null && (!waiting || soon)
+    LaunchedEffect(on, waiting) {
+        host.keepScreenOn(on)
+        if (on && waiting) {
+            delay(AWAKE_MS)
+            host.keepScreenOn(false)
+        }
+    }
+    DisposableEffect(Unit) { onDispose { host.keepScreenOn(false) } }
+}

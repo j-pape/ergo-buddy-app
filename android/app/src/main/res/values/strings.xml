@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only what Android itself needs from res/values: app_name for the manifest (android:label). All other texts live in :shared (Compose Resources).
+     app_name is also in :shared; StringsSharedTest guards that both are equal. -->
+<resources>
+    <string name="app_name">Ergo-Buddy</string>
+</resources>

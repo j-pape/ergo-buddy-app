@@ -1,0 +1,145 @@
+{
+  "comment": "The values the share images of a training show. The website and the app (:shared ShareImagesFixtureTest) check themselves against this. The training is the app's ShareFixtures.duur.",
+  "training": {
+    "name": "Duurtraining 3×10",
+    "startedAt": "2026-12-22T10:00:00Z",
+    "durationS": 2820,
+    "summary": {
+      "distanceM": 9466,
+      "avgPowerW": 114,
+      "avgHeartRate": 115,
+      "avgSpm": 19,
+      "timeInTargetPct": 78
+    },
+    "blocks": [
+      {
+        "name": "Warming-up",
+        "durationS": 360,
+        "targetText": "70–100 W"
+      },
+      {
+        "name": "Duur",
+        "durationS": 600,
+        "targetText": "110–150 W"
+      },
+      {
+        "name": "Rust",
+        "durationS": 120,
+        "targetText": "50–80 W"
+      },
+      {
+        "name": "Duur",
+        "durationS": 600,
+        "targetText": "110–150 W"
+      },
+      {
+        "name": "Rust",
+        "durationS": 120,
+        "targetText": "50–80 W"
+      },
+      {
+        "name": "Duur",
+        "durationS": 600,
+        "targetText": "110–150 W"
+      },
+      {
+        "name": "Cooldown",
+        "durationS": 420,
+        "targetText": "60–90 W"
+      }
+    ]
+  },
+  "expected": {
+    "title": "Duurtraining 3×10",
+    "date": "dinsdag 22 december 2026",
+    "fileBase": "ergo-buddy-2026-12-22",
+    "values": {
+      "durationSec": 2820,
+      "distanceM": 9466,
+      "avgPowerW": 114,
+      "splitSec": 145,
+      "strokeRate": 19,
+      "inTargetPct": 78,
+      "avgHeartRate": 115
+    },
+    "bandsW": [
+      [
+        70,
+        100
+      ],
+      [
+        110,
+        150
+      ],
+      [
+        50,
+        80
+      ],
+      [
+        110,
+        150
+      ],
+      [
+        50,
+        80
+      ],
+      [
+        110,
+        150
+      ],
+      [
+        60,
+        90
+      ]
+    ],
+    "timeAxis": {
+      "unit": "min",
+      "ticks": [
+        0,
+        10,
+        20,
+        30,
+        40
+      ]
+    },
+    "withoutHeartRate": {
+      "files": [
+        "ergo-buddy-2026-12-22-grafiek.png",
+        "ergo-buddy-2026-12-22-cijfers.png"
+      ],
+      "chartFigures": [
+        "Tijd 47:00",
+        "Gem. vermogen 114 W",
+        "In je doel 78%"
+      ],
+      "distanceTile": "Afstand 9.466 m",
+      "tiles": [
+        "Tijd 47:00",
+        "Gem. vermogen 114 W",
+        "Gem. split 2:25 /500 m",
+        "Slagen per minuut 19 /min",
+        "Tijd in je doel 78 %"
+      ]
+    },
+    "withHeartRate": {
+      "files": [
+        "ergo-buddy-2026-12-22-grafiek-hartslag.png",
+        "ergo-buddy-2026-12-22-cijfers-hartslag.png"
+      ],
+      "chartFigures": [
+        "Tijd 47:00",
+        "Gem. vermogen 114 W",
+        "In je doel 78%"
+      ],
+      "distanceTile": "Afstand 9.466 m",
+      "tiles": [
+        "Tijd 47:00",
+        "Gem. vermogen 114 W",
+        "Gem. split 2:25 /500 m",
+        "Slagen per minuut 19 /min",
+        "Gem. hartslag 115 bpm",
+        "Tijd in je doel 78 %"
+      ]
+    }
+  }
+}

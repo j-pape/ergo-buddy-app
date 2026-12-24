@@ -1,0 +1,111 @@
+package nl.ergobuddy.core.group
+
+/**
+ * What whoever relays has to do (the reference for the server, and usable as is when the starter's phone relays over Bluetooth): check the sender,
+ * forward, keep the newest of each kind, give that to whoever (re)joins, and repeat a few of them with every heartbeat, so that also a lost message
+ * of someone who has stopped sending arrives in the end. It never computes anything.
+ */
+class GroupRelay(private val starter: MemberId) {
+    /** One delivery: [bytes] from [from] to [to]. */
+    data class Delivery(val to: MemberId, val from: MemberId, val bytes: ByteArray)
+
+    private data class Key(val from: MemberId, val type: String, val detail: String)
+
+    private val retained = LinkedHashMap<Key, Pair<Long, ByteArray>>()
+    private val members = LinkedHashSet<MemberId>()
+    private val removed = HashSet<MemberId>()
+    private val repeatCursor = HashMap<MemberId, Int>()
+
+    /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
+    fun join(id: MemberId): List<Delivery>? {
+        if (id in removed) return null
+        if (id !in members && members.size >= GroupConfig.MAX_MEMBERS) return null
+        members += id
+        // A starter who comes back (also with a new app process) gets the letters they gave out, and gets them first: before anybody's presence, so
+        // that nobody is given other letters.
+        val own = retained.filterKeys { it.from == id && it.type == "letters" }
+        val others = retained.filterKeys { it.from != id }
+        return (own.entries + others.entries).map { (key, value) -> Delivery(id, key.from, value.second) }
+    }
+
+    /** A message of a member at relay time [nowMs]; pings are answered, everything else is checked and forwarded. */
+    fun receive(from: MemberId, bytes: ByteArray, nowMs: Long): List<Delivery> {
+        if (from !in members || from in removed) return emptyList()
+        val message = GroupCodec.decode(bytes) ?: return emptyList()
+        val key: Key
+        val seq: Long
+        when (message) {
+            is GroupMessage.Ping -> {
+                val pong = GroupCodec.encode(GroupMessage.Pong(message.id, message.t0, nowMs, nowMs))
+                return listOf(Delivery(from, from, pong))
+            }
+            is GroupMessage.Pong -> return emptyList()
+            is GroupMessage.Presence -> {
+                key = Key(from, "presence", "")
+                seq = message.seq
+            }
+            is GroupMessage.Score -> {
+                key = Key(from, "score", message.blockIndex.toString())
+                seq = message.seq
+            }
+            is GroupMessage.Start -> {
+                if (from != starter) return emptyList()
+                key = Key(from, "start", "")
+                seq = message.seq
+            }
+            is GroupMessage.End -> {
+                if (from != starter) return emptyList()
+                key = Key(from, "end", "")
+                seq = message.seq
+            }
+            is GroupMessage.Letters -> {
+                if (from != starter) return emptyList()
+                key = Key(from, "letters", message.target.value)
+                seq = message.seq
+                // also for somebody not (yet) here: after a restart of the relay the starter sends them again before everybody is back
+                if (key !in retained && retained.keys.count { it.type == "letters" } >= GroupConfig.MAX_LETTERS) return emptyList()
+            }
+            is GroupMessage.Remove -> {
+                if (from != starter || message.target == starter) return emptyList()
+                // only somebody who is or was here, and no more than a group can use: what is kept stays small
+                val target = message.target
+                if (target !in removed && (target !in members || removed.size >= GroupConfig.MAX_REMOVALS)) return emptyList()
+                key = Key(from, "remove", message.target.value)
+                seq = message.seq
+            }
+        }
+        val known = retained[key]
+        if (known != null && seq <= known.first) return emptyList()
+        retained[key] = seq to bytes
+        val out = members.filter { it != from }.map { Delivery(it, from, bytes) }.toMutableList()
+        if (message is GroupMessage.Remove) {
+            // the removed one still gets this message, and nothing after it
+            removed += message.target
+            members -= message.target
+            retained.keys.removeAll { it.from == message.target }
+        }
+        if (message is GroupMessage.Presence) {
+            val start = retained[Key(starter, "start", "")]
+            if (start != null && from != starter && message.ackStartSeq < start.first) out += Delivery(from, starter, start.second)
+            out += repeats(from)
+        }
+        return out
+    }
+
+    /** The next few of what the others sent, in turn. */
+    private fun repeats(to: MemberId): List<Delivery> {
+        val others = retained.entries.filter { it.key.from != to }
+        if (others.isEmpty()) return emptyList()
+        val cursor = repeatCursor[to] ?: 0
+        val count = minOf(REPEATS_PER_HEARTBEAT, others.size)
+        repeatCursor[to] = (cursor + count) % others.size
+        return (0 until count).map { i ->
+            val entry = others[(cursor + i) % others.size]
+            Delivery(to, entry.key.from, entry.value.second)
+        }
+    }
+
+    private companion object {
+        const val REPEATS_PER_HEARTBEAT = 8
+    }
+}

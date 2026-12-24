@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ergo-buddy.nl/contracts/workout.schema.json",
+  "title": "Ergo-Buddy workout",
+  "description": "Exchange format between app, backend and builder, version 1. A workout is a tree of blocks and repeat groups. Limits on the tree as a whole (depth 3, 100 nodes, 500 blocks after expanding, 6 hours) are checked by the backend and cannot all be expressed here.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "steps"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "id": {
+      "description": "Stable id. Library workouts use the app's slug; workouts created offline use a client generated UUID (v7).",
+      "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "category": { "enum": ["duur", "drempel", "interval", "hiit", "sprint", "afstand", "herstel", "test"] },
+    "description": { "type": "string", "maxLength": 1000 },
+    "openEnded": { "description": "The length is not fixed (ramp test); the blocks are a nominal picture.", "type": "boolean" },
+    "steps": { "$ref": "#/$defs/steps" }
+  },
+  "$defs": {
+    "steps": { "type": "array", "minItems": 1, "maxItems": 100, "items": { "$ref": "#/$defs/node" } },
+    "node": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [{ "$ref": "#/$defs/block" }, { "$ref": "#/$defs/repeat" }]
+    },
+    "block": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "name", "kind", "length"],
+      "properties": {
+        "type": { "const": "block" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "kind": { "enum": ["warmup", "interval", "rest", "cooldown", "free", "test"] },
+        "length": { "oneOf": [{ "$ref": "#/$defs/time" }, { "$ref": "#/$defs/distance" }] },
+        "target": { "$ref": "#/$defs/target" },
+        "strokeRate": { "$ref": "#/$defs/strokeRateRange" }
+      },
+      "if": { "properties": { "kind": { "const": "test" } } },
+      "then": { "not": { "required": ["target"] } }
+    },
+    "repeat": {
+      "description": "Steps done several times. Work blocks inside are numbered when expanded (\"Interval 2\", \"Tabata 1.3\"); restBetween is done between two repeats, not after the last one.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "times", "steps"],
+      "properties": {
+        "type": { "const": "repeat" },
+        "times": { "type": "integer", "minimum": 2, "maximum": 50 },
+        "steps": { "$ref": "#/$defs/steps" },
+        "restBetween": { "allOf": [{ "$ref": "#/$defs/block" }, { "properties": { "kind": { "const": "rest" } } }] }
+      }
+    },
+    "time": {
+      "type": "object", "additionalProperties": false, "required": ["type", "seconds"],
+      "properties": { "type": { "const": "time" }, "seconds": { "type": "integer", "minimum": 1, "maximum": 21600 } }
+    },
+    "distance": {
+      "type": "object", "additionalProperties": false, "required": ["type", "meters"],
+      "properties": { "type": { "const": "distance" }, "meters": { "type": "integer", "minimum": 10, "maximum": 100000 } }
+    },
+    "strokeRateRange": {
+      "type": "object", "additionalProperties": false, "required": ["min", "max"],
+      "properties": { "min": { "type": "integer", "minimum": 10, "maximum": 60 }, "max": { "type": "integer", "minimum": 10, "maximum": 60 } }
+    },
+    "target": {
+      "description": "A range from min to max; min must not exceed max.",
+      "oneOf": [
+        { "$ref": "#/$defs/powerPctFtp" },
+        { "$ref": "#/$defs/powerWatts" },
+        { "$ref": "#/$defs/splitPctFtp" },
+        { "$ref": "#/$defs/split" },
+        { "$ref": "#/$defs/heartRateZone" },
+        { "$ref": "#/$defs/heartRatePctMax" },
+        { "$ref": "#/$defs/strokeRateTarget" }
+      ]
+    },
+    "powerPctFtp": {
+      "description": "Power as percent of FTP.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "powerPctFtp" }, "min": { "type": "integer", "minimum": 1, "maximum": 300 }, "max": { "type": "integer", "minimum": 1, "maximum": 300 } }
+    },
+    "powerWatts": {
+      "description": "Power in watts.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "powerWatts" }, "min": { "type": "integer", "minimum": 1, "maximum": 1500 }, "max": { "type": "integer", "minimum": 1, "maximum": 1500 } }
+    },
+    "splitPctFtp": {
+      "description": "Split per 500 m derived from percent of FTP.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "splitPctFtp" }, "min": { "type": "integer", "minimum": 10, "maximum": 300 }, "max": { "type": "integer", "minimum": 10, "maximum": 300 } }
+    },
+    "split": {
+      "description": "Split in seconds per 500 m; min is the fastest.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "split" }, "min": { "type": "integer", "minimum": 60, "maximum": 300 }, "max": { "type": "integer", "minimum": 60, "maximum": 300 } }
+    },
+    "heartRateZone": {
+      "description": "Heart rate zones 1 to 5.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "heartRateZone" }, "min": { "type": "integer", "minimum": 1, "maximum": 5 }, "max": { "type": "integer", "minimum": 1, "maximum": 5 } }
+    },
+    "heartRatePctMax": {
+      "description": "Heart rate as percent of the maximum.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "heartRatePctMax" }, "min": { "type": "integer", "minimum": 30, "maximum": 100 }, "max": { "type": "integer", "minimum": 30, "maximum": 100 } }
+    },
+    "strokeRateTarget": {
+      "description": "Stroke rate as the main target; power is free.",
+      "type": "object", "additionalProperties": false, "required": ["type", "min", "max"],
+      "properties": { "type": { "const": "strokeRate" }, "min": { "type": "integer", "minimum": 10, "maximum": 60 }, "max": { "type": "integer", "minimum": 10, "maximum": 60 } }
+    }
+  }
+}

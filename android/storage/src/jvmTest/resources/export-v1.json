@@ -1,0 +1,14 @@
+{
+  "app": "ergo-buddy",
+  "format": 1,
+  "appVersion": "0.1.0",
+  "exportedAt": 1798200000000,
+  "profile": {"name": "Sa\"nne", "birthYear": 1986, "sex": "VROUW", "weightKg": 78.0, "heightCm": 172, "maxHr": 185, "restHr": null, "ftpW": null, "ftpTestedAt": null, "hrZoneMethod": "PERCENT_MAX", "powerZoneBoundsPct": null, "hrZoneBounds": [111,130,148,167], "createdAt": 5},
+  "devices": [
+    {"address": "AA:01", "name": "WaterRower", "kind": "FTMS_ROWER", "lastSeen": 9}
+  ],
+  "sessions": [
+    {"id": 2, "workoutId": "drempel-3x8", "workoutName": "Drempel 3×8", "startedAt": 1798100000000, "durationS": 600, "distanceM": 2400, "avgPowerW": 120, "avgHr": 118, "avgSplitS": 151, "avgSpm": 22, "timeInTargetPct": 70, "ftpUsedW": 200, "ftpEstimated": true, "completed": true, "ftpCandidateW": null, "blocks": [{"index": 0, "name": "Warming-up", "kind": "WARMUP", "target": "100–130 W", "durationS": 600, "inTargetPct": 70, "avgPowerW": 115, "avgHr": null}], "samples": {"t": [1,2], "powerW": [120,null], "hr": [118,null], "spm": [22,null], "splitS": [143,null]}},
+    {"id": 1, "workoutId": null, "workoutName": "Vrij", "startedAt": 1798000000000, "durationS": 600, "distanceM": null, "avgPowerW": null, "avgHr": null, "avgSplitS": null, "avgSpm": null, "timeInTargetPct": null, "ftpUsedW": null, "ftpEstimated": false, "completed": false, "ftpCandidateW": null, "blocks": [], "samples": {"t": [], "powerW": [], "hr": [], "spm": [], "splitS": []}}
+  ]
+}

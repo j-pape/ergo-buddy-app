@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "id": "0193e0f2-7c1a-7d4e-9b2a-3f6c1d2e4a5b",
+  "name": "5 x 500 m",
+  "category": "interval",
+  "steps": [
+    {
+      "type": "block",
+      "name": "Warming-up",
+      "kind": "warmup",
+      "length": {
+        "type": "time",
+        "seconds": 600
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 50,
+        "max": 65
+      }
+    },
+    {
+      "type": "repeat",
+      "times": 5,
+      "steps": [
+        {
+          "type": "block",
+          "name": "Afstand",
+          "kind": "interval",
+          "length": {
+            "type": "distance",
+            "meters": 500
+          },
+          "target": {
+            "type": "split",
+            "min": 105,
+            "max": 112
+          }
+        }
+      ],
+      "restBetween": {
+        "type": "block",
+        "name": "Rust",
+        "kind": "rest",
+        "length": {
+          "type": "time",
+          "seconds": 120
+        },
+        "target": {
+          "type": "powerPctFtp",
+          "min": 30,
+          "max": 50
+        }
+      }
+    },
+    {
+      "type": "block",
+      "name": "Uitroeien",
+      "kind": "cooldown",
+      "length": {
+        "type": "distance",
+        "meters": 1000
+      },
+      "target": {
+        "type": "heartRatePctMax",
+        "min": 55,
+        "max": 65
+      }
+    }
+  ]
+}

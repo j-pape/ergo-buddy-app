@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Universal links: https://ergo-buddy.nl/groep#code (the join link of a group workout) opens the app. The website must serve
+     /.well-known/apple-app-site-association for this to work, see docs/ios.md. -->
+<plist version="1.0">
+<dict>
+    <key>com.apple.developer.associated-domains</key>
+    <array>
+        <string>applinks:ergo-buddy.nl</string>
+    </array>
+</dict>
+</plist>

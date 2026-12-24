@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A red band across the bottom of the icon, below the rower; every mask shape keeps part of it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:pathData="M0,81 H108 V108 H0 Z" android:fillColor="#FFE0452B" />
+</vector>

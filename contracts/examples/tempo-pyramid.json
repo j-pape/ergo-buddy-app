@@ -1,0 +1,146 @@
+{
+  "schemaVersion": 1,
+  "name": "Tempopiramide",
+  "category": "duur",
+  "steps": [
+    {
+      "type": "block",
+      "name": "Warming-up",
+      "kind": "warmup",
+      "length": {
+        "type": "time",
+        "seconds": 480
+      },
+      "target": {
+        "type": "powerWatts",
+        "min": 80,
+        "max": 110
+      },
+      "strokeRate": {
+        "min": 18,
+        "max": 20
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 18",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 17,
+        "max": 19
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 20",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 19,
+        "max": 21
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 22",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 21,
+        "max": 23
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 24",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 23,
+        "max": 25
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 22",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 21,
+        "max": 23
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 20",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 19,
+        "max": 21
+      }
+    },
+    {
+      "type": "block",
+      "name": "Tempo 18",
+      "kind": "interval",
+      "length": {
+        "type": "time",
+        "seconds": 180
+      },
+      "target": {
+        "type": "strokeRate",
+        "min": 17,
+        "max": 19
+      }
+    },
+    {
+      "type": "block",
+      "name": "Vrij uitroeien",
+      "kind": "free",
+      "length": {
+        "type": "time",
+        "seconds": 300
+      }
+    },
+    {
+      "type": "block",
+      "name": "Cooldown",
+      "kind": "cooldown",
+      "length": {
+        "type": "time",
+        "seconds": 300
+      },
+      "target": {
+        "type": "heartRateZone",
+        "min": 1,
+        "max": 2
+      }
+    }
+  ]
+}

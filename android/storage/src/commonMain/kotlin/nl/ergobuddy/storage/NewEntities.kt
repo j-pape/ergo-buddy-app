@@ -1,0 +1,217 @@
+package nl.ergobuddy.storage
+
+import androidx.room.Entity
+import androidx.room.ForeignKey
+import androidx.room.Index
+import androidx.room.PrimaryKey
+
+/** A favourite workout: a library slug or the id of a custom workout. */
+@Entity(tableName = "favorites")
+data class FavoriteEntity(@PrimaryKey val workoutId: String, val createdAt: Long)
+
+/** A custom or shared workout: the document of `contracts/workout.schema.json` as received, plus where it came from. */
+@Entity(tableName = "custom_workouts")
+data class CustomWorkoutEntity(
+    @PrimaryKey val id: String,
+    /** `OWN` (filter "Eigen") or `SHARED` (filter "Gedeeld"). */
+    val origin: String,
+    val name: String,
+    val category: String?,
+    val sharedBy: String?,
+    /** Version on the server; goes up with every edit. */
+    val version: Int,
+    /** `schemaVersion` of [document]. */
+    val schemaVersion: Int,
+    /** JSON text. */
+    val document: String,
+    /** The account it was synchronised from; null = added on this phone without an account. */
+    val accountId: String?,
+    /** Code of the share link it was added with, or null. */
+    val shareCode: String?,
+    val updatedAt: Long,
+) {
+    companion object {
+        const val OWN = "OWN"
+        const val SHARED = "SHARED"
+    }
+}
+
+/** The fitness measurement of a session (at most one): the raw means; the index is computed from them. */
+@Entity(
+    tableName = "fitness_measurements",
+    foreignKeys = [ForeignKey(SessionEntity::class, parentColumns = ["id"], childColumns = ["sessionId"], onDelete = ForeignKey.CASCADE)],
+)
+data class FitnessMeasurementEntity(
+    @PrimaryKey val sessionId: Long,
+    val timeMs: Long,
+    val machine: String,
+    val heartRateSource: String,
+    val avgPowerW: Double,
+    val avgHeartRate: Double,
+    val avgSpm: Double?,
+    val ftpW: Int,
+    val blockIndex: Int,
+)
+
+/** A training plan: the answers of the wizard and the state of the running plan. Progress is derived from the sessions, not stored. */
+@Entity(tableName = "plans")
+data class PlanEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** [ACTIVE], `FINISHED` or `STOPPED`. */
+    val status: String,
+    val createdAt: Long,
+    val goal: String,
+    /** Number of weeks asked for; null for a race plan. */
+    val weeks: Int?,
+    val perWeek: Int,
+    val maxMinutes: Int,
+    val level: String,
+    val startEpochDay: Long,
+    /** JSON array of weekdays 1..7; empty = no fixed days. */
+    val fixedDays: String,
+    val raceEpochDay: Long?,
+    val raceDistanceM: Int?,
+    val ftpAtStartW: Int?,
+    val pausedSince: Long?,
+    val missedAnsweredThrough: Long?,
+    val revision: Int,
+    // ---- version 3: long-distance races
+    /** Minutes rowing and minutes off per turn of a race rowed in turns; both null when rowed alone. */
+    val turnOnMinutes: Int? = null,
+    val turnOffMinutes: Int? = null,
+    /** Weekday 1..7 of the long day; null for a plan without one. */
+    val longDay: Int? = null,
+    /** The longest spell of the long day; null for a plan without one. */
+    val longDayMinutes: Int? = null,
+    /** Start on race day in minutes after midnight, if the rower filled it in. */
+    val raceStartMinute: Int? = null,
+) {
+    companion object {
+        const val ACTIVE = "ACTIVE"
+    }
+}
+
+@Entity(
+    tableName = "plan_weeks",
+    primaryKeys = ["planId", "number"],
+    foreignKeys = [ForeignKey(PlanEntity::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PlanWeekEntity(
+    val planId: Long,
+    val number: Int,
+    /** JSON array of the epoch days of the Mondays in which this week was or is active. */
+    val mondays: String,
+    val kind: String,
+    val skipped: Boolean,
+)
+
+@Entity(
+    tableName = "planned_workouts",
+    primaryKeys = ["planId", "weekNumber", "position"],
+    foreignKeys = [ForeignKey(PlanWeekEntity::class, parentColumns = ["planId", "number"], childColumns = ["planId", "weekNumber"], onDelete = ForeignKey.CASCADE)],
+)
+data class PlannedWorkoutEntity(
+    val planId: Long,
+    val weekNumber: Int,
+    val position: Int,
+    /** Stable key within the plan. */
+    val workoutKey: String,
+    val workoutId: String,
+    val weekday: Int?,
+    val importance: String,
+    val stimulus: String,
+    val load: Int,
+)
+
+/** The single row ([ID] = 1) about the link with an account. The device token is not here but in the platform's `TokenStore`. */
+@Entity(tableName = "sync_account")
+data class SyncAccountEntity(
+    @PrimaryKey val id: Int = ID,
+    /** Made at first use, sent when linking. */
+    val installationId: String,
+    /** [NOT_LINKED], [LINKED] or [REVOKED] (the server no longer accepts the token). */
+    val status: String = NOT_LINKED,
+    val accountId: String? = null,
+    val accountName: String? = null,
+    val deviceId: String? = null,
+    val linkedAt: Long? = null,
+    val heartRateConsent: Boolean = false,
+    val cursor: String? = null,
+    /** The contract version [cursor] was obtained with; another version pulls everything again. */
+    val cursorContract: Int = 0,
+    val lastSyncAt: Long? = null,
+    /** Code of the last failure, or null after a successful sync. */
+    val lastError: String? = null,
+    val failures: Int = 0,
+    val notBefore: Long = 0,
+    /** The app version the server refused with "upgrade required". */
+    val upgradeBlockedVersion: String? = null,
+) {
+    companion object {
+        const val ID = 1
+        const val NOT_LINKED = "NOT_LINKED"
+        const val LINKED = "LINKED"
+        const val REVOKED = "REVOKED"
+    }
+}
+
+/**
+ * What has to be or has been sent to an account: the outbox, the sync state and the tombstones in one. Rows stay after unlinking, so linking the same
+ * account again continues where it was.
+ */
+@Entity(tableName = "sync_items", primaryKeys = ["accountId", "kind", "entityId"], indices = [Index("kind", "entityId")])
+data class SyncItemEntity(
+    val accountId: String,
+    /** [SyncKind]. */
+    val kind: String,
+    /** Session uuid, workout id, or [SyncKind.PROFILE_ID]. */
+    val entityId: String,
+    /** [SyncState]. */
+    val state: String,
+    /** A request about it may have reached the server, so deleting it locally must be told. */
+    val mayBeOnServer: Boolean = false,
+    val attempts: Int = 0,
+    val nextAttemptAt: Long = 0,
+    val lastError: String? = null,
+    val rejectedByVersion: String? = null,
+    /** For the profile: what was last sent, to see whether it changed. */
+    val sentValue: String? = null,
+)
+
+object SyncKind {
+    const val SESSION = "SESSION"
+    const val FAVORITE = "FAVORITE"
+    const val PROFILE = "PROFILE"
+    const val PROFILE_ID = "profile"
+}
+
+object SyncState {
+    const val PENDING_UPSERT = "PENDING_UPSERT"
+    const val PENDING_DELETE = "PENDING_DELETE"
+    const val SENT = "SENT"
+
+    /** Deleted on the server: never sent again. */
+    const val GONE = "GONE"
+
+    /** Refused by the server; tried again by a newer app version. */
+    const val REJECTED = "REJECTED"
+
+    /** A session the user chose not to send to this account. */
+    const val DECLINED = "DECLINED"
+}
+
+/** The single row ([ID] = 1) of what the test suggestion of fitness tracking remembers (`TestAdviceState`). */
+@Entity(tableName = "test_advice")
+data class TestAdviceEntity(
+    @PrimaryKey val id: Int = ID,
+    /** The comparison starts over after this moment; null = since the first measurement. */
+    val comparisonSinceMs: Long?,
+    /** No suggestion before this time. */
+    val quietUntilMs: Long?,
+    /** A test is the next workout. */
+    val testPlanned: Boolean,
+) {
+    companion object {
+        const val ID = 1
+    }
+}

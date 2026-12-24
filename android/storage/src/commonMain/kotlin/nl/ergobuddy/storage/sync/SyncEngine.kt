@@ -1,0 +1,447 @@
+package nl.ergobuddy.storage.sync
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import nl.ergobuddy.storage.CustomWorkoutEntity
+import nl.ergobuddy.storage.ErgoDatabase
+import nl.ergobuddy.storage.FavoriteEntity
+import nl.ergobuddy.storage.ProfileRepository
+import nl.ergobuddy.storage.SessionRepository
+import nl.ergobuddy.storage.SyncAccountEntity
+import nl.ergobuddy.storage.SyncItemEntity
+import nl.ergobuddy.storage.SyncKind
+import nl.ergobuddy.storage.SyncState
+import kotlin.uuid.Uuid
+
+/** About this installation, sent when linking; [appVersion] also decides when refused items are tried again. */
+data class DeviceInfo(val name: String, val platform: String, val appVersion: String)
+
+sealed interface LinkResult {
+    /** Show [accountName], so the user sees which account their data goes to. */
+    data class Linked(val accountName: String) : LinkResult
+
+    /** The input is not an 8 digit code (or a QR code of another site). */
+    data object InvalidCode : LinkResult
+
+    /** The server does not accept the code: wrong, expired or already used. */
+    data object CodeRejected : LinkResult
+
+    data class TooManyAttempts(val retryAfterSec: Int?) : LinkResult
+
+    data object UpgradeRequired : LinkResult
+
+    /** No connection or a server error; the user may try again (with a new code if this one turns out to be used). */
+    data object Unavailable : LinkResult
+}
+
+sealed interface SyncResult {
+    /** @property rejected items the server refused; they wait for an app update */
+    data class Done(val sent: Int, val deleted: Int, val received: Int, val rejected: Int) : SyncResult
+
+    data object NotLinked : SyncResult
+
+    /** Another sync is running. */
+    data object AlreadyRunning : SyncResult
+
+    /** Backing off after a failure; nothing was tried. */
+    data class Waiting(val untilMs: Long) : SyncResult
+
+    /** Stopped on a failure that may pass; try again at [retryAtMs]. What was done before it stays done. */
+    data class Failed(val retryAtMs: Long, val error: String) : SyncResult
+
+    /** The server no longer knows this device: the link is gone, all data on the phone stays. */
+    data object Revoked : SyncResult
+
+    data object UpgradeRequired : SyncResult
+}
+
+/**
+ * Synchronises the database with the account, following `contracts/sync/openapi.yaml`. Everything it needs to continue is in the database (the
+ * cursor and the [SyncItemEntity] queue), so it can be stopped at any point, also by the death of the process. One sync at a time. Scheduling (when
+ * to call [sync]) belongs to the app.
+ */
+class SyncEngine(
+    private val db: ErgoDatabase,
+    private val sessions: SessionRepository,
+    private val api: SyncApi,
+    private val tokens: TokenStore,
+    private val device: DeviceInfo,
+    private val clock: () -> Long,
+) {
+    /** Held by whatever reads or changes the link: linking, unlinking, checking the token and a sync. */
+    private val mutex = Mutex()
+
+    /** Held by the one sync that runs or is about to. */
+    private val syncRunning = Mutex()
+    private val dao get() = db.sync()
+    private val profiles = ProfileRepository(db.profile())
+
+    /** The account row, made (with a new installation id) when there is none yet. */
+    private suspend fun account(): SyncAccountEntity =
+        dao.account() ?: SyncAccountEntity(installationId = Uuid.generateV7().toString()).also { dao.saveAccount(it) }
+
+    /** Exchanges the typed or scanned [input] for a device token. Does not sync yet. */
+    suspend fun link(input: String): LinkResult {
+        val code = parseLinkCode(input) ?: return LinkResult.InvalidCode
+        return mutex.withLock {
+            val before = account()
+            val oldToken = if (before.status == SyncAccountEntity.LINKED) tokens.read() else null
+            val request = LinkRequest(code, before.installationId, device.name, device.platform, device.appVersion)
+            when (val result = call { api.link(request) }) {
+                is ApiResult.Success -> {
+                    val response = result.value
+                    tokens.write(response.token)
+                    dao.saveAccount(
+                        SyncAccountEntity(
+                            installationId = before.installationId, status = SyncAccountEntity.LINKED, accountId = response.accountId,
+                            accountName = response.accountName, deviceId = response.deviceId, linkedAt = clock(),
+                            heartRateConsent = response.heartRateConsent,
+                        ),
+                    )
+                    // the previous link of another account; the same account replaces the token itself
+                    if (oldToken != null && before.accountId != response.accountId) call { api.unlink(oldToken) }
+                    LinkResult.Linked(response.accountName)
+                }
+                is ApiResult.Failure -> when {
+                    result.status == 429 -> LinkResult.TooManyAttempts(result.retryAfterSec)
+                    result.status == 426 -> LinkResult.UpgradeRequired
+                    result.status == 422 -> LinkResult.CodeRejected
+                    else -> LinkResult.Unavailable
+                }
+            }
+        }
+    }
+
+    /**
+     * Unlinks. Everything on the phone stays, and so does what is on the server. The server is told if it can be reached; the token is forgotten
+     * either way (the device then stays listed on the site until removed there).
+     */
+    suspend fun unlink() = mutex.withLock {
+        val account = dao.account() ?: return@withLock
+        val token = tokens.read()
+        dao.saveAccount(SyncAccountEntity(installationId = account.installationId))
+        // not linked: nothing may go over the network
+        if (token != null && account.status == SyncAccountEntity.LINKED) call { api.unlink(token) }
+        tokens.clear()
+    }
+
+    /**
+     * A link without a readable token is no link: says so right away, without anything going over the network. Does nothing while a sync or a link
+     * is running; those find out themselves.
+     */
+    suspend fun checkToken() {
+        if (!mutex.tryLock()) return
+        try {
+            if (dao.account()?.status == SyncAccountEntity.LINKED && tokens.read() == null) revoke()
+        } finally {
+            mutex.unlock()
+        }
+    }
+
+    /**
+     * [force] ignores the waiting time after a failure (a "sync now" button). Only another sync makes this answer [SyncResult.AlreadyRunning]; while
+     * something else holds the link (a token check, linking) it waits, or what the caller wanted sent would be forgotten.
+     */
+    suspend fun sync(force: Boolean = false): SyncResult {
+        if (!syncRunning.tryLock()) return SyncResult.AlreadyRunning
+        try {
+            return mutex.withLock { run(force) }
+        } finally {
+            syncRunning.unlock()
+        }
+    }
+
+    /** Ends a run early with its result. */
+    private class Stop(val result: SyncResult) : Exception()
+
+    private class Run(val accountId: String, val token: String) {
+        var sent = 0
+        var deleted = 0
+        var received = 0
+        var rejected = 0
+    }
+
+    private suspend fun run(force: Boolean): SyncResult {
+        val account = dao.account() ?: return SyncResult.NotLinked
+        if (account.status == SyncAccountEntity.REVOKED) return SyncResult.Revoked
+        val accountId = account.accountId
+        if (account.status != SyncAccountEntity.LINKED || accountId == null) return SyncResult.NotLinked
+        if (account.upgradeBlockedVersion == device.appVersion) return SyncResult.UpgradeRequired
+        // a waiting time longer than any we set means the clock went back: do not wait for it
+        if (!force && account.notBefore > clock() && account.notBefore - clock() <= MAX_BACKOFF_MS) return SyncResult.Waiting(account.notBefore)
+        val token = tokens.read() ?: return revoke()
+        val run = Run(accountId, token)
+        return try {
+            db.transactions().run {
+                dao.requeueRejected(device.appVersion)
+                // before pulling, so that a favourite set while not linked is not undone by what the server has
+                dao.queueFavorites(accountId)
+            }
+            pull(run)
+            dao.queueSessions(accountId)
+            pushFavorites(run, force)
+            pushProfile(run, force)
+            pushDeletions(run, force)
+            pushSessions(run, force)
+            update { it.copy(failures = 0, notBefore = 0, lastSyncAt = clock(), lastError = null, upgradeBlockedVersion = null) }
+            SyncResult.Done(run.sent, run.deleted, run.received, run.rejected)
+        } catch (stop: Stop) {
+            stop.result
+        }
+    }
+
+    private suspend fun update(change: (SyncAccountEntity) -> SyncAccountEntity) {
+        db.transactions().run { dao.account()?.let { dao.saveAccount(change(it)) } }
+    }
+
+    // ---- pull
+
+    private suspend fun pull(run: Run) {
+        var account = dao.account() ?: throw Stop(SyncResult.NotLinked)
+        var cursor = account.cursor.takeIf { account.cursorContract == SYNC_CONTRACT }
+        var restarted = false
+        var pages = 0
+        while (pages++ < MAX_PAGES) {
+            when (val result = call { api.changes(run.token, cursor, PAGE_SIZE) }) {
+                is ApiResult.Success -> {
+                    val page = result.value
+                    if (!apply(run, page)) throw Stop(SyncResult.NotLinked)
+                    // a server that keeps saying "more" without moving on must not keep us here
+                    if (!page.hasMore || page.cursor == cursor) return
+                    cursor = page.cursor
+                }
+                is ApiResult.Failure -> {
+                    if (result.status == 400 && result.code == "invalid_cursor" && !restarted) {
+                        restarted = true
+                        cursor = null
+                        update { it.copy(cursor = null) }
+                    } else {
+                        fail(result)
+                    }
+                }
+            }
+        }
+    }
+
+    /** Applies a page and its cursor as one transaction, so an interrupted pull continues at the right place. False: no longer linked. */
+    private suspend fun apply(run: Run, page: ChangesPage): Boolean {
+        var applied = false
+        db.transactions().run {
+            val account = dao.account()
+            if (account == null || account.status != SyncAccountEntity.LINKED || account.accountId != run.accountId) return@run
+            for (change in page.changes) {
+                when (change) {
+                    is RemoteChange.Workout -> {
+                        db.workouts().upsert(
+                            CustomWorkoutEntity(
+                                id = change.id,
+                                origin = if (change.origin == "shared") CustomWorkoutEntity.SHARED else CustomWorkoutEntity.OWN,
+                                name = change.name, category = change.category, sharedBy = change.sharedBy, version = change.version,
+                                schemaVersion = change.schemaVersion, document = change.document, accountId = run.accountId,
+                                shareCode = db.workouts().get(change.id)?.shareCode, updatedAt = clock(),
+                            ),
+                        )
+                        run.received++
+                    }
+                    is RemoteChange.WorkoutDeleted -> {
+                        db.workouts().deleteOfAccount(change.id, run.accountId)
+                        run.received++
+                    }
+                    is RemoteChange.Favorite -> if (applyFavorite(run.accountId, change)) run.received++
+                    RemoteChange.Unknown -> Unit
+                }
+            }
+            dao.saveAccount(account.copy(cursor = page.cursor, cursorContract = SYNC_CONTRACT, heartRateConsent = page.heartRateConsent))
+            applied = true
+        }
+        return applied
+    }
+
+    private suspend fun applyFavorite(accountId: String, change: RemoteChange.Favorite): Boolean {
+        val item = dao.item(accountId, SyncKind.FAVORITE, change.workoutId)
+        // a change made on this phone that still has to be sent wins
+        if (item?.state == SyncState.PENDING_UPSERT || item?.state == SyncState.PENDING_DELETE) return false
+        // what this phone sent itself comes back in the next pull: not news
+        val known = db.favorites().all().any { it.workoutId == change.workoutId }
+        if (change.favorite) {
+            db.favorites().insert(FavoriteEntity(change.workoutId, clock()))
+            dao.putItem(SyncItemEntity(accountId, SyncKind.FAVORITE, change.workoutId, SyncState.SENT, mayBeOnServer = true))
+        } else {
+            db.favorites().delete(change.workoutId)
+            dao.deleteItem(accountId, SyncKind.FAVORITE, change.workoutId)
+        }
+        return known != change.favorite
+    }
+
+    // ---- push
+
+    private fun due(item: SyncItemEntity, force: Boolean): Boolean =
+        force || item.nextAttemptAt <= clock() || item.nextAttemptAt - clock() > MAX_BACKOFF_MS
+
+    private suspend fun pushFavorites(run: Run, force: Boolean) {
+        val (sendable, unsendable) = (
+            dao.items(run.accountId, SyncKind.FAVORITE, SyncState.PENDING_UPSERT) +
+                dao.items(run.accountId, SyncKind.FAVORITE, SyncState.PENDING_DELETE)
+            ).partition { isWorkoutId(it.entityId) }
+        // the server refuses a whole batch for one id it cannot accept: such an id stays on the phone
+        for (item in unsendable) dao.finish(run.accountId, item.kind, item.entityId, item.state, SyncState.DECLINED, "invalid_id", null)
+        val pending = sendable.filter { due(it, force) }
+        for (batch in pending.chunked(FAVORITE_BATCH)) {
+            val changes = batch.map { FavoriteChange(it.entityId, it.state == SyncState.PENDING_UPSERT) }
+            when (val result = call { api.putFavorites(run.token, changes) }) {
+                is ApiResult.Success -> db.transactions().run {
+                    for (item in batch) {
+                        if (item.state == SyncState.PENDING_UPSERT) {
+                            dao.finish(run.accountId, item.kind, item.entityId, item.state, SyncState.SENT, null, null)
+                        } else {
+                            dao.finishDeletion(run.accountId, item.kind, item.entityId, item.state)
+                        }
+                    }
+                    run.sent += batch.size
+                }
+                is ApiResult.Failure -> {
+                    batch.forEach { itemFailed(run, it, result) }
+                }
+            }
+        }
+    }
+
+    private suspend fun pushProfile(run: Run, force: Boolean) {
+        val profile = profiles.get() ?: return
+        val consent = dao.account()?.heartRateConsent ?: false
+        val snapshot = profileSnapshot(profile, consent, clock())
+        val value = snapshot.toString()
+        val previous = dao.item(run.accountId, SyncKind.PROFILE, SyncKind.PROFILE_ID)
+        // unchanged since it was sent or refused (a refusal is tried again by a newer app: requeueRejected makes it pending)
+        if (previous?.sentValue == value && previous.state != SyncState.PENDING_UPSERT) return
+        val item = previous?.takeIf { it.state == SyncState.PENDING_UPSERT }
+            ?: SyncItemEntity(run.accountId, SyncKind.PROFILE, SyncKind.PROFILE_ID, SyncState.PENDING_UPSERT).also { dao.putItem(it) }
+        if (!due(item, force)) return
+        when (val result = call { api.putProfile(run.token, snapshot) }) {
+            is ApiResult.Success -> {
+                dao.putItem(item.copy(state = SyncState.SENT, mayBeOnServer = true, attempts = 0, nextAttemptAt = 0, lastError = null, sentValue = value))
+                run.sent++
+            }
+            is ApiResult.Failure -> {
+                itemFailed(run, item, result)
+                // only reached when it was refused: remember what was refused
+                dao.item(run.accountId, SyncKind.PROFILE, SyncKind.PROFILE_ID)?.let { dao.putItem(it.copy(sentValue = value)) }
+            }
+        }
+    }
+
+    private suspend fun pushDeletions(run: Run, force: Boolean) {
+        for (item in dao.items(run.accountId, SyncKind.SESSION, SyncState.PENDING_DELETE)) {
+            if (!due(item, force)) continue
+            when (val result = call { api.deleteSession(run.token, item.entityId) }) {
+                is ApiResult.Success -> {
+                    dao.finishDeletion(run.accountId, item.kind, item.entityId, SyncState.PENDING_DELETE)
+                    run.deleted++
+                }
+                is ApiResult.Failure -> itemFailed(run, item, result)
+            }
+        }
+    }
+
+    private suspend fun pushSessions(run: Run, force: Boolean) {
+        for (item in dao.items(run.accountId, SyncKind.SESSION, SyncState.PENDING_UPSERT)) {
+            if (!due(item, force)) continue
+            val entity = db.sessions().byUuid(item.entityId)
+            val stored = entity?.let { sessions.get(it.id) }
+            if (entity == null || stored == null || entity.demo != false) {
+                dao.deleteItem(run.accountId, item.kind, item.entityId)
+                continue
+            }
+            // a damaged sample file must not block the queue: the session then goes without its series
+            val samples = runCatching { sessions.loadSamples(entity.id) }.getOrElse { if (it is CancellationException) throw it else emptyList() }
+            val account = dao.account()
+            if (account?.accountId != run.accountId) throw Stop(SyncResult.NotLinked)
+            val upload = sessionUpload(stored.record, samples, account.heartRateConsent)
+            // from here on the server may have it, so a deletion has to be told; 0 = it was deleted while being read
+            if (dao.markSending(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT) == 0) continue
+            when (val result = call { api.putSession(run.token, item.entityId, upload) }) {
+                is ApiResult.Success -> {
+                    dao.finish(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT, SyncState.SENT, null, null)
+                    run.sent++
+                }
+                is ApiResult.Failure ->
+                    if (result.status == 410) {
+                        dao.finish(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT, SyncState.GONE, null, null)
+                    } else {
+                        itemFailed(run, item, result)
+                    }
+            }
+        }
+    }
+
+    // ---- failures
+
+    /** A refused item is set aside and the run goes on; anything that may pass stops the run. */
+    private suspend fun itemFailed(run: Run, item: SyncItemEntity, failure: ApiResult.Failure) {
+        val error = errorOf(failure)
+        val refused = failure.status == 413 || failure.status == 422 || (failure.status == 400 && failure.code == "validation_failed")
+        when {
+            refused && item.state == SyncState.PENDING_UPSERT -> {
+                dao.finish(run.accountId, item.kind, item.entityId, item.state, SyncState.REJECTED, error, device.appVersion)
+                run.rejected++
+            }
+            // a deletion is never given up
+            refused -> dao.postpone(run.accountId, item.kind, item.entityId, clock() + MAX_BACKOFF_MS, error)
+            else -> {
+                dao.postpone(run.accountId, item.kind, item.entityId, clock() + backoff(item.attempts + 1), error)
+                fail(failure)
+            }
+        }
+    }
+
+    /** A failure that stops the run. */
+    private suspend fun fail(failure: ApiResult.Failure): Nothing {
+        // only our own "unauthenticated" unlinks: a 401 from anything in between must not
+        if (failure.status == 401 && failure.code == "unauthenticated") throw Stop(revoke())
+        if (failure.status == 426) {
+            update { it.copy(upgradeBlockedVersion = device.appVersion, lastError = errorOf(failure)) }
+            throw Stop(SyncResult.UpgradeRequired)
+        }
+        val error = errorOf(failure)
+        val failures = (dao.account()?.failures ?: 0) + 1
+        val asked = (failure.retryAfterSec ?: 0).toLong() * 1000
+        val retryAt = clock() + maxOf(backoff(failures), asked).coerceAtMost(MAX_BACKOFF_MS)
+        update { it.copy(failures = failures, notBefore = retryAt, lastError = error) }
+        throw Stop(SyncResult.Failed(retryAt, error))
+    }
+
+    private suspend fun revoke(): SyncResult {
+        update { SyncAccountEntity(installationId = it.installationId, status = SyncAccountEntity.REVOKED, accountName = it.accountName) }
+        tokens.clear()
+        return SyncResult.Revoked
+    }
+
+    /** An implementation that throws counts as "no response". */
+    private suspend fun <T> call(request: suspend () -> ApiResult<T>): ApiResult<T> = try {
+        request()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        ApiResult.Failure(null)
+    }
+
+    private fun errorOf(failure: ApiResult.Failure): String = failure.code ?: failure.status?.let { "http_$it" } ?: "network"
+
+    companion object {
+        const val FIRST_BACKOFF_MS = 30_000L
+        const val MAX_BACKOFF_MS = 6 * 3_600_000L
+        const val PAGE_SIZE = 50
+        const val FAVORITE_BATCH = 200
+        private const val MAX_PAGES = 1000
+
+        /** 30 s, doubling per failure, at most 6 hours. */
+        fun backoff(failures: Int): Long = (FIRST_BACKOFF_MS shl (failures - 1).coerceIn(0, 20)).coerceAtMost(MAX_BACKOFF_MS)
+    }
+}
+
+private val WORKOUT_ID = Regex("[a-z0-9]+(-[a-z0-9]+)*")
+private const val MAX_WORKOUT_ID = 80
+
+/** Whether the contract accepts [id] as a workout id (library slug or custom workout UUID). */
+fun isWorkoutId(id: String): Boolean = id.length <= MAX_WORKOUT_ID && WORKOUT_ID.matches(id)

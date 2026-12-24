@@ -1,0 +1,39 @@
+{
+  "valid": [
+    {"name": "presence in the lobby", "hex": "010180f89a89aa340553616e6e6580f89a89aa340b0000", "message": {"type": "presence", "seq": 1798000000000, "name": "Sanne", "joinedAtMs": 1798000000000, "checks": 11, "leftAtMs": null, "ackStartSeq": 0}},
+    {"name": "presence of someone who left, name with accent and emoji", "hex": "010102095a6fc3ab20f09f9aa30000016307", "message": {"type": "presence", "seq": 2, "name": "Zo\u00eb \ud83d\udea3", "joinedAtMs": 0, "checks": 0, "leftAtMs": 99, "ackStartSeq": 7}},
+    {"name": "start", "hex": "0102030190c69b89aa3480d0acf30e", "message": {"type": "start", "seq": 3, "startAtMs": 1798000010000, "workoutFingerprint": 4000000000}},
+    {"name": "start cancelled", "hex": "0102040000", "message": {"type": "start", "seq": 4, "startAtMs": null, "workoutFingerprint": 0}},
+    {"name": "score", "hex": "010305c70180f4ee0680bfd606c0ba990601", "message": {"type": "score", "seq": 5, "blockIndex": 199, "elapsedMs": 14400000, "usableMs": 14000000, "inTargetMs": 13000000, "final": true}},
+    {"name": "score at the start", "hex": "0103060000000000", "message": {"type": "score", "seq": 6, "blockIndex": 0, "elapsedMs": 0, "usableMs": 0, "inTargetMs": 0, "final": false}},
+    {"name": "remove", "hex": "0104070661315f422d32", "message": {"type": "remove", "seq": 7, "target": "a1_B-2"}},
+    {"name": "end", "hex": "010508a0bab989aa34", "message": {"type": "end", "seq": 8, "endAtMs": 1798000500000}},
+    {"name": "ping", "hex": "010601c0c407", "message": {"type": "ping", "id": 1, "t0": 123456}},
+    {"name": "letters", "hex": "0108090661315f422d32024a5000", "message": {"type": "letters", "seq": 9, "target": "a1_B-2", "letters": "JP", "slot": 0}},
+    {"name": "letters with a digit and the last colour", "hex": "01080a0661315f422d32025a393b", "message": {"type": "letters", "seq": 10, "target": "a1_B-2", "letters": "Z9", "slot": 59}},
+    {"name": "pong", "hex": "010701c0c407fbf89a89aa34fcf89a89aa34", "message": {"type": "pong", "id": 1, "t0": 123456, "t1": 1798000000123, "t2": 1798000000124}}
+  ],
+  "invalid": [
+    {"name": "empty", "hex": ""},
+    {"name": "only a version", "hex": "01"},
+    {"name": "another version", "hex": "02060000"},
+    {"name": "unknown type", "hex": "016300"},
+    {"name": "truncated", "hex": "010180f89a89aa340553616e6e6580f89a89aa340b00"},
+    {"name": "bytes left over", "hex": "010180f89a89aa340553616e6e6580f89a89aa340b000000"},
+    {"name": "too long", "hex": "010600000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000"},
+    {"name": "block index too high", "hex": "010301c80101010100"},
+    {"name": "more in target than usable", "hex": "01030100d00fe807dc0b00"},
+    {"name": "more usable than elapsed", "hex": "01030100e807d00f0000"},
+    {"name": "name of 21 characters", "hex": "0101011561616161616161616161616161616161616161616100000000"},
+    {"name": "name with a line break", "hex": "01010103610a6200000000"},
+    {"name": "name of spaces", "hex": "01010102202000000000"},
+    {"name": "name with a text direction override", "hex": "0101010561e280ae6200000000"},
+    {"name": "name that is no UTF-8", "hex": "01010101c000000000"},
+    {"name": "one letter", "hex": "0108010161014a00"},
+    {"name": "three letters", "hex": "0108010161034a4f5300"},
+    {"name": "letters that are not capitals", "hex": "0108010161026a7000"},
+    {"name": "letters that are a picture", "hex": "010801016104f09f9aa300"},
+    {"name": "a colour too many", "hex": "0108010161024a503c"},
+    {"name": "number without an end", "hex": "0106808080808080808080808080"}
+  ]
+}

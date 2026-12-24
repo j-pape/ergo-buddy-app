@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- The texts of the permission questions are a PROPOSAL (Dutch), to be read before the first TestFlight build. -->
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>nl</string>
+    <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
+    <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundleName</key><string>Ergo-Buddy</string>
+    <key>CFBundleDisplayName</key><string>Ergo-Buddy</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
+    <key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
+    <key>LSRequiresIPhoneOS</key><true/>
+    <!-- launch screen: the cream of the app, no storyboard -->
+    <key>UILaunchScreen</key>
+    <dict>
+        <key>UIColorName</key><string>LaunchBackground</string>
+    </dict>
+    <!-- portrait and both landscapes; the workout screen asks for landscape only while it is shown (Sources/Orientation) -->
+    <key>UISupportedInterfaceOrientations</key>
+    <array>
+        <string>UIInterfaceOrientationPortrait</string>
+        <string>UIInterfaceOrientationLandscapeLeft</string>
+        <string>UIInterfaceOrientationLandscapeRight</string>
+    </array>
+    <!-- Background modes, only what a running workout needs (justification for the review: docs/ios.md):
+         bluetooth-central: the rowing machine and the heart rate strap keep sending while the screen is off or another app is in front;
+         audio: the coach may speak then, through the audio session of the app (no silent audio, nothing plays between sentences). -->
+    <key>UIBackgroundModes</key>
+    <array>
+        <string>bluetooth-central</string>
+        <string>audio</string>
+    </array>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Ergo-Buddy gebruikt Bluetooth om te verbinden met je roeimachine (WaterRower of Concept2) en je hartslagband. De app verbindt alleen met apparaten die jij kiest.</string>
+    <key>NSPhotoLibraryAddUsageDescription</key>
+    <string>Ergo-Buddy bewaart de afbeeldingen van je workout in Foto's als jij kiest voor "Opslaan in galerij". De app leest je foto's niet.</string>
+    <key>CADisableMinimumFrameDurationOnPhone</key><true/> <!-- Compose Multiplatform needs this for smooth drawing on 120 Hz iPhones -->
+    <key>ITSAppUsesNonExemptEncryption</key><false/> <!-- only HTTPS of the system, no own encryption -->
+</dict>
+</plist>

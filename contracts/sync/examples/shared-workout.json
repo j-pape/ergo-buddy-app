@@ -1,0 +1,59 @@
+{
+  "id": "0193f0a2-9999-7b3a-9d42-5a1f0c2e9b10",
+  "version": 2,
+  "name": "Mijn 5×3 intervallen",
+  "category": "interval",
+  "schemaVersion": 1,
+  "document": {
+    "schemaVersion": 1,
+    "id": "0193f0a2-9999-7b3a-9d42-5a1f0c2e9b10",
+    "name": "Mijn 5×3 intervallen",
+    "category": "interval",
+    "steps": [
+      {
+        "type": "block",
+        "name": "Warming-up",
+        "kind": "warmup",
+        "length": {
+          "type": "time",
+          "seconds": 600
+        },
+        "target": {
+          "type": "powerPctFtp",
+          "min": 50,
+          "max": 60
+        }
+      },
+      {
+        "type": "repeat",
+        "times": 5,
+        "steps": [
+          {
+            "type": "block",
+            "name": "Interval",
+            "kind": "interval",
+            "length": {
+              "type": "time",
+              "seconds": 180
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 100,
+              "max": 110
+            }
+          }
+        ],
+        "restBetween": {
+          "type": "block",
+          "name": "Rust",
+          "kind": "rest",
+          "length": {
+            "type": "time",
+            "seconds": 60
+          }
+        }
+      }
+    ]
+  },
+  "sharedBy": "Jos"
+}

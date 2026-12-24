@@ -1,0 +1,38 @@
+# Gradle / Kotlin / Xcode
+.gradle/
+build/
+.kotlin/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+xcuserdata/
+*.xcodeproj/
+DerivedData/
+
+# Signing and keys (never commit)
+keystore.properties
+signing/
+*.jks
+*.keystore
+*.p8
+*.p12
+*.mobileprovision
+*.env
+
+# The coach voice clips are added at build time (docs/voice.md)
+android/shared/src/commonMain/composeResources/files/voice/
+
+# Other
+node_modules/
+.DS_Store
+Thumbs.db
+*.swp
+*.apk
+release-out/
+tools/voice/.venv/
+tools/voice/.cache/
+hs_err_pid*.log
+.claude/

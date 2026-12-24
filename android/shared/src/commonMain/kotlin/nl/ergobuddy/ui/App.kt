@@ -1,0 +1,351 @@
+package nl.ergobuddy.ui
+
+import nl.ergobuddy.ui.components.appInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.profile.heartRateZones
+import nl.ergobuddy.device.WorkoutSourceProvider
+import nl.ergobuddy.core.workout.library.WorkoutLibrary
+import nl.ergobuddy.shared.resources.*
+import androidx.compose.ui.ExperimentalComposeUiApi
+import androidx.compose.ui.backhandler.BackHandler
+import nl.ergobuddy.ui.app.OnboardingStep
+import nl.ergobuddy.ui.app.backTarget
+import nl.ergobuddy.ui.components.AdaptiveBox
+import nl.ergobuddy.storage.AccountStatus
+import nl.ergobuddy.ui.account.AccountRoute
+import nl.ergobuddy.ui.account.ImportActions
+import nl.ergobuddy.ui.account.ImportPage
+import nl.ergobuddy.ui.account.ImportViewModel
+import nl.ergobuddy.ui.app.IMPORT_DETAIL
+import nl.ergobuddy.ui.app.LICENCES_DETAIL
+import nl.ergobuddy.ui.app.LocalAccountAvailable
+import nl.ergobuddy.ui.app.LocalAccountLinked
+import nl.ergobuddy.ui.app.AppEnv
+import nl.ergobuddy.ui.app.DashboardRoute
+import nl.ergobuddy.ui.app.HistoryRoute
+import nl.ergobuddy.ui.app.WorkoutsRoute
+import nl.ergobuddy.ui.plan.PlanTabRoute
+import nl.ergobuddy.ui.plan.PlanContent
+import nl.ergobuddy.ui.plan.PlanController
+import nl.ergobuddy.ui.plan.offersTest
+import org.jetbrains.compose.resources.StringResource
+import nl.ergobuddy.ui.plan.PlanWizardRoute
+import nl.ergobuddy.ui.app.AppViewModel
+import nl.ergobuddy.ui.app.NavItem
+import nl.ergobuddy.ui.app.NavShell
+import nl.ergobuddy.ui.app.ProfileLoad
+import nl.ergobuddy.ui.app.Screen
+import nl.ergobuddy.ui.app.SettingsPage
+import nl.ergobuddy.ui.components.ButtonStyle
+import nl.ergobuddy.ui.components.Muted
+import nl.ergobuddy.ui.components.PillButton
+import nl.ergobuddy.ui.components.Title
+import nl.ergobuddy.ui.onboarding.OnboardingActions
+import nl.ergobuddy.ui.onboarding.OnboardingExit
+import nl.ergobuddy.ui.onboarding.OnboardingScreen
+import nl.ergobuddy.ui.devices.DemoDeviceRow
+import nl.ergobuddy.ui.devices.DeviceRows
+import nl.ergobuddy.ui.devices.DevicesList
+import nl.ergobuddy.ui.devices.rememberDevices
+import nl.ergobuddy.ui.settings.AboutPage
+import nl.ergobuddy.ui.settings.LicencesPage
+import nl.ergobuddy.ui.settings.DevicesPage
+import nl.ergobuddy.ui.settings.ModalCard
+import nl.ergobuddy.ui.settings.SettingsChips
+import nl.ergobuddy.ui.settings.PrivacyPage
+import nl.ergobuddy.ui.settings.ProfilePage
+import nl.ergobuddy.ui.settings.SettingsList
+import nl.ergobuddy.ui.settings.ZonesPage
+import nl.ergobuddy.ui.theme.ErgoTheme
+import nl.ergobuddy.ui.theme.Palette
+import nl.ergobuddy.ui.workout.SessionInfo
+import nl.ergobuddy.ui.workout.WorkoutRoute
+import nl.ergobuddy.ui.workout.WorkoutViewModel
+import org.jetbrains.compose.resources.stringResource
+
+/** Root composable of the app, hosted by the Android activity (and later by iOS). */
+@Composable
+fun App(host: AppHost) {
+    ErgoTheme(scale = 1f) {
+        val vm: AppViewModel = viewModel { AppViewModel(host.data, AppEnv(host), host.devices) }
+        Surface(modifier = Modifier.fillMaxSize(), color = Palette.bg) {
+            AppContent(vm, host)
+        }
+    }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+fun AppContent(vm: AppViewModel, host: AppHost) {
+    val account = host.account?.state?.collectAsState()
+    CompositionLocalProvider(
+        LocalAccountAvailable provides (host.account != null),
+        LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
+    ) { nl.ergobuddy.ui.share.ProvideShareDialog { Content(vm, host) } }
+}
+
+@OptIn(ExperimentalComposeUiApi::class)
+@Composable
+private fun Content(vm: AppViewModel, host: AppHost) {
+    val load by vm.profile.collectAsState()
+    val screen by vm.screen.collectAsState()
+    val onboarding by vm.onboarding.collectAsState()
+    val onboardingActive = load !is ProfileLoad.Loaded || (load as? ProfileLoad.Loaded)?.profile?.onboardingDone != true || onboarding.importing
+    // the Android back button: back one step in the onboarding, else to the previous screen; nothing from the dashboard (the system leaves the app)
+    BackHandler(enabled = onboardingActive && (onboarding.step != OnboardingStep.WELCOME || onboarding.importing)) {
+        if (onboarding.importing) vm.onboardingImport(false) else vm.onboardingBack()
+    }
+    val plan = vm.plan
+    AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+        val target = if (onboardingActive) null else backTarget(screen, landscape)
+        // in the wizard, back goes one question back first
+        BackHandler(enabled = target != null) { if (screen !is Screen.Wizard || !plan.back()) target?.let(vm::navigateTo) }
+    }
+    when (val p = load) {
+        ProfileLoad.Loading -> Box(Modifier.fillMaxSize().background(Palette.bg))
+        is ProfileLoad.Loaded -> if (p.profile.onboardingDone && !onboarding.importing) Main(vm, plan, host, p.profile) else OnboardingRoute(vm, host)
+        ProfileLoad.None -> OnboardingRoute(vm, host)
+    }
+}
+
+@Composable
+private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
+    val state by vm.onboarding.collectAsState()
+    if (state.importing) {
+        OnboardingImport(vm, host)
+        return
+    }
+    val actions = OnboardingActions(
+        onImport = { vm.onboardingImport(true) },
+        onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext, onSkipFtp = vm::onboardingSkipFtp,
+        onFinish = { exit ->
+            vm.finishOnboarding {
+                when (exit) {
+                    OnboardingExit.DASHBOARD -> vm.open(NavItem.DASHBOARD)
+                    OnboardingExit.FIRST_WORKOUT -> vm.startWorkout(FIRST_WORKOUT_ID)
+                    OnboardingExit.FTP_TEST -> vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID)
+                }
+            }
+        },
+    )
+    OnboardingScreen(state, vm.currentYear, actions, devicesContent = {
+        val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
+        DevicesList(ds, da, forget = false)
+    })
+}
+
+/** The import, reached from the first screen: with a profile from the file the introduction is over, without one it starts as before. */
+@Composable
+private fun OnboardingImport(vm: AppViewModel, host: AppHost) {
+    val importer: ImportViewModel = viewModel(key = "onboarding-import") { ImportViewModel(host.data) { host.account?.requestSync() } }
+    val state by importer.state.collectAsState()
+    val choose = { host.pickImportFile(importer::fileChosen) }
+    val back = {
+        importer.reset()
+        vm.onboardingImport(false)
+    }
+    AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
+        Box(Modifier.fillMaxSize().windowInsetsPadding(appInsets().safeDrawing).padding(horizontal = if (landscape) 36.dp else 20.dp, vertical = if (landscape) 24.dp else 20.dp)) {
+            ImportPage(state, ImportActions(choose, importer::setReplaceProfile, importer::confirm, importer::reset), landscape, onBack = back, backLabel = Res.string.back)
+        }
+    }
+}
+
+/** The easy library workout offered right after the onboarding. */
+const val FIRST_WORKOUT_ID = "rustig-duur-30"
+
+@Composable
+private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile: UserProfile) {
+    val screen by vm.screen.collectAsState()
+    val safety by vm.safety.collectAsState()
+    val fitness by vm.fitness.state.collectAsState()
+    if (safety != null) ModalCard(vm::cancelSafety) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Title(stringResource(Res.string.safety_title), size = 20)
+            Muted(stringResource(Res.string.safety_text), size = 14)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                PillButton(stringResource(Res.string.cancel), vm::cancelSafety, style = ButtonStyle.OUTLINE, height = 40.dp)
+                PillButton(stringResource(Res.string.safety_start), vm::confirmSafety, style = ButtonStyle.PRIMARY, height = 40.dp)
+            }
+        }
+    }
+    host.groups?.let { groups ->
+        val state by groups.state.collectAsState()
+        // never away from a running workout: the screen follows once that is over
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout
+        LaunchedEffect(state.linkOpened, rowing) {
+            if (state.linkOpened && !rowing) {
+                groups.linkShown()
+                vm.openGroup()
+            }
+        }
+    }
+    when (val s = screen) {
+        is Screen.Workout -> {
+            val resolved = remember(s.run) { vm.workoutOfRun(s.run, s.workoutId) }
+            // gone between choosing and starting: back to the library
+            if (resolved == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else {
+            val wvm: WorkoutViewModel = viewModel(key = "workout-${s.run}") {
+                val r = resolved
+                // the demo workout button always rows on the simulated ergometer; library workouts use a connected or remembered device, else the demo
+                val provider = WorkoutSourceProvider(host.devices)
+                val forceDemo = s.demo
+                WorkoutViewModel(
+                    r.workout, host.speaker, sourcesProvider = { scope -> provider.create(scope, forceDemo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+                    sessionInfo = SessionInfo(r.workoutId, r.ftp), zones = profile.heartRateZones(vm.currentYear),
+                    runner = vm.runnerFor(s.workoutId) ?: nl.ergobuddy.core.workout.EngineRunner(r.workout, r.workoutId, r.ftp),
+                )
+            }
+            WorkoutRoute(wvm, host, onExit = vm::leaveWorkout, onSaveFtp = vm::saveFtpFromTest, knownFtpW = profile.ftpW)
+            }
+        }
+        is Screen.Pair -> {
+            val own by vm.ownWorkouts.collectAsState()
+            val r = remember(s.workoutId, own) { vm.resolveWorkout(s.workoutId) }
+            if (r == null) LaunchedEffect(s.workoutId) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.pairing.PairingScreen(
+                host, r.workout.name, (r.workout.totalDurationSec + 30) / 60,
+                onBack = { vm.leavePair(s.workoutId) }, onStart = { vm.startPaired(s.workoutId) }, onDemo = { vm.startWithDemo(s.workoutId) }, onForget = vm::forgetDevice,
+            )
+        }
+        is Screen.Tab -> {
+            Tabs(vm, plan, host, profile, s)
+            // after a workout (or at a start of the app), never during one
+            nl.ergobuddy.ui.fitness.FitnessMessage(fitness, onPlanTest = vm.fitness::planTest, onNotNow = vm.fitness::notNow)
+            val justPlanned by vm.fitness.justPlanned.collectAsState()
+            if (justPlanned) nl.ergobuddy.ui.fitness.TestPlannedNotice(stringResource(testPlannedText(plan)), vm.fitness::noticeShown)
+        }
+        is Screen.Wizard -> PlanWizardRoute(vm, plan, profile)
+        is Screen.GroupWorkout -> {
+            val controller = host.groups
+            if (controller == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupWorkoutRoute(vm, host, controller, profile, s.run)
+        }
+        Screen.Group -> {
+            val controller = host.groups
+            if (controller == null) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) }
+            else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+                Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    nl.ergobuddy.ui.group.GroupRoute(vm, host, controller, profile, landscape)
+                }
+            }
+        }
+    }
+}
+
+/** Where the planned test can be found, which depends on the training plan. */
+@Composable
+private fun testPlannedText(plan: PlanController): StringResource {
+    val content by plan.content.collectAsState()
+    val active = (content as? PlanContent.Active)?.plan
+    return when {
+        active == null -> Res.string.fit_notice
+        offersTest(active) -> Res.string.fit_notice_plan
+        else -> Res.string.fit_notice_later
+    }
+}
+
+@Composable
+private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile: UserProfile, tab: Screen.Tab) {
+    NavShell(tab.item, vm::open) { landscape ->
+        Box(Modifier.fillMaxSize().pagePadding(landscape)) {
+            when (tab.item) {
+                NavItem.SETTINGS -> if (landscape) {
+                    val page = tab.page ?: SettingsPage.PROFILE
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        SettingsChips(page, vm::openSettings)
+                        Box(Modifier.weight(1f).fillMaxWidth()) { SettingsRoute(vm, host, profile, true, page, tab.detail) }
+                    }
+                } else SettingsRoute(vm, host, profile, false, tab.page, tab.detail)
+                NavItem.DASHBOARD -> {
+                    val fitness by vm.fitness.state.collectAsState()
+                    DashboardRoute(vm, plan, profile, landscape, fitness.plannedTest, messageShown = fitness.suggestion != null)
+                }
+                NavItem.WORKOUTS -> WorkoutsRoute(vm, host, profile, landscape, tab.detail)
+                NavItem.HISTORY -> if (tab.detail != null) HistoryRoute(vm, host, profile, landscape, tab.detail) else {
+                    val historyTab by vm.fitness.historyTab.collectAsState()
+                    val fitness by vm.fitness.state.collectAsState()
+                    nl.ergobuddy.ui.fitness.HistoryTabs(
+                        historyTab, vm.fitness::selectHistoryTab, landscape,
+                        workouts = { HistoryRoute(vm, host, profile, landscape, null, header = !landscape) },
+                        fitness = { nl.ergobuddy.ui.fitness.FitnessScreen(fitness, vm.utcOffsetMinutes(vm.nowMs), landscape, vm.fitness::cancelTest) },
+                    )
+                }
+                NavItem.SCHEMA -> PlanTabRoute(vm, plan, profile, landscape)
+            }
+        }
+    }
+}
+
+private fun Modifier.pagePadding(landscape: Boolean): Modifier = if (landscape) this else this.padding(horizontal = 16.dp, vertical = 14.dp)
+
+@Composable
+private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscape: Boolean, page: SettingsPage?, detail: String? = null) {
+    val back = { vm.openSettings(null) }
+    when (page) {
+        null -> SettingsList(profile.name, vm::openSettings)
+        SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, { vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID) }, back, vm::utcOffsetMinutes)
+        SettingsPage.ZONES -> ZonesPage(profile, vm.currentYear, landscape, vm::updateProfile, back)
+        SettingsPage.DEVICES -> {
+            val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
+            DevicesPage(ds, da, landscape, back)
+        }
+        SettingsPage.ACCOUNT -> AccountRoute(host.account, landscape, vm::utcOffsetMinutes, back, onStatement = { host.openUrl(PRIVACY_URL) })
+        SettingsPage.PRIVACY -> if (detail == IMPORT_DETAIL) {
+            val importer: ImportViewModel = viewModel { ImportViewModel(host.data) { host.account?.requestSync() } }
+            val state by importer.state.collectAsState()
+            val choose = { host.pickImportFile(importer::fileChosen) }
+            ImportPage(state, ImportActions(choose, importer::setReplaceProfile, importer::confirm, importer::reset), landscape, onBack = { vm.openSettings(SettingsPage.PRIVACY) })
+        } else {
+            val ask by vm.wipeAsked.collectAsState()
+            val exportFirst by vm.exportFirst.collectAsState()
+            PrivacyPage(
+                landscape, ask, exportFirst, vm::setExportFirst, { vm.exportData(host) }, { vm.askWipe(true) }, { vm.askWipe(false) }, { vm.wipeAll(exportFirst, host) }, back,
+                onImport = vm::openImport, onStatement = { host.openUrl(PRIVACY_URL) },
+            )
+        }
+        SettingsPage.ABOUT -> if (detail == LICENCES_DETAIL) {
+            LicencesPage(landscape, { vm.openSettings(SettingsPage.ABOUT) }, librariesFile = host.librariesFile, loadText = { Res.readBytes(it).decodeToString() })
+        } else {
+            AboutPage(
+                vm.appVersion, landscape, { vm.startWorkout(null) }, { vm.openSettings(SettingsPage.PRIVACY) }, { host.openUrl(SITE_URL) }, back,
+                onStatement = { host.openUrl(PRIVACY_URL) }, onLicences = vm::openLicences, onFeedback = { host.openUrl(FEEDBACK_URL) },
+            )
+        }
+    }
+}
+
+/** The maker's website, opened in the external browser from Settings > About. */
+const val SITE_URL = "https://jospape.nl"
+
+/** Public contact address for feedback; opens the mail app (no permission, nothing is sent by the app itself). */
+const val FEEDBACK_URL = "mailto:jospape@hotmail.com?subject=Ergo-Buddy"
+
+/** The privacy statement of the website, opened in the external browser. */
+const val PRIVACY_URL = "https://ergo-buddy.nl/privacy"

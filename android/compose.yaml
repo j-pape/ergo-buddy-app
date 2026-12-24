@@ -1,0 +1,39 @@
+# Reproducible Android build without Android Studio. First time: build the image and download the Gradle/SDK dependencies (takes a while;
+# afterwards they live in the `gradle-cache` volume of this compose project, separate from roei-coach's).
+#   docker compose --profile test run --rm core-test      # JVM and Linux-native tests of :core and :storage (iOS targets are skipped on Linux)
+#   docker compose --profile build run --rm app-build     # debug APK: app/build/outputs/apk/debug/app-debug.apk
+#   docker compose --profile tools run --rm gradle <tasks> # arbitrary Gradle command, e.g. `gradle :core:jvmTest --tests '*Engine*'`
+name: ergo-buddy-android
+services:
+  gradle:
+    build:
+      context: .
+      args:
+        UID: ${UID:-1000}
+    image: ergo-buddy-android-build
+    working_dir: /workspace
+    entrypoint: ["./gradlew", "--no-daemon", "--console=plain"]
+    volumes:
+      - .:/workspace
+      - ../tools:/tools # phrase manifest of the voice tooling (read by :core tests, written when exporting)
+      - ../contracts:/contracts # contracts, fixtures and the workout library (read by tests; -PexportLibrary writes the library)
+      - gradle-cache:/home/dev/.gradle
+      - android-home:/home/dev/.android # fixed debug keystore, so a debug APK can always be installed over the previous one
+      - konan-cache:/home/dev/.konan # Kotlin/Native compiler and dependencies (for :core:linuxX64Test)
+    profiles: ["tools"]
+    init: true
+    # Without a limit one heavy build can use up all WSL memory and hang every distro; equal values mean no extra swap.
+    mem_limit: 8g
+    memswap_limit: 8g
+  core-test:
+    extends: gradle
+    command: [":core:jvmTest", ":core:linuxX64Test", ":storage:jvmTest", ":storage:linuxX64Test"]
+    profiles: ["test"]
+  app-build:
+    extends: gradle
+    command: [":app:assembleDebug"]
+    profiles: ["build"]
+volumes:
+  gradle-cache:
+  android-home:
+  konan-cache:

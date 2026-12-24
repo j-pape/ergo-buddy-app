@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "id": "tabata-roeien",
+  "name": "Tabata-roeien",
+  "category": "sprint",
+  "description": "Twee rondes van 8 keer 20 seconden maximaal en 10 seconden rust, met 4 minuten rust tussen de rondes. Heel zwaar.",
+  "steps": [
+    {
+      "type": "block",
+      "name": "Warming-up",
+      "kind": "warmup",
+      "length": {
+        "type": "time",
+        "seconds": 600
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 50,
+        "max": 65
+      },
+      "strokeRate": {
+        "min": 18,
+        "max": 20
+      }
+    },
+    {
+      "type": "repeat",
+      "times": 2,
+      "steps": [
+        {
+          "type": "repeat",
+          "times": 8,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Tabata",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 20
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 130,
+                "max": 170
+              },
+              "strokeRate": {
+                "min": 30,
+                "max": 38
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 10
+            }
+          }
+        }
+      ],
+      "restBetween": {
+        "type": "block",
+        "name": "Rust tussen rondes",
+        "kind": "rest",
+        "length": {
+          "type": "time",
+          "seconds": 240
+        }
+      }
+    },
+    {
+      "type": "block",
+      "name": "Cooldown",
+      "kind": "cooldown",
+      "length": {
+        "type": "time",
+        "seconds": 300
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 45,
+        "max": 60
+      },
+      "strokeRate": {
+        "min": 16,
+        "max": 20
+      }
+    }
+  ]
+}

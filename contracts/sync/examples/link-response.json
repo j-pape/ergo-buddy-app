@@ -1,0 +1,8 @@
+{
+  "token": "EXAMPLE-token-not-real-0000000000000000000",
+  "deviceId": "17",
+  "accountId": "0193e0b1-2222-7000-8000-000000000001",
+  "accountName": "Sanne de Vries",
+  "consent": { "heartRate": true },
+  "serverTime": "2027-01-03T09:12:00Z"
+}

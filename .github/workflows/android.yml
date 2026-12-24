@@ -1,0 +1,50 @@
+# Tests and a debug build on GitHub's runners. No secrets: this also runs for pull requests from forks.
+name: android
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: android
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Android SDK
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools" > /dev/null
+      - name: Libraries for headless screenshots
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 fontconfig > /dev/null
+      - name: Voice generator tests (no key or network)
+        run: node --test tools/voice/generate.test.mjs
+        working-directory: ${{ github.workspace }}
+      - name: Core tests
+        run: ./gradlew --no-daemon --console=plain :core:jvmTest :core:linuxX64Test
+      - name: Storage tests
+        if: ${{ !cancelled() }}
+        run: ./gradlew --no-daemon --console=plain :storage:jvmTest :storage:linuxX64Test
+      - name: Shared tests
+        if: ${{ !cancelled() }}
+        run: ./gradlew --no-daemon --console=plain :shared:jvmTest
+      - name: Debug APK, app tests and licence list
+        if: ${{ !cancelled() }}
+        run: ./gradlew --no-daemon --console=plain :app:assembleDebug :app:testDebugUnitTest :app:checkLicences

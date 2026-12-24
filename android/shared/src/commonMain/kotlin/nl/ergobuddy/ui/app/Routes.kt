@@ -1,0 +1,126 @@
+package nl.ergobuddy.ui.app
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.history.HistoryStats
+import nl.ergobuddy.core.history.SessionBrief
+import nl.ergobuddy.core.history.WorkoutSuggestion
+import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.profile.civilDateOf
+import nl.ergobuddy.core.profile.heartRateZones
+import nl.ergobuddy.core.session.SamplePoint
+import nl.ergobuddy.core.session.isDemo
+import nl.ergobuddy.core.workout.library.WorkoutLibrary
+import nl.ergobuddy.device.deviceChips
+import nl.ergobuddy.device.toKnown
+import nl.ergobuddy.storage.StoredSession
+import nl.ergobuddy.ui.components.dateLong
+import nl.ergobuddy.ui.dashboard.DashboardScreen
+import nl.ergobuddy.ui.history.HistoryScreen
+import nl.ergobuddy.ui.history.ResultScreen
+import nl.ergobuddy.ui.plan.PlanController
+import nl.ergobuddy.ui.plan.dashboardPlan
+import nl.ergobuddy.ui.plan.planActions
+import nl.ergobuddy.ui.workouts.WorkoutDetailScreen
+import nl.ergobuddy.ui.workouts.WorkoutsScreen
+import nl.ergobuddy.ui.workouts.TestPlanning
+import nl.ergobuddy.ui.workouts.workoutView
+import nl.ergobuddy.ui.workouts.LibraryExtras
+import nl.ergobuddy.ui.workouts.LibrarySource
+
+internal fun List<StoredSession>.briefs() = map { SessionBrief(it.record.startedAtMs, it.record.durationSec, it.record.distanceM, it.record.workoutId, demo = it.record.isDemo) }
+
+@Composable
+fun DashboardRoute(vm: AppViewModel, plan: PlanController, profile: UserProfile, landscape: Boolean, plannedTest: String? = null, messageShown: Boolean = false) {
+    val sessions by vm.sessions.collectAsState()
+    val now = vm.nowMs
+    val offset = vm.utcOffsetMinutes(now)
+    val briefs = sessions.briefs()
+    // "Test plannen" after a fitness message makes the test the next workout
+    val id = plannedTest ?: WorkoutSuggestion.suggest(briefs, profile.ftpW != null, now, offset)
+    val template = WorkoutLibrary.byId(id) ?: WorkoutLibrary.rustigDuur30
+    val view = workoutView(template, profile, vm.currentYear)
+    DashboardScreen(
+        name = profile.name, nowMs = now, utcOffsetMinutes = offset, suggestion = view, ftpEstimated = view.ctx.ftp.estimated,
+        last7 = HistoryStats.last7Days(briefs, now), recent = sessions, landscape = landscape,
+        onStart = { vm.startWorkout(template.id) }, onChooseGoal = planActions(vm, plan).chooseGoal, plan = dashboardPlan(vm, plan, profile, plannedTest, messageShown),
+        onRemoveTest = if (plannedTest != null) vm.fitness::cancelTest else null, onAllHistory = { vm.open(NavItem.HISTORY) }, onOpenSession = { vm.openSession(it) },
+    )
+}
+
+@Composable
+fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscape: Boolean, detail: String?) {
+    val filter by vm.workoutFilter.collectAsState()
+    val duration by vm.durationFilter.collectAsState()
+    val source by vm.librarySource.collectAsState()
+    val ownWorkouts by vm.ownWorkouts.collectAsState()
+    val favorites by vm.favorites.collectAsState()
+    val year = vm.currentYear
+    val ownViews = remember(ownWorkouts, profile, year) { ownWorkouts.mapNotNull { it.view(profile, year) } }
+    val template = detail?.let { WorkoutLibrary.byId(it) }
+    val selected = if (detail == null) null else template?.let { workoutView(it, profile, year) } ?: ownViews.firstOrNull { it.template.id == detail }
+    if (selected != null) {
+        val id = selected.template.id
+        val connections by host.devices.connections.collectAsState()
+        val known by host.data.devices.observeAll().collectAsState(emptyList())
+        val chips = deviceChips(connections, known.mapNotNull { it.toKnown() })
+        // only the FTP tests can be planned
+        val planning = if (nl.ergobuddy.core.profile.FtpTest.isTest(id)) {
+            val fitness by vm.fitness.state.collectAsState()
+            val planned = fitness.plannedTest == id
+            TestPlanning(planned) { if (planned) vm.fitness.cancelTest() else vm.fitness.planOwnTest(id) }
+        } else null
+        WorkoutDetailScreen(
+            selected, chips, landscape, onBack = { vm.open(NavItem.WORKOUTS) }, onStart = { vm.startWorkout(id) },
+            planning = planning, favorite = id in favorites, onFavorite = { vm.toggleFavorite(id) },
+        )
+    } else {
+        val views = remember(profile, year, ownViews) { ownViews + WorkoutLibrary.all.map { workoutView(it, profile, year) } }
+        val readable = ownViews.map { it.template.id }.toSet()
+        val extras = LibraryExtras(
+            source = source,
+            onSource = { chosen ->
+                vm.setLibrarySource(chosen)
+                // what was just built on the website should be there
+                if (chosen != LibrarySource.FAVORITES) host.account?.requestSync()
+            },
+            showOwn = ownWorkouts.any { !it.shared },
+            showShared = ownWorkouts.any { it.shared },
+            favorites = favorites,
+            onFavorite = vm::toggleFavorite,
+            onGroup = if (host.groups != null) vm::openGroup else null,
+            unusable = ownWorkouts.filter { it.id !in readable },
+        )
+        WorkoutsScreen(views, filter, vm::setWorkoutFilter, duration, vm::setDurationFilter, vm::resetWorkoutFilters, landscape, onOpen = vm::openWorkoutDetail, extras = extras)
+    }
+}
+
+@Composable
+fun HistoryRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscape: Boolean, detail: String?, header: Boolean = true) {
+    val sessions by vm.sessions.collectAsState()
+    val now = vm.nowMs
+    val offset = vm.utcOffsetMinutes(now)
+    val selected = detail?.toLongOrNull()?.let { id -> sessions.firstOrNull { it.id == id } }
+    if (selected != null) {
+        val samples by produceState(emptyList<SamplePoint>(), selected.id) { value = host.data.sessions.loadSamples(selected.id) }
+        val d = civilDateOf(selected.record.startedAtMs, vm.utcOffsetMinutes(selected.record.startedAtMs))
+        val offer = selected.record.ftpCandidateW?.takeIf { it != profile.ftpW }
+        ResultScreen(
+            selected, samples, profile.heartRateZones(vm.currentYear), dateLong(d, withYear = true), offer, profile.ftpW, landscape,
+            onBack = { vm.open(NavItem.HISTORY) }, onSaveFtp = vm::saveFtpFromTest, onDelete = { vm.deleteSession(selected.id) },
+            sharing = host.imageSharing, utcOffsetMinutes = vm.utcOffsetMinutes(selected.record.startedAtMs),
+            extra = { host.groups?.kept?.let { nl.ergobuddy.ui.group.KeepWorkoutCard(it, selected.record.workoutId, onLater = null) } },
+        )
+    } else {
+        val briefs = sessions.briefs()
+        val weekly = HistoryStats.weeklyMinutes(briefs, now, offset)
+        HistoryScreen(
+            sessions, HistoryStats.last7Days(briefs, now), weekly, HistoryStats.last7DaysChangePercent(briefs, now), offset, landscape,
+            onOpen = { vm.openSession(it) }, onToWorkouts = { vm.open(NavItem.WORKOUTS) }, header = header,
+        )
+    }
+}

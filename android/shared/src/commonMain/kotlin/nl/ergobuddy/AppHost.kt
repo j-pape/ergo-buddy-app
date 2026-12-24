@@ -1,0 +1,93 @@
+package nl.ergobuddy
+
+import nl.ergobuddy.device.DeviceManager
+import nl.ergobuddy.device.NoDeviceManager
+import nl.ergobuddy.speech.SilentSpeaker
+import nl.ergobuddy.speech.Speaker
+import nl.ergobuddy.storage.AppData
+
+/** What the shared UI needs from the platform (Android activity, later iOS). */
+interface AppHost {
+    val speaker: Speaker
+
+    /** Everything the app stores (database and files). */
+    val data: AppData
+
+    /** Shown on the About screen, e.g. `0.1.0`. */
+    val appVersion: String get() = ""
+
+    /** The generated list of third-party libraries that the licences screen shows (a resource path): the one of the platform that this app is built for. */
+    val librariesFile: String get() = nl.ergobuddy.ui.settings.Licences.LIBRARIES_FILE
+
+    /** The debug panel of the workout screen (tap the title line): steers the demo rower and plays the celebrations. Off in release builds. */
+    val debugTools: Boolean get() = true
+
+    /** Current time in epoch milliseconds. */
+    fun nowMs(): Long
+
+    /** UTC offset in minutes of the device's time zone at [epochMs] (for dates in the UI); 0 = UTC. */
+    fun utcOffsetMinutes(epochMs: Long): Int = 0
+
+    /** Lets the user save [content] as a file (Android: system file picker), e.g. the data export. Nothing is sent anywhere by the app itself. */
+    fun exportFile(fileName: String, mimeType: String, content: String)
+
+    /**
+     * Opens [url] in the external browser (Android: an `ACTION_VIEW` intent; no WebView and no network access by the app itself). Returns false when
+     * nothing on the phone can open it.
+     */
+    fun openUrl(url: String): Boolean = false
+
+    /** The optional account at ergo-buddy.nl; null where the platform has none (tests, screenshots). */
+    val account: nl.ergobuddy.account.AccountController? get() = null
+
+    /** Group workouts; null when they are not built in (the default) or the platform has none. */
+    val groups: nl.ergobuddy.group.GroupController? get() = null
+
+    /** Keeps the screen on while people wait in a group lobby; the workout screen has its own ([onWorkoutActive]). */
+    fun keepScreenOn(on: Boolean) {}
+
+    /** Offers [text] to other apps (Android: the share sheet). Returns false when nothing on the phone can take it. */
+    fun shareText(text: String): Boolean = false
+
+    /** Lets the user choose a file to import; [onPicked] is not called when they cancel. */
+    fun pickImportFile(onPicked: (PickedFile) -> Unit) {}
+
+    /** Bluetooth devices: scanning, connections and the remembered devices. */
+    val devices: DeviceManager get() = NoDeviceManager()
+
+    /** Asks the user for the missing Bluetooth permissions; [onDone] is called afterwards (whatever the answer, check [DeviceManager.missingPermissions]). */
+    fun requestBlePermissions(onDone: () -> Unit) { onDone() }
+
+    /** The workout uses a real Bluetooth device (true) or the demo (false): decides the type of the foreground service. Called before [onWorkoutActive]. */
+    fun onWorkoutDeviceUse(real: Boolean) {}
+
+    /** A workout screen is (not) visible: the host keeps the screen on, goes immersive and runs the foreground service while active. */
+    fun onWorkoutActive(active: Boolean)
+
+    /** Locks the screen to landscape (true) or back to the device orientation (false). Only the workout screen locks. */
+    fun lockLandscape(locked: Boolean)
+
+    /**
+     * After the workout: stays in landscape until the phone is clearly held upright, and then follows the device again. A phone that lies flat says
+     * nothing about which way it is held, so it stays as it was, and so does a phone that cannot tell at all. [lockLandscape] ends the waiting.
+     */
+    fun releaseLandscapeWhenUpright() = lockLandscape(false)
+
+    /** False when the user switched the system animations off (Android: animator duration scale 0): the app then shows still pictures instead of motion. */
+    val animationsEnabled: Boolean get() = true
+
+    /** Deletes the raw Bluetooth logs older than 30 days (never one in use). Called at app start and when a workout starts. */
+    fun deleteExpiredRawLogs() {}
+
+    /** Deletes every raw Bluetooth log (part of "Alle gegevens wissen"). */
+    fun deleteAllRawLogs() {}
+
+    /** Saving and sharing the images of a workout; null where the platform has no support (the button is then not shown). */
+    val imageSharing: ImageSharing? get() = null
+
+    /** Text for the persistent notification while a workout runs: block and countdown. */
+    fun onWorkoutBrief(title: String, text: String)
+}
+
+/** A file the user chose: its text, or null when it could not be read (or is far too large to be an export). */
+data class PickedFile(val name: String, val text: String?)

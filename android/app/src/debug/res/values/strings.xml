@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: the name under the icon, so that the test app is not mistaken for the released one. -->
+<resources>
+    <string name="app_name">Ergo-Buddy test</string>
+</resources>

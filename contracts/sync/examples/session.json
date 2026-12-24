@@ -1,0 +1,28 @@
+{
+  "workoutId": "drempel-3x8",
+  "workoutName": "Drempel 3×8",
+  "startedAt": "2027-01-03T08:05:11Z",
+  "durationS": 4,
+  "distanceM": 17,
+  "avgPowerW": 182,
+  "avgSplitS": 124,
+  "avgSpm": 24,
+  "avgHeartRate": 142,
+  "timeInTargetPct": 82,
+  "ftpUsedW": 200,
+  "ftpEstimated": false,
+  "ftpCandidateW": null,
+  "completed": false,
+  "machine": "FTMS_ROWER",
+  "heartRateSource": "STRAP",
+  "blocks": [
+    { "index": 0, "name": "Warming-up", "kind": "WARMUP", "targetText": "100–130 W", "durationS": 4, "inTargetPct": 75, "avgPowerW": 182, "avgHeartRate": 142 }
+  ],
+  "series": {
+    "format": 1,
+    "t": [1, 2, 3, 4],
+    "powerW": [150, 190, null, 206],
+    "spm": [22, 24, null, 26],
+    "heartRate": [138, 141, 144, 145]
+  }
+}

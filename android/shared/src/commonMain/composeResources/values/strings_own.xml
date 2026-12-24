@@ -1,0 +1,16 @@
+<resources>
+    <!-- Own and shared workouts and favourites in the workout library. -->
+    <string name="filter_favorites">Favorieten</string>
+    <string name="filter_own">Eigen</string>
+    <string name="filter_shared">Gedeeld</string>
+    <string name="own_from">Van %1$s</string>
+    <string name="own_update_title">Werk de app bij</string>
+    <string name="own_update_text">Deze workout is met een nieuwere versie van de website gemaakt.</string>
+    <string name="own_unreadable_title">Kan niet worden gelezen</string>
+    <string name="own_unreadable_text">Pas deze workout op de website aan.</string>
+    <string name="fav_empty_title">Nog geen favorieten</string>
+    <string name="fav_empty_text">Tik op de ster bij een workout.</string>
+    <string name="own_one_block">1 blok</string>
+    <string name="fav_add">Favoriet maken</string>
+    <string name="fav_remove">Geen favoriet meer</string>
+</resources>

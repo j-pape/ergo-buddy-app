@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "id": "over-unders-4x5",
+  "name": "Over-unders 4×5",
+  "category": "interval",
+  "description": "Vier reeksen van 5 minuten: 3 minuten net onder je drempel, dan 2 minuten erboven. Leert je met vermoeidheid door te roeien.",
+  "steps": [
+    {
+      "type": "block",
+      "name": "Warming-up",
+      "kind": "warmup",
+      "length": {
+        "type": "time",
+        "seconds": 600
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 50,
+        "max": 65
+      },
+      "strokeRate": {
+        "min": 18,
+        "max": 20
+      }
+    },
+    {
+      "type": "repeat",
+      "times": 4,
+      "steps": [
+        {
+          "type": "block",
+          "name": "Onder",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 180
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 90,
+            "max": 95
+          },
+          "strokeRate": {
+            "min": 24,
+            "max": 26
+          }
+        },
+        {
+          "type": "block",
+          "name": "Over",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 120
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 105,
+            "max": 110
+          },
+          "strokeRate": {
+            "min": 26,
+            "max": 28
+          }
+        }
+      ],
+      "restBetween": {
+        "type": "block",
+        "name": "Rust",
+        "kind": "rest",
+        "length": {
+          "type": "time",
+          "seconds": 180
+        }
+      }
+    },
+    {
+      "type": "block",
+      "name": "Cooldown",
+      "kind": "cooldown",
+      "length": {
+        "type": "time",
+        "seconds": 300
+      },
+      "target": {
+        "type": "powerPctFtp",
+        "min": 45,
+        "max": 60
+      },
+      "strokeRate": {
+        "min": 16,
+        "max": 20
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+SQLite is in the public domain.
+
+The author disclaims copyright to the source code of SQLite. In place of a legal notice, here is a blessing:
+
+   May you do good and not evil.
+   May you find forgiveness for yourself and forgive others.
+   May you share freely, never taking more than you give.
+
+(Source: https://www.sqlite.org/copyright.html. SQLite is compiled into the app through the library "sqlite-bundled" (AndroidX), which is listed above under Apache-2.0.)

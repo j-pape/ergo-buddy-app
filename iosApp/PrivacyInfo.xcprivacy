@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!-- Privacy manifest (required for the App Store). PROPOSAL, to be checked against the symbols of the built app on a Mac (as roei-coach does).
+     No tracking. Collected data: none declared here; the optional account (sync) is described in the App Store privacy answers and in the privacy statement.
+     Required-reason APIs, same reasons as roei-coach for the same Kotlin/Compose stack:
+     - UserDefaults CA92.1: Compose Multiplatform / the system keep their own settings (the app itself stores nothing there).
+     - SystemBootTime 35F9.1: Kotlin/Native and Compose measure elapsed time (monotonic clock) within the app.
+     - FileTimestamp C617.1: stat of files in the app's own container (SQLite, Okio, Skia: sessions, sample files).
+     - DiskSpace E174.1: the Kotlin framework links statfs/fstatfs when it writes files; not used to show disk space. -->
+<plist version="1.0">
+<dict>
+    <key>NSPrivacyTracking</key><false/>
+    <key>NSPrivacyTrackingDomains</key>
+    <array/>
+    <key>NSPrivacyCollectedDataTypes</key>
+    <array/>
+    <key>NSPrivacyAccessedAPITypes</key>
+    <array>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryUserDefaults</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>CA92.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategorySystemBootTime</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>35F9.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>C617.1</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyAccessedAPIType</key><string>NSPrivacyAccessedAPICategoryDiskSpace</string>
+            <key>NSPrivacyAccessedAPITypeReasons</key>
+            <array><string>E174.1</string></array>
+        </dict>
+    </array>
+</dict>
+</plist>

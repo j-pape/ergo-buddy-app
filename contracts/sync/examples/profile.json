@@ -1,0 +1,11 @@
+{
+  "ftpW": 200,
+  "ftpEstimated": false,
+  "ftpTestedAt": "2026-11-14T10:00:00Z",
+  "weightKg": 78.0,
+  "powerZoneLowerBoundsPct": [55, 75, 90, 105, 120],
+  "maxHeartRate": 185,
+  "maxHeartRateEstimated": false,
+  "restingHeartRate": 52,
+  "heartRateZoneLowerBounds": [111, 130, 148, 167]
+}

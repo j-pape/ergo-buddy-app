@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fitness tracking -->
+    <string name="fit_tab_workouts">Workouts</string>
+    <string name="fit_tab_fitness">Conditie</string>
+    <string name="fit_chart_title">Vermogen bij dezelfde hartslag</string>
+    <string name="fit_chart_sub">Elke stip is één training bij ±%1$d bpm. Alleen stevige blokken tellen mee.</string>
+    <string name="fit_chart_gap">geen trainingen</string>
+    <string name="fit_legend_first">eerste 6: ±%1$d W</string>
+    <string name="fit_legend_last">laatste 5: ±%1$d W</string>
+
+    <string name="fit_none_title">Nog geen metingen</string>
+    <string name="fit_none_text">Een training telt mee als er na de warming-up een werkblok van minstens 6 minuten in zit, gelijkmatig en stevig genoeg, met hartslagmeting.</string>
+    <string name="fit_more_one">Nog 1 training tot je eerste vergelijking</string>
+    <string name="fit_more">Nog %1$d trainingen tot je eerste vergelijking</string>
+    <string name="fit_more_new_one">Nog 1 training tot een nieuwe vergelijking</string>
+    <string name="fit_more_new">Nog %1$d trainingen tot een nieuwe vergelijking</string>
+    <string name="fit_collected">%1$d van %2$d trainingen verzameld</string>
+    <string name="fit_more_text">We vergelijken je hartslag met je vermogen per trainingsblok (rust telt niet mee). Dit duurt even; je hoeft niets te doen.</string>
+
+    <string name="fit_wait_title">Nog geen vergelijking</string>
+    <string name="fit_wait_close">Je laatste metingen liggen nog te dicht bij elkaar. Over een paar trainingen kunnen we vergelijken.</string>
+    <string name="fit_wait_spread">Je laatste 5 metingen liggen te ver uit elkaar. Met wat regelmaat lukt het weer.</string>
+    <string name="fit_wait_intensity">Je roeide eerst veel rustiger of juist zwaarder dan nu. Dat vergelijken we niet.</string>
+
+    <string name="fit_more_watts">±%1$d W meer</string>
+    <string name="fit_less_watts">±%1$d W minder</string>
+    <string name="fit_same_watts">Ongeveer gelijk</string>
+    <string name="fit_compare_sub">bij dezelfde hartslag, laatste 5 tegenover eerste 6</string>
+    <string name="fit_chip_better">Beter</string>
+    <string name="fit_chip_lower">Lager</string>
+    <string name="fit_chip_same">Stabiel</string>
+    <string name="fit_last_test">FTP-test · %1$s</string>
+
+    <string name="fit_stale_title">Geen recente metingen</string>
+    <string name="fit_stale_text">De laatste meting was op %1$s. Sindsdien waren je trainingen rustig of ontbraken ze. Rustige trainingen meten niet mee; alleen stevige blokken tellen.</string>
+
+    <string name="fit_skip_title">Je laatste training telde niet mee</string>
+    <string name="fit_skip_hr">De hartslagmeting ontbrak (deels). Draag de band en controleer of hij verbonden is.</string>
+    <string name="fit_skip_short">Er zat geen werkblok van 6 minuten of langer in.</string>
+    <string name="fit_skip_warmup">Er ging minder dan 5 minuten warming-up aan vooraf.</string>
+    <string name="fit_skip_sprint">Het lange blok kwam na een heel zwaar blok.</string>
+    <string name="fit_skip_uneven">Het vermogen was niet gelijkmatig genoeg.</string>
+    <string name="fit_skip_easy">Het was te rustig: onder 60% van je FTP.</string>
+    <string name="fit_skip_hard">Het was te zwaar: boven 95% van je FTP.</string>
+    <string name="fit_skip_hr_low">Je hartslag bleef onder 70% van je maximum. Dat is prima voor een rustige training, maar meten kunnen we dan niet.</string>
+    <string name="fit_skip_hr_high">Je hartslag was boven 90% van je maximum.</string>
+    <string name="fit_skip_no_block">Er zat geen geschikt werkblok in.</string>
+
+    <string name="fit_planned_title">Je FTP-test staat klaar</string>
+    <string name="fit_planned_text">Je vindt de test op je dashboard.</string>
+    <string name="fit_planned_cancel">Toch niet</string>
+
+    <string name="fit_msg_done">Goed gedaan!</string>
+    <string name="fit_msg_session">%1$s · %2$s · %3$d W</string>
+    <string name="fit_msg_session_short">%1$s · %2$s</string>
+    <string name="fit_msg_up_title">Je conditie lijkt beter te worden</string>
+    <string name="fit_msg_up_text">Je roeit de laatste weken meer watt bij dezelfde hartslag. Tijd voor een test?</string>
+    <string name="fit_msg_down_title">Tijd voor een nieuwe test?</string>
+    <string name="fit_msg_down_text">Bij hetzelfde vermogen was je hartslag de laatste weken hoger. Dat kan komen door warmte, slecht slapen, drukte, een verkoudheid of even minder trainen. Een test laat zien waar je nu staat.</string>
+    <string name="fit_msg_first">Eerste 6</string>
+    <string name="fit_msg_last">Laatste 5</string>
+    <string name="fit_msg_watts">%1$d W</string>
+    <string name="fit_msg_at">bij ±%1$d bpm</string>
+    <string name="fit_msg_plan">Test plannen</string>
+    <string name="fit_msg_plan_note">Staat daarna op je dashboard.</string>
+    <string name="fit_msg_not_now">Niet nu</string>
+    <string name="fit_plan">Plannen</string>
+    <string name="fit_unplan">Niet meer plannen</string>
+    <string name="fit_notice">FTP-test gepland. Je vindt hem op je dashboard.</string>
+    <string name="fit_notice_plan">FTP-test gepland. Hij staat op je dashboard onder de training van vandaag.</string>
+    <string name="fit_notice_later">FTP-test gepland. Hij verschijnt op je dashboard zodra je schema weer trainingen toont.</string>
+</resources>

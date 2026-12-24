@@ -1,0 +1,607 @@
+package nl.ergobuddy.group
+
+import kotlinx.coroutines.CoroutineScope
+import nl.ergobuddy.core.group.GroupProgress
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.sync.Mutex
+import kotlin.time.Clock
+import kotlin.concurrent.Volatile
+import nl.ergobuddy.core.group.RowingStatus
+import nl.ergobuddy.core.group.PelotonPresenter
+import nl.ergobuddy.core.group.PelotonFrame
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.job
+import kotlinx.coroutines.launch
+import nl.ergobuddy.core.group.Connection
+import nl.ergobuddy.core.group.GroupClient
+import nl.ergobuddy.core.group.GroupCode
+import nl.ergobuddy.core.group.GroupCodec
+import nl.ergobuddy.core.group.GroupPhase
+import nl.ergobuddy.core.group.GroupSession
+import nl.ergobuddy.core.group.GroupTransport
+import nl.ergobuddy.core.group.GroupWorkout
+import nl.ergobuddy.core.workout.Block
+import nl.ergobuddy.core.group.groupVersion
+import nl.ergobuddy.core.group.MemberId
+import nl.ergobuddy.core.group.ReadyChecks
+import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.profile.effectiveFtp
+import nl.ergobuddy.core.profile.heartRateZones
+import nl.ergobuddy.core.workout.Workout
+import nl.ergobuddy.core.workout.exchange.ExchangeParser
+import nl.ergobuddy.core.workout.exchange.ExchangeResult
+import nl.ergobuddy.core.workout.library.ResolveContext
+import nl.ergobuddy.core.workout.library.WorkoutLibrary
+import nl.ergobuddy.core.workout.library.resolve
+
+/** What went wrong, in the terms of the screens. */
+enum class GroupTrouble {
+    OFF, UNKNOWN_CODE, CLOSED, NOT_LINKED, FORBIDDEN, BAD_NAME, REFUSED, TOO_MANY, APP_TOO_OLD, OFFLINE, SERVER,
+}
+
+/** Why somebody is no longer in a group. */
+enum class GroupOver { FULL, REMOVED, EXPIRED, REPLACED, LOST }
+
+data class LobbyMember(
+    val id: String,
+    val name: String,
+    val self: Boolean,
+    val starter: Boolean,
+    val rowerConnected: Boolean,
+    val left: Boolean,
+    /** Nothing heard for a while. */
+    val away: Boolean,
+    /** The two letters and the colour the starter's phone gave; null until they arrived. */
+    val letters: String? = null,
+    val colour: Int? = null,
+)
+
+/** The workout of a group as this phone will row it: without warm-up and cool-down, with its own targets. */
+data class GroupPreview(
+    val name: String,
+    val description: String,
+    val blocks: List<Block>,
+    /** For the zones of the block chart. */
+    val ftpW: Int,
+    /** The own targets rest on an estimated FTP. */
+    val ftpEstimated: Boolean,
+    /** Set when it is one of the library. */
+    val libraryId: String? = null,
+    /** The whole workout as it came, to keep it; null when the server named one of the library only. */
+    val document: String? = null,
+)
+
+data class Lobby(
+    val code: String,
+    val workoutName: String,
+    /** The length as a group, without warm-up and cool-down. */
+    val seconds: Int,
+    val plannedAtMs: Long?,
+    val starter: Boolean,
+    val members: List<LobbyMember> = emptyList(),
+    val connection: ConnectionState = ConnectionState.Connecting,
+    /** Whole seconds until the common start, counting down; 0 = it has begun; null = not started by the starter. */
+    val startsInSec: Int? = null,
+    /** The starter's phone has another version of this workout, so this one cannot follow it. */
+    val otherVersion: Boolean = false,
+    val preview: GroupPreview? = null,
+) {
+    val joinUrl: String get() = "https://ergo-buddy.nl/groep#$code"
+}
+
+sealed interface GroupStep {
+    /** Not in a group: make one or join one. */
+    data object Start : GroupStep
+
+    /** What a code leads to, before joining. */
+    data class Invited(val code: String, val invitation: GroupInvitation, val preview: GroupPreview? = null) : GroupStep
+
+    data class InLobby(val lobby: Lobby) : GroupStep
+
+    data class Over(val why: GroupOver) : GroupStep
+}
+
+data class GroupUiState(
+    val step: GroupStep = GroupStep.Start,
+    val busy: Boolean = false,
+    val trouble: GroupTrouble? = null,
+    /** A join link was opened, or there is a group to go back to, and the group screen has to be shown. */
+    val linkOpened: Boolean = false,
+    /** The workout of the group this phone was in when the app was closed; null when there is nothing to go back to. */
+    val resume: String? = null,
+)
+
+/** What the controller needs of the phone's own data. */
+interface GroupProfile {
+    suspend fun profile(): UserProfile?
+
+    /** Of the linked app; null when not linked. */
+    suspend fun deviceToken(): String?
+
+    val currentYear: Int
+}
+
+/**
+ * The app's side of a group workout: making, joining and the lobby. One per process, so that it outlives the screens. Nothing goes over the network
+ * until the user looks a code up or makes a group, and nothing any more after leaving.
+ *
+ * [scope] must use one thread at a time; every action runs on it.
+ *
+ * @param monotonicMs a clock that never jumps
+ */
+class GroupController(
+    private val api: GroupApi,
+    private val dialer: RelayDialer,
+    private val own: GroupProfile,
+    private val monotonicMs: () -> Long,
+    private val scope: CoroutineScope,
+    private val store: TextStore = NoTextStore,
+    private val wallMs: () -> Long = { Clock.System.now().toEpochMilliseconds() },
+    /** The workouts of group trainings, to keep one afterwards. */
+    val kept: KeptWorkouts? = null,
+) {
+    private val _state = MutableStateFlow(GroupUiState())
+    val state: StateFlow<GroupUiState> = _state.asStateFlow()
+
+    private var group: Running? = null
+    /** Writes and removals of the saved place happen one after another, in the order they were asked for. */
+    private val storing = Mutex()
+    private var rowerConnected = false
+    private var rowing = RowingStatus.NO_DATA
+
+    /** The common start on the own monotonic clock, once the group has started; read from the workout's thread. */
+    @Volatile private var startLocalMs: Long? = null
+
+    /** Milliseconds since the common start; negative before it, 0 when there is none. */
+    fun elapsedMs(): Long = startLocalMs?.let { monotonicMs() - it } ?: 0
+
+    private val _peloton = MutableStateFlow<PelotonFrame?>(null)
+    /** Where everybody is, while the group rows; null before the start and when this phone lost the group (it then rows on alone). */
+    val peloton: StateFlow<PelotonFrame?> = _peloton.asStateFlow()
+
+    /** How this rower is doing right now, for the score the others see. */
+    fun observe(status: RowingStatus) {
+        scope.launch { rowing = status }
+    }
+
+    private val _countdown = MutableSharedFlow<Int>(extraBufferCapacity = 4)
+    /** "Three, two, one" before the common start, each at the moment it has to be said; the same moment on every phone. */
+    val countdown: SharedFlow<Int> = _countdown.asSharedFlow()
+
+    private class Running(
+        val seat: GroupSeat,
+        val name: String,
+        val ticket: () -> String,
+        val session: GroupSession,
+        val connection: GroupConnection,
+        val client: GroupClient,
+        val job: Job,
+        var lobby: Lobby,
+    ) {
+        val presenter = PelotonPresenter(session)
+        /** The workout has started and this phone is no longer connected to the others: it goes on alone. */
+        var alone = false
+        var keptAtMs: Long? = null
+    }
+
+    private suspend fun keepPlace(running: Running, now: Long, left: Boolean = false) {
+        val start = running.session.startAtMs?.takeIf { running.client.clock.isSet }
+        keep(
+            SavedGroup(
+                running.lobby.code, running.name, running.seat.memberId, running.lobby.starter, running.ticket(), running.lobby.workoutName,
+                running.lobby.plannedAtMs, wallMs(), start?.let { wallMs() + (running.session.endAtMs - now) }, running.session.progress(now), left,
+            ).encode(),
+        )
+    }
+
+    init {
+        // only reads the phone's own file: nothing goes over the network until the user chooses to go back
+        scope.launch {
+            val saved = saved()?.takeIf { !it.left } ?: return@launch
+            _state.update { if (group == null && it.step == GroupStep.Start) it.copy(resume = saved.workoutName, linkOpened = true) else it }
+        }
+    }
+
+    private suspend fun keep(text: String?) = storing.withLock { store.save(text) }
+
+    /** The saved place, as long as it can still be of use. */
+    private suspend fun saved(): SavedGroup? {
+        val text = storing.withLock { store.load() } ?: return null
+        val saved = SavedGroup.decode(text)
+        val now = wallMs()
+        if (saved != null && now - saved.savedAtMs < KEEP_MS && (saved.endsAtMs == null || now < saved.endsAtMs)) return saved
+        keep(null)
+        return null
+    }
+
+    /** Back into the group this phone was in, in the same place. */
+    fun resume() = act {
+        val saved = saved()?.takeIf { !it.left } ?: return@act _state.update { it.copy(resume = null) }
+        val joined = when (val answer = api.join(saved.code, saved.name, saved.ticket)) {
+            is GroupResult.Ok -> answer.value
+            is GroupResult.Failed -> {
+                // gone for good: nothing to offer any more; otherwise (no network) it can be tried again
+                if (answer.problem == GroupProblem.NOT_FOUND) {
+                    keep(null)
+                    _state.update { it.copy(resume = null) }
+                }
+                return@act trouble(of(answer.problem))
+            }
+        }
+        val workout = shape(joined.workout) ?: return@act
+        val same = joined.seat.memberId == saved.memberId
+        enter(
+            joined.seat, saved.name, workout.shape,
+            Lobby(saved.code, saved.workoutName, seconds(workout.shape), saved.plannedAtMs, starter = same && saved.starter, preview = workout.preview),
+            saved.progress.takeIf { same },
+        )
+    }
+
+    /** "Not any more". */
+    fun forget() = act {
+        keep(null)
+        _state.update { it.copy(resume = null) }
+    }
+
+    /**
+     * "Alle gegevens wissen": the phone's own saved place (code, name, letters, scores) goes, and a group that is running is left without a trace. Local
+     * only, like the rest of the wipe: nothing is sent to close the group.
+     */
+    suspend fun wipe() {
+        val running = group
+        group = null
+        startLocalMs = null
+        _peloton.value = null
+        if (running != null) {
+            running.connection.leave()
+            running.job.cancel()
+        }
+        keep(null)
+        _state.value = GroupUiState()
+    }
+
+    /** Whether the phone has a rowing machine connected, for the lobby. */
+    fun setRowerConnected(connected: Boolean) {
+        scope.launch { rowerConnected = connected }
+    }
+
+    /** A join link the user opened on the phone: shows the group screen with what it leads to. Somebody already in a group stays in it. */
+    fun openLink(link: String) {
+        scope.launch {
+            _state.update { if (it.step is GroupStep.Over) GroupUiState(linkOpened = true) else it.copy(linkOpened = true) }
+            if (group == null && GroupCode.parse(link) != null) lookup(link)
+        }
+    }
+
+    fun linkShown() {
+        _state.update { it.copy(linkOpened = false) }
+    }
+
+    /** [input] is a typed or pasted code, or a join link. */
+    fun lookup(input: String) = act {
+        val code = GroupCode.parse(input) ?: return@act trouble(GroupTrouble.UNKNOWN_CODE)
+        when (val answer = api.lookup(code)) {
+            is GroupResult.Ok -> {
+                val preview = read(answer.value.workout)?.preview
+                _state.update { it.copy(step = GroupStep.Invited(code, answer.value, preview)) }
+            }
+            is GroupResult.Failed -> trouble(of(answer.problem))
+        }
+    }
+
+    fun join(name: String) = act {
+        val invited = _state.value.step as? GroupStep.Invited ?: return@act
+        val clean = GroupCodec.cleanName(name) ?: return@act trouble(GroupTrouble.BAD_NAME)
+        // somebody who was in this group on this phone takes the same place again
+        val before = saved()?.takeIf { it.code == invited.code && !it.starter }
+        val joined = when (val answer = api.join(invited.code, clean, before?.ticket)) {
+            is GroupResult.Ok -> answer.value
+            is GroupResult.Failed -> return@act trouble(of(answer.problem, name = true))
+        }
+        val workout = shape(joined.workout) ?: return@act
+        val invitation = invited.invitation
+        enter(
+            joined.seat, clean, workout.shape,
+            Lobby(invited.code, invitation.workoutName, seconds(workout.shape), invitation.plannedAtMs, starter = false, preview = workout.preview),
+            before?.progress?.takeIf { joined.seat.memberId == before.memberId },
+        )
+    }
+
+    /** Only with a linked account. */
+    fun create(name: String, workout: GroupWorkoutRef, workoutName: String, plannedAtMs: Long?) = act {
+        val clean = GroupCodec.cleanName(name) ?: return@act trouble(GroupTrouble.BAD_NAME)
+        // refused here before anything is sent
+        shape(workout) ?: return@act
+        val token = own.deviceToken() ?: return@act trouble(GroupTrouble.NOT_LINKED)
+        when (val answer = api.create(token, clean, workout, plannedAtMs)) {
+            is GroupResult.Ok -> {
+                // the starter rows the server's document too, so that every phone has exactly the same blocks
+                val made = shape(answer.value.workout) ?: return@act
+                enter(
+                    answer.value.seat, clean, made.shape,
+                    Lobby(answer.value.code, workoutName, seconds(made.shape), plannedAtMs, starter = true, preview = made.preview),
+                )
+            }
+            is GroupResult.Failed -> trouble(of(answer.problem, name = true))
+        }
+    }
+
+    /** Leaves the group; the starter also closes it, so that nobody else can join. */
+    fun leave() = act {
+        val running = group ?: return@act _state.update { GroupUiState() }
+        group = null
+        startLocalMs = null
+        _peloton.value = null
+        running.client.send(running.session.leave(running.client.sharedAt(monotonicMs())))
+        running.connection.leave()
+        running.job.cancel()
+        // a member who may come back keeps the way to the same place; the starter closes the group
+        if (running.lobby.starter) keep(null) else keepPlace(running, running.client.sharedAt(monotonicMs()), left = true)
+        _state.value = GroupUiState()
+        if (running.lobby.starter) own.deviceToken()?.let { api.close(it, running.seat.groupId) }
+    }
+
+    /** The starter starts for everyone, also when not everybody is ready. */
+    fun start() {
+        scope.launch {
+            val running = group ?: return@launch
+            if (running.lobby.starter) running.client.send(running.session.start(running.client.sharedAt(monotonicMs())))
+        }
+    }
+
+    /** The starter calls the countdown off. */
+    fun cancelStart() {
+        scope.launch {
+            val running = group ?: return@launch
+            if (running.lobby.starter) running.client.send(running.session.cancelStart(running.client.sharedAt(monotonicMs())))
+        }
+    }
+
+    /** The starter takes somebody out. */
+    fun remove(member: String) {
+        scope.launch {
+            val running = group ?: return@launch
+            if (running.lobby.starter) running.client.send(running.session.remove(MemberId(member), running.client.sharedAt(monotonicMs())))
+        }
+    }
+
+    /** Back to the start from an invitation or after a group is over. */
+    fun dismiss() {
+        scope.launch { if (group == null) _state.value = GroupUiState() }
+    }
+
+    /** One action at a time: a second tap while busy does nothing. */
+    private fun act(action: suspend () -> Unit) {
+        scope.launch {
+            if (_state.value.busy) return@launch
+            _state.update { it.copy(busy = true, trouble = null) }
+            try {
+                action()
+            } finally {
+                _state.update { it.copy(busy = false) }
+            }
+        }
+    }
+
+    private fun trouble(what: GroupTrouble) = _state.update { it.copy(trouble = what) }
+
+    private fun of(problem: GroupProblem, name: Boolean = false): GroupTrouble = when (problem) {
+        GroupProblem.OFF -> GroupTrouble.OFF
+        GroupProblem.NOT_FOUND -> GroupTrouble.CLOSED
+        GroupProblem.NOT_LINKED -> GroupTrouble.NOT_LINKED
+        GroupProblem.FORBIDDEN -> GroupTrouble.FORBIDDEN
+        GroupProblem.INVALID -> if (name) GroupTrouble.REFUSED else GroupTrouble.UNKNOWN_CODE
+        GroupProblem.TOO_MANY -> GroupTrouble.TOO_MANY
+        GroupProblem.APP_TOO_OLD -> GroupTrouble.APP_TOO_OLD
+        GroupProblem.OFFLINE -> GroupTrouble.OFFLINE
+        GroupProblem.SERVER -> GroupTrouble.SERVER
+    }
+
+    private class Readable(val shape: GroupWorkout, val preview: GroupPreview)
+
+    /** [read], with the trouble said when the workout cannot be rowed. */
+    private suspend fun shape(ref: GroupWorkoutRef): Readable? {
+        if (own.profile() == null) {
+            trouble(GroupTrouble.REFUSED)
+            return null
+        }
+        val result = read(ref)
+        if (result == null || result.shape.refusal != null) {
+            // unknown to this version: made with a newer app or website
+            trouble(if (result == null) GroupTrouble.APP_TOO_OLD else GroupTrouble.REFUSED)
+            return null
+        }
+        return result
+    }
+
+    /**
+     * The group version of a workout with this phone's own targets; null when this version cannot read it. The document came over the network: it
+     * goes through the same checks as an own workout, and its texts are made plain before they are shown.
+     */
+    private suspend fun read(ref: GroupWorkoutRef): Readable? {
+        val profile = own.profile() ?: return null
+        val context = ResolveContext(profile.effectiveFtp(), profile.heartRateZones(own.currentYear))
+        val ftp = context.ftp.value
+        return try {
+            val solo: Workout
+            val openEnded: Boolean
+            val description: String
+            var libraryId: String? = null
+            var document: String? = null
+            when (ref) {
+                is GroupWorkoutRef.Library -> {
+                    val template = WorkoutLibrary.byId(ref.id) ?: return null
+                    solo = template.resolve(context)
+                    openEnded = template.openEnded
+                    description = template.description
+                    libraryId = ref.id
+                }
+                is GroupWorkoutRef.Document -> {
+                    if (ref.json.length > MAX_DOCUMENT) return null
+                    val parsed = ExchangeParser.parse(ref.json) as? ExchangeResult.Readable ?: return null
+                    solo = Workout(parsed.workout.name, parsed.workout.templates(ftp).map { it.resolve(context) })
+                    openEnded = parsed.workout.openEnded
+                    description = parsed.workout.description
+                    libraryId = ref.libraryId
+                    document = ref.json
+                }
+            }
+            val shown = solo.groupVersion()?.blocks.orEmpty().map { it.copy(name = plain(it.name)) }
+            Readable(GroupWorkout.of(solo, openEnded), GroupPreview(plain(solo.name), plain(description), shown, ftp, context.ftp.estimated, libraryId, document))
+        } catch (_: IllegalArgumentException) {
+            null
+        }
+    }
+
+    /** Without invisible characters that could turn a line around or hide part of it. */
+    private fun plain(text: String) = text.filterNot { it.category == CharCategory.FORMAT || it.category == CharCategory.PRIVATE_USE }
+
+    private fun seconds(workout: GroupWorkout) = (workout.totalMs / 1000).toInt()
+
+    private fun enter(seat: GroupSeat, name: String, workout: GroupWorkout, lobby: Lobby, earlier: GroupProgress? = null) {
+        val session = GroupSession(MemberId(seat.memberId), MemberId(seat.starterId), name, workout)
+        earlier?.let(session::restore)
+        var ticket = seat.ticket
+        val job = Job(scope.coroutineContext.job)
+        val own = CoroutineScope(scope.coroutineContext + job)
+        lateinit var client: GroupClient
+        val connection = GroupConnection(
+            dialer, seat.relayUrl, seat.ticket,
+            renew = { old ->
+                when (val answer = api.join(lobby.code, name, old)) {
+                    is GroupResult.Ok -> GroupResult.Ok(answer.value.seat.ticket.also { ticket = it })
+                    is GroupResult.Failed -> answer
+                }
+            },
+            scope = own,
+            onFrame = { from, bytes -> client.receive(from, bytes, monotonicMs()) },
+            onOpen = { client.send(session.reconnected(client.sharedAt(monotonicMs()))) },
+        )
+        client = GroupClient(
+            session,
+            object : GroupTransport {
+                override fun send(bytes: ByteArray) = connection.send(bytes)
+            },
+        )
+        val running = Running(seat, name, { ticket }, session, connection, client, job, lobby)
+        group = running
+        startLocalMs = null
+        rowing = RowingStatus.NO_DATA
+        _peloton.value = null
+        _state.update { it.copy(step = GroupStep.InLobby(lobby)) }
+        connection.start()
+        own.launch { keepUp(running) }
+    }
+
+    /** Ticks the group and publishes what changed, until the connection is over. */
+    private suspend fun keepUp(running: Running) {
+        var joined = false
+        while (true) {
+            val session = running.session
+            val now = running.client.sharedAt(monotonicMs())
+            if (!joined && running.client.clock.isSet) {
+                running.client.send(session.join(now))
+                joined = true
+            }
+            // the block changes and the end are counted by the workout screen; here only the start
+            val cues = running.client.tick(monotonicMs()).filter { it.boundaryIndex == 0 }
+            for (cue in cues) CoroutineScope(scope.coroutineContext + running.job).launch {
+                delay(cue.playAtLocalMs - monotonicMs())
+                _countdown.emit(cue.word.beforeMs.toInt() / 1000)
+            }
+            running.client.send(
+                session.setChecks(ReadyChecks(workoutReceived = true, clockOk = running.client.clockOk, rowerConnected = rowerConnected), now),
+            )
+            // before the clock is set "now" is this phone's own time: not to be held against the group's start
+            val startAt = session.startAtMs?.takeIf { running.client.clock.isSet }
+            val started = startAt?.takeIf { now >= it }
+            if (started != null) {
+                startLocalMs = running.client.clock.localAt(started)
+                session.observe(now, rowing)
+                if (!running.alone) _peloton.value = running.presenter.frame(now)
+            }
+            if (started != null && !running.alone && over(running, now) != null) {
+                // nobody stops rowing because the group is lost: only the others disappear from the screen
+                running.alone = true
+                _peloton.value = null
+                running.connection.leave()
+                keep(null)
+            }
+            if (started == null) over(running, now)?.let { why ->
+                group = null
+                _state.value = GroupUiState(GroupStep.Over(why))
+                running.connection.leave()
+                // not the job first: this is that job, and the removal has to happen
+                keep(null)
+                running.job.cancel()
+                return
+            }
+            val kept = running.keptAtMs
+            if (joined && !running.alone && (kept == null || monotonicMs() - kept >= KEEP_EVERY_MS)) {
+                running.keptAtMs = monotonicMs()
+                keepPlace(running, now)
+            }
+            val lobby = running.lobby.copy(
+                members = members(running, now),
+                connection = running.connection.state.value,
+                // rounded up, so that "3" shows until two seconds are left
+                startsInSec = startAt?.let { maxOf(0L, (it - now + 999) / 1000).toInt() },
+                otherVersion = session.workoutMismatch,
+            )
+            if (lobby != running.lobby) {
+                running.lobby = lobby
+                _state.update { it.copy(step = GroupStep.InLobby(lobby)) }
+            }
+            delay(TICK_MS)
+        }
+    }
+
+    private fun over(running: Running, now: Long): GroupOver? {
+        when (running.session.phase(now)) {
+            GroupPhase.REMOVED -> return GroupOver.REMOVED
+            GroupPhase.FULL -> return GroupOver.FULL
+            else -> Unit
+        }
+        val state = running.connection.state.value as? ConnectionState.Ended ?: return null
+        return when (state.why) {
+            GroupEnd.LEFT -> null
+            GroupEnd.REPLACED -> GroupOver.REPLACED
+            GroupEnd.FULL -> GroupOver.FULL
+            GroupEnd.REMOVED -> GroupOver.REMOVED
+            GroupEnd.EXPIRED -> GroupOver.EXPIRED
+            GroupEnd.REFUSED -> GroupOver.LOST
+        }
+    }
+
+    private fun members(running: Running, now: Long): List<LobbyMember> = running.session.members(now).map {
+        val letters = running.session.lettersOf(it.id)
+        LobbyMember(
+            id = it.id.value,
+            name = it.name,
+            self = it.id == running.session.self,
+            starter = it.id == running.session.starter,
+            rowerConnected = it.checks.rowerConnected,
+            left = it.leftAtMs != null,
+            away = running.session.connection(it, now) != Connection.ONLINE,
+            letters = letters?.letters,
+            colour = letters?.slot,
+        )
+    }
+
+    private companion object {
+        const val TICK_MS = 100L
+        /** How often the place is written down during a group, and how long one is worth going back to. */
+        const val KEEP_EVERY_MS = 3_000L
+        const val KEEP_MS = 6 * 3_600_000L
+        /** The website takes no larger workout. */
+        const val MAX_DOCUMENT = 128 * 1024
+    }
+}
