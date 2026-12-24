@@ -28,16 +28,35 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      # The rendered clips are cached, so that Azure is only used for lines that changed. The key follows the phrase list, the voice settings and the script.
+      # Scope: this workflow starts by hand, only on main, behind the approval of the "release" environment; a pull request (also from a fork) cannot start it,
+      # and a cache written on main is not writable from a pull request. Only this job saves the key. Restored clips are checked against the manifest below.
+      - name: Restore rendered voice clips
+        id: voice-cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache
+          key: voice-${{ hashFiles('tools/voice/phrases.nl.json', 'tools/voice/voice.config.json', 'tools/voice/generate.mjs') }}
+          restore-keys: voice-
       - name: Recorded coach voice
         env:
           AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
           AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+          EXACT_CACHE: ${{ steps.voice-cache.outputs.cache-hit }}
         run: |
-          [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
+          [ "$EXACT_CACHE" = "true" ] || [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
           brew install ffmpeg
           node tools/voice/generate.mjs
+          # the clips in the app folder must be exactly the set of the manifest, whatever came out of the cache
+          node tools/voice/verify-clips.mjs
           # iOS cannot read Opus from Ogg: the same packets in a CAF container, checked clip by clip
-          node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl
+          node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl --verify
+      - name: Save rendered voice clips
+        if: steps.voice-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache
+          key: voice-${{ hashFiles('tools/voice/phrases.nl.json', 'tools/voice/voice.config.json', 'tools/voice/generate.mjs') }}
       - name: Android SDK (Gradle reads the Android module also for iOS tasks)
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
