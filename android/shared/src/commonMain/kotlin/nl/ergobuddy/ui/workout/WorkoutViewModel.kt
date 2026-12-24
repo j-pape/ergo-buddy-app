@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import nl.ergobuddy.erg.ErgConnState
 import nl.ergobuddy.erg.ErgometerSource
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.core.workout.HeartRateZones
 import nl.ergobuddy.core.celebration.CelebrationKind
 import nl.ergobuddy.core.celebration.CelebrationPicker
@@ -107,6 +108,8 @@ class WorkoutViewModel(
     private val runner: WorkoutRunner = EngineRunner(workout, sessionInfo.workoutId, sessionInfo.ftp),
     /** Picks the celebration of a completed workout; the default is shared, so the same one never plays twice in a row within a run of the app. */
     private val celebrationPicker: CelebrationPicker = SharedCelebrationPicker,
+    /** How power targets are named by the coach (watts or split); it can change in the middle of a workout. Display only, see [PowerDisplay]. */
+    private val powerDisplay: StateFlow<PowerDisplay> = MutableStateFlow(PowerDisplay.DEFAULT),
 ) : ViewModel() {
     private var demo: DemoErgometerSource? = null
     private val hrMerger = HeartRateMerger()
@@ -260,7 +263,7 @@ class WorkoutViewModel(
             if (phase == RampPhase.WARMUP || phase == RampPhase.COOLDOWN) {
                 for (ev in motivation.onState(st, nowMs)) {
                     if (phase == RampPhase.COOLDOWN && ev.type == MotivationType.BLOCK_START) continue
-                    val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks) ?: continue
+                    val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, display = powerDisplay.value) ?: continue
                     if (voiceOn) speaker.speak(utterance, interrupt = ev.priority == MotivationPriority.CRITICAL)
                 }
             }
@@ -273,7 +276,7 @@ class WorkoutViewModel(
         }
         prepareNextLines(st)
         for (ev in motivation.onState(st, nowMs)) {
-            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether) ?: continue
+            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether, powerDisplay.value) ?: continue
             say(utterance, ev.priority == MotivationPriority.CRITICAL, runner.lineDelayMs(ev.type, st))
         }
         if (st.status == RunStatus.FINISHED) finish(completed = true)
@@ -292,13 +295,17 @@ class WorkoutViewModel(
     }
 
     private var preparedFor = -1
+    private var preparedDisplay: PowerDisplay? = null
 
     /** In a group the lines of the coming block are made ready while this one is rowed. */
     private fun prepareNextLines(st: WorkoutState) {
-        if (!runner.speaksTogether || st.blockIndex == preparedFor) return
+        // also when the unit was changed halfway: the lines that were made ready in the old unit are made again in the new one
+        val display = powerDisplay.value
+        if (!runner.speaksTogether || (st.blockIndex == preparedFor && display == preparedDisplay)) return
         preparedFor = st.blockIndex
+        preparedDisplay = display
         // the rest of this block (half way, the last seconds) and the one that comes
-        (VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex) + VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex + 1))
+        (VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex, display) + VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex + 1, display))
             .distinct().forEach(speaker::prepare)
     }
 

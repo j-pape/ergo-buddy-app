@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.workouts
 
+import nl.ergobuddy.core.present.targetUnit
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.core.present.formatRange
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.present.unit
@@ -27,8 +29,15 @@ data class WorkoutView(
     val minutes: Int get() = roundHalfUpInt(totalSec / 60.0)
 
     /** The target text of the first work block, e.g. `140–150 bpm`; null for the open test block. */
-    val mainTargetText: String?
-        get() = workout.blocks.firstOrNull { it.kind == BlockKind.INTERVAL && it.target != null }?.target?.let { "${formatRange(it)} ${it.metric.unit().label}" }
+    val mainTargetText: String? get() = mainTargetText(PowerDisplay.WATT)
+
+    /** The same in the unit the rower reads power targets in. */
+    fun mainTargetText(display: PowerDisplay): String? =
+        workout.blocks.firstOrNull { it.kind == BlockKind.INTERVAL && it.target != null }?.target?.let { t ->
+            val unit = targetUnit(t, display)
+            // a split is not followed by its unit: the card says "split-doel" already, and "/500m" would break at the slash on a narrow card
+            formatRange(t, display) + if (display == PowerDisplay.SPLIT && unit == nl.ergobuddy.core.present.MetricUnit.SEC_PER_500) "" else " ${unit.label}"
+        }
 
     /** Average power target (W) over the blocks that have a power target, weighted by duration; null if there are none. */
     val averagePowerTarget: Int?

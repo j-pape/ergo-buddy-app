@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.dashboard
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.PathEffect
@@ -105,15 +107,15 @@ private fun SuggestedCard(v: WorkoutView, ftpEstimated: Boolean, onStart: () -> 
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Txt(stringResource(Res.string.dash_suggested), 12, Modifier.weight(1f), FontWeight.Bold, Palette.accent)
             Txt(
-                stringResource(when (v.template.primaryTarget) { PrimaryTarget.POWER -> Res.string.goal_watt; PrimaryTarget.HEART_RATE -> Res.string.goal_hr; PrimaryTarget.SPLIT -> Res.string.goal_split; PrimaryTarget.STROKE_RATE -> Res.string.goal_spm; PrimaryTarget.OPEN -> Res.string.goal_open }),
+                stringResource(when (v.template.primaryTarget) { PrimaryTarget.POWER -> if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.goal_split else Res.string.goal_watt; PrimaryTarget.HEART_RATE -> Res.string.goal_hr; PrimaryTarget.SPLIT -> if (LocalPowerDisplay.current.display == PowerDisplay.WATT) Res.string.goal_watt else Res.string.goal_split; PrimaryTarget.STROKE_RATE -> Res.string.goal_spm; PrimaryTarget.OPEN -> Res.string.goal_open }),
                 12, color = Palette.darkMute,
             )
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Txt(v.template.name, 26, weight = FontWeight.Bold, color = Color.White)
-                val target = v.mainTargetText ?: stringResource(Res.string.target_open)
-                Txt("${minutesText(v)} · ${v.template.category.localized()} · ${stringResource(Res.string.dash_goal)} ${target.replace(' ', '\u00A0')}", 13, color = Palette.darkMute)
+                val target = v.mainTargetText(LocalPowerDisplay.current.display) ?: stringResource(Res.string.target_open)
+                Txt("${minutesText(v)} · ${v.template.category.localized()} · ${stringResource(Res.string.dash_goal)} ${target.replace(' ', '\u00A0').replace("–", "\u2060–\u2060")}", 13, color = Palette.darkMute)
                 if (ftpEstimated && v.template.primaryTarget != PrimaryTarget.HEART_RATE) Badge(stringResource(Res.string.ftp_estimated_badge), Modifier.padding(top = 6.dp), bg = Palette.warn, fg = Palette.ink)
             }
             PillButton(stringResource(Res.string.start), onStart, style = ButtonStyle.PRIMARY, icon = Glyph.PLAY, height = 48.dp)

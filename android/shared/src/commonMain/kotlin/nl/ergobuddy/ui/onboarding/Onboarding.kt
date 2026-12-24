@@ -1,5 +1,10 @@
 package nl.ergobuddy.ui.onboarding
 
+import nl.ergobuddy.ui.components.PowerDisplayPicker
+import nl.ergobuddy.core.present.ftpLabel
+import nl.ergobuddy.core.present.powerLabel
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -357,9 +362,12 @@ private fun Power(state: OnboardingState, year: Int, landscape: Boolean, a: Onbo
             Title(stringResource(Res.string.ob_power_title))
             Muted(stringResource(Res.string.ob_power_hint), Modifier.padding(top = 4.dp, bottom = 10.dp), size = 12)
             SegmentedControl(listOf(stringResource(Res.string.ob_ftp_known), stringResource(Res.string.ob_ftp_unknown)), if (d.ftpKnown) 0 else 1, { i -> a.onDraft { it.copy(ftpKnown = i == 0) } })
+            PowerDisplayPicker(Modifier.padding(top = 12.dp))
             if (d.ftpKnown) {
                 Field(stringResource(Res.string.ob_my_ftp), d.ftp, { v -> a.onDraft { it.copy(ftp = v.filter(Char::isDigit).take(3)) } }, Modifier.padding(top = 12.dp), unit = "W", numeric = true, highlighted = true, error = DraftField.FTP in err)
                 val kg = d.weightValue()
+                // typed in watts here; as a split the same FTP is shown beside it
+                if (ftp != null && LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Muted("= " + powerLabel(ftp, PowerDisplay.SPLIT), Modifier.padding(top = 4.dp))
                 if (ftp != null && kg != null) Muted(stringResource(Res.string.ob_wkg, formatOneDecimal(ftp / kg), roundHalfUpInt(kg)), Modifier.padding(top = 4.dp))
             } else {
                 Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.warn).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -405,13 +413,14 @@ fun PowerZoneTable(zones: PowerZones, modifier: Modifier = Modifier) {
             PowerZoneList(zones)
             return@BoxWithConstraints
         }
+        val bySplit = LocalPowerDisplay.current.display == PowerDisplay.SPLIT
         val zoneWidth = if (narrow) 112.dp else 116.dp
         val powerWidth = if (narrow) 84.dp else 92.dp
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Muted(stringResource(Res.string.ob_col_zone), Modifier.width(zoneWidth), size = 10)
-                Muted(stringResource(Res.string.ob_col_power), Modifier.width(powerWidth), size = 10)
-                Muted(stringResource(Res.string.ob_col_split), if (narrow) Modifier.weight(1f) else Modifier.width(112.dp), size = 10)
+                Muted(stringResource(if (bySplit) Res.string.ob_col_split else Res.string.ob_col_power), Modifier.width(powerWidth), size = 10)
+                Muted(stringResource(if (bySplit) Res.string.ob_col_power else Res.string.ob_col_split), if (narrow) Modifier.weight(1f) else Modifier.width(112.dp), size = 10)
                 if (!narrow) Muted(stringResource(Res.string.ob_pct_of_ftp), Modifier.weight(1f), size = 10)
             }
             for (z in 6 downTo 1) {
@@ -420,12 +429,14 @@ fun PowerZoneTable(zones: PowerZones, modifier: Modifier = Modifier) {
                         ZoneChip("Z$z", Palette.zones6[z - 1])
                         Txt(zoneName(powerZoneNames, z), 14, weight = FontWeight.Bold, maxLines = 1)
                     }
+                    val watts = powerRangeText(zones, z)
+                    val split = splitRangeText(zones, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) })
                     Column(Modifier.width(powerWidth)) {
-                        Txt(powerRangeText(zones, z), 13, maxLines = 1)
+                        Txt(if (bySplit) split else watts, 13, maxLines = if (bySplit) 2 else 1)
                         if (narrow) Txt(pctText(zones, z), 11, color = Palette.mute, maxLines = 1)
                     }
                     Txt(
-                        splitRangeText(zones, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) }), 12,
+                        if (bySplit) watts else split, 12,
                         if (narrow) Modifier.weight(1f) else Modifier.width(112.dp), color = Palette.subtle, maxLines = if (narrow) 2 else 1,
                     )
                     if (!narrow) Txt(pctText(zones, z), 11, Modifier.weight(1f), color = Palette.mute, maxLines = 1)
@@ -444,8 +455,11 @@ private fun PowerZoneList(zones: PowerZones) {
                 ZoneChip("Z$z", Palette.zones6[z - 1])
                 Column(Modifier.weight(1f)) {
                     Txt(zoneName(powerZoneNames, z), 14, weight = FontWeight.Bold)
-                    Txt(powerRangeText(zones, z) + " · " + pctText(zones, z), 13)
-                    Txt(splitRangeText(zones, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) }) + " /500m", 12, color = Palette.subtle)
+                    val watts = powerRangeText(zones, z)
+                    val split = splitRangeText(zones, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) }) + " /500m"
+                    val bySplit = LocalPowerDisplay.current.display == PowerDisplay.SPLIT
+                    Txt((if (bySplit) split else watts) + " · " + pctText(zones, z), 13)
+                    Txt(if (bySplit) watts else split, 12, color = Palette.subtle)
                 }
             }
         }
@@ -470,7 +484,8 @@ private fun Devices(landscape: Boolean, content: @Composable () -> Unit) {
 private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: OnboardingActions) {
     val d = state.draft
     val unknown = stringResource(Res.string.ob_not_set)
-    val ftpText = if (d.ftpKnown && d.ftp.isNotBlank()) "${d.ftp} W" else null
+    val typedFtp = d.ftp.trim().toIntOrNull()?.takeIf { d.ftpKnown }
+    val ftpText = typedFtp?.let { ftpLabel(it, LocalPowerDisplay.current.display) } ?: if (d.ftpKnown && d.ftp.isNotBlank()) "${d.ftp} W" else null
     Panes(landscape, 1f, 1f, left = {
         Card(Modifier.fillMaxWidth().then(if (landscape) Modifier.fillMaxHeight() else Modifier), radius = 24.dp, padding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {

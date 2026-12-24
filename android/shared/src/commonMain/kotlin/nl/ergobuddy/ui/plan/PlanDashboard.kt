@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.plan
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.PowerDisplay
 import kotlinx.coroutines.delay
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
@@ -207,9 +209,9 @@ private fun Workout(view: WorkoutView?, movedFrom: Int?, actions: PlanActions, n
     if (view == null) return
     val target = stringResource(
         when (view.template.primaryTarget) {
-            PrimaryTarget.POWER -> Res.string.goal_watt
+            PrimaryTarget.POWER -> if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.goal_split else Res.string.goal_watt
             PrimaryTarget.HEART_RATE -> Res.string.goal_hr
-            PrimaryTarget.SPLIT -> Res.string.goal_split
+            PrimaryTarget.SPLIT -> if (LocalPowerDisplay.current.display == PowerDisplay.WATT) Res.string.goal_watt else Res.string.goal_split
             PrimaryTarget.STROKE_RATE -> Res.string.goal_spm
             PrimaryTarget.OPEN -> Res.string.goal_open
         },

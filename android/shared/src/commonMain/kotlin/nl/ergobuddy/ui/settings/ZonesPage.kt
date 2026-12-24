@@ -1,5 +1,9 @@
 package nl.ergobuddy.ui.settings
 
+import nl.ergobuddy.core.present.PowerDisplay
+import nl.ergobuddy.ui.components.PowerDisplayPicker
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.powerLabel
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -114,18 +118,23 @@ fun ZonesPage(
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Txt(stringResource(Res.string.zones_power), 18, weight = FontWeight.Bold)
                     Spacer1()
-                    if (ftp.estimated) Badge(stringResource(Res.string.zones_ftp_estimated, ftp.value), bg = Palette.warn, fg = Palette.ink)
+                    if (ftp.estimated) Badge(stringResource(Res.string.zones_ftp_estimated, powerLabel(ftp.value, LocalPowerDisplay.current.display)), bg = Palette.warn, fg = Palette.ink)
                 }
                 SegmentedControl(
                     listOf(stringResource(Res.string.zones_pct_ftp), stringResource(Res.string.zones_own)), if (customPower) 1 else 0,
                     { i -> onSave { it.copy(powerZoneBoundsPct = if (i == 1) (it.powerZoneBoundsPct ?: PowerZones.DEFAULT_PERCENTS) else null) } },
                     Modifier.padding(top = 10.dp),
                 )
+                PowerDisplayPicker(Modifier.padding(top = 12.dp))
                 ZoneStrip(listOf(1.5f, 1f, 1f, 1f, 1f, 1f), Palette.zones6, Modifier.padding(vertical = 12.dp))
+                val display = LocalPowerDisplay.current.display
                 for (z in 1..6) {
+                    val watts = powerRangeText(pw, z)
+                    val split = splitRangeText(pw, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) })
+                    // the unit that is chosen first and big, the other one under it
                     ZoneLine(
-                        z, Palette.zones6[z - 1], zoneName(powerZoneNames, z), if (z == 1) null else "${pw.boundaryPercents[z - 2]}%", powerRangeText(pw, z),
-                        splitRangeText(pw, z, { stringResource(Res.string.zone_and_slower, it) }, { stringResource(Res.string.zone_faster_than, it) }),
+                        z, Palette.zones6[z - 1], zoneName(powerZoneNames, z), if (z == 1) null else "${pw.boundaryPercents[z - 2]}%",
+                        if (display == PowerDisplay.SPLIT) split.replace("–", " – ") else watts, if (display == PowerDisplay.SPLIT) watts else split, // spaces around the dash: on a narrow screen the range wraps at the dash instead of inside a time
                     ) { edit = ZoneEdit.Power(z) }
                 }
                 Muted(stringResource(Res.string.zones_split_note), Modifier.padding(top = 6.dp), size = 11)
