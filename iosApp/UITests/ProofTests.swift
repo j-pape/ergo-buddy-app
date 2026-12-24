@@ -113,9 +113,12 @@ final class ProofTests: XCTestCase {
             Thread.sleep(forTimeInterval: 10); record(app, "workout-running-2")
             if tapButton(app, ["Stop", "Stoppen", "Stop workout"], wait: 3) {
                 Thread.sleep(forTimeInterval: 1.5); record(app, "workout-stop-ask")
-                tapButton(app, ["Stop", "Stoppen", "Ja, stop", "Beëindigen", "Bevestig"], wait: 3)
+                tapButton(app, ["Bewaren"], wait: 3) // the dialog: Doorgaan, Bewaren, Weggooien
                 Thread.sleep(forTimeInterval: 3); record(app, "workout-result")
-                tapButton(app, ["Klaar", "Sluiten", "Terug", "Naar het hoofdscherm", "Dashboard"], wait: 3)
+                Thread.sleep(forTimeInterval: 3); record(app, "workout-result-later")
+                XCUIDevice.shared.orientation = .portrait
+                Thread.sleep(forTimeInterval: 2); record(app, "workout-result-portrait")
+                tapButton(app, ["Klaar", "Sluiten", "Terug", "Naar het hoofdscherm", "Dashboard", "Afbeeldingen delen"], wait: 3)
                 Thread.sleep(forTimeInterval: 2); record(app, "after-result")
             }
         }
