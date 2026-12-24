@@ -67,8 +67,14 @@ fun AccountRoute(
     AccountPage(state, actions, landscape, utcOffsetMinutes, onBack)
 }
 
+/** Key of the link code that is kept while the phone is turned (see HeldState); it is removed when the code has been used or the page is left. */
+const val ACCOUNT_CODE_KEY = "account.code"
+
 @Composable
 fun AccountPage(state: AccountUiState, actions: AccountActions, landscape: Boolean, utcOffsetMinutes: (Long) -> Int, onBack: () -> Unit) {
+    // a used code must not come back: once the account is linked it is removed from what is kept
+    val held = nl.ergobuddy.ui.components.LocalHeldState.current
+    androidx.compose.runtime.LaunchedEffect(state.status.state) { if (state.status.state == AccountStatus.State.LINKED) held?.values?.remove(ACCOUNT_CODE_KEY) }
     PageBody {
         PageHeader(stringResource(Res.string.set_account), stringResource(Res.string.set_account_sub), landscape, stringResource(Res.string.nav_settings), onBack)
         if (state.status.state == AccountStatus.State.LINKED) Linked(state, actions, landscape, utcOffsetMinutes) else NotLinked(state, actions, landscape)
@@ -78,7 +84,7 @@ fun AccountPage(state: AccountUiState, actions: AccountActions, landscape: Boole
 @Composable
 private fun NotLinked(state: AccountUiState, actions: AccountActions, landscape: Boolean) {
     if (state.status.state == AccountStatus.State.REVOKED) Card(radius = 22.dp, color = Palette.softHigh) { Txt(stringResource(Res.string.acc_revoked), 14) }
-    var code by nl.ergobuddy.ui.components.rememberHeld("account.code")
+    var code by nl.ergobuddy.ui.components.rememberHeld(ACCOUNT_CODE_KEY)
     TwoPane(landscape, 1f, 1f, left = {
         Card(radius = 22.dp) {
             Txt(stringResource(Res.string.acc_link_title), 16, weight = FontWeight.Bold)
