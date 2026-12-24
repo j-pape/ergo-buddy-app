@@ -40,12 +40,14 @@ jobs:
           restore-keys: voice-
       - name: Recorded coach voice
         env:
-          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
-          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+          # with an exact cache hit the step does not even get the key: an Azure call is then impossible (and generate.mjs needs no key when all clips are cached)
+          AZURE_SPEECH_KEY: ${{ steps.voice-cache.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_KEY || '' }}
+          AZURE_SPEECH_REGION: ${{ steps.voice-cache.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_REGION || '' }}
           EXACT_CACHE: ${{ steps.voice-cache.outputs.cache-hit }}
         run: |
           [ "$EXACT_CACHE" = "true" ] || [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
           brew install ffmpeg
+          if [ "$EXACT_CACHE" = "true" ]; then echo "voice cache: exact hit, the key is not passed to this step, so no Azure request is possible"; fi
           node tools/voice/generate.mjs
       # Saved right after the render and before any check: a check that fails later must never make the next run pay for the same clips again.
       - name: Save rendered voice clips

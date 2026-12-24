@@ -221,6 +221,18 @@ test('a partial run needs an --out outside the app clip folder', async () => {
   assert.ok(!existsSync(t.appDir))
 })
 
+test('with everything in the cache no key is needed and nothing is requested', async () => {
+  const t = tree()
+  const server = await fakeAzure()
+  assert.equal((await generate(t, server, fast)).code, 0)
+  const before = server.requests.length
+  const r = await generate(t, undefined, [], {}) // no key, no region, no endpoint: any request would fail
+  assert.equal(r.code, 0, r.output)
+  assert.match(r.output, /0 texts to request/)
+  assert.match(r.output, /no request to Azure/)
+  assert.equal(server.requests.length, before)
+})
+
 test('missing credentials fail once, before any file is touched', async () => {
   const t = tree()
   const r = await generate(t, undefined, [], {})
