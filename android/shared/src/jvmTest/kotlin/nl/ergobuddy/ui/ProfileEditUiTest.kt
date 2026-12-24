@@ -30,7 +30,10 @@ class ProfileEditUiTest : ViewModelTestBase() {
     private val profile = UserProfile(name = "Sanne", birthYear = 1986, sex = Sex.VROUW, weightKg = 78.0, heightCm = 184, maxHr = 185, restHr = 52, createdAt = 1, onboardingDone = true)
 
     private fun page(shown: UserProfile = profile, onSave: ((UserProfile) -> UserProfile) -> Unit): UiHarness = UiHarness {
-        ProfilePage(shown, 2026, landscape = false, onSave = onSave, onFtpTest = {}, onBack = {})
+        // these tests type watts; typing a split is in WattOrSplitTest
+        androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.components.LocalPowerDisplay provides nl.ergobuddy.ui.components.PowerDisplayControl(nl.ergobuddy.core.present.PowerDisplay.WATT)) {
+            ProfilePage(shown, 2026, landscape = false, onSave = onSave, onFtpTest = {}, onBack = {})
+        }
     }
 
     private fun typeInto(h: UiHarness, text: String) {

@@ -105,13 +105,15 @@ fun EditValueDialog(
     validate: @Composable (String) -> String? = { null },
     /** An empty field can be saved: it clears an optional value. */
     allowBlank: Boolean = false,
+    /** The text is selected when the field gets focus, so that typing replaces it (a number always does). */
+    selectAll: Boolean = numeric,
 ) {
     var text by remember { mutableStateOf(initial) }
     val error = validate(text)
     ModalCard(onDismiss) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Txt(title, 18, weight = FontWeight.Bold)
-            Field("", text, { text = it }, unit = unit, numeric = numeric, highlighted = true, error = error != null && text.isNotBlank(), selectAllOnFocus = numeric)
+            Field("", text, { text = it }, unit = unit, numeric = numeric, highlighted = true, error = error != null && text.isNotBlank(), selectAllOnFocus = selectAll)
             if (hint != null) Muted(hint)
             if (error != null && text.isNotBlank()) Txt(error, 12, color = Palette.high)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
@@ -137,6 +139,7 @@ fun EditPill(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
 internal fun settingsSubtitle(page: SettingsPage): org.jetbrains.compose.resources.StringResource = when (page) {
     SettingsPage.PROFILE -> Res.string.set_profile_sub
     SettingsPage.ZONES -> Res.string.set_zones_sub
+    SettingsPage.POWER -> Res.string.set_power_sub
     SettingsPage.DEVICES -> Res.string.set_devices_sub
     SettingsPage.ACCOUNT -> Res.string.set_account_sub
     SettingsPage.PRIVACY -> Res.string.set_privacy_sub

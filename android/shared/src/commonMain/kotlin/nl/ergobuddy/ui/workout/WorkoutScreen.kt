@@ -21,6 +21,8 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.core.present.DeviationKind
 import nl.ergobuddy.core.present.MetricUnit
+import nl.ergobuddy.core.present.PowerDisplay
+import nl.ergobuddy.core.present.ShownTarget
 import nl.ergobuddy.core.present.TileKind
 import nl.ergobuddy.core.present.deviationOf
 import nl.ergobuddy.core.present.formatClock
@@ -183,7 +185,11 @@ private fun WorkoutContent(
 
     // ---- gauge
     val rest = isRest(block)
-    val gauge = if (target != null && ts != null) gaugeModel(target, ts) else null
+    // how a power target is read; the ramp test keeps its watt steps
+    val control = nl.ergobuddy.ui.components.LocalPowerDisplay.current
+    val display = if (ramp != null) PowerDisplay.WATT else control.display
+    val shownTarget = target?.let { ShownTarget.of(it, display) }
+    val gauge = if (target != null && ts != null) gaugeModel(target, ts, display) else null
     // a stroke rate target is about the tempo, not about pushing harder
     val tempo = target is Target.StrokeRate
     // rest: a light target in calm colours, never a verdict (no words, no checkmark, no red or green)
@@ -200,8 +206,8 @@ private fun WorkoutContent(
         }
     }
     val goalLine = if (target != null && ts != null) {
-        val unitLabel = unitText(ts.metric?.unit() ?: MetricUnit.WATT)
-        val dev = deviationOf(ts)
+        val unitLabel = unitText(if (gauge != null && shownTarget != null) gauge.unit else ts.metric?.unit() ?: MetricUnit.WATT)
+        val dev = deviationOf(ts, shownTarget)
         val sub = if (rest) "" else when (dev?.kind) {
             null -> if (status == TargetStatus.IN_RANGE) stringResource(Res.string.wk_stay_here) else ""
             DeviationKind.BELOW -> stringResource(Res.string.wk_dev_below, dev.amount, unitLabel)
@@ -212,7 +218,7 @@ private fun WorkoutContent(
         if (ramp != null && ramp.phase == RampPhase.RAMP && ramp.stepTargetW != null) {
             // the step is shown as a step, never as an FTP
             (stringResource(Res.string.wk_ramp_goal, ramp.step, ramp.stepTargetW!!) + " · " + sub).trimEnd(' ', '·')
-        } else stringResource(Res.string.wk_goal_line, formatRange(target), unitLabel, sub).trimEnd(' ', '·')
+        } else stringResource(Res.string.wk_goal_line, formatRange(target, display), unitLabel, sub).trimEnd(' ', '·')
     } else ""
     if (card != null) card() else GaugeCard(
         gauge = gauge, status = status, statusWord = word, goalLine = goalLine,
@@ -221,6 +227,10 @@ private fun WorkoutContent(
         freeValue = s.live.powerW?.let { roundHalfUpInt(it).toString() } ?: "–",
         freeUnit = stringResource(Res.string.wk_unit_w),
         calmLabel = stringResource(if (tempo) Res.string.wk_slow else Res.string.wk_calm), hardLabel = stringResource(if (tempo) Res.string.wk_fast else Res.string.wk_hard), calm = rest,
+        unitSwitch = if (ramp == null && shownTarget != null) UnitSwitch(
+            split = display == PowerDisplay.SPLIT, watt = stringResource(Res.string.wk_unit_w), splitUnit = stringResource(Res.string.wk_unit_s_per_500),
+            action = stringResource(Res.string.wk_unit_switch_action), onSwitch = control::toggle,
+        ) else null,
     )
 
     // ---- heart rate thermometer
@@ -245,7 +255,7 @@ private fun WorkoutContent(
     )
 
     // ---- tiles
-    val layout = tileLayout(target)
+    val layout = tileLayout(target, display)
     @Composable fun tile(kind: TileKind, x: Float) {
         // SPM and its range
         when (kind) {
@@ -263,7 +273,7 @@ private fun WorkoutContent(
     tile(layout.second, 1005f)
 
     // ---- next block + small tile (the ramp test has its own bottom row: what comes next, and the button to give up)
-    val next = s.nextBlock?.let { nextBlockInfo(it) }
+    val next = s.nextBlock?.let { nextBlockInfo(it, display) }
     val nextText = next?.let {
         buildString {
             append(shortName(it.name, MAX_NEXT_BLOCK)).append(' ').append(it.duration)

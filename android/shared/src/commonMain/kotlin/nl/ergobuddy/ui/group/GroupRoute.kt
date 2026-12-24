@@ -61,7 +61,8 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
         onForget = controller::forget,
     )
     val lobby = (state.step as? GroupStep.InLobby)?.lobby
-    val firstLines = remember(lobby?.preview) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0) }.orEmpty() }
+    val display = nl.ergobuddy.ui.components.LocalPowerDisplay.current.display
+    val firstLines = remember(lobby?.preview, display) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0, display) }.orEmpty() }
     CountdownVoice(lobby != null, controller.countdown, firstLines) { host.speaker }
     // the workout is in landscape: the phone turns (at the latest) when the countdown begins, not after it
     val counting = lobby?.startsInSec != null

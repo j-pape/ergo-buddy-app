@@ -1,5 +1,11 @@
 package nl.ergobuddy.ui.settings
 
+import nl.ergobuddy.ui.components.PowerDisplayPicker
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.profile.Pace
+import nl.ergobuddy.core.present.formatClock
+import nl.ergobuddy.core.present.ShownTarget
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.ui.app.LocalAccountLinked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -76,6 +82,7 @@ fun ProfilePage(
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 FtpCard(profile, landscape, onFtpTest, onEdit = { editing = Edit.FTP }, utcOffsetMinutes = utcOffsetMinutes)
+                Card(radius = 18.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp)) { PowerDisplayPicker() }
                 Card(radius = 18.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 8.dp)) {
                     val max = profile.effectiveMaxHr(currentYear)
                     Row2(stringResource(Res.string.ob_max_hr_short), "${max.value} bpm", if (max.estimated) stringResource(Res.string.estimated) else null) { editing = Edit.MAX_HR }
@@ -108,8 +115,22 @@ fun ProfilePage(
             validate = { v -> if (ProfileInput.maxHr(v) != null) null else stringResource(Res.string.err_range, ProfileLimits.MAX_HR.first, ProfileLimits.MAX_HR.last) })
         Edit.REST_HR -> EditValueDialog(stringResource(Res.string.ob_rest_hr), profile.restHr?.toString() ?: "", { editing = null }, { v -> ProfileInput.restHr(v, profile.effectiveMaxHr(currentYear).value)?.let { r -> onSave { it.copy(restHr = r) } }; editing = null }, unit = "bpm",
             validate = { v -> if (ProfileInput.restHr(v, profile.effectiveMaxHr(currentYear).value) != null) null else stringResource(Res.string.err_range, ProfileLimits.REST_HR.first, ProfileLimits.REST_HR.last) })
-        Edit.FTP -> EditValueDialog(stringResource(Res.string.ob_my_ftp), profile.ftpW?.toString() ?: "", { editing = null }, { v -> ProfileInput.ftpW(v)?.let { w -> onSave { it.copy(ftpW = w, ftpTestedAt = null) } }; editing = null }, unit = "W",
-            validate = { v -> if (ProfileInput.ftpW(v) != null) null else stringResource(Res.string.err_range, ProfileLimits.FTP_W.first, ProfileLimits.FTP_W.last) })
+        Edit.FTP -> {
+            val display = LocalPowerDisplay.current.display
+            if (display == PowerDisplay.WATT) {
+                EditValueDialog(stringResource(Res.string.ob_my_ftp), profile.ftpW?.toString() ?: "", { editing = null }, { v -> ProfileInput.ftpW(v)?.let { w -> onSave { it.copy(ftpW = w, ftpTestedAt = null) } }; editing = null }, unit = "W",
+                    validate = { v -> if (ProfileInput.ftpW(v) != null) null else stringResource(Res.string.err_range, ProfileLimits.FTP_W.first, ProfileLimits.FTP_W.last) })
+            } else {
+                // typed as a split, kept in watts. Saving without a change of the text leaves the stored watts exactly as they are: the split on show is rounded
+                val initial = profile.ftpW?.let { Pace.splitSec(it.toDouble()) }?.let(::formatClock) ?: ""
+                val fastest = formatClock(Pace.splitSec(ProfileLimits.FTP_W.last.toDouble())!!)
+                val slowest = formatClock(Pace.splitSec(ProfileLimits.FTP_W.first.toDouble())!!)
+                EditValueDialog(stringResource(Res.string.ob_my_ftp), initial, { editing = null },
+                    { v -> if (v.trim() != initial) ProfileInput.ftpFromSplit(v)?.let { w -> onSave { it.copy(ftpW = w, ftpTestedAt = null) } }; editing = null },
+                    unit = stringResource(Res.string.wk_unit_s_per_500), numeric = false, selectAll = true, hint = stringResource(Res.string.prof_ftp_split_hint),
+                    validate = { v -> if (v.trim() == initial || ProfileInput.ftpFromSplit(v) != null) null else stringResource(Res.string.err_ftp_split, fastest, slowest) })
+            }
+        }
     }
 }
 
@@ -146,10 +167,13 @@ fun FtpCard(profile: UserProfile, landscape: Boolean, onFtpTest: () -> Unit, onE
             Txt(stringResource(Res.string.prof_ftp_none), 24, Modifier.padding(top = 2.dp), FontWeight.Bold, Color.White)
             Txt(stringResource(Res.string.prof_ftp_none_text), 12, Modifier.padding(top = 6.dp, bottom = 14.dp), color = Palette.darkMute)
         } else {
+            val display = LocalPowerDisplay.current.display
             Row(Modifier.padding(top = 2.dp).noIndicationClick(onEdit), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                Txt("$ftp", 44, weight = FontWeight.Bold, color = Color.White)
-                Txt("W", 16, Modifier.padding(bottom = 8.dp), color = Palette.darkMute)
+                Txt(ShownTarget.powerText(ftp.toDouble(), display) ?: "–", 44, weight = FontWeight.Bold, color = Color.White)
+                Txt(if (display == PowerDisplay.SPLIT) stringResource(Res.string.wk_unit_s_per_500) else "W", 16, Modifier.padding(bottom = 8.dp), color = Palette.darkMute)
             }
+            // the FTP is kept in watts: beside the split the watts stay in view
+            if (display == PowerDisplay.SPLIT) Txt("$ftp W", 14, weight = FontWeight.Bold, color = Palette.darkMute)
             Txt(stringResource(Res.string.prof_wkg, formatOneDecimal(ftp / profile.weightKg)), 12, color = Palette.darkMute)
             profile.ftpTestedAt?.let { at ->
                 val d = civilDateOf(at, utcOffsetMinutes(at))

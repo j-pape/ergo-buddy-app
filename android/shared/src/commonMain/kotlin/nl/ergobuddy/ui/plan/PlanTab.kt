@@ -1,5 +1,8 @@
 package nl.ergobuddy.ui.plan
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.formatClock
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -270,12 +273,15 @@ private fun Finished(s: PlanSummary, landscape: Boolean, actions: PlanActions) {
                 StatTile(stringResource(Res.string.plan_tile_time), formatHoursMinutes(s.totalSec), stringResource(Res.string.plan_tile_hours), Modifier.weight(1f))
             }
             Row(Fill, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                val display = LocalPowerDisplay.current.display
+                fun num(w: Int) = if (display == PowerDisplay.SPLIT) (nl.ergobuddy.core.profile.Pace.splitSec(w.toDouble())?.let(::formatClock) ?: "–") else "$w"
                 val ftp = when {
                     s.ftpEndW == null -> "–"
-                    s.ftpStartW == null || s.ftpStartW == s.ftpEndW -> "${s.ftpEndW}"
-                    else -> "${s.ftpStartW} → ${s.ftpEndW}"
+                    s.ftpStartW == null || s.ftpStartW == s.ftpEndW -> num(s.ftpEndW!!)
+                    else -> "${num(s.ftpStartW!!)} → ${num(s.ftpEndW!!)}"
                 }
-                StatTile(stringResource(Res.string.plan_tile_ftp), ftp, if (s.ftpEndW == null) "" else stringResource(Res.string.plan_tile_watt), Modifier.weight(1f))
+                val unit = if (s.ftpEndW == null) "" else if (display == PowerDisplay.SPLIT) stringResource(Res.string.wk_unit_s_per_500) else stringResource(Res.string.plan_tile_watt)
+                StatTile(stringResource(Res.string.plan_tile_ftp), ftp, unit, Modifier.weight(1f))
                 StatTile(stringResource(Res.string.plan_tile_best), s.strongestWeek?.let { stringResource(Res.string.plan_tile_week, it) } ?: "–", "", Modifier.weight(1f))
             }
         }

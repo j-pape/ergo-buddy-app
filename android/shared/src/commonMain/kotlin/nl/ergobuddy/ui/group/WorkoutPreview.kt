@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.powerLabel
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,7 +41,7 @@ internal fun WorkoutPreview(preview: GroupPreview, modifier: Modifier = Modifier
     val label = stringResource(Res.string.grp_show_blocks)
     val count = preview.blocks.size
     val note = (if (count == 1) stringResource(Res.string.own_one_block) else stringResource(Res.string.wk_blocks, count)) +
-        if (preview.ftpEstimated) " · " + stringResource(Res.string.ftp_estimated_badge_w, preview.ftpW) else ""
+        if (preview.ftpEstimated) " · " + stringResource(Res.string.ftp_estimated_badge_w, powerLabel(preview.ftpW, LocalPowerDisplay.current.display)) else ""
     Column(modifier.fillMaxWidth().clickable(role = Role.Button) { open = true }.semantics { contentDescription = label }, verticalArrangement = Arrangement.Bottom) {
         BoxWithConstraints(Modifier.weight(1f, fill = false).fillMaxWidth()) {
             // one block is one green area: low, so that it does not take the screen
