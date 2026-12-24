@@ -60,6 +60,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/tones"
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=1" -af volume=4 -ac 1 -ar 48000 -c:a libopus -b:a 24k "$RUNNER_TEMP/tones/low.ogg"
           ffmpeg -loglevel error -f lavfi -i "sine=frequency=880:duration=0.5" -af volume=4 -ac 1 -ar 48000 -c:a libopus -b:a 24k "$RUNNER_TEMP/tones/high.ogg"
+          node iosApp/tools/voice-to-caf.mjs "$RUNNER_TEMP/tones"
           node iosApp/tools/voice-to-caf.mjs "$RUNNER_TEMP/tones" --verify
           xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator iosApp/tools/proof/ToneCheck.swift -o "$RUNNER_TEMP/ToneCheck"
           UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")

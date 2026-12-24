@@ -50,6 +50,7 @@ jobs:
           # the clips in the app folder must be exactly the set of the manifest, whatever came out of the cache
           node tools/voice/verify-clips.mjs
           # iOS cannot read Opus from Ogg: the same packets in a CAF container, checked clip by clip
+          node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl
           node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl --verify
       - name: Save rendered voice clips
         if: steps.voice-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
