@@ -149,6 +149,7 @@ object GeneratedSchedule {
         }
         RunningPlan(
             TrainingPlan(request, weeks), state?.ftpAtStartW, state?.pausedSince, state?.missedAnsweredThrough, state?.revision ?: 0, state?.raceStartMinute,
+            doneElsewhere = state?.doneKeys.orEmpty().toSet(),
         )
     }.getOrNull()
 }

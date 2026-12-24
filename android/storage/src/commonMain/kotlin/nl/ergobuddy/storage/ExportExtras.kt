@@ -53,7 +53,7 @@ internal class ExportExtras(
             "pausedSince" to num(p.pausedSince), "missedAnsweredThrough" to num(p.missedAnsweredThrough), "revision" to "${p.revision}",
             "turnOnMinutes" to num(p.turnOnMinutes), "turnOffMinutes" to num(p.turnOffMinutes), "longDay" to num(p.longDay),
             "longDayMinutes" to num(p.longDayMinutes), "raceStartMinute" to num(p.raceStartMinute),
-        ) + (if (p.source != PlanEntity.UPLOADED) emptyList() else listOf(
+        ) + (if (p.doneElsewhere == null) emptyList() else listOf("doneElsewhere" to str(p.doneElsewhere))) + (if (p.source != PlanEntity.UPLOADED) emptyList() else listOf(
             "source" to str(p.source), "title" to (p.title?.let { str(it) } ?: "null"),
             "ownWorkouts" to list(s.ownWorkouts) { obj("workoutId" to str(it.workoutId), "document" to str(it.document)) },
         )) + listOf(

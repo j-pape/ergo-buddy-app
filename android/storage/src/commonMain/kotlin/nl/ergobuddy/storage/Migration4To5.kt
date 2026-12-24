@@ -11,7 +11,7 @@ import androidx.sqlite.execSQL
 object Migration4To5 : Migration(4, 5) {
     override fun migrate(connection: SQLiteConnection) {
         connection.execSQL("ALTER TABLE `plans` ADD COLUMN `source` TEXT NOT NULL DEFAULT 'GENERATED'")
-        for (column in listOf("title TEXT", "remoteId TEXT", "remoteVersion INTEGER", "remoteState TEXT")) {
+        for (column in listOf("title TEXT", "remoteId TEXT", "remoteVersion INTEGER", "remoteState TEXT", "doneElsewhere TEXT")) {
             connection.execSQL("ALTER TABLE `plans` ADD COLUMN $column")
         }
         connection.execSQL("ALTER TABLE `planned_workouts` ADD COLUMN `note` TEXT")

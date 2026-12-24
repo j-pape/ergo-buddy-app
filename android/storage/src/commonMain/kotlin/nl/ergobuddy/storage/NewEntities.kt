@@ -97,6 +97,8 @@ data class PlanEntity(
     val remoteVersion: Int? = null,
     /** What is left to do for the server: null, [REMOTE_PENDING] or [REMOTE_SENT]. */
     val remoteState: String? = null,
+    /** Keys of trainings done on the phone that ran the plan before (a plan taken over), comma separated; null for none. */
+    val doneElsewhere: String? = null,
 ) {
     companion object {
         const val ACTIVE = "ACTIVE"

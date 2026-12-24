@@ -3,7 +3,11 @@ package nl.ergobuddy.storage.sync
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import nl.ergobuddy.core.plan.CompletedSession
+import nl.ergobuddy.core.plan.PlanProgress
 import nl.ergobuddy.core.plan.RunningPlan
+import nl.ergobuddy.core.profile.civilDateOf
+import nl.ergobuddy.core.session.isDemo
 import nl.ergobuddy.core.plan.schedule.GeneratedSchedule
 import nl.ergobuddy.core.plan.schedule.ScheduleReader
 import nl.ergobuddy.core.plan.schedule.ScheduleResult
@@ -80,6 +84,10 @@ class SyncEngine(
     private val device: DeviceInfo,
     /** Schedules of the account are received, run and sent; off: the sync leaves them alone. */
     private val schedulesEnabled: Boolean = false,
+    /** The UTC offset in minutes at a time, to know on which day a session was rowed. */
+    private val utcOffsetMinutes: (Long) -> Int = { 0 },
+    /** What the account lists a plan of the planner as (the app names it as its own screens do). */
+    private val scheduleName: suspend (RunningPlan) -> String = { "Schema " + isoDate(it.plan.request.startEpochDay) },
     private val clock: () -> Long,
 ) {
     /** Held by whatever reads or changes the link: linking, unlinking, checking the token and a sync. */
@@ -384,7 +392,16 @@ class SyncEngine(
         if (!schedulesEnabled) return
         val account = dao.account() ?: return
         if (!account.schedulesConsent || account.accountId != run.accountId) return
-        for (stored in plans.toSend()) {
+        val rowed = sessions.all().filter { !it.record.isDemo }.map {
+            val at = it.record.startedAtMs
+            CompletedSession(it.record.workoutId, civilDateOf(at, utcOffsetMinutes(at)).epochDay, it.record.durationSec, it.record.completed)
+        }
+        // what waits, and the running plans whose progress moved on since the account last heard of it (a training was done)
+        val waiting = plans.toSend() + plans.all().filter {
+            it.plan.remoteState == PlanEntity.REMOTE_SENT && it.plan.remoteId != null && it.plan.status == PlanEntity.ACTIVE &&
+                stateOf(it, rowed) != db.schedules().get(it.plan.remoteId)?.state?.let { json -> ScheduleState.parse(json) }
+        }
+        for (stored in waiting) {
             val plan = stored.plan
             val running = stored.toRunningPlan() ?: continue
             val generated = plan.source == PlanEntity.GENERATED
@@ -396,8 +413,8 @@ class SyncEngine(
             }
             val put = SchedulePut(
                 baseVersion = plan.remoteVersion ?: 0,
-                document = if (generated) GeneratedSchedule.toDocument(running, plan.title ?: defaultName(running)) else null,
-                state = ScheduleState.of(running, status, clock()),
+                document = if (generated) GeneratedSchedule.toDocument(running, plan.title ?: scheduleName(running)) else null,
+                state = stateOf(stored, rowed, status)?.copy(updatedAtMs = clock()),
                 takeOver = plan.remoteState == PlanEntity.REMOTE_TAKEOVER,
             )
             when (val result = call { api.putSchedule(run.token, remoteId, put) }) {
@@ -407,7 +424,7 @@ class SyncEngine(
                         // changed while it was being sent: it stays pending, with the version the server now has
                         val unchanged = now != null && now.content() == stored.content()
                         db.plans().setRemote(plan.id, remoteId, result.value.version, if (unchanged) PlanEntity.REMOTE_SENT else PlanEntity.REMOTE_PENDING)
-                        db.schedules().get(remoteId)?.let { db.schedules().upsert(it.copy(version = result.value.version)) }
+                        db.schedules().get(remoteId)?.let { db.schedules().upsert(it.copy(version = result.value.version, state = put.state?.toJson())) }
                     }
                     run.sent++
                 }
@@ -429,8 +446,17 @@ class SyncEngine(
         }
     }
 
-    /** What the account lists a plan of the planner as when nobody named it. */
-    private fun defaultName(running: RunningPlan): String = "Schema " + isoDate(running.plan.request.startEpochDay)
+    /** The state of a stored plan as the account keeps it, without the time of writing. */
+    private suspend fun stateOf(stored: StoredPlan, rowed: List<CompletedSession>, status: String = ScheduleState.ACTIVE): ScheduleState? {
+        val running = stored.toRunningPlan() ?: return null
+        val remoteId = stored.plan.remoteId
+        val documentWeeks = if (running.plan.request.uploaded && remoteId != null) {
+            (ScheduleReader.read(db.schedules().get(remoteId)?.document.orEmpty()) as? ScheduleResult.Readable)?.document?.weeks?.size
+        } else {
+            null
+        }
+        return ScheduleState.of(running, status, null, PlanProgress().doneKeys(running, rowed), documentWeeks)
+    }
 
     private suspend fun pushDeletions(run: Run, force: Boolean) {
         for (item in dao.items(run.accountId, SyncKind.SESSION, SyncState.PENDING_DELETE)) {

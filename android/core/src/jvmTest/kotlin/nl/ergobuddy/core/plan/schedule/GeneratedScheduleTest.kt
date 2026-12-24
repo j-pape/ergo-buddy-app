@@ -74,4 +74,34 @@ class GeneratedScheduleTest {
         assertEquals(started.plan.plan, restored.plan)
         assertEquals(20_860L, restored.pausedSince)
     }
+
+    @Test
+    fun takingOverContinuesWhereTheOtherPhoneWasWithItsMovedWeeksAndDoneTrainings() {
+        val doc = (ScheduleReader.read(File(File("../../contracts").takeIf { it.exists() } ?: File("/contracts"), "schedule-examples/valid/fixed-days-with-rest-week.json").readText()) as ScheduleResult.Readable).document
+        val first = (UploadedSchedule.start(doc, monday, "k", 200) as UploadedStart.Started).plan
+        // the first training of week 1 is rowed, then a pause of two weeks shifts what is left
+        val done = listOf(nl.ergobuddy.core.plan.CompletedSession(first.plan.weeks[0].workouts[0].workoutId, monday + 1, 2400))
+        val resumed = progress.resume(progress.pause(first, monday + 4), done, monday + 18)
+        val keys = progress.doneKeys(resumed, done)
+        assertEquals(setOf("u1-0"), keys)
+        val state = ScheduleState.parse(ScheduleState.of(resumed, ScheduleState.ACTIVE, 1, keys, doc.weeks.size).toJson())!!
+        assertEquals(doc.weeks.size, state.weekMondays!!.size)
+        val second = (UploadedSchedule.restore(doc, state, "k", 200) as UploadedStart.Started).plan
+        assertEquals(resumed.plan.weeks.map { it.mondays }, second.plan.weeks.map { it.mondays })
+        // without any session on this phone the done training is still done, and the rest follows the moved weeks
+        val view = progress.weekView(second, second.plan.weeks[0], emptyList(), monday + 20)
+        assertEquals(nl.ergobuddy.core.plan.PlanStatus.DONE, view.items.first { it.workout.key == "u1-0" }.status)
+        assertEquals(progress.summary(resumed, done).done, progress.summary(second, emptyList()).done)
+        assertEquals(progress.today(resumed, done, monday + 20)::class, progress.today(second, emptyList(), monday + 20)::class)
+    }
+
+    @Test
+    fun aLongDayHasTwoTrainingsOnOneDayAndNeverMore() {
+        val running = progress.start(requests[3], 200)
+        val text = GeneratedSchedule.toDocument(running, "Naar de 100 km")
+        val perDay = running.plan.weeks.flatMap { w -> w.workouts.groupBy { it.weekday }.values.map { it.size } }
+        assertEquals(2, perDay.max())
+        File("build").mkdirs()
+        File("build/sample-generated-longday.json").writeText(text)
+    }
 }

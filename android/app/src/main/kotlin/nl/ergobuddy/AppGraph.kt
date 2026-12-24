@@ -56,6 +56,7 @@ class AppGraph private constructor(context: Context) {
         System::currentTimeMillis,
         CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
         schedulesEnabled = BuildConfig.SCHEDULES_ENABLED,
+        utcOffsetMinutes = { java.util.TimeZone.getDefault().getOffset(it) / 60_000 },
         )
     }
 

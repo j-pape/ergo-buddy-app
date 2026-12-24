@@ -9,7 +9,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.SessionSink
+import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.storage.AccountStatus
+import nl.ergobuddy.ui.plan.title
+import org.jetbrains.compose.resources.getString
 import nl.ergobuddy.storage.AppData
 import nl.ergobuddy.storage.sync.DeviceInfo
 import nl.ergobuddy.storage.sync.LinkResult
@@ -40,8 +43,9 @@ class AccountController(
     private val scope: CoroutineScope,
     /** Schedules of the account (`-PschedulesEnabled`): received, run and sent. Off: the sync does not touch them. */
     val schedulesEnabled: Boolean = false,
+    utcOffsetMinutes: (Long) -> Int = { 0 },
 ) {
-    private val engine = data.syncEngine(api, device, clock, schedulesEnabled)
+    private val engine = data.syncEngine(api, device, clock, schedulesEnabled, utcOffsetMinutes, ::scheduleName)
     private val _state = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = _state.asStateFlow()
 
@@ -52,6 +56,13 @@ class AccountController(
         scope.launch {
             while (true) runSync(requests.next())
         }
+    }
+
+    /** What the account lists a plan as: what the Schema tab shows under its title, for example "Sneller op 2000 m · 8 weken". */
+    private suspend fun scheduleName(running: nl.ergobuddy.core.plan.RunningPlan): String {
+        val weeks = running.plan.weeks.size
+        val length = if (weeks == 1) getString(Res.string.plan_chip_week) else getString(Res.string.plan_chip_weeks, weeks)
+        return getString(Res.string.plan_subtitle, getString(running.plan.request.goal.title()), length)
     }
 
     /** The answer to the question whether schedules may go to the account. */

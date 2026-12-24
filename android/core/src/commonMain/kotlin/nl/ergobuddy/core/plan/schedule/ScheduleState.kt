@@ -1,6 +1,7 @@
 package nl.ergobuddy.core.plan.schedule
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -21,6 +22,15 @@ data class ScheduleState(
     val ftpAtStartW: Int? = null,
     val raceStartMinute: Int? = null,
     val updatedAtMs: Long? = null,
+    /**
+     * Uploaded schedules: per week of the document the Mondays of the calendar weeks in which it was or is active (a pause moves them), the last is the
+     * current one; empty for a week the schedule no longer counts (a late start on a race schedule).
+     */
+    val weekMondays: List<List<Long>>? = null,
+    /** 0-based indexes of the weeks that fell in a pause of a race schedule. */
+    val skippedWeeks: List<Int>? = null,
+    /** The keys of the trainings that are done. */
+    val doneKeys: List<String>? = null,
 ) {
     fun toJson(): String = buildJsonObject {
         put("status", status)
@@ -31,6 +41,9 @@ data class ScheduleState(
         put("ftpAtStartW", ftpAtStartW?.let { JsonPrimitive(it) } ?: JsonNull)
         put("raceStartMinute", raceStartMinute?.let { JsonPrimitive(it) } ?: JsonNull)
         put("updatedAt", updatedAtMs?.let { JsonPrimitive(isoDateTime(it)) } ?: JsonNull)
+        weekMondays?.let { weeks -> put("weekMondays", JsonArray(weeks.map { w -> JsonArray(w.map { JsonPrimitive(isoDate(it)) }) })) }
+        skippedWeeks?.let { put("skippedWeeks", JsonArray(it.map { i -> JsonPrimitive(i) })) }
+        doneKeys?.let { put("doneKeys", JsonArray(it.map { k -> JsonPrimitive(k) })) }
     }.toString()
 
     companion object {
@@ -40,10 +53,19 @@ data class ScheduleState(
         const val STOPPED = "stopped"
 
         /** The state of a running plan; [status] is one of the constants. */
-        fun of(running: RunningPlan, status: String, updatedAtMs: Long?) = ScheduleState(
-            status, running.plan.request.startEpochDay, running.pausedSince, running.missedAnsweredThrough, running.revision, running.ftpAtStartW,
-            running.raceStartMinute, updatedAtMs,
-        )
+        /** [documentWeeks]: the number of weeks of the uploaded document, for the Mondays; the weeks this plan no longer counts come first. */
+        fun of(running: RunningPlan, status: String, updatedAtMs: Long?, done: Collection<String> = emptyList(), documentWeeks: Int? = null): ScheduleState {
+            val weeks = running.plan.weeks
+            val dropped = if (running.plan.request.uploaded && documentWeeks != null) documentWeeks - weeks.size else -1
+            return ScheduleState(
+                status, running.plan.request.startEpochDay, running.pausedSince, running.missedAnsweredThrough, running.revision, running.ftpAtStartW,
+                running.raceStartMinute, updatedAtMs,
+                // a generated plan has its Mondays and skipped weeks in its document
+                weekMondays = if (dropped >= 0) List(dropped) { emptyList<Long>() } + weeks.map { it.mondays } else null,
+                skippedWeeks = if (dropped >= 0) weeks.indices.filter { weeks[it].skipped }.map { it + dropped }.ifEmpty { null } else null,
+                doneKeys = done.toList().sorted(),
+            )
+        }
 
         /** Null for text that is not a state this app can read. */
         fun parse(json: String): ScheduleState? = runCatching {
@@ -55,6 +77,9 @@ data class ScheduleState(
                 startEpochDay = text("startDate")?.let(::parseDate), pausedSince = text("pausedSince")?.let(::parseDate),
                 missedAnsweredThrough = text("missedAnsweredThrough")?.let(::parseDate), revision = number("revision") ?: 0,
                 ftpAtStartW = number("ftpAtStartW"), raceStartMinute = number("raceStartMinute"),
+                weekMondays = (o["weekMondays"] as? JsonArray)?.map { w -> (w as JsonArray).map { parseDate((it as JsonPrimitive).content) } },
+                skippedWeeks = (o["skippedWeeks"] as? JsonArray)?.map { (it as JsonPrimitive).content.toInt() },
+                doneKeys = (o["doneKeys"] as? JsonArray)?.map { (it as JsonPrimitive).content },
             )
         }.getOrNull()
     }

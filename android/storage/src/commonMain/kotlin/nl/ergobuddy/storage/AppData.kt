@@ -33,8 +33,10 @@ class AppData(
     /** The token of the linked app, for making a group workout; null when not (or no longer) linked. */
     suspend fun deviceToken(): String? = if (account.status().state == AccountStatus.State.LINKED) tokens.read() else null
 
-    fun syncEngine(api: SyncApi, device: DeviceInfo, clock: () -> Long, schedulesEnabled: Boolean = false): SyncEngine =
-        SyncEngine(db, sessions, api, tokens, device, schedulesEnabled, clock)
+    fun syncEngine(
+        api: SyncApi, device: DeviceInfo, clock: () -> Long, schedulesEnabled: Boolean = false, utcOffsetMinutes: (Long) -> Int = { 0 },
+        scheduleName: suspend (nl.ergobuddy.core.plan.RunningPlan) -> String = { "Schema " + nl.ergobuddy.core.plan.schedule.isoDate(it.plan.request.startEpochDay) },
+    ): SyncEngine = SyncEngine(db, sessions, api, tokens, device, schedulesEnabled, utcOffsetMinutes, scheduleName, clock)
 
     /**
      * How far the fitness measurements have been derived from the sessions (a small text the app owns). It lives next to the sample files, so

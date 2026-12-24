@@ -108,6 +108,7 @@ class ScheduleSyncTest {
         // started here: only its state goes, never the document
         val id = startUploaded("0193f0a2-5555-7b3a-9d42-5a1f0c2e9b21")
         val before = server.account().schedules.getValue("0193f0a2-5555-7b3a-9d42-5a1f0c2e9b21").document
+        // the session itself and the state of the schedule
         assertEquals(1, sync().sent)
         val held = server.account().schedules.getValue("0193f0a2-5555-7b3a-9d42-5a1f0c2e9b21")
         assertEquals(before, held.document)
@@ -266,5 +267,31 @@ class ScheduleSyncTest {
         assertEquals(0, done.sent)
         assertNull(db.schedules().get("s1"))
         assertTrue(server.account().schedules.values.none { it.source == "generated" })
+    }
+
+    @Test
+    fun aTrainingThatIsDoneAndTheMovedWeeksGoToTheAccountSoAnotherPhoneContinuesThere() = runTest {
+        link()
+        consent()
+        server.account().uploadSchedule("s1", document)
+        sync()
+        val id = startUploaded("s1")
+        sync()
+        assertEquals(emptyList(), server.account().schedules.getValue("s1").state!!.doneKeys)
+        // the first training is rowed on its day (Tuesday of the first week), no change of the plan itself
+        val at = (monday + 1) * 86_400_000L + 9 * 3_600_000L
+        data.sessions.save(nl.ergobuddy.storage.testRecord("Duur 45 min", at, nl.ergobuddy.storage.realRower).copy(workoutId = "duur-45", completed = true))
+        // the session itself and the state of the schedule
+        assertEquals(2, sync().sent)
+        val held = server.account().schedules.getValue("s1").state!!
+        assertEquals(listOf("u1-0"), held.doneKeys)
+        assertEquals(3, held.weekMondays!!.size)
+        // nothing new: nothing is sent again
+        assertEquals(0, sync().sent)
+        // a second phone restores from what the account holds
+        val doc = (ScheduleReader.read(server.account().schedules.getValue("s1").document) as ScheduleResult.Readable).document
+        val other = (UploadedSchedule.restore(doc, held, "s1", 200) as UploadedStart.Started).plan
+        assertEquals(setOf("u1-0"), other.doneElsewhere)
+        assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
     }
 }

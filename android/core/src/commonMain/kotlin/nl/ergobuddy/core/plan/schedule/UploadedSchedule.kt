@@ -128,9 +128,16 @@ object UploadedSchedule {
         val startDay = state.startEpochDay ?: return UploadedStart.NothingLeft
         val started = start(document, startDay, scheduleKey, state.ftpAtStartW ?: ftpW, state.ftpAtStartW)
         if (started !is UploadedStart.Started) return started
+        val kept = started.plan.plan.weeks
+        val offset = document.weeks.size - kept.size
+        val moved = state.weekMondays?.takeIf { it.size == document.weeks.size && kept.indices.all { i -> it[offset + i].isNotEmpty() } }
+        val weeks = kept.mapIndexed { i, w ->
+            if (moved == null) w else w.copy(mondays = moved[offset + i], skipped = state.skippedWeeks.orEmpty().contains(offset + i))
+        }
         val plan = started.plan.copy(
+            plan = started.plan.plan.copy(weeks = weeks),
             pausedSince = state.pausedSince, missedAnsweredThrough = state.missedAnsweredThrough, revision = state.revision,
-            raceStartMinute = state.raceStartMinute,
+            raceStartMinute = state.raceStartMinute, doneElsewhere = state.doneKeys.orEmpty().toSet(),
         )
         return started.copy(plan = plan)
     }

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "de100632511371721bedf0c7d96cc817",
+    "identityHash": "90415b1c2ef50c682b602d312d40ff3a",
     "entities": [
       {
         "tableName": "profile",
@@ -557,7 +557,7 @@
       },
       {
         "tableName": "plans",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `goal` TEXT NOT NULL, `weeks` INTEGER, `perWeek` INTEGER NOT NULL, `maxMinutes` INTEGER NOT NULL, `level` TEXT NOT NULL, `startEpochDay` INTEGER NOT NULL, `fixedDays` TEXT NOT NULL, `raceEpochDay` INTEGER, `raceDistanceM` INTEGER, `ftpAtStartW` INTEGER, `pausedSince` INTEGER, `missedAnsweredThrough` INTEGER, `revision` INTEGER NOT NULL, `turnOnMinutes` INTEGER, `turnOffMinutes` INTEGER, `longDay` INTEGER, `longDayMinutes` INTEGER, `raceStartMinute` INTEGER, `source` TEXT NOT NULL DEFAULT 'GENERATED', `title` TEXT, `remoteId` TEXT, `remoteVersion` INTEGER, `remoteState` TEXT)",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `status` TEXT NOT NULL, `createdAt` INTEGER NOT NULL, `goal` TEXT NOT NULL, `weeks` INTEGER, `perWeek` INTEGER NOT NULL, `maxMinutes` INTEGER NOT NULL, `level` TEXT NOT NULL, `startEpochDay` INTEGER NOT NULL, `fixedDays` TEXT NOT NULL, `raceEpochDay` INTEGER, `raceDistanceM` INTEGER, `ftpAtStartW` INTEGER, `pausedSince` INTEGER, `missedAnsweredThrough` INTEGER, `revision` INTEGER NOT NULL, `turnOnMinutes` INTEGER, `turnOffMinutes` INTEGER, `longDay` INTEGER, `longDayMinutes` INTEGER, `raceStartMinute` INTEGER, `source` TEXT NOT NULL DEFAULT 'GENERATED', `title` TEXT, `remoteId` TEXT, `remoteVersion` INTEGER, `remoteState` TEXT, `doneElsewhere` TEXT)",
         "fields": [
           {
             "fieldPath": "id",
@@ -699,6 +699,11 @@
           {
             "fieldPath": "remoteState",
             "columnName": "remoteState",
+            "affinity": "TEXT"
+          },
+          {
+            "fieldPath": "doneElsewhere",
+            "columnName": "doneElsewhere",
             "affinity": "TEXT"
           }
         ],
@@ -1191,7 +1196,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'de100632511371721bedf0c7d96cc817')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '90415b1c2ef50c682b602d312d40ff3a')"
     ]
   }
 }

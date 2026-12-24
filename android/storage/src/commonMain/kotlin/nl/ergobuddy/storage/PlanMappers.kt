@@ -30,6 +30,7 @@ fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE,
         // what only the stored plan knows stays when the plan is saved again after a change of its progress
         title = previous?.plan?.title, remoteId = previous?.plan?.remoteId, remoteVersion = previous?.plan?.remoteVersion,
         remoteState = previous?.plan?.remoteState,
+        doneElsewhere = doneElsewhere.takeIf { it.isNotEmpty() }?.sorted()?.joinToString(","),
     )
     val weeks = plan.weeks.map { week ->
         PlanWeekEntity(id, week.number, encodeIntList(week.mondays.map { it.toInt() })!!, week.kind.name, week.skipped, week.note)
@@ -100,5 +101,7 @@ fun StoredPlan.toRunningPlan(): RunningPlan? = runCatching {
         )
     }
     require(planWeeks.isNotEmpty())
-    RunningPlan(TrainingPlan(request, planWeeks), plan.ftpAtStartW, plan.pausedSince, plan.missedAnsweredThrough, plan.revision, plan.raceStartMinute)
+    RunningPlan(TrainingPlan(request, planWeeks), plan.ftpAtStartW, plan.pausedSince, plan.missedAnsweredThrough, plan.revision, plan.raceStartMinute,
+        plan.doneElsewhere?.split(',')?.filter { it.isNotEmpty() }?.toSet().orEmpty(),
+    )
 }.getOrNull()

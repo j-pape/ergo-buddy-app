@@ -207,6 +207,7 @@ internal object ExportParser {
             raceStartMinute = p.optionalInt("raceStartMinute", 0 until MINUTES_PER_DAY),
             source = if (p.has("source")) p.str("source").also { if (it != PlanEntity.UPLOADED) p.fail("source", "only an uploaded schedule has a source") } else PlanEntity.GENERATED,
             title = if (p.has("title")) p.strOrNull("title") else null,
+            doneElsewhere = if (p.has("doneElsewhere")) p.strOrNull("doneElsewhere", 20_000) else null,
         )
         val own = if (p.has("ownWorkouts")) p.objects("ownWorkouts") { PlanOwnWorkoutEntity(0, it.str("workoutId"), it.str("document", 200_000)) } else emptyList()
         if ((entity.raceEpochDay == null) != (entity.raceDistanceM == null)) p.fail("raceDistanceM", "a race has both a date and a distance")
