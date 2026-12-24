@@ -58,10 +58,13 @@ interface AppHost {
     /** Asks the user for the missing Bluetooth permissions; [onDone] is called afterwards (whatever the answer, check [DeviceManager.missingPermissions]). */
     fun requestBlePermissions(onDone: () -> Unit) { onDone() }
 
-    /** The workout uses a real Bluetooth device (true) or the demo (false): decides the type of the foreground service. Called before [onWorkoutActive]. */
+    /** The workout uses a real Bluetooth device (true) or the demo (false): only a real device gets the foreground service. Called before [onWorkoutActive]. */
     fun onWorkoutDeviceUse(real: Boolean) {}
 
-    /** A workout screen is (not) visible: the host keeps the screen on, goes immersive and runs the foreground service while active. */
+    /** Tells [listener] when the app goes out of sight (false) and comes back (true); null stops telling. */
+    fun watchForeground(listener: ((Boolean) -> Unit)?) {}
+
+    /** A workout screen is (not) visible: the host keeps the screen on, goes immersive and, for a real device, runs the foreground service. */
     fun onWorkoutActive(active: Boolean)
 
     /** Locks the screen to landscape (true) or back to the device orientation (false). Only the workout screen locks. */

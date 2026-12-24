@@ -2,6 +2,12 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.4.1
+
+- Verlaat je de app tijdens een demo-workout, dan wacht de demo op je. Met een echte roeimachine loopt je training gewoon door. In een groep loopt de klok voor iedereen door.
+- Je account verwijderen vind je nu bij Instellingen, Account.
+- Draai je je telefoon, dan blijft staan wat je hebt getypt.
+
 ## 0.4.0
 
 - Je doelen en je FTP zie je nu als split per 500 meter. Liever watt? Tik tijdens het roeien op de meter, of kies het bij Instellingen.

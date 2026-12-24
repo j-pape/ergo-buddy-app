@@ -26,6 +26,7 @@
     <string name="acc_err_update">Werk eerst de app bij: deze versie kan niet meer koppelen.</string>
     <string name="acc_linked_to">Gekoppeld aan het account van %1$s</string>
     <string name="acc_linked_check">Klopt dit niet? Ontkoppel dan meteen.</string>
+    <string name="acc_delete">Account verwijderen</string>
     <string name="acc_older_title">Oudere trainingen meesturen?</string>
     <string name="acc_older_text">Op deze telefoon staan trainingen van vóór deze versie (%1$d). Van die trainingen weet de app niet of het demo's waren. Zaten er geen demo's bij die je liever niet op de website ziet, stuur ze dan mee.</string>
     <string name="acc_older_send">Meesturen</string>

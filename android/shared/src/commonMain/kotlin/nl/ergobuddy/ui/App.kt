@@ -322,7 +322,10 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
             val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
             DevicesPage(ds, da, landscape, back)
         }
-        SettingsPage.ACCOUNT -> AccountRoute(host.account, landscape, vm::utcOffsetMinutes, back, onStatement = { host.openUrl(PRIVACY_URL) })
+        SettingsPage.ACCOUNT -> AccountRoute(
+            host.account, landscape, vm::utcOffsetMinutes, back,
+            onStatement = { host.openUrl(PRIVACY_URL) }, onDeleteAccount = { host.openUrl(ACCOUNT_DELETE_URL) },
+        )
         SettingsPage.PRIVACY -> if (detail == IMPORT_DETAIL) {
             val importer: ImportViewModel = viewModel { ImportViewModel(host.data) { host.account?.requestSync() } }
             val state by importer.state.collectAsState()
@@ -355,3 +358,6 @@ const val FEEDBACK_URL = "mailto:jospape@hotmail.com?subject=Ergo-Buddy"
 
 /** The privacy statement of the website, opened in the external browser. */
 const val PRIVACY_URL = "https://ergo-buddy.nl/privacy"
+
+/** Where the website explains and offers deleting the account. */
+const val ACCOUNT_DELETE_URL = "https://ergo-buddy.nl/account-verwijderen"

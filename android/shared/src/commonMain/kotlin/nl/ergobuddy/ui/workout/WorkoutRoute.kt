@@ -80,6 +80,11 @@ fun WorkoutRoute(
     BackHandler(enabled = summary != null) { onExit() }
 
     LaunchedEffect(ui.ergLabel) { host.onWorkoutDeviceUse(ui.ergLabel != ErgLabel.DEMO) }
+    // a demo workout waits while the app is out of sight
+    DisposableEffect(vm) {
+        host.watchForeground(vm::setInForeground)
+        onDispose { host.watchForeground(null) }
+    }
     // screen on, immersive and foreground service only while the workout screen is visible
     LaunchedEffect(summary == null) { host.onWorkoutActive(summary == null) }
     // whatever way the screen is left (discard, back, exit after the summary, an exception), the service, the wake lock and the hidden bars end with it

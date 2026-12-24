@@ -45,6 +45,9 @@ class DemoErgometerSource(
     private val scale = MutableStateFlow(timeScale)
     private var job: Job? = null
 
+    /** The simulated rower stops and its clock with it: nothing is sent until this is false again. */
+    var paused = false
+
     /** Current time acceleration factor. */
     val timeScale: Double get() = scale.value
 
@@ -66,6 +69,7 @@ class DemoErgometerSource(
             while (isActive) {
                 // one simulated second per step; at timeScale 10 that is 100 ms of real time
                 delay((1000.0 / scale.value).toLong().coerceAtLeast(1))
+                if (paused) continue
                 val e = effort.value
                 simulator.targetPowerW = e.powerW
                 simulator.targetSpm = e.spm
