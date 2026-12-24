@@ -92,7 +92,7 @@ final class ProofTests: XCTestCase {
                 if tapButton(app, ["Maak een groep", "Groep maken", "Nieuwe groep", "Kies een workout", "Start een groep"], wait: 3) {
                     Thread.sleep(forTimeInterval: 3); record(app, "group-create")
                 }
-                tapButton(app, ["Terug", "Sluiten", "Annuleren"], wait: 2)
+                tapButton(app, ["Workouts", "Terug", "Sluiten"], wait: 2) // the back button of the group screen is labelled with the screen it returns to
                 Thread.sleep(forTimeInterval: 1)
             }
         }
