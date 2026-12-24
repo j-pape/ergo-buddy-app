@@ -35,7 +35,7 @@ jobs:
       - name: Libraries for headless screenshots
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 fontconfig > /dev/null
       - name: Voice generator tests (no key or network)
-        run: node --test tools/voice/generate.test.mjs
+        run: node --test tools/voice/generate.test.mjs tools/voice/verify-clips.test.mjs
         working-directory: ${{ github.workspace }}
       - name: Core tests
         run: ./gradlew --no-daemon --console=plain :core:jvmTest :core:linuxX64Test
