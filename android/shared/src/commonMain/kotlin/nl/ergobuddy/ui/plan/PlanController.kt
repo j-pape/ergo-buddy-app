@@ -404,6 +404,22 @@ class PlanController(
         }
     }
 
+    /**
+     * The answer to a conflict: this phone takes the version the account holds. The plan is made again from the document and the state at the
+     * account, so it follows the account from now on. Only possible once the phone has pulled that version (the next sync does).
+     */
+    fun takeAccountVersion() = write {
+        val stored = data.plans.active() ?: return@write
+        val remoteId = stored.plan.remoteId ?: return@write
+        val entity = data.schedules.get(remoteId) ?: return@write
+        if (stored.plan.remoteState != nl.ergobuddy.storage.PlanEntity.REMOTE_CONFLICT || entity.version < (stored.plan.remoteVersion ?: 0)) return@write
+        val document = (ScheduleReader.read(entity.document) as? ScheduleResult.Readable)?.document ?: return@write
+        val state = entity.state?.let { ScheduleState.parse(it) }
+        val running = GeneratedSchedule.restore(document, state, profile?.ftpW ?: ScheduleLimits.REFERENCE_FTP) ?: return@write
+        val fresh = running.toStored(stored.plan.createdAt, id = stored.plan.id, previous = stored)
+        data.plans.save(fresh.copy(plan = fresh.plan.copy(remoteId = remoteId, remoteVersion = entity.version, remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_SENT)))
+    }
+
     fun applyChange(done: () -> Unit) {
         val state = _wizard.value
         if (!state.changing || !canContinue(state)) return

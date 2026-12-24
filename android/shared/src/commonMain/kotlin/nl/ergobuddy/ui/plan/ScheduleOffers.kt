@@ -3,6 +3,7 @@ package nl.ergobuddy.ui.plan
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -39,22 +40,31 @@ fun ScheduleOffers(offers: List<ScheduleOffer>, replacing: Boolean, actions: Pla
     }
     asking?.let { offer ->
         ModalCard({ held.clear() }) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Txt(stringResource(Res.string.plan_offer_dialog_title), 19, weight = FontWeight.Bold)
-                Txt(offer.name, 15, weight = FontWeight.Bold)
-                Muted(stringResource(Res.string.plan_offer_meta, offer.weeks, offer.trainings), size = 13)
-                if (replacing) Txt(stringResource(Res.string.plan_offer_replace), 13, color = Palette.high)
-                if (offer.elsewhere) {
-                    Muted(stringResource(Res.string.plan_offer_elsewhere), size = 13)
-                    PillButton(stringResource(Res.string.plan_offer_takeover), { held.clear(); actions.startSchedule(offer.remoteId, false) }, Modifier.padding(top = 4.dp), ButtonStyle.PRIMARY, height = 48.dp)
-                } else {
-                    Muted(stringResource(Res.string.plan_offer_race_note), size = 12)
-                    PillButton(stringResource(Res.string.plan_offer_today), { held.clear(); actions.startSchedule(offer.remoteId, false) }, style = ButtonStyle.PRIMARY, height = 48.dp)
-                    PillButton(stringResource(Res.string.plan_offer_monday), { held.clear(); actions.startSchedule(offer.remoteId, true) }, style = ButtonStyle.OUTLINE, height = 48.dp)
-                }
-                PillButton(stringResource(Res.string.cancel), { held.clear() }, style = ButtonStyle.OUTLINE, height = 40.dp)
-            }
+            ScheduleStartQuestion(
+                offer, replacing, onCancel = { held.clear() },
+                onStart = { monday -> held.clear(); actions.startSchedule(offer.remoteId, monday) },
+            )
         }
+    }
+}
+
+/** What starting a schedule of the account asks: from today or from next Monday (or take it over from the other phone). */
+@Composable
+fun ScheduleStartQuestion(offer: ScheduleOffer, replacing: Boolean, onCancel: () -> Unit, onStart: (nextMonday: Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Txt(stringResource(Res.string.plan_offer_dialog_title), 19, weight = FontWeight.Bold)
+        Txt(offer.name, 15, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.plan_offer_meta, offer.weeks, offer.trainings), size = 13)
+        if (replacing) Txt(stringResource(Res.string.plan_offer_replace), 13, color = Palette.high)
+        if (offer.elsewhere) {
+            Muted(stringResource(Res.string.plan_offer_elsewhere), size = 13)
+            PillButton(stringResource(Res.string.plan_offer_takeover), { onStart(false) }, Modifier.padding(top = 4.dp), ButtonStyle.PRIMARY, height = 48.dp)
+        } else {
+            Muted(stringResource(Res.string.plan_offer_race_note), size = 12)
+            PillButton(stringResource(Res.string.plan_offer_today), { onStart(false) }, style = ButtonStyle.PRIMARY, height = 48.dp)
+            PillButton(stringResource(Res.string.plan_offer_monday), { onStart(true) }, style = ButtonStyle.OUTLINE, height = 48.dp)
+        }
+        PillButton(stringResource(Res.string.cancel), onCancel, style = ButtonStyle.OUTLINE, height = 40.dp)
     }
 }
 
@@ -89,7 +99,8 @@ fun ScheduleRemoteCard(plan: ActivePlan, actions: PlanActions) {
         PlanEntity.REMOTE_CONFLICT -> Card(radius = 20.dp, color = Palette.chip) {
             Txt(stringResource(Res.string.plan_conflict_title), 15, weight = FontWeight.Bold)
             Muted(stringResource(Res.string.plan_conflict_text), Modifier.padding(top = 2.dp, bottom = 8.dp), 13)
-            PillButton(stringResource(Res.string.plan_conflict_keep), actions.keepMine, style = ButtonStyle.PRIMARY, height = 44.dp)
+            PillButton(stringResource(Res.string.plan_conflict_keep), actions.keepMine, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, height = 44.dp)
+            PillButton(stringResource(Res.string.plan_conflict_take), actions.takeAccountVersion, Modifier.fillMaxWidth().padding(top = 8.dp), ButtonStyle.OUTLINE, height = 44.dp)
         }
         else -> Unit
     }

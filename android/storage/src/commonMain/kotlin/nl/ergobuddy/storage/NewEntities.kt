@@ -194,6 +194,10 @@ data class SyncAccountEntity(
     @ColumnInfo(defaultValue = "0") val schedulesConsent: Boolean = false,
     /** The app version [cursor] was obtained with: after an update the cursor is dropped, or schedules pulled past before it would stay unseen. */
     val cursorAppVersion: String? = null,
+    /** The question "Schema's meesturen?" was answered (yes or no); it is not asked again. */
+    @ColumnInfo(defaultValue = "0") val schedulesAsked: Boolean = false,
+    /** Withdrawn with "also delete": every schedule this account was sent is deleted at the account, tried again until it worked. */
+    @ColumnInfo(defaultValue = "0") val schedulesWipe: Boolean = false,
 ) {
     companion object {
         const val ID = 1

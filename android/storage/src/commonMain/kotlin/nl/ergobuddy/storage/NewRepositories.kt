@@ -125,6 +125,8 @@ data class AccountStatus(
     val deviceId: String? = null,
     /** A schedule did not go to the account because it holds as many as it allows. */
     val schedulesLimited: Boolean = false,
+    /** The question "Schema's meesturen?" was answered. */
+    val schedulesAsked: Boolean = false,
 ) {
     enum class State { NOT_LINKED, LINKED, REVOKED }
 }
@@ -146,14 +148,16 @@ class AccountRepository(private val db: ErgoDatabase) {
             pending = id?.let { db.sync().pendingCount(it) } ?: 0,
             rejected = id?.let { db.sync().rejectedCount(it) } ?: 0,
             undecidedSessions = id?.let { db.sync().countUndecided(it) } ?: 0,
-            schedulesConsent = account.schedulesConsent, deviceId = account.deviceId, schedulesLimited = db.plans().countLimited() > 0,
+            schedulesConsent = account.schedulesConsent, deviceId = account.deviceId, schedulesLimited = db.plans().countLimited() > 0, schedulesAsked = account.schedulesAsked,
         )
     }
 
-    /** The answer to the question whether schedules may go to the account; what waited for it is sent by the next sync. */
-    suspend fun setSchedulesConsent(consent: Boolean) = db.transactions().run {
+    /** The answer to "Schema's meesturen?" (yes, no, or no with deleting what was sent); what waited for it is sent by the next sync. */
+    suspend fun setSchedulesConsent(consent: Boolean, wipe: Boolean = false) = db.transactions().run {
         val account = db.sync().account()?.takeIf { it.status == SyncAccountEntity.LINKED } ?: return@run
-        db.sync().saveAccount(account.copy(schedulesConsent = consent))
+        // the answer is remembered, also a no; withdrawing with [wipe] has the account delete what it was sent, until that worked
+        db.sync().saveAccount(account.copy(schedulesConsent = consent, schedulesAsked = true, schedulesWipe = !consent && wipe))
+        if (!consent && wipe) db.plans().forgetGeneratedRemote()
     }
 
     /** The answer to the question about older sessions: send them (they are then real sessions), or never to this account. */

@@ -48,7 +48,7 @@ data class AccountActions(
     val onDeleteAccount: () -> Boolean = { false },
     /** Schedules of the account are switched on in this build. */
     val schedulesEnabled: Boolean = false,
-    val onSchedulesConsent: (Boolean) -> Unit = {},
+    val onSchedulesConsent: (consent: Boolean, wipe: Boolean) -> Unit = { _, _ -> },
 )
 
 /** Settings > Account. [controller] null = this platform cannot link. */
@@ -196,27 +196,45 @@ private fun DeleteAccountRow(onDelete: () -> Boolean) {
     if (failed) Muted(ACCOUNT_DELETE_URL, size = 12)
 }
 
-/** Whether schedules go to the account: a switch, with the question as a confirmation before it goes on. */
+/** Whether schedules go to the account: a switch. Switching off asks whether what the account holds must be deleted too. */
 @Composable
 private fun SchedulesConsent(status: AccountStatus, actions: AccountActions) {
-    val ask = rememberHeld("account-schedules-ask")
+    val off = rememberHeld("account-schedules-off")
     Card(radius = 22.dp) {
         Txt(stringResource(Res.string.acc_schedules_title), 16, weight = FontWeight.Bold)
-        Muted(stringResource(Res.string.acc_schedules_text), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12)
+        Muted(stringResource(Res.string.acc_schedules_question_text), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Txt(stringResource(Res.string.acc_schedules_switch), 14, Modifier.weight(1f))
-            Toggle(status.schedulesConsent, { if (it) ask.value = "1" else actions.onSchedulesConsent(false) })
+            Toggle(status.schedulesConsent, { if (it) actions.onSchedulesConsent(true, false) else off.value = "1" })
         }
         if (status.schedulesLimited) Txt(stringResource(Res.string.acc_schedules_limit), 12, Modifier.padding(top = 8.dp), color = Palette.high)
     }
-    if (ask.value == "1") ModalCard({ ask.clear() }) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Txt(stringResource(Res.string.acc_schedules_confirm_title), 19, weight = FontWeight.Bold)
-            Muted(stringResource(Res.string.acc_schedules_text), size = 13)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
-                PillButton(stringResource(Res.string.cancel), { ask.clear() }, style = ButtonStyle.OUTLINE, height = 40.dp)
-                PillButton(stringResource(Res.string.acc_schedules_confirm_yes), { ask.clear(); actions.onSchedulesConsent(true) }, style = ButtonStyle.PRIMARY, height = 40.dp)
-            }
+    if (off.value == "1") ModalCard({ off.clear() }) {
+        SchedulesOffQuestion({ off.clear(); actions.onSchedulesConsent(false, true) }, { off.clear(); actions.onSchedulesConsent(false, false) }, { off.clear() })
+    }
+}
+
+/** The question when schedules are switched off: delete what the account holds of them too, or leave it. */
+@Composable
+fun SchedulesOffQuestion(onWipe: () -> Unit, onKeep: () -> Unit, onCancel: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Txt(stringResource(Res.string.acc_schedules_off_title), 19, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_off_text), size = 13)
+        PillButton(stringResource(Res.string.acc_schedules_off_wipe), onWipe, Modifier.fillMaxWidth(), ButtonStyle.DANGER, height = 44.dp)
+        PillButton(stringResource(Res.string.acc_schedules_off_keep), onKeep, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 44.dp)
+        PillButton(stringResource(Res.string.cancel), onCancel, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 40.dp)
+    }
+}
+
+/** "Schema's meesturen?", asked after linking (and once for a phone that was linked already): Ja sends schedules, Nee never asks again. */
+@Composable
+fun SchedulesQuestion(onAnswer: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Txt(stringResource(Res.string.acc_schedules_question_title), 19, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_question_text), size = 13)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+            PillButton(stringResource(Res.string.acc_schedules_no), { onAnswer(false) }, style = ButtonStyle.OUTLINE, height = 44.dp)
+            PillButton(stringResource(Res.string.acc_schedules_yes), { onAnswer(true) }, style = ButtonStyle.PRIMARY, height = 44.dp)
         }
     }
 }

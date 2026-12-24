@@ -35,6 +35,7 @@ fun planActions(app: AppViewModel, plan: PlanController) = PlanActions(
     startSchedule = { id, monday -> plan.startSchedule(id, plan.today().let { if (monday) mondayOf(it) + 7 else it }) { app.open(NavItem.SCHEMA) } },
     takeOver = plan::takeOverHere,
     keepMine = plan::keepMine,
+    takeAccountVersion = plan::takeAccountVersion,
     setRaceStart = plan::setRaceStart,
     now = { app.nowMs },
 )

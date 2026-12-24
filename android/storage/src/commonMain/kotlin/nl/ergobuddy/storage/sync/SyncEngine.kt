@@ -201,6 +201,7 @@ class SyncEngine(
                 dao.queueFavorites(accountId)
             }
             pull(run)
+            wipeSchedules(run)
             dao.queueSessions(accountId)
             pushFavorites(run, force)
             pushProfile(run, force)
@@ -385,6 +386,26 @@ class SyncEngine(
     }
 
     /**
+     * "Also delete" after withdrawing consent: every schedule of the planner that the account holds is deleted there. Not done in one go (offline, a
+     * server error), it stays asked for and is tried again at the next sync. Nothing here needs consent: it is what the withdrawal asked for.
+     */
+    private suspend fun wipeSchedules(run: Run) {
+        if (!schedulesEnabled || dao.account()?.schedulesWipe != true) return
+        for (schedule in db.schedules().all().filter { it.source == "generated" && it.accountId == run.accountId }) {
+            when (val result = call { api.deleteSchedule(run.token, schedule.remoteId) }) {
+                is ApiResult.Success -> db.schedules().delete(schedule.remoteId)
+                is ApiResult.Failure -> when {
+                    result.status == 410 || (result.status == 404 && result.code == "not_found") -> db.schedules().delete(schedule.remoteId)
+                    // schedules are off at the server (or it does not know them): nothing to delete there
+                    result.status == 404 || result.status == 405 -> return
+                    else -> fail(result)
+                }
+            }
+        }
+        update { it.copy(schedulesWipe = false) }
+    }
+
+    /**
      * Sends the schedules that wait, when the owner allowed it: a plan of this app's planner as a whole (document and state), an uploaded schedule only
      * with its state. A schedule that another phone runs or that the site changed waits for the user's choice (see [PlanEntity.remoteState]).
      */
@@ -424,7 +445,16 @@ class SyncEngine(
                         // changed while it was being sent: it stays pending, with the version the server now has
                         val unchanged = now != null && now.content() == stored.content()
                         db.plans().setRemote(plan.id, remoteId, result.value.version, if (unchanged) PlanEntity.REMOTE_SENT else PlanEntity.REMOTE_PENDING)
-                        db.schedules().get(remoteId)?.let { db.schedules().upsert(it.copy(version = result.value.version, state = put.state?.toJson())) }
+                        // what the account now holds, as far as this phone knows (the next pull brings the same)
+                        val known = db.schedules().get(remoteId)
+                        if (known != null) {
+                            db.schedules().upsert(known.copy(version = result.value.version, state = put.state?.toJson() ?: known.state))
+                        } else if (put.document != null) {
+                            val name = (ScheduleReader.read(put.document) as? ScheduleResult.Readable)?.document?.name.orEmpty()
+                            db.schedules().upsert(
+                                ScheduleEntity(remoteId, run.accountId, result.value.version, "generated", name, put.document, put.state?.toJson(), account.deviceId, clock()),
+                            )
+                        }
                     }
                     run.sent++
                 }

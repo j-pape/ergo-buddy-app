@@ -26,5 +26,7 @@ object Migration4To5 : Migration(4, 5) {
         )
         connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `schedulesConsent` INTEGER NOT NULL DEFAULT 0")
         connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `cursorAppVersion` TEXT")
+        connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `schedulesAsked` INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `schedulesWipe` INTEGER NOT NULL DEFAULT 0")
     }
 }

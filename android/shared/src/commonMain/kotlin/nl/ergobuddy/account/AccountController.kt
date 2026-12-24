@@ -66,11 +66,12 @@ class AccountController(
     }
 
     /** The answer to the question whether schedules may go to the account. */
-    fun setSchedulesConsent(consent: Boolean) {
+    fun setSchedulesConsent(consent: Boolean, wipe: Boolean = false) {
         scope.launch {
-            data.account.setSchedulesConsent(consent)
+            data.account.setSchedulesConsent(consent, wipe)
             refresh()
-            if (consent) requestSync()
+            // yes: what waited is sent; no with deleting: the account is told to delete
+            if (consent || wipe) requestSync()
         }
     }
 

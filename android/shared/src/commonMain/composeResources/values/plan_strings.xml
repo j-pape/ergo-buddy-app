@@ -245,6 +245,7 @@
     <string name="plan_elsewhere_text">Zolang je het hier niet overneemt, stuurt deze telefoon niets over dit schema naar je account.</string>
     <string name="plan_elsewhere_button">Hier overnemen</string>
     <string name="plan_conflict_title">Het schema is op je account gewijzigd</string>
-    <string name="plan_conflict_text">Er staat een nieuwere versie op de website. Jouw schema op deze telefoon blijft zoals het is.</string>
+    <string name="plan_conflict_text">Er staat een nieuwere versie in je account. Kies je Mijn schema houden, dan wordt het schema van deze telefoon weer het schema in je account. Kies je Versie uit je account, dan neemt deze telefoon die over.</string>
     <string name="plan_conflict_keep">Mijn schema houden</string>
+    <string name="plan_conflict_take">Versie uit je account</string>
 </resources>

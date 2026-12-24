@@ -4,7 +4,10 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.background
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -164,6 +167,48 @@ class UploadedScheduleScreenshotTest : ViewModelTestBase() {
                     }
                 }
             }
+        }
+    }
+
+    /** A dialog on its own on the page, as it shows on the phone. */
+    private fun dialogShot(name: String, content: @androidx.compose.runtime.Composable () -> Unit) {
+        for (landscape in listOf(true, false)) {
+            ReferencePhone.shot(dir, name, landscape) {
+                Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                    content()
+                }
+            }
+        }
+    }
+
+    @Test fun theQuestionAndTheDialogs() {
+        val offer = nl.ergobuddy.ui.plan.ScheduleOffer("s1", "Winterblok", 4, 7, readable = true, generated = false, runningHere = false, elsewhere = false)
+        fun card(content: @androidx.compose.runtime.Composable () -> Unit): @androidx.compose.runtime.Composable () -> Unit = {
+            androidx.compose.foundation.layout.Box(Modifier.fillMaxSize().background(nl.ergobuddy.ui.theme.Palette.bg), contentAlignment = androidx.compose.ui.Alignment.Center) {
+                androidx.compose.foundation.layout.Box(
+                    Modifier.widthIn(max = 380.dp).fillMaxWidth().background(androidx.compose.ui.graphics.Color.White, androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).padding(22.dp),
+                ) { content() }
+            }
+        }
+        dialogShot("schema-07-vraag-meesturen", card { nl.ergobuddy.ui.account.SchedulesQuestion {} })
+        dialogShot("schema-08-vraag-uitzetten", card { nl.ergobuddy.ui.account.SchedulesOffQuestion({}, {}, {}) })
+        dialogShot("schema-09-start-dialoog", card { nl.ergobuddy.ui.plan.ScheduleStartQuestion(offer, replacing = true, onCancel = {}, onStart = {}) })
+    }
+
+    @Test fun theConflictCardAndThePlanMenu() {
+        shot("schema-10-conflict", host(monday, PlanEntity.REMOTE_CONFLICT)) { it.open(NavItem.SCHEMA) }
+        val host = host(monday)
+        val plan = runBlocking { host.data.plans.active()!!.toRunningPlan()!! }
+        for (landscape in listOf(true, false)) {
+            val vm = track(AppViewModel(host.data, AppEnv(host), schedulesEnabled = true))
+            runBlocking { withTimeout(10_000) { vm.plan.content.first { it is PlanContent.Active } } }
+            val active = (vm.plan.content.value as PlanContent.Active).plan
+            ReferencePhone.shot(dir, "schema-11-planmenu", landscape) {
+                Box(Modifier.fillMaxSize().background(nl.ergobuddy.ui.theme.Palette.bg)) {
+                    nl.ergobuddy.ui.plan.Manage(active, landscape, {}, {}, nl.ergobuddy.ui.plan.PlanActions({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}), null, onOffers = {})
+                }
+            }
+            assertEquals(plan.plan.weeks.size, active.running.plan.weeks.size)
         }
     }
 }

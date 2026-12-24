@@ -117,6 +117,10 @@ interface PlanDao {
     @Query("SELECT * FROM plans WHERE remoteState IN ('PENDING', 'TAKEOVER') ORDER BY createdAt")
     suspend fun toSend(): List<PlanEntity>
 
+    /** The plans of the planner no longer belong to a schedule at the account (the schedules were deleted there, or are about to be). */
+    @Query("UPDATE plans SET remoteId = NULL, remoteVersion = NULL, remoteState = NULL WHERE source = 'GENERATED'")
+    suspend fun forgetGeneratedRemote()
+
     @Query("SELECT COUNT(*) FROM plans WHERE remoteState = 'LIMIT'")
     suspend fun countLimited(): Int
 

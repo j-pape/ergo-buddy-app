@@ -218,6 +218,19 @@ class RealBackendTest {
         val kept = b.data.plans.all().first { it.plan.source == PlanEntity.UPLOADED }.plan
         assertNull(kept.remoteId)
         assertNull(kept.remoteState)
+        // 9. withdrawing with deleting: what the planner sent is deleted at the account, the other phone sees it go; nothing is sent after it
+        assertNotNull(a.data.schedules.get(generatedRemote))
+        a.data.account.setSchedulesConsent(false, wipe = true)
+        a.sync()
+        b.sync()
+        assertNull(a.data.schedules.get(generatedRemote))
+        assertNull(b.data.schedules.get(generatedRemote), "deleted at the account, B sees the tombstone")
+        assertTrue(!a.db.sync().account()!!.schedulesWipe)
+        val puts = a.data.plans.all().count { it.plan.remoteId != null && it.plan.source == PlanEntity.GENERATED }
+        assertEquals(0, puts)
+        a.sync()
+        assertNull(a.data.schedules.get(generatedRemote), "and it does not come back")
+
         // and a write of it is answered "gone" and never tried again
         assertIs<ApiResult.Failure>(a.api.putSchedule(a.tokens.token!!, remote, nl.ergobuddy.storage.sync.SchedulePut(1, null, ScheduleState("active"), false))).also { assertEquals(410, it.status) }
     }

@@ -75,6 +75,7 @@ class PlanActions(
     val startSchedule: (String, Boolean) -> Unit = { _, _ -> },
     val takeOver: () -> Unit = {},
     val keepMine: () -> Unit = {},
+    val takeAccountVersion: () -> Unit = {},
     val setRaceStart: (Int) -> Unit = {},
     val now: () -> Long = { 0L },
 )

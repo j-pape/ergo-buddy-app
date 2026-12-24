@@ -294,4 +294,69 @@ class ScheduleSyncTest {
         assertEquals(setOf("u1-0"), other.doneElsewhere)
         assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
     }
+
+    @Test
+    fun noIsRememberedAndNothingIsSentAfterIt() = runTest {
+        link()
+        assertTrue(!data.account.status().schedulesAsked)
+        generatedPlan()
+        // not answered yet: nothing goes
+        sync()
+        assertEquals(0, server.log.count { it == Op.PUT_SCHEDULE })
+        data.account.setSchedulesConsent(false)
+        val status = data.account.status()
+        assertTrue(status.schedulesAsked && !status.schedulesConsent)
+        sync()
+        sync()
+        assertEquals(0, server.log.count { it == Op.PUT_SCHEDULE || it == Op.DELETE_SCHEDULE })
+        // yes later: what waited goes
+        data.account.setSchedulesConsent(true)
+        assertEquals(1, sync().sent)
+    }
+
+    @Test
+    fun withdrawingWithDeletingDeletesWhatTheAccountHoldsAndRetriesWhenOffline() = runTest {
+        link()
+        consent()
+        val id = generatedPlan()
+        server.account().uploadSchedule("from-the-site", document)
+        sync()
+        val generatedRemote = plan(id).remoteId!!
+        assertTrue(server.account().schedules.containsKey(generatedRemote))
+        // no, and delete: the first try meets no connection
+        server.fail(Op.DELETE_SCHEDULE, Fault.Answer(null))
+        data.account.setSchedulesConsent(false, wipe = true)
+        assertNull(plan(id).remoteId, "the plan stays on the phone, no longer linked to the account")
+        assertIs<SyncResult.Failed>(engine().sync(force = true))
+        assertTrue(server.account().schedules.containsKey(generatedRemote), "not deleted yet")
+        assertTrue(db.sync().account()!!.schedulesWipe, "still asked for")
+        // the next sync does it, also without consent; what the site made stays
+        now += 3_600_000
+        sync()
+        assertTrue(!server.account().schedules.containsKey(generatedRemote))
+        assertTrue(server.account().goneSchedules.contains(generatedRemote))
+        assertTrue(server.account().schedules.containsKey("from-the-site"))
+        assertTrue(!db.sync().account()!!.schedulesWipe)
+        assertNull(db.schedules().get(generatedRemote))
+        assertNotNull(db.schedules().get("from-the-site"))
+        // and it is not asked again, nor is anything sent again
+        val deletes = server.log.count { it == Op.DELETE_SCHEDULE }
+        sync()
+        assertEquals(deletes, server.log.count { it == Op.DELETE_SCHEDULE })
+        assertEquals(1, server.log.count { it == Op.PUT_SCHEDULE })
+    }
+
+    @Test
+    fun withdrawingWithoutDeletingLeavesWhatTheAccountHolds() = runTest {
+        link()
+        consent()
+        val id = generatedPlan()
+        sync()
+        val remote = plan(id).remoteId!!
+        data.account.setSchedulesConsent(false, wipe = false)
+        sync()
+        assertTrue(server.account().schedules.containsKey(remote))
+        assertEquals(0, server.log.count { it == Op.DELETE_SCHEDULE })
+        assertEquals(remote, plan(id).remoteId)
+    }
 }
