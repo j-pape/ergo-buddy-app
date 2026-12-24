@@ -30,6 +30,22 @@ final class ProofTests: XCTestCase {
         return false
     }
 
+    /// Fills the empty text fields of a welcome step with made-up values (name, birth year, weight, FTP) and closes the keyboard.
+    private func fill(_ app: XCUIApplication) {
+        let values = ["Test", "1985", "75", "200"]
+        let fields = app.textViews.allElementsBoundByIndex
+        for (i, field) in fields.enumerated() where i < values.count && field.exists && field.isHittable {
+            field.tap()
+            field.typeText(values[i])
+        }
+        if !fields.isEmpty {
+            // Compose has no return key action on numbers: tapping on a heading takes the focus away
+            let heading = app.staticTexts.firstMatch
+            if heading.exists { heading.tap() }
+            Thread.sleep(forTimeInterval: 1)
+        }
+    }
+
     func testStartLibraryAndDemoWorkout() {
         let app = XCUIApplication()
         app.launch()
@@ -38,7 +54,9 @@ final class ProofTests: XCTestCase {
         record(app, "01-start")
 
         // first start: the welcome steps. Each step is tried with the texts of the Dutch screens; whatever is not there is skipped.
-        for step in 0..<6 where tap(app, ["Aan de slag", "Doorgaan", "Volgende", "Sla over — ik weet mijn FTP nog niet", "Klaar", "Doorgaan met demo"], wait: 3) {
+        for step in 0..<8 {
+            fill(app)
+            guard tap(app, ["Aan de slag", "Volgende", "Doorgaan", "Sla over — ik weet mijn FTP nog niet", "Klaar", "Doorgaan met demo", "Naar het dashboard"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             record(app, "02-welcome-\(step)")
         }
