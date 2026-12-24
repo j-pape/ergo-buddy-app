@@ -396,11 +396,11 @@ class PlanController(
         }
     }
 
-    /** The plan keeps what it has and is sent again: the answer to a conflict with a newer version at the account is "keep mine". */
+    /** The answer to a conflict with a newer version at the account is "keep mine": the plan is sent again and takes the schedule over. */
     fun keepMine() = write {
         val stored = data.plans.active() ?: return@write
         if (stored.plan.remoteState == nl.ergobuddy.storage.PlanEntity.REMOTE_CONFLICT) {
-            data.plans.save(stored.copy(plan = stored.plan.copy(remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_PENDING)))
+            data.plans.save(stored.copy(plan = stored.plan.copy(remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_TAKEOVER)))
         }
     }
 

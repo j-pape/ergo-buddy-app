@@ -109,6 +109,8 @@ class AccountControllerTest : ViewModelTestBase() {
         cipher.broken = true
         val restarted = newController()
         restarted.refresh()
+        // the check of the start-up refresh may hold the link just now (then this one leaves it to that one): wait for the answer
+        withTimeout(5_000) { while (restarted.state.value.status.state != AccountStatus.State.REVOKED) delay(20) }
         assertEquals(AccountStatus.State.REVOKED, restarted.state.value.status.state)
         assertEquals(null, restarted.state.value.syncProblem)
         assertTrue(!fs.exists(file) && cipher.destroyed > 0, "the stale file and key are cleared")

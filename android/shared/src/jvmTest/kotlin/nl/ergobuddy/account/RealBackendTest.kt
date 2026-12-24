@@ -57,7 +57,15 @@ class RealBackendTest {
         val db = inMemoryErgoDatabase()
         val tokens = Memory()
         val data = AppData(db, FakeFileSystem(), "/sessions".toPath(), tokens)
-        val api = HttpSyncApi(url, appVersion = "0.5.0")
+        val http = HttpSyncApi(url, appVersion = "0.5.0")
+        /** Runs once just before the next write of a schedule: another phone writes in between. */
+        var beforePut: (suspend () -> Unit)? = null
+        val api = object : nl.ergobuddy.storage.sync.SyncApi by http {
+            override suspend fun putSchedule(token: String, id: String, put: nl.ergobuddy.storage.sync.SchedulePut): ApiResult<nl.ergobuddy.storage.sync.ScheduleSaved> {
+                beforePut?.let { hook -> beforePut = null; hook() }
+                return http.putSchedule(token, id, put)
+            }
+        }
         var now = monday * 86_400_000L + 9 * 3_600_000L
         val engine = data.syncEngine(api, DeviceInfo(name, "android", "0.5.0"), { now }, schedulesEnabled = true)
         val plan = PlanController(data, AppEnv(nowMs = { now }, utcOffsetMinutes = { 0 }, appVersion = "0.5.0"), CoroutineScope(SupervisorJob() + Dispatchers.Default), true)
@@ -72,6 +80,15 @@ class RealBackendTest {
             v
         }
         suspend fun eventuallyState(state: String) = eventually { if (remoteState() == state) true else null }
+    }
+
+    /** A task for the website's side, done by the script that runs the test (`need-site` with the task and the schedule id; `site-done` answers). */
+    private fun askSite(task: String, id: String) {
+        val dir = File(System.getenv("ERGO_E2E_DIR"))
+        File(dir, "site-done").delete()
+        File(dir, "need-site").writeText("$task $id")
+        repeat(300) { if (File(dir, "site-done").exists()) return; Thread.sleep(100) }
+        error("the site did not do $task")
     }
 
     private fun secondCode(): String {
@@ -169,16 +186,31 @@ class RealBackendTest {
         val onB = assertNotNull(b.data.schedules.get(generatedRemote), "B sees the generated schedule")
         assertEquals("generated", onB.source)
         assertTrue(onB.name.isNotBlank())
-        // a stale document write is a conflict: the plan keeps what it has and waits for the user
-        val stale = a.data.plans.get(generatedId)!!
-        a.db.plans().setRemote(generatedId, generatedRemote, 0, PlanEntity.REMOTE_PENDING)
-        a.data.plans.save(stale.copy(plan = stale.plan.copy(remoteVersion = 0, remoteState = PlanEntity.REMOTE_PENDING)))
+        // a real conflict: B writes the document just before A does, with a version that A has not seen
+        b.plan.startSchedule(generatedRemote, monday)
+        b.eventually { b.data.plans.all().firstOrNull { it.plan.remoteId == generatedRemote } }
+        b.sync()
+        a.beforePut = {
+            val doc = a.data.schedules.get(generatedRemote)!!.document.replace("\"name\":\"", "\"name\":\"B ")
+            assertIs<ApiResult.Success<*>>(b.http.putSchedule(b.tokens.token!!, generatedRemote, nl.ergobuddy.storage.sync.SchedulePut(1, doc, null, takeOver = true)))
+        }
+        val mine = a.data.plans.get(generatedId)!!
+        a.data.plans.save(mine.copy(plan = mine.plan.copy(title = "Mine", remoteState = PlanEntity.REMOTE_TAKEOVER)))
         a.sync()
-        // the server holds version 1 and the same document: repeating what it holds is accepted
+        assertEquals(PlanEntity.REMOTE_CONFLICT, a.data.plans.get(generatedId)!!.plan.remoteState)
+        assertEquals(2, a.data.plans.get(generatedId)!!.plan.remoteVersion)
+        val untouched = a.data.plans.get(generatedId)!!.weeks
+        a.sync()
+        assertEquals(PlanEntity.REMOTE_CONFLICT, a.data.plans.get(generatedId)!!.plan.remoteState, "nothing is sent while it waits for the user")
+        assertEquals(untouched, a.data.plans.get(generatedId)!!.weeks)
+        // "keep mine": the plan takes the schedule over and its document is what the account holds from then on
+        a.data.plans.save(a.data.plans.get(generatedId)!!.let { it.copy(plan = it.plan.copy(remoteState = PlanEntity.REMOTE_TAKEOVER)) })
+        a.sync()
         assertEquals(PlanEntity.REMOTE_SENT, a.data.plans.get(generatedId)!!.plan.remoteState)
+        assertEquals(3, a.data.plans.get(generatedId)!!.plan.remoteVersion)
 
-        // 8. deleted: the account forgets the schedule; both phones keep their plan, as a plan of their own
-        assertIs<ApiResult.Success<Unit>>(a.api.deleteSchedule(a.tokens.token!!, remote))
+        // 8. deleted on the site itself (the website's own action, asked for through the folder): both phones keep their plan, as a plan of their own
+        askSite("delete", remote)
         a.sync()
         b.sync()
         assertNull(a.data.schedules.get(remote))
