@@ -48,11 +48,16 @@ class FitnessRepository(private val dao: FitnessDao) {
 }
 
 /** A stored plan with its weeks and planned workouts. */
-data class StoredPlan(val plan: PlanEntity, val weeks: List<PlanWeekEntity>, val workouts: List<PlannedWorkoutEntity>)
+data class StoredPlan(
+    val plan: PlanEntity,
+    val weeks: List<PlanWeekEntity>,
+    val workouts: List<PlannedWorkoutEntity>,
+    val ownWorkouts: List<PlanOwnWorkoutEntity> = emptyList(),
+)
 
 /** Training plans; [PlanMappers][toRunningPlan] maps them to the plan logic in `:core`. */
 class PlanRepository(private val dao: PlanDao) {
-    private suspend fun load(plan: PlanEntity) = StoredPlan(plan, dao.weeks(plan.id), dao.workouts(plan.id))
+    private suspend fun load(plan: PlanEntity) = StoredPlan(plan, dao.weeks(plan.id), dao.workouts(plan.id), dao.ownWorkouts(plan.id))
 
     suspend fun all(): List<StoredPlan> = dao.all().map { load(it) }
 
@@ -61,7 +66,7 @@ class PlanRepository(private val dao: PlanDao) {
     /** The active plan, again after every change. */
     fun observeActive(): Flow<StoredPlan?> = dao.observeActive().map { plan -> plan?.let { load(it) } }
 
-    suspend fun save(stored: StoredPlan): Long = dao.save(stored.plan, stored.weeks, stored.workouts)
+    suspend fun save(stored: StoredPlan): Long = dao.save(stored.plan, stored.weeks, stored.workouts, stored.ownWorkouts)
 
     suspend fun delete(id: Long) = dao.delete(id)
 }

@@ -1,5 +1,6 @@
 package nl.ergobuddy.storage
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -85,11 +86,38 @@ data class PlanEntity(
     val longDayMinutes: Int? = null,
     /** Start on race day in minutes after midnight, if the rower filled it in. */
     val raceStartMinute: Int? = null,
+    // ---- version 5: schedules that somebody else made
+    /** [GENERATED] (made by the planner of this app) or [UPLOADED] (a schedule document). */
+    @ColumnInfo(defaultValue = "'GENERATED'") val source: String = GENERATED,
+    /** The name of an uploaded schedule; null for a generated plan. */
+    val title: String? = null,
+    /** The id of the schedule on the server, once it is in the account. */
+    val remoteId: String? = null,
+    /** The version of the schedule the server has of this plan. */
+    val remoteVersion: Int? = null,
+    /** What is left to do for the server: null, [REMOTE_PENDING] or [REMOTE_SENT]. */
+    val remoteState: String? = null,
 ) {
     companion object {
         const val ACTIVE = "ACTIVE"
+        const val GENERATED = "GENERATED"
+        const val UPLOADED = "UPLOADED"
+        const val REMOTE_PENDING = "PENDING"
+        const val REMOTE_SENT = "SENT"
     }
 }
+
+/** An own workout of an uploaded schedule: the workout document as the schedule had it. [workoutId] is the id the sessions and the plan use. */
+@Entity(
+    tableName = "plan_own_workouts",
+    primaryKeys = ["planId", "workoutId"],
+    foreignKeys = [ForeignKey(PlanEntity::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PlanOwnWorkoutEntity(
+    val planId: Long,
+    val workoutId: String,
+    val document: String,
+)
 
 @Entity(
     tableName = "plan_weeks",
@@ -121,6 +149,8 @@ data class PlannedWorkoutEntity(
     val importance: String,
     val stimulus: String,
     val load: Int,
+    /** Version 5: the note a schedule has with this training. */
+    val note: String? = null,
 )
 
 /** The single row ([ID] = 1) about the link with an account. The device token is not here but in the platform's `TokenStore`. */
@@ -146,6 +176,8 @@ data class SyncAccountEntity(
     val notBefore: Long = 0,
     /** The app version the server refused with "upgrade required". */
     val upgradeBlockedVersion: String? = null,
+    /** Version 5: the owner allowed schedules to go to the account. */
+    @ColumnInfo(defaultValue = "0") val schedulesConsent: Boolean = false,
 ) {
     companion object {
         const val ID = 1

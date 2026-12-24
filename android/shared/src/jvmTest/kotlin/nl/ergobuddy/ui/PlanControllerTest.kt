@@ -10,6 +10,9 @@ import nl.ergobuddy.core.plan.PlanGoal
 import nl.ergobuddy.core.plan.PlanStatus
 import nl.ergobuddy.core.plan.PlanToday
 import nl.ergobuddy.core.plan.PlannedWorkout
+import nl.ergobuddy.core.plan.schedule.ScheduleReader
+import nl.ergobuddy.core.plan.schedule.ScheduleResult
+import nl.ergobuddy.core.plan.schedule.UploadedStart
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.session.RecordingSource
 import nl.ergobuddy.core.session.SessionRecord
@@ -226,5 +229,31 @@ class PlanControllerTest : ViewModelTestBase() {
         }.toList()
         assertEquals(WizardStep.entries, steps)
         assertEquals(7, plan.wizard.value.request()!!.longDay)
+    }
+
+    private val schedule = """{"schemaVersion": 1, "source": "uploaded", "name": "Four weeks", "goal": "fitter", "weeks": [
+        {"kind": "build", "days": [{"day": 2, "library": "duur-45"}, {"day": 5, "library": "duur-25"}]},
+        {"kind": "build", "days": [{"day": 2, "library": "duur-45"}, {"day": 5, "library": "duur-25"}]},
+        {"kind": "rest"}, {"kind": "taper", "days": [{"day": 3, "library": "duur-25"}]}]}"""
+
+    @Test
+    fun anUploadedScheduleStartsStopsThePlanBeforeItAndCannotBePlannedAgain() {
+        val plan = model()
+        plan.start(listOf(1, 3, 5))
+        val document = (ScheduleReader.read(schedule) as ScheduleResult.Readable).document
+        var result: UploadedStart? = null
+        plan.startUploaded(document, "abcdef0123456789") { result = it }
+        val shown = plan.plan { it.uploaded }
+        assertIs<UploadedStart.Started>(result)
+        assertTrue(shown.request.uploaded)
+        assertEquals(4, shown.running.plan.weeks.size)
+        // the plan before it is stopped, there is one active plan
+        assertEquals(listOf(PlanState.STOPPED.name, PlanState.ACTIVE.name), runBlocking { host.data.plans.all() }.map { it.plan.status })
+        // Monday 21 December 2026: the week of rest comes as the third week
+        assertEquals(emptyList(), shown.running.plan.weeks[2].workouts)
+        // moving the race or changing the plan does nothing to it
+        plan.moveRace(shown.todayDay + 30)
+        plan.applyChange {}
+        assertEquals(shown.running, plan.plan { it.uploaded }.running)
     }
 }

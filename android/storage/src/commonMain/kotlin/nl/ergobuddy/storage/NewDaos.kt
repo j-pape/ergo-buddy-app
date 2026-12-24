@@ -101,18 +101,27 @@ interface PlanDao {
     @Insert
     suspend fun insertWorkouts(workouts: List<PlannedWorkoutEntity>)
 
+    @Query("SELECT * FROM plan_own_workouts WHERE planId = :planId ORDER BY workoutId")
+    suspend fun ownWorkouts(planId: Long): List<PlanOwnWorkoutEntity>
+
+    @Insert
+    suspend fun insertOwnWorkouts(workouts: List<PlanOwnWorkoutEntity>)
+
     @Query("DELETE FROM plan_weeks WHERE planId = :planId")
     suspend fun deleteWeeks(planId: Long)
 
     /** Stores a plan with its weeks and workouts, replacing what it had; returns its id. */
     @Transaction
-    suspend fun save(plan: PlanEntity, weeks: List<PlanWeekEntity>, workouts: List<PlannedWorkoutEntity>): Long {
+    suspend fun save(
+        plan: PlanEntity, weeks: List<PlanWeekEntity>, workouts: List<PlannedWorkoutEntity>, ownWorkouts: List<PlanOwnWorkoutEntity> = emptyList(),
+    ): Long {
         if (plan.id != 0L) deleteWeeks(plan.id)
         // REPLACE deletes and re-inserts the row, which would cascade; the weeks are written after it
         val inserted = upsertPlan(plan)
         val id = if (plan.id != 0L) plan.id else inserted
         insertWeeks(weeks.map { it.copy(planId = id) })
         insertWorkouts(workouts.map { it.copy(planId = id) })
+        insertOwnWorkouts(ownWorkouts.map { it.copy(planId = id) })
         return id
     }
 

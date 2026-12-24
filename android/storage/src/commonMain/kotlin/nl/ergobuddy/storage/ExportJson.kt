@@ -18,7 +18,7 @@ internal object ExportJson {
     ): String {
         val sb = StringBuilder()
         sb.append("{\n")
-        sb.append("  \"app\": \"ergo-buddy\",\n  \"format\": ${format(profile)},\n  \"appVersion\": ${str(appVersion)},\n  \"exportedAt\": $exportedAtMs,\n")
+        sb.append("  \"app\": \"ergo-buddy\",\n  \"format\": ${format(profile, extras)},\n  \"appVersion\": ${str(appVersion)},\n  \"exportedAt\": $exportedAtMs,\n")
         sb.append("  \"profile\": ").append(profile?.let { profileJson(it) } ?: "null").append(",\n")
         sb.append("  \"devices\": [").append(devices.joinToString(",") { "\n    {\"address\": ${str(it.address)}, \"name\": ${str(it.name)}, \"kind\": ${str(it.kind)}, \"lastSeen\": ${it.lastSeen}}" })
         sb.append(if (devices.isEmpty()) "],\n" else "\n  ],\n")
@@ -35,9 +35,14 @@ internal object ExportJson {
 
     /**
      * 3 only when the profile has no height, which versions that know formats 1 and 2 cannot read: they then say that the file is from a newer
-     * version. With a height the file stays format 2, so those versions can still import it.
+     * version. With a height the file stays format 2, so those versions can still import it. 4 when a schedule that somebody else made is in it:
+     * an older version would take it for a plan of its own planner.
      */
-    private fun format(profile: UserProfile?) = if (profile != null && profile.heightCm == null) 3 else 2
+    private fun format(profile: UserProfile?, extras: ExportExtras) = when {
+        extras.plans.any { it.plan.source == PlanEntity.UPLOADED } -> 4
+        profile != null && profile.heightCm == null -> 3
+        else -> 2
+    }
 
     private fun profileJson(p: UserProfile) = "{" + listOf(
         "name" to str(p.name), "birthYear" to "${p.birthYear}", "sex" to opt(p.sex?.name), "weightKg" to "${p.weightKg}", "heightCm" to num(p.heightCm),
