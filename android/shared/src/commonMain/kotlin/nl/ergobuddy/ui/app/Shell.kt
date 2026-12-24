@@ -65,6 +65,12 @@ val LocalAccountAvailable = staticCompositionLocalOf { false }
 /** An account is linked: what the screens say about where the data is follows. */
 val LocalAccountLinked = staticCompositionLocalOf { false }
 
+/** Schedules of the account are switched on in this build: the texts about where data goes then say that schedules may go to the account. */
+val LocalSchedulesEnabled = staticCompositionLocalOf { false }
+
+/** Schedules of the planner are, or may still be, at the account: consent is on, or consent is off but they were kept or are being deleted. */
+val LocalSchedulesOnSite = staticCompositionLocalOf { false }
+
 /** The settings pages of this build. */
 fun settingsPages(accountAvailable: Boolean): List<SettingsPage> = SettingsPage.entries.filter { accountAvailable || it != SettingsPage.ACCOUNT }
 
