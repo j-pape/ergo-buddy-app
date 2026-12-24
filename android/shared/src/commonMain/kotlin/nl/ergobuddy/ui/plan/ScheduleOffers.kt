@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.storage.PlanEntity
+import nl.ergobuddy.ui.account.syncProblemText
 import nl.ergobuddy.ui.components.*
 import nl.ergobuddy.ui.components.rememberHeld
 import nl.ergobuddy.ui.settings.ModalCard
@@ -89,18 +90,25 @@ private fun OfferRow(offer: ScheduleOffer, onStart: () -> Unit) {
 
 /** What waits for the user's choice at the account: another phone runs the schedule, or the account has a newer version of it. */
 @Composable
-fun ScheduleRemoteCard(plan: ActivePlan, actions: PlanActions) {
+fun ScheduleRemoteCard(plan: ActivePlan, actions: PlanActions, syncProblem: nl.ergobuddy.storage.sync.SyncResult? = null) {
     when (plan.remoteState) {
         PlanEntity.REMOTE_OTHER_PHONE -> Card(radius = 20.dp, color = Palette.chip) {
             Txt(stringResource(Res.string.plan_elsewhere_title), 15, weight = FontWeight.Bold)
             Muted(stringResource(Res.string.plan_elsewhere_text), Modifier.padding(top = 2.dp, bottom = 8.dp), 13)
             PillButton(stringResource(Res.string.plan_elsewhere_button), actions.takeOver, style = ButtonStyle.PRIMARY, height = 44.dp)
         }
-        PlanEntity.REMOTE_CONFLICT -> Card(radius = 20.dp, color = Palette.chip) {
+        PlanEntity.REMOTE_CONFLICT, PlanEntity.REMOTE_TAKE_ACCOUNT -> Card(radius = 20.dp, color = Palette.chip) {
+            val waiting = plan.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT
             Txt(stringResource(Res.string.plan_conflict_title), 15, weight = FontWeight.Bold)
             Muted(stringResource(Res.string.plan_conflict_text), Modifier.padding(top = 2.dp, bottom = 8.dp), 13)
+            // "Mijn schema houden" is possible while the other choice waits: it replaces it
             PillButton(stringResource(Res.string.plan_conflict_keep), actions.keepMine, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, height = 44.dp)
-            PillButton(stringResource(Res.string.plan_conflict_take), actions.takeAccountVersion, Modifier.fillMaxWidth().padding(top = 8.dp), ButtonStyle.OUTLINE, height = 44.dp)
+            PillButton(
+                stringResource(if (waiting) Res.string.acc_syncing else Res.string.plan_conflict_take), actions.takeAccountVersion,
+                Modifier.fillMaxWidth().padding(top = 8.dp), ButtonStyle.OUTLINE, height = 44.dp, enabled = !waiting, busy = waiting,
+            )
+            // a sync that failed gives up the choice; the same message as on the account page
+            if (!waiting && syncProblem != null) Txt(syncProblemText(syncProblem), 12, Modifier.padding(top = 6.dp), color = Palette.high)
         }
         else -> Unit
     }

@@ -251,7 +251,7 @@ private fun linkProblemText(problem: LinkResult): String = stringResource(
 )
 
 @Composable
-private fun syncProblemText(problem: SyncResult): String = stringResource(
+internal fun syncProblemText(problem: SyncResult): String = stringResource(
     when (problem) {
         is SyncResult.Waiting -> Res.string.acc_sync_waiting
         SyncResult.UpgradeRequired -> Res.string.acc_sync_update

@@ -359,4 +359,72 @@ class ScheduleSyncTest {
         assertEquals(0, server.log.count { it == Op.DELETE_SCHEDULE })
         assertEquals(remote, plan(id).remoteId)
     }
+
+    /** A plan of the planner that waits in a conflict: the account holds version 3 (another document), this phone has pulled version 1 only. */
+    private suspend fun conflict(): Pair<Long, String> {
+        link()
+        consent()
+        val id = generatedPlan()
+        sync()
+        val remote = plan(id).remoteId!!
+        server.account().schedules.getValue(remote).apply { document = document.replace("\"name\":\"", "\"name\":\"Site "); version = 3 }
+        server.account().publishSchedule(remote)
+        db.plans().setRemote(id, remote, 3, PlanEntity.REMOTE_CONFLICT)
+        assertEquals(1, db.schedules().get(remote)!!.version, "not pulled yet")
+        return id to remote
+    }
+
+    @Test
+    fun theAccountsVersionIsRememberedAsAChoiceAndAppliedWhenItIsPulled() = runTest {
+        val (id, remote) = conflict()
+        val puts = server.log.count { it == Op.PUT_SCHEDULE }
+        assertEquals(false, data.plans.requestAccountVersion(id, data.schedules), "not here yet")
+        assertEquals(PlanEntity.REMOTE_TAKE_ACCOUNT, plan(id).remoteState)
+        // one sync, no second tap
+        sync()
+        assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
+        assertEquals(3, plan(id).remoteVersion)
+        assertTrue(db.schedules().get(remote)!!.document.contains("Site "))
+        assertEquals(puts, server.log.count { it == Op.PUT_SCHEDULE }, "nothing of this phone is sent over the account's version")
+        // and when the version is already here, the tap applies it at once
+        server.account().schedules.getValue(remote).apply { version = 4 }
+        server.account().publishSchedule(remote)
+        sync()
+        db.plans().setRemote(id, remote, 4, PlanEntity.REMOTE_CONFLICT)
+        assertEquals(true, data.plans.requestAccountVersion(id, data.schedules))
+        assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
+    }
+
+    @Test
+    fun aFailedSyncGivesTheChoiceUpAndTheUntouchedPlanCanBeChosenAgain() = runTest {
+        val (id, remote) = conflict()
+        val weeks = data.plans.get(id)!!.weeks
+        data.plans.requestAccountVersion(id, data.schedules)
+        server.fail(Op.CHANGES, Fault.Answer(null))
+        assertIs<SyncResult.Failed>(engine().sync(force = true))
+        assertEquals(PlanEntity.REMOTE_CONFLICT, plan(id).remoteState, "the buttons work again")
+        assertEquals(weeks, data.plans.get(id)!!.weeks)
+        assertEquals(1, db.schedules().get(remote)!!.version)
+        // again, online
+        data.plans.requestAccountVersion(id, data.schedules)
+        sync()
+        assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
+        assertEquals(3, plan(id).remoteVersion)
+    }
+
+    @Test
+    fun keepingMineReplacesAWaitingChoice() = runTest {
+        val (id, remote) = conflict()
+        data.plans.requestAccountVersion(id, data.schedules)
+        assertEquals(PlanEntity.REMOTE_TAKE_ACCOUNT, plan(id).remoteState)
+        data.plans.keepMine(id)
+        assertEquals(PlanEntity.REMOTE_TAKEOVER, plan(id).remoteState)
+        val mineWeeks = data.plans.get(id)!!.weeks
+        sync()
+        // the plan of this phone is what the account holds now (a newer document than the version that was in conflict)
+        assertEquals(PlanEntity.REMOTE_SENT, plan(id).remoteState)
+        assertEquals(mineWeeks, data.plans.get(id)!!.weeks)
+        assertEquals(4, plan(id).remoteVersion)
+        assertTrue(!server.account().schedules.getValue(remote).document.contains("Site "), "the document of this phone replaced it")
+    }
 }

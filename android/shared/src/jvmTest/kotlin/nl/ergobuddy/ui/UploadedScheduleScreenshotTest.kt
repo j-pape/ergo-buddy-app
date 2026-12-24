@@ -197,6 +197,8 @@ class UploadedScheduleScreenshotTest : ViewModelTestBase() {
 
     @Test fun theConflictCardAndThePlanMenu() {
         shot("schema-10-conflict", host(monday, PlanEntity.REMOTE_CONFLICT)) { it.open(NavItem.SCHEMA) }
+        // the choice for the account's version is waiting for the sync
+        shot("schema-12-conflict-wacht", host(monday, PlanEntity.REMOTE_TAKE_ACCOUNT)) { it.open(NavItem.SCHEMA) }
         val host = host(monday)
         val plan = runBlocking { host.data.plans.active()!!.toRunningPlan()!! }
         for (landscape in listOf(true, false)) {

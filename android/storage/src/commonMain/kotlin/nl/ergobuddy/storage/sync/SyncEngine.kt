@@ -17,6 +17,7 @@ import nl.ergobuddy.storage.StoredPlan
 import nl.ergobuddy.storage.CustomWorkoutEntity
 import nl.ergobuddy.storage.PlanEntity
 import nl.ergobuddy.storage.PlanRepository
+import nl.ergobuddy.storage.applyAccountVersion
 import nl.ergobuddy.storage.ScheduleEntity
 import nl.ergobuddy.storage.toRunningPlan
 import nl.ergobuddy.storage.ErgoDatabase
@@ -168,7 +169,17 @@ class SyncEngine(
     suspend fun sync(force: Boolean = false): SyncResult {
         if (!syncRunning.tryLock()) return SyncResult.AlreadyRunning
         try {
-            return mutex.withLock { run(force) }
+            return mutex.withLock {
+                // choices for the account's version made before this run began: it pulls first, so they are carried out, or they are given up
+                val asked = db.plans().all().filter { it.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT }.map { it.id }.toSet()
+                val result = run(force)
+                if (asked.isNotEmpty()) {
+                    for (plan in db.plans().all().filter { it.id in asked && it.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT }) {
+                        db.plans().setRemote(plan.id, plan.remoteId, plan.remoteVersion, PlanEntity.REMOTE_CONFLICT)
+                    }
+                }
+                result
+            }
         } finally {
             syncRunning.unlock()
         }
@@ -296,9 +307,12 @@ class SyncEngine(
         )
         // the plan that runs it here: it keeps what it has, but knows the version, and who runs the schedule now
         val plan = db.plans().byRemoteId(change.id) ?: return
+        // the user chose the account's version for a conflict: here it is
+        if (plan.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT && applyAccountVersion(db.plans(), plan.id, db.schedules().get(change.id)!!)) return
         val mine = change.ownerDeviceId == null || change.ownerDeviceId == account.deviceId
         val state = when {
-            plan.remoteState == PlanEntity.REMOTE_CONFLICT || plan.remoteState == PlanEntity.REMOTE_TAKEOVER -> plan.remoteState
+            plan.remoteState == PlanEntity.REMOTE_CONFLICT || plan.remoteState == PlanEntity.REMOTE_TAKEOVER ||
+                plan.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT -> plan.remoteState
             !mine -> PlanEntity.REMOTE_OTHER_PHONE
             plan.remoteState == PlanEntity.REMOTE_OTHER_PHONE -> PlanEntity.REMOTE_SENT
             else -> plan.remoteState

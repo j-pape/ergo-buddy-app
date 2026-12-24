@@ -156,6 +156,8 @@ class PlanController(
     private val scope: CoroutineScope,
     /** Schedules of the account are shown and can be started (`-PschedulesEnabled`). */
     val schedulesEnabled: Boolean = false,
+    /** Starts a sync at once (not waiting out an earlier failure). */
+    private val requestSync: () -> Unit = {},
 ) {
     private val day = MutableStateFlow(today())
 
@@ -399,25 +401,18 @@ class PlanController(
     /** The answer to a conflict with a newer version at the account is "keep mine": the plan is sent again and takes the schedule over. */
     fun keepMine() = write {
         val stored = data.plans.active() ?: return@write
-        if (stored.plan.remoteState == nl.ergobuddy.storage.PlanEntity.REMOTE_CONFLICT) {
-            data.plans.save(stored.copy(plan = stored.plan.copy(remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_TAKEOVER)))
-        }
+        data.plans.keepMine(stored.plan.id)
+        requestSync()
     }
 
     /**
-     * The answer to a conflict: this phone takes the version the account holds. The plan is made again from the document and the state at the
-     * account, so it follows the account from now on. Only possible once the phone has pulled that version (the next sync does).
+     * The answer to a conflict: this phone takes the version the account holds. The choice is remembered and a sync starts at once; the plan is made
+     * again from the account's document and state as soon as that version is here (at once when it already is). If the sync fails the choice is given
+     * up and nothing on the phone has changed.
      */
     fun takeAccountVersion() = write {
         val stored = data.plans.active() ?: return@write
-        val remoteId = stored.plan.remoteId ?: return@write
-        val entity = data.schedules.get(remoteId) ?: return@write
-        if (stored.plan.remoteState != nl.ergobuddy.storage.PlanEntity.REMOTE_CONFLICT || entity.version < (stored.plan.remoteVersion ?: 0)) return@write
-        val document = (ScheduleReader.read(entity.document) as? ScheduleResult.Readable)?.document ?: return@write
-        val state = entity.state?.let { ScheduleState.parse(it) }
-        val running = GeneratedSchedule.restore(document, state, profile?.ftpW ?: ScheduleLimits.REFERENCE_FTP) ?: return@write
-        val fresh = running.toStored(stored.plan.createdAt, id = stored.plan.id, previous = stored)
-        data.plans.save(fresh.copy(plan = fresh.plan.copy(remoteId = remoteId, remoteVersion = entity.version, remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_SENT)))
+        if (!data.plans.requestAccountVersion(stored.plan.id, data.schedules)) requestSync()
     }
 
     fun applyChange(done: () -> Unit) {

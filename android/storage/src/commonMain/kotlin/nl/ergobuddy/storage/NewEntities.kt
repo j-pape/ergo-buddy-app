@@ -114,6 +114,8 @@ data class PlanEntity(
         const val REMOTE_CONFLICT = "CONFLICT"
         /** The account refused the schedule: it is tried again after the next change of the plan. */
         const val REMOTE_REJECTED = "REJECTED"
+        /** The user chose the version at the account for a conflict; it is applied as soon as it has been pulled. */
+        const val REMOTE_TAKE_ACCOUNT = "TAKE_ACCOUNT"
         /** The account holds as many schedules as it allows: this one stays on the phone. */
         const val REMOTE_LIMIT = "LIMIT"
     }

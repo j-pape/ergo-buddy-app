@@ -78,7 +78,8 @@ class PlanRepository(private val dao: PlanDao) {
     suspend fun save(stored: StoredPlan): Long {
         val p = stored.plan
         val state = when {
-            p.remoteState == PlanEntity.REMOTE_OTHER_PHONE || p.remoteState == PlanEntity.REMOTE_CONFLICT || p.remoteState == PlanEntity.REMOTE_TAKEOVER -> p.remoteState
+            p.remoteState == PlanEntity.REMOTE_OTHER_PHONE || p.remoteState == PlanEntity.REMOTE_CONFLICT || p.remoteState == PlanEntity.REMOTE_TAKEOVER ||
+                p.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT -> p.remoteState
             p.source == PlanEntity.GENERATED || p.remoteId != null -> PlanEntity.REMOTE_PENDING
             else -> null
         }
@@ -86,6 +87,48 @@ class PlanRepository(private val dao: PlanDao) {
     }
 
     suspend fun delete(id: Long) = dao.delete(id)
+
+    /**
+     * "Versie uit je account" on a conflict: remembers the choice and applies it at once when that version is already here (true), else as soon as the
+     * next pull brings it (false). Only a plan that waits in a conflict can be given this choice.
+     */
+    suspend fun requestAccountVersion(planId: Long, schedules: ScheduleRepository): Boolean {
+        val stored = get(planId) ?: return false
+        val remoteId = stored.plan.remoteId ?: return false
+        if (stored.plan.remoteState != PlanEntity.REMOTE_CONFLICT && stored.plan.remoteState != PlanEntity.REMOTE_TAKE_ACCOUNT) return false
+        dao.setRemote(planId, remoteId, stored.plan.remoteVersion, PlanEntity.REMOTE_TAKE_ACCOUNT)
+        val entity = schedules.get(remoteId) ?: return false
+        return applyAccountVersion(dao, planId, entity)
+    }
+
+    /** "Mijn schema houden": replaces a waiting choice too. The plan takes the schedule over and its document is sent. */
+    suspend fun keepMine(planId: Long) {
+        val plan = dao.all().firstOrNull { it.id == planId } ?: return
+        if (plan.remoteState == PlanEntity.REMOTE_CONFLICT || plan.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT) {
+            dao.setRemote(planId, plan.remoteId, plan.remoteVersion, PlanEntity.REMOTE_TAKEOVER)
+        }
+    }
+
+    /** A choice for the account's version that was not carried out (the sync failed, or the version never came): the conflict is waiting again. */
+    suspend fun cancelAccountVersionRequests() {
+        for (plan in dao.all().filter { it.remoteState == PlanEntity.REMOTE_TAKE_ACCOUNT }) dao.setRemote(plan.id, plan.remoteId, plan.remoteVersion, PlanEntity.REMOTE_CONFLICT)
+    }
+}
+
+/**
+ * Makes the plan of [planId] the schedule the account holds ([entity]): from its document and its state, so it follows the account from now on.
+ * False when that version is not newer than what the phone based its plan on (it has not been pulled yet) or cannot be restored.
+ */
+internal suspend fun applyAccountVersion(dao: PlanDao, planId: Long, entity: ScheduleEntity): Boolean {
+    val plan = dao.all().firstOrNull { it.id == planId } ?: return false
+    if (entity.version < (plan.remoteVersion ?: 0)) return false
+    val document = (nl.ergobuddy.core.plan.schedule.ScheduleReader.read(entity.document) as? nl.ergobuddy.core.plan.schedule.ScheduleResult.Readable)?.document ?: return false
+    val state = entity.state?.let { nl.ergobuddy.core.plan.schedule.ScheduleState.parse(it) }
+    val running = nl.ergobuddy.core.plan.schedule.GeneratedSchedule.restore(document, state, state?.ftpAtStartW ?: nl.ergobuddy.core.plan.schedule.ScheduleLimits.REFERENCE_FTP) ?: return false
+    val stored = StoredPlan(plan, dao.weeks(planId), dao.workouts(planId), dao.ownWorkouts(planId))
+    val fresh = running.toStored(plan.createdAt, id = planId, previous = stored)
+    dao.save(fresh.plan.copy(remoteId = entity.remoteId, remoteVersion = entity.version, remoteState = PlanEntity.REMOTE_SENT), fresh.weeks, fresh.workouts, emptyList())
+    return true
 }
 
 /** The schedules of the account as the server has them (see [ScheduleEntity]). */

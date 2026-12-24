@@ -56,6 +56,8 @@ fun PlanTab(
     content: PlanContent, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String? = null,
     /** Schedules of the account that can be started. */
     offers: List<ScheduleOffer> = emptyList(),
+    /** How the last sync went, when the user should know (the conflict card shows it after a choice that could not be carried out). */
+    syncProblem: nl.ergobuddy.storage.sync.SyncResult? = null,
 ) {
     when (content) {
         PlanContent.Loading -> Unit
@@ -63,7 +65,7 @@ fun PlanTab(
         is PlanContent.Active -> {
             val plan = content.plan
             val today = plan.today
-            if (today is PlanToday.Completed) Finished(today.summary, landscape, actions) else Running(plan, profile, currentYear, landscape, actions, plannedTest, offers)
+            if (today is PlanToday.Completed) Finished(today.summary, landscape, actions) else Running(plan, profile, currentYear, landscape, actions, plannedTest, offers, syncProblem)
         }
     }
 }
@@ -84,6 +86,7 @@ private fun NoPlan(actions: PlanActions, offers: List<ScheduleOffer>) {
 @Composable
 private fun Running(
     plan: ActivePlan, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String?, offers: List<ScheduleOffer> = emptyList(),
+    syncProblem: nl.ergobuddy.storage.sync.SyncResult? = null,
 ) {
     var sheet by remember { mutableStateOf(Sheet.NONE) }
     var picked by remember(plan.id) { mutableStateOf<Int?>(null) }
@@ -98,7 +101,7 @@ private fun Running(
             }
             RoundButton({ sheet = Sheet.MANAGE }) { PlanIcon(PlanGlyph.DOTS, 22.dp) }
         }
-        ScheduleRemoteCard(plan, actions)
+        ScheduleRemoteCard(plan, actions, syncProblem)
         if (plan.today is PlanToday.Paused || plan.today is PlanToday.WeekMissed) PlanHero(plan, profile, currentYear, actions)
         val progress: @Composable () -> Unit = {
             Card(radius = 20.dp) {

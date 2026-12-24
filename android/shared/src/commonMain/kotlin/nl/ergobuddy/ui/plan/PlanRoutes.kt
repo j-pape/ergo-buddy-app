@@ -46,7 +46,8 @@ fun PlanTabRoute(app: AppViewModel, plan: PlanController, profile: UserProfile, 
     val content by plan.content.collectAsState()
     val fitness by app.fitness.state.collectAsState()
     val offers by plan.offers.collectAsState()
-    PlanTab(content, profile, app.currentYear, landscape, planActions(app, plan), fitness.plannedTest, offers)
+    val account = app.accountState?.collectAsState()
+    PlanTab(content, profile, app.currentYear, landscape, planActions(app, plan), fitness.plannedTest, offers, account?.value?.syncProblem)
 }
 
 @Composable

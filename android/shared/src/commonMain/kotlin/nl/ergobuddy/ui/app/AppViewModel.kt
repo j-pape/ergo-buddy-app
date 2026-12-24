@@ -103,6 +103,9 @@ class AppViewModel(
     val devices: DeviceManager = NoDeviceManager(),
     /** Schedules of the account are shown and can be started. */
     schedulesEnabled: Boolean = false,
+    requestSync: () -> Unit = {},
+    /** What the account page shows, for the plan card that waits for a sync (null: no account in this build). */
+    val accountState: kotlinx.coroutines.flow.StateFlow<nl.ergobuddy.account.AccountUiState>? = null,
 ) : ViewModel() {
     val profile: StateFlow<ProfileLoad> = data.profile.observe()
         .map { if (it == null) ProfileLoad.None else ProfileLoad.Loaded(it) }
@@ -117,7 +120,7 @@ class AppViewModel(
     val sessions: StateFlow<List<StoredSession>> = data.sessions.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The training plan and its wizard. */
-    val plan = PlanController(data, env, viewModelScope, schedulesEnabled)
+    val plan = PlanController(data, env, viewModelScope, schedulesEnabled, requestSync)
 
     private val _filter = MutableStateFlow<WorkoutCategory?>(null)
     /** The category filter of the workout library (null = all). */
