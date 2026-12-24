@@ -6,7 +6,7 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 
 - Verlaat je de app tijdens een demo-workout, dan wacht de demo op je. Met een echte roeimachine loopt je training gewoon door. In een groep loopt de klok voor iedereen door.
 - Je account verwijderen vind je nu bij Instellingen, Account.
-- Draai je je telefoon, dan blijft staan wat je hebt getypt.
+- Draai je je telefoon, dan blijft de code staan die je aan het intypen was.
 
 ## 0.4.0
 

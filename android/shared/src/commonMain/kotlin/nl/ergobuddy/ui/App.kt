@@ -105,7 +105,10 @@ fun App(host: AppHost) {
 fun AppContent(vm: AppViewModel, host: AppHost) {
     val account = host.account?.state?.collectAsState()
     val powerDisplay by vm.powerDisplay.collectAsState()
+    // text and choices that must survive turning the phone live here, above the pages that build portrait and landscape differently
+    val held = androidx.compose.runtime.saveable.rememberSaveable(saver = nl.ergobuddy.ui.components.HeldState.Saver) { nl.ergobuddy.ui.components.HeldState() }
     CompositionLocalProvider(
+        nl.ergobuddy.ui.components.LocalHeldState provides held,
         LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),

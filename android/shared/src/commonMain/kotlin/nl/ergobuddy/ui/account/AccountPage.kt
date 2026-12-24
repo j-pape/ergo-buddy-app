@@ -78,7 +78,7 @@ fun AccountPage(state: AccountUiState, actions: AccountActions, landscape: Boole
 @Composable
 private fun NotLinked(state: AccountUiState, actions: AccountActions, landscape: Boolean) {
     if (state.status.state == AccountStatus.State.REVOKED) Card(radius = 22.dp, color = Palette.softHigh) { Txt(stringResource(Res.string.acc_revoked), 14) }
-    var code by remember { mutableStateOf("") }
+    var code by nl.ergobuddy.ui.components.rememberHeld("account.code")
     TwoPane(landscape, 1f, 1f, left = {
         Card(radius = 22.dp) {
             Txt(stringResource(Res.string.acc_link_title), 16, weight = FontWeight.Bold)
