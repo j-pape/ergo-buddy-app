@@ -1,0 +1,86 @@
+# The device archive of the TestFlight workflow, without secrets and without the real voice clips: everything up to the signing. It runs when the iPhone
+# project or the release workflows change, so that a problem in the Release build or the archive shows here and not in the first (paid, approved) release run.
+# Keep the archive and check steps in line with ios-testflight.yml.
+name: ios-archive
+
+on:
+  pull_request:
+    paths:
+      - "iosApp/**"
+      - "android/shared/**"
+      - ".github/workflows/ios-archive.yml"
+      - ".github/workflows/ios-testflight.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-archive-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  archive:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1
+        with:
+          xcode-version: latest-stable
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+      - name: Stand-in voice clips (three tones, not the real voice) in CAF format
+        run: |
+          brew install ffmpeg
+          dir=android/shared/src/commonMain/composeResources/files/voice/nl
+          mkdir -p "$dir"
+          for id in a_een b_twee c_drie; do
+            ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=0.5" -ac 1 -ar 48000 -c:a libopus -b:a 24k "$dir/$id.ogg"
+          done
+          node iosApp/tools/voice-to-caf.mjs "$dir"
+          node iosApp/tools/voice-to-caf.mjs "$dir" --verify
+      - name: Android SDK (Gradle reads the Android module also for iOS tasks)
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools" > /dev/null
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('android/gradle/libs.versions.toml') }}
+      - name: Generate the Xcode project
+        working-directory: iosApp
+        run: |
+          brew install xcodegen
+          xcodegen generate
+      - name: Archive (not signed)
+        working-directory: iosApp
+        run: |
+          VERSION=$(sed -n 's/^val appVersion = .*?: "\([0-9.]*\)".*/\1/p' ../android/app/build.gradle.kts)
+          echo "version: $VERSION"
+          [ -n "$VERSION" ] || { echo "no version found in build.gradle.kts"; exit 1; }
+          xcodebuild archive -project ErgoBuddy.xcodeproj -scheme ErgoBuddy -configuration Release -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/app.xcarchive" \
+            DEVELOPMENT_TEAM=ABCDE12345 MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION=1 \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO -quiet
+      - name: Check the archive and sign it ad hoc with the entitlements
+        working-directory: iosApp
+        run: |
+          APP="$RUNNER_TEMP/app.xcarchive/Products/Applications/Ergo-Buddy.app"
+          test -d "$APP/Frameworks/Shared.framework"
+          clips=$(find ../android/shared/src/commonMain/composeResources/files/voice/nl -name '*.ogg' | wc -l)
+          packed=$(find "$APP" -name '*.caf' | wc -l)
+          [ "$packed" -eq "$clips" ] || { echo "the app holds $packed of $clips voice clips"; exit 1; }
+          codesign --force --sign - --timestamp=none "$APP/Frameworks/Shared.framework"
+          codesign --force --sign - --timestamp=none --entitlements ErgoBuddy.entitlements "$APP"
+          echo "--- what the archive says about itself"
+          plutil -p "$RUNNER_TEMP/app.xcarchive/Info.plist"
+          echo "--- Info.plist of the app"
+          plutil -p "$APP/Info.plist" | grep -E "CFBundle(ShortVersion|Version|Identifier)|MinimumOSVersion|UIBackgroundModes|DTPlatform|UIDeviceFamily|CFBundleIconName"
+          echo "--- entitlements after the ad hoc signature"
+          codesign -d --entitlements :- "$APP"
+          lipo -archs "$APP/Ergo-Buddy"
+          test -f "$APP/PrivacyInfo.xcprivacy"
+          du -sh "$APP"
