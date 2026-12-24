@@ -39,9 +39,8 @@ final class ProofTests: XCTestCase {
             field.typeText(values[i])
         }
         if !fields.isEmpty {
-            // Compose has no return key action on numbers: tapping on a heading takes the focus away
-            let heading = app.staticTexts.firstMatch
-            if heading.exists { heading.tap() }
+            // Compose has no return key action on numbers: tapping on the empty strip under the status bar takes the focus away
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
             Thread.sleep(forTimeInterval: 1)
         }
     }
