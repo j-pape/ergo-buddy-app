@@ -6,9 +6,8 @@
     <!-- Not needed; removed even if a library adds it through the merged manifest. -->
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
 
-    <!-- Foreground service that keeps a running workout alive (notification with block and countdown). -->
+    <!-- Foreground service that keeps a workout on a real rowing machine alive (notification with block and countdown). -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
@@ -64,7 +63,7 @@
         <service
             android:name=".WorkoutService"
             android:exported="false"
-            android:foregroundServiceType="connectedDevice|dataSync" />
+            android:foregroundServiceType="connectedDevice" />
     </application>
 
 </manifest>

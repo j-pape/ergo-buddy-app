@@ -1,9 +1,11 @@
 package nl.ergobuddy.ui.account
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -14,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.account.AccountController
@@ -23,11 +26,12 @@ import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.storage.AccountStatus
 import nl.ergobuddy.storage.sync.LinkResult
 import nl.ergobuddy.storage.sync.SyncResult
+import nl.ergobuddy.ui.ACCOUNT_DELETE_URL
 import nl.ergobuddy.ui.components.*
 import nl.ergobuddy.ui.settings.ModalCard
-import nl.ergobuddy.ui.settings.PrivacyStatementLink
 import nl.ergobuddy.ui.settings.PageBody
 import nl.ergobuddy.ui.settings.PageHeader
+import nl.ergobuddy.ui.settings.PrivacyStatementLink
 import nl.ergobuddy.ui.settings.TwoPane
 import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.compose.resources.stringResource
@@ -40,12 +44,15 @@ data class AccountActions(
     val onOlderSessions: (send: Boolean) -> Unit,
     /** Opens the website's privacy statement; false when there is no browser. */
     val onStatement: () -> Boolean = { false },
+    /** Opens the website's page on deleting the account; false when there is no browser. */
+    val onDeleteAccount: () -> Boolean = { false },
 )
 
 /** Settings > Account. [controller] null = this platform cannot link. */
 @Composable
 fun AccountRoute(
     controller: AccountController?, landscape: Boolean, utcOffsetMinutes: (Long) -> Int, onBack: () -> Unit, onStatement: () -> Boolean = { false },
+    onDeleteAccount: () -> Boolean = { false },
 ) {
     if (controller == null) {
         PageBody {
@@ -56,7 +63,7 @@ fun AccountRoute(
     }
     val state by controller.state.collectAsState()
     LaunchedEffect(controller) { controller.refresh() }
-    val actions = AccountActions(controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement)
+    val actions = AccountActions(controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement, onDeleteAccount)
     AccountPage(state, actions, landscape, utcOffsetMinutes, onBack)
 }
 
@@ -127,6 +134,7 @@ private fun Linked(state: AccountUiState, actions: AccountActions, landscape: Bo
             Txt(stringResource(Res.string.acc_linked_to, status.accountName.orEmpty()), 16, weight = FontWeight.Bold)
             Muted(stringResource(Res.string.acc_linked_check), Modifier.padding(top = 2.dp, bottom = 12.dp), size = 12)
             PillButton(stringResource(Res.string.acc_unlink), { askUnlink = true }, Modifier.fillMaxWidth(), ButtonStyle.DANGER_OUTLINE)
+            DeleteAccountRow(actions.onDeleteAccount)
             PrivacyStatementLink(actions.onStatement, Modifier.padding(top = 8.dp))
         }
     }, right = {
@@ -159,6 +167,20 @@ private fun Linked(state: AccountUiState, actions: AccountActions, landscape: Bo
             }
         }
     }
+}
+
+/** Deleting the account is done on the website; this only opens that page. */
+@Composable
+private fun DeleteAccountRow(onDelete: () -> Boolean) {
+    var failed by remember { mutableStateOf(false) }
+    Row(
+        Modifier.fillMaxWidth().padding(top = 8.dp).heightIn(min = 40.dp).clickable(role = Role.Button) { failed = !onDelete() },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Txt(stringResource(Res.string.acc_delete), 14, Modifier.weight(1f))
+        GlyphIcon(Glyph.EXTERNAL, 14.dp, Palette.mute)
+    }
+    if (failed) Muted(ACCOUNT_DELETE_URL, size = 12)
 }
 
 @Composable

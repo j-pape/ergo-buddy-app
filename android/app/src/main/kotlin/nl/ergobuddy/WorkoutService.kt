@@ -22,9 +22,9 @@ import nl.ergobuddy.shared.resources.app_name
 import org.jetbrains.compose.resources.getString
 
 /**
- * Foreground service that keeps the process (and so the running workout) alive when the screen locks or the user switches apps. It only shows the
- * persistent notification (block and countdown); the workout itself lives in the ViewModel. Type `connectedDevice` when a Bluetooth ergometer is in use
- * (the connection must stay alive), `dataSync` for the demo (no runtime prerequisite permission).
+ * Foreground service (type `connectedDevice`) that keeps the process, and so the running workout and its Bluetooth connection, alive when the screen
+ * locks or the user switches apps. It only shows the persistent notification (block and countdown); the workout itself lives in the ViewModel. It runs
+ * for a real rowing machine only: a demo workout has nothing to keep connected and waits until the app is back.
  */
 class WorkoutService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -39,12 +39,7 @@ class WorkoutService : Service() {
         val text = intent?.getStringExtra(EXTRA_TEXT).orEmpty()
         ensureChannel()
         val notification = build(title, text)
-        // connectedDevice while a Bluetooth ergometer is in use (needs the BLUETOOTH_CONNECT permission to be granted at runtime on Android 14+),
-        // otherwise (demo, or the permission is missing) dataSync
-        val real = intent?.getBooleanExtra(EXTRA_DEVICE, false) == true
-        val canUseDevice = Build.VERSION.SDK_INT < 31 || ContextCompat.checkSelfPermission(this, Manifest.permission.BLUETOOTH_CONNECT) == PackageManager.PERMISSION_GRANTED
-        val type = if (real && canUseDevice) ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, type)
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_CONNECTED_DEVICE)
         return START_NOT_STICKY
     }
 
@@ -79,15 +74,24 @@ class WorkoutService : Service() {
         private const val ACTION_STOP = "nl.ergobuddy.action.STOP"
         private const val EXTRA_TITLE = "title"
         private const val EXTRA_TEXT = "text"
-        private const val EXTRA_DEVICE = "device"
 
-        /** Starts the service or updates its notification text. */
-        fun update(context: Context, title: String, text: String, realDevice: Boolean = false) {
-            val i = Intent(context, WorkoutService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text).putExtra(EXTRA_DEVICE, realDevice)
-            context.startForegroundService(i)
+        /** Whether this process asked for the service, so that nothing is started only to be told to stop. */
+        private var asked = false
+
+        /**
+         * Starts the service or updates its notification text. Does nothing without the permission to use a Bluetooth device (Android 12+): from
+         * Android 14 a `connectedDevice` service without it would crash, and there is no connection to keep yet. A later call starts it.
+         */
+        fun update(context: Context, title: String, text: String) {
+            if (Build.VERSION.SDK_INT >= 31 && ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED) return
+            val i = Intent(context, WorkoutService::class.java).putExtra(EXTRA_TITLE, title).putExtra(EXTRA_TEXT, text)
+            // not allowed when the app is already out of sight and the service is not running; the next call in sight starts it
+            asked = try { context.startForegroundService(i); true } catch (e: IllegalStateException) { asked }
         }
 
         fun stop(context: Context) {
+            if (!asked) return
+            asked = false
             context.startService(Intent(context, WorkoutService::class.java).setAction(ACTION_STOP))
         }
     }
