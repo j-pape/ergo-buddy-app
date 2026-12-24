@@ -219,7 +219,7 @@ internal object ExportParser {
                     it.str("stimulus"), it.int("load"), if (it.has("note")) it.strOrNull("note") else null,
                 )
             }
-            PlanWeekEntity(0, number, encodeIntList(w.numbers("mondays").filterNotNull())!!, w.str("kind"), w.bool("skipped"))
+            PlanWeekEntity(0, number, encodeIntList(w.numbers("mondays").filterNotNull())!!, w.str("kind"), w.bool("skipped"), if (w.has("note")) w.strOrNull("note", 400) else null)
         }
         if (weeks.map { it.number }.toSet().size != weeks.size || workouts.map { it.weekNumber to it.position }.toSet().size != workouts.size) {
             p.fail("planWeeks", "the same week or position twice")

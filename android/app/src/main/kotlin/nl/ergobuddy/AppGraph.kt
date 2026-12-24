@@ -47,17 +47,17 @@ class AppGraph private constructor(context: Context) {
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun accountController(context: Context) = AccountController(
+    private fun accountController(context: Context): AccountController {
+        val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        return AccountController(
         data,
-        HttpSyncApi(SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG)),
-        DeviceInfo(
-            name = "${Build.MANUFACTURER} ${Build.MODEL}",
-            platform = "android",
-            appVersion = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "",
-        ),
+        HttpSyncApi(SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG), appVersion = version),
+        DeviceInfo(name = "${Build.MANUFACTURER} ${Build.MODEL}", platform = "android", appVersion = version.orEmpty()),
         System::currentTimeMillis,
         CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
-    )
+        schedulesEnabled = BuildConfig.SCHEDULES_ENABLED,
+        )
+    }
 
     companion object {
         @Volatile private var instance: AppGraph? = null

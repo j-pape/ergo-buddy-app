@@ -46,6 +46,9 @@ data class AccountActions(
     val onStatement: () -> Boolean = { false },
     /** Opens the website's page on deleting the account; false when there is no browser. */
     val onDeleteAccount: () -> Boolean = { false },
+    /** Schedules of the account are switched on in this build. */
+    val schedulesEnabled: Boolean = false,
+    val onSchedulesConsent: (Boolean) -> Unit = {},
 )
 
 /** Settings > Account. [controller] null = this platform cannot link. */
@@ -63,7 +66,10 @@ fun AccountRoute(
     }
     val state by controller.state.collectAsState()
     LaunchedEffect(controller) { controller.refresh() }
-    val actions = AccountActions(controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement, onDeleteAccount)
+    val actions = AccountActions(
+        controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement, onDeleteAccount,
+        controller.schedulesEnabled, controller::setSchedulesConsent,
+    )
     AccountPage(state, actions, landscape, utcOffsetMinutes, onBack)
 }
 
@@ -135,6 +141,7 @@ private fun Linked(state: AccountUiState, actions: AccountActions, landscape: Bo
             PillButton(stringResource(Res.string.acc_older_skip), { actions.onOlderSessions(false) }, style = ButtonStyle.OUTLINE, height = 40.dp)
         }
     }
+    if (actions.schedulesEnabled) SchedulesConsent(status, actions)
     TwoPane(landscape, 1f, 1f, left = {
         Card(radius = 22.dp) {
             Txt(stringResource(Res.string.acc_linked_to, status.accountName.orEmpty()), 16, weight = FontWeight.Bold)
@@ -187,6 +194,31 @@ private fun DeleteAccountRow(onDelete: () -> Boolean) {
         GlyphIcon(Glyph.EXTERNAL, 14.dp, Palette.mute)
     }
     if (failed) Muted(ACCOUNT_DELETE_URL, size = 12)
+}
+
+/** Whether schedules go to the account: a switch, with the question as a confirmation before it goes on. */
+@Composable
+private fun SchedulesConsent(status: AccountStatus, actions: AccountActions) {
+    val ask = rememberHeld("account-schedules-ask")
+    Card(radius = 22.dp) {
+        Txt(stringResource(Res.string.acc_schedules_title), 16, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_text), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt(stringResource(Res.string.acc_schedules_switch), 14, Modifier.weight(1f))
+            Toggle(status.schedulesConsent, { if (it) ask.value = "1" else actions.onSchedulesConsent(false) })
+        }
+        if (status.schedulesLimited) Txt(stringResource(Res.string.acc_schedules_limit), 12, Modifier.padding(top = 8.dp), color = Palette.high)
+    }
+    if (ask.value == "1") ModalCard({ ask.clear() }) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Txt(stringResource(Res.string.acc_schedules_confirm_title), 19, weight = FontWeight.Bold)
+            Muted(stringResource(Res.string.acc_schedules_text), size = 13)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+                PillButton(stringResource(Res.string.cancel), { ask.clear() }, style = ButtonStyle.OUTLINE, height = 40.dp)
+                PillButton(stringResource(Res.string.acc_schedules_confirm_yes), { ask.clear(); actions.onSchedulesConsent(true) }, style = ButtonStyle.PRIMARY, height = 40.dp)
+            }
+        }
+    }
 }
 
 @Composable

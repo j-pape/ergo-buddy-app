@@ -1,0 +1,7 @@
+{
+  "message": "Dit schema loopt op een andere telefoon.",
+  "code": "schedule.not_owner",
+  "error": "schedule.not_owner",
+  "currentVersion": 2,
+  "ownerDeviceId": "0193f0a2-6666-7b3a-9d42-5a1f0c2e9b22"
+}

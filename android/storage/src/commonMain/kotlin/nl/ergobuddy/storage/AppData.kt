@@ -25,6 +25,7 @@ class AppData(
     val workouts = CustomWorkoutRepository(db.workouts())
     val fitness = FitnessRepository(db.fitness())
     val plans = PlanRepository(db.plans())
+    val schedules = ScheduleRepository(db.schedules())
     val account = AccountRepository(db)
     val testAdvice = TestAdviceRepository(db.testAdvice())
 
@@ -32,7 +33,8 @@ class AppData(
     /** The token of the linked app, for making a group workout; null when not (or no longer) linked. */
     suspend fun deviceToken(): String? = if (account.status().state == AccountStatus.State.LINKED) tokens.read() else null
 
-    fun syncEngine(api: SyncApi, device: DeviceInfo, clock: () -> Long): SyncEngine = SyncEngine(db, sessions, api, tokens, device, clock)
+    fun syncEngine(api: SyncApi, device: DeviceInfo, clock: () -> Long, schedulesEnabled: Boolean = false): SyncEngine =
+        SyncEngine(db, sessions, api, tokens, device, schedulesEnabled, clock)
 
     /**
      * How far the fitness measurements have been derived from the sessions (a small text the app owns). It lives next to the sample files, so
@@ -84,6 +86,7 @@ class AppData(
             db.workouts().deleteAll()
             db.fitness().deleteAll()
             db.plans().deleteAll()
+            db.schedules().deleteAll()
             db.testAdvice().delete()
             db.devices().deleteAll()
             db.profile().delete()

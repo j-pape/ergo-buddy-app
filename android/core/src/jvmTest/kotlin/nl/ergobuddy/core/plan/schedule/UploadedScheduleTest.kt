@@ -108,7 +108,7 @@ class UploadedScheduleTest {
     @Test
     fun ownWorkoutsComeWithTheirDocumentsAndFiguresOfTheirOwn() {
         val started = start("valid/own-workouts-and-notes.json", day(2027, 1, 4))
-        assertEquals(setOf("drempel-s1", "techniek-s2"), started.ownWorkouts.keys)
+        assertEquals(setOf("s:01234567:drempel-s1", "s:01234567:techniek-s2"), started.ownWorkouts.keys)
         val first = started.plan.plan.weeks[0].workouts
         assertEquals("s:01234567:techniek-s2", first[0].workoutId)
         assertEquals("s:01234567:drempel-s1", first[1].workoutId)

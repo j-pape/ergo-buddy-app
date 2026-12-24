@@ -41,7 +41,7 @@ class SyncEngineTest {
     private val data by lazy { AppData(db, fs, "/data/sessions".toPath(), tokens) }
 
     /** A new engine each time, as after a restart of the process. */
-    private fun engine() = SyncEngine(db, data.sessions, server, tokens, DeviceInfo("Pixel 8", "android", appVersion)) { now }
+    private fun engine() = SyncEngine(db, data.sessions, server, tokens, DeviceInfo("Pixel 8", "android", appVersion), clock = { now })
 
     @BeforeTest fun open() { db = inMemoryErgoDatabase() }
 
@@ -434,7 +434,7 @@ class SyncEngineTest {
                 return tokens.read()
             }
         }
-        val engine = SyncEngine(db, data.sessions, server, slow, DeviceInfo("Pixel 8", "android", appVersion)) { now }
+        val engine = SyncEngine(db, data.sessions, server, slow, DeviceInfo("Pixel 8", "android", appVersion), clock = { now })
         val check = async { engine.checkToken() }
         reading.await()
         val sync = async(start = CoroutineStart.UNDISPATCHED) { engine.sync() }

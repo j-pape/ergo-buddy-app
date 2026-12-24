@@ -56,7 +56,10 @@ object ScheduleReader {
                 else -> throw Newer()
             }
         }
-        val race = (root["race"] as? JsonObject)?.let { ScheduleRace(date(it.text("date")), it.int("distanceM", 100..1_000_000)) }
+        val race = (root["race"] as? JsonObject)?.let { ScheduleRace(
+                date(it.text("date")), it.int("distanceM", 100..1_000_000),
+                (it["turns"] as? JsonObject)?.int("onMinutes", 1..1440), (it["turns"] as? JsonObject)?.int("offMinutes", 1..1440),
+            ) }
         val ownJson = root.arrayOrNull("workouts").orEmpty()
         val broken = ArrayList<Int>()
         val own = ArrayList<ScheduleOwnWorkout>()

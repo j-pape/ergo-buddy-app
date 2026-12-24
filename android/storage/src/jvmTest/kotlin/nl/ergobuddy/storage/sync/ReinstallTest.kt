@@ -29,7 +29,7 @@ class ReinstallTest {
     private var now = 1_800_000_000_000
 
     private class Phone(val db: ErgoDatabase, val data: AppData, val tokens: MemoryTokenStore, val server: FakeSyncServer, val clock: () -> Long) {
-        fun engine() = SyncEngine(db, data.sessions, server, tokens, DeviceInfo("Pixel 8", "android", "1.0"), clock)
+        fun engine() = SyncEngine(db, data.sessions, server, tokens, DeviceInfo("Pixel 8", "android", "1.0"), clock = clock)
     }
 
     private fun phone(folder: String): Phone {

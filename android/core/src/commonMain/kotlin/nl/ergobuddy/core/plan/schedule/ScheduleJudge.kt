@@ -50,7 +50,8 @@ object ScheduleJudge {
             if (trainings.size > ScheduleLimits.SESSIONS_ERROR) error("week.too_many_trainings", "weeks.$wi.days")
             else if (trainings.size > ScheduleLimits.SESSIONS_WARN) warn("trainings.per_week_high", "weeks.$wi.days")
             val numbers = trainings.mapNotNull { it.day }
-            if (numbers.toSet().size != numbers.size) error("day.duplicate", "weeks.$wi.days")
+            // the long day of a generated long-distance plan has two spells on one day
+            if (doc.source == ScheduleSource.UPLOADED && numbers.toSet().size != numbers.size) error("day.duplicate", "weeks.$wi.days")
             if (trainings.isNotEmpty()) dayModes += if (numbers.size == trainings.size) "all" else if (numbers.isEmpty()) "none" else "mixed"
             total += trainings.size
             var seconds = 0

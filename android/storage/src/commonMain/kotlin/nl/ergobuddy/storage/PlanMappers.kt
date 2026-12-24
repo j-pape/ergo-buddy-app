@@ -32,7 +32,7 @@ fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE,
         remoteState = previous?.plan?.remoteState,
     )
     val weeks = plan.weeks.map { week ->
-        PlanWeekEntity(id, week.number, encodeIntList(week.mondays.map { it.toInt() })!!, week.kind.name, week.skipped)
+        PlanWeekEntity(id, week.number, encodeIntList(week.mondays.map { it.toInt() })!!, week.kind.name, week.skipped, week.note)
     }
     val workouts = plan.weeks.flatMap { week ->
         week.workouts.mapIndexed { position, w ->
@@ -93,7 +93,7 @@ fun StoredPlan.toRunningPlan(): RunningPlan? = runCatching {
         val mondays = decodeIntList(week.mondays)!!.map { it.toLong() }
         require(mondays.isNotEmpty())
         PlanWeek(
-            number = week.number, mondays = mondays, kind = WeekKind.valueOf(week.kind), skipped = week.skipped,
+            number = week.number, mondays = mondays, kind = WeekKind.valueOf(week.kind), skipped = week.skipped, note = week.note,
             workouts = byWeek[week.number].orEmpty().sortedBy { it.position }.map {
                 PlannedWorkout(it.workoutKey, it.workoutId, it.weekday, Importance.valueOf(it.importance), Stimulus.valueOf(it.stimulus), it.load, it.note)
             },

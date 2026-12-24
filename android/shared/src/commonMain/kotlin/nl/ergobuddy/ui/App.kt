@@ -93,7 +93,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun App(host: AppHost) {
     ErgoTheme(scale = 1f) {
-        val vm: AppViewModel = viewModel { AppViewModel(host.data, AppEnv(host), host.devices) }
+        val vm: AppViewModel = viewModel { AppViewModel(host.data, AppEnv(host), host.devices, host.account?.schedulesEnabled == true) }
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.bg) {
             AppContent(vm, host)
         }

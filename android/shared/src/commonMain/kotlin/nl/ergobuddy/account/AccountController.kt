@@ -38,8 +38,10 @@ class AccountController(
     device: DeviceInfo,
     clock: () -> Long,
     private val scope: CoroutineScope,
+    /** Schedules of the account (`-PschedulesEnabled`): received, run and sent. Off: the sync does not touch them. */
+    val schedulesEnabled: Boolean = false,
 ) {
-    private val engine = data.syncEngine(api, device, clock)
+    private val engine = data.syncEngine(api, device, clock, schedulesEnabled)
     private val _state = MutableStateFlow(AccountUiState())
     val state: StateFlow<AccountUiState> = _state.asStateFlow()
 
@@ -49,6 +51,15 @@ class AccountController(
         scope.launch { data.account.observeChanges().collect { refresh() } }
         scope.launch {
             while (true) runSync(requests.next())
+        }
+    }
+
+    /** The answer to the question whether schedules may go to the account. */
+    fun setSchedulesConsent(consent: Boolean) {
+        scope.launch {
+            data.account.setSchedulesConsent(consent)
+            refresh()
+            if (consent) requestSync()
         }
     }
 

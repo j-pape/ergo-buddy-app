@@ -104,4 +104,12 @@
     <string name="imp_err_invalid">Dit is geen bruikbare export van Ergo-Buddy. Er is niets veranderd.</string>
     <string name="imp_err_store">Opslaan lukte niet, bijvoorbeeld door te weinig ruimte. Er is niets veranderd.</string>
     <string name="imp_err_detail">Waar het misging: %1$s</string>
+
+    <!-- Schedules in the account (proposals) -->
+    <string name="acc_schedules_title">Schema's in je account</string>
+    <string name="acc_schedules_text">Mag de app je schema's en hoe ver je ermee bent in je account bewaren? Dan zie je ze op de website en kun je ze op een andere telefoon overnemen. Je kunt dit altijd weer uitzetten.</string>
+    <string name="acc_schedules_switch">Schema's bewaren in mijn account</string>
+    <string name="acc_schedules_confirm_title">Schema's in je account bewaren?</string>
+    <string name="acc_schedules_confirm_yes">Bewaren</string>
+    <string name="acc_schedules_limit">Je account bevat het maximale aantal schema's. Nieuwe schema's blijven alleen op deze telefoon. Verwijder oude schema's op de website om ruimte te maken.</string>
 </resources>

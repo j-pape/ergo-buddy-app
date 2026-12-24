@@ -19,6 +19,12 @@ object Migration4To5 : Migration(4, 5) {
             "CREATE TABLE IF NOT EXISTS `plan_own_workouts` (`planId` INTEGER NOT NULL, `workoutId` TEXT NOT NULL, `document` TEXT NOT NULL, " +
                 "PRIMARY KEY(`planId`, `workoutId`), FOREIGN KEY(`planId`) REFERENCES `plans`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE)",
         )
+        connection.execSQL("ALTER TABLE `plan_weeks` ADD COLUMN `note` TEXT")
+        connection.execSQL(
+            "CREATE TABLE IF NOT EXISTS `schedules` (`remoteId` TEXT NOT NULL, `accountId` TEXT NOT NULL, `version` INTEGER NOT NULL, `source` TEXT NOT NULL, " +
+                "`name` TEXT NOT NULL, `document` TEXT NOT NULL, `state` TEXT, `ownerDeviceId` TEXT, `receivedAt` INTEGER NOT NULL, PRIMARY KEY(`remoteId`))",
+        )
         connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `schedulesConsent` INTEGER NOT NULL DEFAULT 0")
+        connection.execSQL("ALTER TABLE `sync_account` ADD COLUMN `cursorAppVersion` TEXT")
     }
 }

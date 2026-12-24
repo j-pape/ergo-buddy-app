@@ -1,0 +1,7 @@
+{
+  "message": "Het schema is ergens anders gewijzigd.",
+  "code": "schedule.conflict",
+  "error": "schedule.conflict",
+  "currentVersion": 3,
+  "ownerDeviceId": "0193f0a2-6666-7b3a-9d42-5a1f0c2e9b22"
+}

@@ -104,6 +104,16 @@ data class PlanEntity(
         const val UPLOADED = "UPLOADED"
         const val REMOTE_PENDING = "PENDING"
         const val REMOTE_SENT = "SENT"
+        /** Pending, and this phone takes the schedule over from the phone that runs it. */
+        const val REMOTE_TAKEOVER = "TAKEOVER"
+        /** Another phone runs it: nothing is sent until the user takes it over here. */
+        const val REMOTE_OTHER_PHONE = "OTHER_PHONE"
+        /** The account has a newer version of the document: the user chooses before anything is sent. */
+        const val REMOTE_CONFLICT = "CONFLICT"
+        /** The account refused the schedule: it is tried again after the next change of the plan. */
+        const val REMOTE_REJECTED = "REJECTED"
+        /** The account holds as many schedules as it allows: this one stays on the phone. */
+        const val REMOTE_LIMIT = "LIMIT"
     }
 }
 
@@ -131,6 +141,8 @@ data class PlanWeekEntity(
     val mondays: String,
     val kind: String,
     val skipped: Boolean,
+    /** Version 5: what the maker of an uploaded schedule wrote with this week. */
+    val note: String? = null,
 )
 
 @Entity(
@@ -178,6 +190,8 @@ data class SyncAccountEntity(
     val upgradeBlockedVersion: String? = null,
     /** Version 5: the owner allowed schedules to go to the account. */
     @ColumnInfo(defaultValue = "0") val schedulesConsent: Boolean = false,
+    /** The app version [cursor] was obtained with: after an update the cursor is dropped, or schedules pulled past before it would stay unseen. */
+    val cursorAppVersion: String? = null,
 ) {
     companion object {
         const val ID = 1
@@ -247,3 +261,20 @@ data class TestAdviceEntity(
         const val ID = 1
     }
 }
+
+/**
+ * A schedule of the account as the server has it (an uploaded one from the website, or a generated one of this or another phone). Whether it runs here
+ * is in the plan with the same [remoteId]. [state] is the JSON of the contract's `ScheduleState`, null as long as no phone has written one.
+ */
+@Entity(tableName = "schedules")
+data class ScheduleEntity(
+    @PrimaryKey val remoteId: String,
+    val accountId: String,
+    val version: Int,
+    val source: String,
+    val name: String,
+    val document: String,
+    val state: String? = null,
+    val ownerDeviceId: String? = null,
+    val receivedAt: Long = 0,
+)

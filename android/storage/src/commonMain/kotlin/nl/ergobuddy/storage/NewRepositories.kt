@@ -61,14 +61,40 @@ class PlanRepository(private val dao: PlanDao) {
 
     suspend fun all(): List<StoredPlan> = dao.all().map { load(it) }
 
+    suspend fun get(id: Long): StoredPlan? = dao.all().firstOrNull { it.id == id }?.let { load(it) }
+
+    /** The plans with something to tell the account. */
+    suspend fun toSend(): List<StoredPlan> = dao.toSend().map { load(it) }
+
     suspend fun active(): StoredPlan? = dao.active()?.let { load(it) }
 
     /** The active plan, again after every change. */
     fun observeActive(): Flow<StoredPlan?> = dao.observeActive().map { plan -> plan?.let { load(it) } }
 
-    suspend fun save(stored: StoredPlan): Long = dao.save(stored.plan, stored.weeks, stored.workouts, stored.ownWorkouts)
+    /**
+     * Stores a plan. A plan that goes to the account (a generated one, or one that runs a schedule of the account) is then pending again, unless it waits
+     * for the user's choice about another phone or a newer version.
+     */
+    suspend fun save(stored: StoredPlan): Long {
+        val p = stored.plan
+        val state = when {
+            p.remoteState == PlanEntity.REMOTE_OTHER_PHONE || p.remoteState == PlanEntity.REMOTE_CONFLICT || p.remoteState == PlanEntity.REMOTE_TAKEOVER -> p.remoteState
+            p.source == PlanEntity.GENERATED || p.remoteId != null -> PlanEntity.REMOTE_PENDING
+            else -> null
+        }
+        return dao.save(p.copy(remoteState = state), stored.weeks, stored.workouts, stored.ownWorkouts)
+    }
 
     suspend fun delete(id: Long) = dao.delete(id)
+}
+
+/** The schedules of the account as the server has them (see [ScheduleEntity]). */
+class ScheduleRepository(private val dao: ScheduleDao) {
+    fun observeAll(): Flow<List<ScheduleEntity>> = dao.observeAll()
+
+    suspend fun all(): List<ScheduleEntity> = dao.all()
+
+    suspend fun get(id: String): ScheduleEntity? = dao.get(id)
 }
 
 /** What the test suggestion of fitness tracking remembers; null = nothing yet. */
@@ -93,6 +119,12 @@ data class AccountStatus(
     val pending: Int = 0,
     val rejected: Int = 0,
     val undecidedSessions: Int = 0,
+    /** The owner allowed schedules to go to the account. */
+    val schedulesConsent: Boolean = false,
+    /** This phone's id at the account: the owner of a schedule that runs here. */
+    val deviceId: String? = null,
+    /** A schedule did not go to the account because it holds as many as it allows. */
+    val schedulesLimited: Boolean = false,
 ) {
     enum class State { NOT_LINKED, LINKED, REVOKED }
 }
@@ -114,7 +146,14 @@ class AccountRepository(private val db: ErgoDatabase) {
             pending = id?.let { db.sync().pendingCount(it) } ?: 0,
             rejected = id?.let { db.sync().rejectedCount(it) } ?: 0,
             undecidedSessions = id?.let { db.sync().countUndecided(it) } ?: 0,
+            schedulesConsent = account.schedulesConsent, deviceId = account.deviceId, schedulesLimited = db.plans().countLimited() > 0,
         )
+    }
+
+    /** The answer to the question whether schedules may go to the account; what waited for it is sent by the next sync. */
+    suspend fun setSchedulesConsent(consent: Boolean) = db.transactions().run {
+        val account = db.sync().account()?.takeIf { it.status == SyncAccountEntity.LINKED } ?: return@run
+        db.sync().saveAccount(account.copy(schedulesConsent = consent))
     }
 
     /** The answer to the question about older sessions: send them (they are then real sessions), or never to this account. */

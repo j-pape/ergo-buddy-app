@@ -2,6 +2,8 @@
 // contract (dates as RFC 3339, the session body gzip compressed).
 package nl.ergobuddy.storage.sync
 
+import nl.ergobuddy.core.plan.schedule.ScheduleState
+
 /** The contract version this app speaks (header `X-Sync-Contract`). */
 const val SYNC_CONTRACT = 1
 
@@ -19,6 +21,10 @@ interface SyncApi {
     suspend fun putFavorites(token: String, changes: List<FavoriteChange>): ApiResult<Unit>
 
     suspend fun changes(token: String, cursor: String?, limit: Int): ApiResult<ChangesPage>
+
+    suspend fun putSchedule(token: String, id: String, put: SchedulePut): ApiResult<ScheduleSaved>
+
+    suspend fun deleteSchedule(token: String, id: String): ApiResult<Unit>
 }
 
 sealed interface ApiResult<out T> {
@@ -28,7 +34,14 @@ sealed interface ApiResult<out T> {
      * @property status HTTP status, or null when there was no response
      * @property code the `code` of the error body, or null (also for an error that did not come from our API)
      */
-    data class Failure(val status: Int?, val code: String? = null, val retryAfterSec: Int? = null) : ApiResult<Nothing>
+    data class Failure(
+        val status: Int?,
+        val code: String? = null,
+        val retryAfterSec: Int? = null,
+        /** The `currentVersion` and `ownerDeviceId` of a refused schedule write (409). */
+        val currentVersion: Int? = null,
+        val ownerDeviceId: String? = null,
+    ) : ApiResult<Nothing>
 }
 
 data class LinkRequest(val code: String, val installationId: String, val deviceName: String, val platform: String, val appVersion: String) {
@@ -94,6 +107,11 @@ data class ProfileSnapshot(
     val heartRateZoneLowerBounds: List<Int>?,
 )
 
+/** A write of a schedule: [document] (JSON text) and/or [state]; at least one. [baseVersion] 0 for a schedule the server does not have yet. */
+data class SchedulePut(val baseVersion: Int, val document: String?, val state: ScheduleState?, val takeOver: Boolean)
+
+data class ScheduleSaved(val version: Int)
+
 data class FavoriteChange(val workoutId: String, val favorite: Boolean)
 
 data class ChangesPage(val changes: List<RemoteChange>, val cursor: String, val hasMore: Boolean, val heartRateConsent: Boolean)
@@ -115,6 +133,18 @@ sealed interface RemoteChange {
     data class WorkoutDeleted(val id: String) : RemoteChange
 
     data class Favorite(val workoutId: String, val favorite: Boolean) : RemoteChange
+
+    /** A schedule of the account; [document] is JSON text as received, [ownerDeviceId] the phone that runs it. */
+    data class Schedule(
+        val id: String,
+        val version: Int,
+        val source: String,
+        val document: String,
+        val state: ScheduleState?,
+        val ownerDeviceId: String?,
+    ) : RemoteChange
+
+    data class ScheduleDeleted(val id: String) : RemoteChange
 
     /** A type this app does not know: skipped. */
     data object Unknown : RemoteChange

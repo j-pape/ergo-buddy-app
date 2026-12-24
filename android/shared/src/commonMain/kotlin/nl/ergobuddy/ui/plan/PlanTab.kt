@@ -37,6 +37,7 @@ import nl.ergobuddy.core.plan.WeekKind
 import nl.ergobuddy.core.plan.WeekView
 import nl.ergobuddy.core.plan.WorkoutStatus
 import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.profile.effectiveFtp
 import nl.ergobuddy.core.workout.library.WorkoutLibrary
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.components.*
@@ -47,24 +48,28 @@ import nl.ergobuddy.ui.theme.Palette
 import nl.ergobuddy.ui.workouts.workoutView
 import org.jetbrains.compose.resources.stringResource
 
-private enum class Sheet { NONE, MANAGE, STOP }
+private enum class Sheet { NONE, MANAGE, STOP, OFFERS }
 
 /** The Schema tab (screens 13-15 and 22). */
 @Composable
-fun PlanTab(content: PlanContent, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String? = null) {
+fun PlanTab(
+    content: PlanContent, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String? = null,
+    /** Schedules of the account that can be started. */
+    offers: List<ScheduleOffer> = emptyList(),
+) {
     when (content) {
         PlanContent.Loading -> Unit
-        PlanContent.None -> NoPlan(actions)
+        PlanContent.None -> NoPlan(actions, offers)
         is PlanContent.Active -> {
             val plan = content.plan
             val today = plan.today
-            if (today is PlanToday.Completed) Finished(today.summary, landscape, actions) else Running(plan, profile, currentYear, landscape, actions, plannedTest)
+            if (today is PlanToday.Completed) Finished(today.summary, landscape, actions) else Running(plan, profile, currentYear, landscape, actions, plannedTest, offers)
         }
     }
 }
 
 @Composable
-private fun NoPlan(actions: PlanActions) {
+private fun NoPlan(actions: PlanActions, offers: List<ScheduleOffer>) {
     PageBody {
         Title(stringResource(Res.string.plan_title), size = 24)
         Card(radius = 22.dp) {
@@ -72,11 +77,14 @@ private fun NoPlan(actions: PlanActions) {
             Muted(stringResource(Res.string.plan_none_text), Modifier.padding(top = 4.dp), 14)
             PillButton(stringResource(Res.string.plan_none_button), actions.chooseGoal, Fill.padding(top = 14.dp), ButtonStyle.PRIMARY, height = 52.dp)
         }
+        ScheduleOffers(offers, replacing = false, actions)
     }
 }
 
 @Composable
-private fun Running(plan: ActivePlan, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String?) {
+private fun Running(
+    plan: ActivePlan, profile: UserProfile, currentYear: Int, landscape: Boolean, actions: PlanActions, plannedTest: String?, offers: List<ScheduleOffer> = emptyList(),
+) {
     var sheet by remember { mutableStateOf(Sheet.NONE) }
     var picked by remember(plan.id) { mutableStateOf<Int?>(null) }
     val current = plan.current
@@ -90,6 +98,7 @@ private fun Running(plan: ActivePlan, profile: UserProfile, currentYear: Int, la
             }
             RoundButton({ sheet = Sheet.MANAGE }) { PlanIcon(PlanGlyph.DOTS, 22.dp) }
         }
+        ScheduleRemoteCard(plan, actions)
         if (plan.today is PlanToday.Paused || plan.today is PlanToday.WeekMissed) PlanHero(plan, profile, currentYear, actions)
         val progress: @Composable () -> Unit = {
             Card(radius = 20.dp) {
@@ -97,7 +106,7 @@ private fun Running(plan: ActivePlan, profile: UserProfile, currentYear: Int, la
                     WeekHeader(plan)
                     WeekProgress(current.week.number, plan.weeks.size)
                     Muted(stringResource(Res.string.plan_done_of, plan.summary.done, plan.summary.planned), size = 13)
-                    Muted(stringResource(Res.string.plan_rhythm, plan.request.perWeek, plan.request.maxMinutes), size = 13)
+                    if (!plan.uploaded) Muted(stringResource(Res.string.plan_rhythm, plan.request.perWeek, plan.request.maxMinutes), size = 13)
                     plan.request.longDay?.let { Muted(stringResource(Res.string.plan_long_day_rhythm, weekdayLong(it), plan.request.longDayMinutes), size = 13) }
                 }
             }
@@ -115,7 +124,8 @@ private fun Running(plan: ActivePlan, profile: UserProfile, currentYear: Int, la
     }
     when (sheet) {
         Sheet.NONE -> Unit
-        Sheet.MANAGE -> Manage(plan, landscape, { sheet = Sheet.NONE }, { sheet = Sheet.STOP }, actions, plannedTest)
+        Sheet.MANAGE -> Manage(plan, landscape, { sheet = Sheet.NONE }, { sheet = Sheet.STOP }, actions, plannedTest, if (offers.isEmpty()) null else ({ sheet = Sheet.OFFERS }))
+        Sheet.OFFERS -> ModalCard({ sheet = Sheet.NONE }) { ScheduleOffers(offers, replacing = true, actions) }
         Sheet.STOP -> StopQuestion({ sheet = Sheet.NONE }) { sheet = Sheet.NONE; actions.stop() }
     }
 }
@@ -124,14 +134,18 @@ private fun Running(plan: ActivePlan, profile: UserProfile, currentYear: Int, la
 private fun WeekList(plan: ActivePlan, week: WeekView, current: Boolean, narrow: Boolean, profile: UserProfile, currentYear: Int, actions: PlanActions) {
     Card(radius = 20.dp, padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
         Cap(if (current) stringResource(Res.string.plan_this_week) else stringResource(Res.string.plan_that_week, week.week.number))
-        if (week.items.isEmpty()) Muted(stringResource(Res.string.plan_no_workouts), Modifier.padding(top = 8.dp), 14)
+        week.week.note?.let { Muted(it, Modifier.padding(top = 6.dp), 14) }
+        if (week.items.isEmpty()) {
+            val text = if (plan.uploaded) Res.string.plan_rest_week else Res.string.plan_no_workouts
+            Muted(stringResource(text), Modifier.padding(top = 8.dp), 14)
+        }
         week.items.forEachIndexed { i, item -> WorkoutRow(plan, week, item, i, narrow, profile, currentYear, actions) }
     }
 }
 
 @Composable
 private fun WorkoutRow(plan: ActivePlan, week: WeekView, item: WorkoutStatus, index: Int, narrow: Boolean, profile: UserProfile, currentYear: Int, actions: PlanActions) {
-    val template = WorkoutLibrary.byId(item.workout.workoutId) ?: return
+    val template = plan.template(item.workout.workoutId, profile.effectiveFtp().value) ?: return
     val view = workoutView(template, profile, currentYear)
     val today = item.status == PlanStatus.OPEN && item.day == plan.todayDay
     val day = item.day?.let { civil(it).weekday } ?: item.workout.weekday
@@ -148,6 +162,7 @@ private fun WorkoutRow(plan: ActivePlan, week: WeekView, item: WorkoutStatus, in
             val pair = week.items.filter { WorkoutLibrary.longSpellMinutesOf(it.workout.workoutId) != null && it.workout.weekday == item.workout.weekday }
             val text = if (pair.size > 1 && item in pair) "${stringResource(Res.string.plan_block_of, pair.indexOf(item) + 1, pair.size)} · $minutes" else minutes
             Muted(if (moved == null) text else "${stringResource(Res.string.plan_moved_from, weekdayShort(moved).lowercase())} · $text", size = 13)
+            item.workout.note?.let { Muted(it, Modifier.padding(top = 2.dp), 13) }
             // in a narrow column the chip goes below, so the name keeps the width
             if (narrow) Box(Modifier.padding(top = 4.dp)) { status() }
         }
@@ -199,7 +214,9 @@ private fun AllWeeks(plan: ActivePlan, shown: Int, onPick: (Int) -> Unit) {
 }
 
 @Composable
-internal fun Manage(plan: ActivePlan, landscape: Boolean, onClose: () -> Unit, onStop: () -> Unit, actions: PlanActions, plannedTest: String? = null) {
+internal fun Manage(
+    plan: ActivePlan, landscape: Boolean, onClose: () -> Unit, onStop: () -> Unit, actions: PlanActions, plannedTest: String? = null, onOffers: (() -> Unit)? = null,
+) {
     ModalCard(onClose) {
         Column(verticalArrangement = Arrangement.spacedBy(if (landscape) 2.dp else 6.dp)) {
             Txt(stringResource(Res.string.plan_manage), 18, weight = FontWeight.Bold)
@@ -212,7 +229,10 @@ internal fun Manage(plan: ActivePlan, landscape: Boolean, onClose: () -> Unit, o
             // an uploaded schedule is what its maker wrote: it is not planned again
             if (!plan.request.uploaded) {
                 ManageRow(null, stringResource(Res.string.plan_adjust), stringResource(Res.string.plan_adjust_text), compact = landscape) { onClose(); actions.change() }
+            } else {
+                Muted(stringResource(Res.string.plan_uploaded_fixed), Modifier.padding(vertical = 6.dp), 13)
             }
+            if (onOffers != null) ManageRow(null, stringResource(Res.string.plan_account_other_title), stringResource(Res.string.plan_account_other_text), compact = landscape) { onOffers() }
             if (plannedTest == null) {
                 ManageRow(PlanGlyph.TROPHY, stringResource(Res.string.plan_test_menu), stringResource(Res.string.plan_test_menu_text), compact = landscape) { onClose(); actions.planTest() }
             } else {

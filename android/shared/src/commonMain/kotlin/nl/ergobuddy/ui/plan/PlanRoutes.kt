@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import nl.ergobuddy.core.plan.PlanToday
+import nl.ergobuddy.core.plan.mondayOf
 import nl.ergobuddy.core.profile.FtpTest
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.ui.app.AppViewModel
@@ -31,6 +32,9 @@ fun planActions(app: AppViewModel, plan: PlanController) = PlanActions(
     removeTest = app.fitness::cancelTest,
     otherPlan = { plan.startWizard(); app.openWizard() },
     moveRace = plan::moveRace,
+    startSchedule = { id, monday -> plan.startSchedule(id, plan.today().let { if (monday) mondayOf(it) + 7 else it }) { app.open(NavItem.SCHEMA) } },
+    takeOver = plan::takeOverHere,
+    keepMine = plan::keepMine,
     setRaceStart = plan::setRaceStart,
     now = { app.nowMs },
 )
@@ -40,7 +44,8 @@ fun PlanTabRoute(app: AppViewModel, plan: PlanController, profile: UserProfile, 
     LaunchedEffect(Unit) { plan.refresh() }
     val content by plan.content.collectAsState()
     val fitness by app.fitness.state.collectAsState()
-    PlanTab(content, profile, app.currentYear, landscape, planActions(app, plan), fitness.plannedTest)
+    val offers by plan.offers.collectAsState()
+    PlanTab(content, profile, app.currentYear, landscape, planActions(app, plan), fitness.plannedTest, offers)
 }
 
 @Composable

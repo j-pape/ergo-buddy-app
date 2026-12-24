@@ -62,7 +62,7 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
     val year = vm.currentYear
     val ownViews = remember(ownWorkouts, profile, year) { ownWorkouts.mapNotNull { it.view(profile, year) } }
     val template = detail?.let { WorkoutLibrary.byId(it) }
-    val selected = if (detail == null) null else template?.let { workoutView(it, profile, year) } ?: ownViews.firstOrNull { it.template.id == detail }
+    val selected = if (detail == null) null else template?.let { workoutView(it, profile, year) } ?: ownViews.firstOrNull { it.template.id == detail } ?: detail?.let { vm.planOwn(it)?.view(profile, year) }
     if (selected != null) {
         val id = selected.template.id
         val connections by host.devices.connections.collectAsState()

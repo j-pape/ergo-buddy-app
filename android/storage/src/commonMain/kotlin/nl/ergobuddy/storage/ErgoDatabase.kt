@@ -17,7 +17,7 @@ import androidx.room.RoomDatabaseConstructor
     entities = [
         ProfileEntity::class, DeviceEntity::class, SessionEntity::class, SessionBlockEntity::class,
         FavoriteEntity::class, CustomWorkoutEntity::class, FitnessMeasurementEntity::class, PlanEntity::class, PlanWeekEntity::class,
-        PlannedWorkoutEntity::class, PlanOwnWorkoutEntity::class, SyncAccountEntity::class, SyncItemEntity::class, TestAdviceEntity::class,
+        PlannedWorkoutEntity::class, PlanOwnWorkoutEntity::class, ScheduleEntity::class, SyncAccountEntity::class, SyncItemEntity::class, TestAdviceEntity::class,
     ],
     version = 5,
     exportSchema = true,
@@ -31,6 +31,7 @@ abstract class ErgoDatabase : RoomDatabase() {
     abstract fun workouts(): CustomWorkoutDao
     abstract fun fitness(): FitnessDao
     abstract fun plans(): PlanDao
+    abstract fun schedules(): ScheduleDao
     abstract fun sync(): SyncDao
     abstract fun testAdvice(): TestAdviceDao
     abstract fun transactions(): TransactionDao
