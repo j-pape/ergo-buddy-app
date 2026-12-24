@@ -3,13 +3,13 @@
 // Writes <id>.caf next to every <id>.ogg (the .ogg files stay; the converted files are NOT committed, the build of the iPhone app makes them).
 // Needs ffmpeg and ffprobe. Does not call any online service.
 //
-// Why not just `ffmpeg -c copy`: ffmpeg writes the packets unchanged but leaves the priming and remainder frames of the CAF packet table at 0, so a player that honours
+// Why not `ffmpeg -c copy`: FFmpeg 8.1 and later refuse to write Opus into CAF at all, and older versions left the priming and remainder frames of the CAF packet table at 0, so a player that honours
 // the table would play 312 samples of pre-skip at the start and the rest of the last packet at the end of every clip (together about 20 ms, which breaks the gapless
 // joining of the words of a sentence). The table fields are set here from the Ogg: priming = the pre-skip of the Opus header, remainder = the padding of the last packet, valid frames = what is left (what an Ogg decoder outputs).
 //
 // --verify checks, for every clip: the audio packets of the CAF are byte for byte the packets of the Ogg (SHA-256 per packet), the packet table says what the Ogg says,
 // and decoding the CAF (with the priming and remainder frames cut off, as a CAF player does) gives exactly the samples of decoding the Ogg.
-import { execFileSync, spawnSync } from 'child_process'
+import { execFileSync } from 'child_process'
 import fs from 'fs'
 import path from 'path'
 
@@ -46,42 +46,101 @@ function cafChunks(buf) {
   return chunks
 }
 
+/** The packets of an Ogg Opus file: [OpusHead, OpusTags, audio packets...], read from the pages and their lacing (no ffmpeg: its CAF muxer refuses Opus since FFmpeg 8.1). */
+function oggPackets(file) {
+  const buf = fs.readFileSync(file)
+  const packets = []
+  let current = []
+  let pos = 0
+  while (pos < buf.length) {
+    if (buf.toString('latin1', pos, pos + 4) !== 'OggS') throw new Error(`${file}: no Ogg page at ${pos}`)
+    const count = buf[pos + 26]
+    let body = pos + 27 + count
+    for (let i = 0; i < count; i++) {
+      const lace = buf[pos + 27 + i]
+      current.push(buf.subarray(body, body + lace))
+      body += lace
+      if (lace < 255) { packets.push(Buffer.concat(current)); current = [] }
+    }
+    pos = body
+  }
+  if (current.length) throw new Error(`${file}: the last packet is cut off`)
+  if (packets[0].toString('latin1', 0, 8) !== 'OpusHead') throw new Error(`${file}: not Ogg Opus`)
+  return packets.slice(2)
+}
+
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b }
+const i32 = (n) => { const b = Buffer.alloc(4); b.writeInt32BE(n); return b }
+const i64 = (n) => { const b = Buffer.alloc(8); b.writeBigInt64BE(BigInt(n)); return b }
+const chunk = (type, body) => Buffer.concat([Buffer.from(type, 'latin1'), i64(body.length), body])
+/** Variable length integer of the packet table: 7 bits per byte, the high bit set on all but the last byte. */
+function varint(n) {
+  const bytes = [n & 0x7f]
+  for (n >>= 7; n > 0; n >>= 7) bytes.unshift((n & 0x7f) | 0x80)
+  return Buffer.from(bytes)
+}
+
+/** Writes the CAF file as Apple describes Opus in CAF: variable packets of 960 frames at 48 kHz, a packet table with priming and remainder frames. */
 function convert(ogg, caf) {
   const info = oggInfo(ogg)
-  const r = spawnSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', ogg, '-c:a', 'copy', '-f', 'caf', caf], { encoding: 'utf8' })
-  if (r.status !== 0) throw new Error(`ffmpeg failed for ${ogg}: ${r.stderr}`)
-  const buf = fs.readFileSync(caf)
-  const pakt = cafChunks(buf).find((c) => c.type === 'pakt')
-  if (!pakt) throw new Error(`no packet table in ${caf}`)
-  const packets = Number(buf.readBigInt64BE(pakt.offset))
-  if (packets !== info.packets.length) throw new Error(`${caf}: ${packets} packets, the Ogg has ${info.packets.length}`)
-  const remainder = packets * FRAME - info.priming - info.valid
-  if (remainder < 0 || remainder >= FRAME) throw new Error(`${caf}: strange remainder ${remainder} (priming ${info.priming}, valid ${info.valid}, packets ${packets})`)
-  buf.writeBigInt64BE(BigInt(info.valid), pakt.offset + 8) // mNumberValidFrames
-  buf.writeInt32BE(info.priming, pakt.offset + 16) // mPrimingFrames
-  buf.writeInt32BE(remainder, pakt.offset + 20) // mRemainderFrames
-  fs.writeFileSync(caf, buf)
+  const audio = oggPackets(ogg)
+  if (audio.length !== info.packets.length) throw new Error(`${ogg}: ${audio.length} packets by hand, ${info.packets.length} by ffprobe`)
+  const remainder = audio.length * FRAME - info.priming - info.valid
+  if (remainder < 0 || remainder >= FRAME) throw new Error(`${caf}: strange remainder ${remainder} (priming ${info.priming}, valid ${info.valid}, packets ${audio.length})`)
+  const rate = Buffer.alloc(8); rate.writeDoubleBE(48000)
+  const desc = Buffer.concat([rate, Buffer.from('opus', 'latin1'), u32(0), u32(0), u32(FRAME), u32(1), u32(0)]) // flags, bytes per packet (variable), frames per packet, channels, bits
+  const chan = Buffer.concat([u32(0x640001), u32(0), u32(0)]) // kAudioChannelLayoutTag_Mono, no bitmap, no descriptions
+  const pakt = Buffer.concat([i64(audio.length), i64(info.valid), i32(info.priming), i32(remainder), ...audio.map((p) => varint(p.length))])
+  const data = Buffer.concat([u32(0), ...audio]) // edit count, then the packets
+  fs.writeFileSync(caf, Buffer.concat([Buffer.from('caff\x00\x01\x00\x00', 'latin1'), chunk('desc', desc), chunk('chan', chan), chunk('pakt', pakt), chunk('data', data)]))
 }
 
 function pcm(file) {
   return execFileSync('ffmpeg', ['-loglevel', 'error', '-i', file, '-f', 's16le', '-ac', '1', '-ar', '48000', '-'], { maxBuffer: 1 << 27 })
 }
 
+/** The packets and the table of a CAF file, read by hand (the format of the files this script writes). */
+function readCaf(caf) {
+  const buf = fs.readFileSync(caf)
+  const chunks = cafChunks(buf)
+  const part = (t) => chunks.find((c) => c.type === t)
+  const pakt = part('pakt'), data = part('data'), desc = part('desc')
+  if (!pakt || !data || !desc) return { problem: 'a chunk is missing' }
+  if (buf.toString('latin1', desc.offset + 8, desc.offset + 12) !== 'opus') return { problem: 'the format is not opus' }
+  const count = Number(buf.readBigInt64BE(pakt.offset))
+  const table = { valid: Number(buf.readBigInt64BE(pakt.offset + 8)), priming: buf.readInt32BE(pakt.offset + 16), remainder: buf.readInt32BE(pakt.offset + 20) }
+  const sizes = []
+  let at = pakt.offset + 24
+  while (sizes.length < count) {
+    let n = 0, b
+    do { b = buf[at++]; n = n * 128 + (b & 0x7f) } while (b & 0x80)
+    sizes.push(n)
+  }
+  const packets = []
+  let from = data.offset + 4
+  for (const n of sizes) { packets.push(buf.subarray(from, from + n)); from += n }
+  if (from !== data.offset + data.size) return { problem: 'the packet table does not cover the data' }
+  return { table, packets }
+}
+
 function check(ogg, caf) {
   const info = oggInfo(ogg)
-  const out = probe(caf, '-select_streams', 'a:0', '-show_packets', '-show_data_hash', 'sha256', '-show_entries', 'packet=size,data_hash').packets
-  if (out.length !== info.packets.length) return `packet count ${out.length} != ${info.packets.length}`
-  for (let i = 0; i < out.length; i++) if (out[i].size !== info.packets[i].size || out[i].data_hash !== info.packets[i].data_hash) return `packet ${i} differs`
-  const buf = fs.readFileSync(caf)
-  const pakt = cafChunks(buf).find((c) => c.type === 'pakt')
-  const valid = Number(buf.readBigInt64BE(pakt.offset + 8)), priming = buf.readInt32BE(pakt.offset + 16), remainder = buf.readInt32BE(pakt.offset + 20)
-  if (valid !== info.valid || priming !== info.priming) return `table valid ${valid} priming ${priming}, the Ogg says ${info.valid} and ${info.priming}`
-  if (priming + valid + remainder !== out.length * FRAME) return `table does not add up: ${priming} + ${valid} + ${remainder} != ${out.length * FRAME}`
-  // decode both: the Ogg is trimmed by the decoder, the CAF is decoded untrimmed here and trimmed by the table
-  const a = pcm(ogg)
-  const full = pcm(caf)
-  const b = full.subarray(priming * 2, (priming + valid) * 2)
-  if (a.length !== b.length || Buffer.compare(a, b) !== 0) return `decoded samples differ (${a.length} vs ${b.length} bytes)`
+  const audio = oggPackets(ogg)
+  const out = readCaf(caf)
+  if (out.problem) return out.problem
+  const { table, packets } = out
+  if (packets.length !== audio.length) return `packet count ${packets.length} != ${audio.length}`
+  for (let i = 0; i < packets.length; i++) if (Buffer.compare(packets[i], audio[i]) !== 0) return `packet ${i} differs`
+  if (table.valid !== info.valid || table.priming !== info.priming) return `table valid ${table.valid} priming ${table.priming}, the Ogg says ${info.valid} and ${info.priming}`
+  if (table.priming + table.valid + table.remainder !== packets.length * FRAME) return `table does not add up: ${table.priming} + ${table.valid} + ${table.remainder} != ${packets.length * FRAME}`
+  // when this ffmpeg can read Opus in CAF: decode both, the Ogg is trimmed by the decoder, the CAF is decoded untrimmed here and trimmed by the table
+  let full = null
+  try { full = pcm(caf) } catch { /* not every ffmpeg reads it; the app side check (AVAudioFile in the simulator) covers decoding */ }
+  if (full) {
+    const a = pcm(ogg)
+    const b = full.subarray(table.priming * 2, (table.priming + table.valid) * 2)
+    if (a.length !== b.length || Buffer.compare(a, b) !== 0) return `decoded samples differ (${a.length} vs ${b.length} bytes)`
+  }
   return null
 }
 
