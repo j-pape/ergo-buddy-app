@@ -84,21 +84,28 @@ final class ProofTests: XCTestCase {
         for (index, tab) in ["Workouts", "Schema", "Historie", "Instellingen"].enumerated() where tapButton(app, [tab], wait: 2) {
             Thread.sleep(forTimeInterval: 1.5); record(app, "tab-\(index)-\(tab.lowercased())")
         }
-        tapButton(app, ["Dashboard"], wait: 2)
-        Thread.sleep(forTimeInterval: 1)
-
-        // a demo workout: from the home screen, else from the library
-        var started = tapButton(app, ["Start demo-workout", "Demo-workout starten", "Start je eerste workout"], wait: 3)
-        if !started && tapButton(app, ["Workouts"], wait: 2) {
+        // groups, as far as it goes without a server: the entry is on the Workouts tab
+        if tapButton(app, ["Workouts"], wait: 2) {
             Thread.sleep(forTimeInterval: 1.5)
-            let first = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'min' OR label CONTAINS[c] 'blok'")).firstMatch
-            if first.exists && first.isHittable { first.tap(); Thread.sleep(forTimeInterval: 1.5); record(app, "workout-detail") }
-            started = tapButton(app, ["Start", "Starten", "Start workout", "Demo gebruiken"], wait: 3)
+            if tapButton(app, ["Samen roeien"], wait: 3) {
+                Thread.sleep(forTimeInterval: 2); record(app, "group-entry")
+                if tapButton(app, ["Maak een groep", "Groep maken", "Nieuwe groep", "Kies een workout", "Start een groep"], wait: 3) {
+                    Thread.sleep(forTimeInterval: 3); record(app, "group-create")
+                }
+                tapButton(app, ["Terug", "Sluiten", "Annuleren"], wait: 2)
+                Thread.sleep(forTimeInterval: 1)
+            }
         }
-        if started {
+        tapButton(app, ["Dashboard"], wait: 2)
+        Thread.sleep(forTimeInterval: 1.5)
+        record(app, "dashboard-again")
+
+        // a demo workout from the suggestion on the dashboard
+        if tapButton(app, ["Start"], wait: 3) {
             Thread.sleep(forTimeInterval: 3); record(app, "workout-before-start")
             tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 2)
             Thread.sleep(forTimeInterval: 2)
+            record(app, "workout-after-device")
             tapButton(app, ["Start", "Starten", "Begin"], wait: 3)
             // the workout screen asks for landscape itself; when the simulator does not follow, turn it
             Thread.sleep(forTimeInterval: 4); record(app, "workout-running-1")
@@ -114,15 +121,6 @@ final class ProofTests: XCTestCase {
         }
         XCUIDevice.shared.orientation = .portrait
         Thread.sleep(forTimeInterval: 2)
-
-        // groups, as far as it goes without a server: the entry, and what the offline screen says
-        tapButton(app, ["Dashboard"], wait: 2)
-        if tapButton(app, ["Samen roeien", "Groep", "Groepsworkout", "Maak een groep", "Doe mee met een groep"], wait: 3) {
-            Thread.sleep(forTimeInterval: 2); record(app, "group-entry")
-            if tapButton(app, ["Maak een groep", "Groep maken", "Nieuwe groep", "Kies een workout"], wait: 3) {
-                Thread.sleep(forTimeInterval: 3); record(app, "group-create")
-            }
-        }
         record(app, "end")
         XCTAssertEqual(app.state, .runningForeground, "the app is not running at the end")
     }
