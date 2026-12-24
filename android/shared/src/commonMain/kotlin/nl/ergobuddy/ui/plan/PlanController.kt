@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
@@ -28,7 +29,11 @@ import nl.ergobuddy.core.plan.Race
 import nl.ergobuddy.core.plan.RunningPlan
 import nl.ergobuddy.core.plan.WeekView
 import nl.ergobuddy.core.plan.mondayOf
-import nl.ergobuddy.core.plan.schedule.ScheduleDocument
+import nl.ergobuddy.core.plan.schedule.GeneratedSchedule
+import nl.ergobuddy.core.plan.schedule.ScheduleReader
+import nl.ergobuddy.core.plan.schedule.ScheduleResult
+import nl.ergobuddy.core.plan.schedule.ScheduleSource
+import nl.ergobuddy.core.plan.schedule.ScheduleState
 import nl.ergobuddy.core.plan.schedule.ScheduleLimits
 import nl.ergobuddy.core.plan.schedule.UploadedSchedule
 import nl.ergobuddy.core.plan.schedule.UploadedStart
@@ -36,7 +41,10 @@ import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.civilDateOf
 import nl.ergobuddy.core.profile.effectiveFtp
 import nl.ergobuddy.core.session.isDemo
+import nl.ergobuddy.core.workout.exchange.ExchangeParser
+import nl.ergobuddy.core.workout.library.WorkoutTemplate
 import nl.ergobuddy.storage.AppData
+import nl.ergobuddy.storage.ScheduleEntity
 import nl.ergobuddy.storage.PlanState
 import nl.ergobuddy.storage.StoredPlan
 import nl.ergobuddy.storage.StoredSession
@@ -44,6 +52,7 @@ import nl.ergobuddy.storage.toRunningPlan
 import nl.ergobuddy.storage.toStored
 import nl.ergobuddy.storage.toStoredUpload
 import nl.ergobuddy.ui.app.AppEnv
+import nl.ergobuddy.ui.workouts.OwnWorkout
 
 /** The screens of the wizard, in order. [COUNT] and [DAYS] are both "step 3 of 5". */
 enum class WizardStep(val number: Int) { GOAL(1), LENGTH(2), TURNS(2), COUNT(3), DAYS(3), LONG_DAY(3), TIME(4), LEVEL(5), PREVIEW(5) }
@@ -106,7 +115,21 @@ data class ActivePlan(
     val summary: PlanSummary,
     /** When the latest block of a long day ended today, for "so long ago". */
     val blockEndedMs: Long? = null,
+    /** The own workouts of an uploaded schedule, by the id the plan uses. */
+    val own: Map<String, OwnWorkout> = emptyMap(),
+    /** The name of an uploaded schedule; null for a plan of the planner. */
+    val title: String? = null,
+    /** What is left to do with the account (see [nl.ergobuddy.storage.PlanEntity.remoteState]). */
+    val remoteState: String? = null,
 ) {
+    /** A workout of the library, or an own workout of the schedule; null for an id that is neither. */
+    fun template(workoutId: String, ftpW: Int): WorkoutTemplate? = WorkoutLibrary.byId(workoutId) ?: own[workoutId]?.template(ftpW)
+
+    fun nameOf(workoutId: String): String = WorkoutLibrary.byId(workoutId)?.name ?: own[workoutId]?.name.orEmpty()
+
+    /** The schedule runs on another phone: this one sends nothing about it until the user takes it over. */
+    val runsElsewhere: Boolean get() = remoteState == nl.ergobuddy.storage.PlanEntity.REMOTE_OTHER_PHONE
+
     val current: WeekView get() = weeks.lastOrNull { it.week.monday <= todayDay } ?: weeks.first()
     val request: PlanRequest get() = running.plan.request
     val paused: Boolean get() = running.pausedSince != null
@@ -127,7 +150,15 @@ sealed interface PlanContent {
  * When the FTP changes the plan keeps its workouts: their targets are percentages of the FTP and follow by themselves. The new FTP is used for the
  * estimates of distance workouts when the plan is changed or lightened.
  */
-class PlanController(private val data: AppData, private val env: AppEnv, private val scope: CoroutineScope) {
+class PlanController(
+    private val data: AppData,
+    private val env: AppEnv,
+    private val scope: CoroutineScope,
+    /** Schedules of the account are shown and can be started (`-PschedulesEnabled`). */
+    val schedulesEnabled: Boolean = false,
+    /** Starts a sync at once (not waiting out an earlier failure). */
+    private val requestSync: () -> Unit = {},
+) {
     private val day = MutableStateFlow(today())
 
     private var profile: UserProfile? = null
@@ -173,7 +204,8 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
         val ftp = profile?.ftpW
         return PlanContent.Active(
             ActivePlan(
-                id = stored.plan.id, createdAt = stored.plan.createdAt, running = running,
+                id = stored.plan.id, createdAt = stored.plan.createdAt, running = running, title = stored.plan.title, remoteState = stored.plan.remoteState,
+                own = stored.ownWorkouts.associate { it.workoutId to it.toOwn() },
                 today = progress.today(running, sessions, now, ftp), todayDay = now,
                 weeks = running.plan.weeks.map { progress.weekView(running, it, sessions, now) },
                 summary = progress.summary(running, sessions, ftp),
@@ -295,7 +327,7 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
      * Starts a schedule somebody else made on [startEpochDay]; a plan that was running stops. [scheduleKey] names the schedule in the ids of its own
      * workouts. Returns what [UploadedSchedule.start] says when nothing could be started (a race that is over, no week left).
      */
-    fun startUploaded(document: ScheduleDocument, scheduleKey: String, startEpochDay: Long = today(), done: (UploadedStart) -> Unit = {}) {
+    fun startUploaded(document: nl.ergobuddy.core.plan.schedule.ScheduleDocument, scheduleKey: String, startEpochDay: Long = today(), done: (UploadedStart) -> Unit = {}) {
         write {
             val result = UploadedSchedule.start(document, startEpochDay, scheduleKey, profile?.ftpW ?: ScheduleLimits.REFERENCE_FTP, profile?.ftpW)
             if (result is UploadedStart.Started) {
@@ -304,6 +336,83 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
             }
             done(result)
         }
+    }
+
+    // ---- schedules of the account
+
+    /** The schedules of the account that can be started here (none while the feature is off). */
+    val offers: StateFlow<List<ScheduleOffer>> = combine(data.schedules.observeAll(), data.plans.observeActive(), data.account.observeChanges().onStart { emit(Unit) }) { all, plan, _ ->
+        if (!schedulesEnabled) return@combine emptyList()
+        val status = data.account.status()
+        all.mapNotNull { offer(it, plan, status.deviceId) }
+    }.stateIn(scope, SharingStarted.Eagerly, emptyList())
+
+    private fun offer(entity: ScheduleEntity, active: StoredPlan?, deviceId: String?): ScheduleOffer? {
+        val document = (ScheduleReader.read(entity.document) as? ScheduleResult.Readable)?.document
+        val state = entity.state?.let { ScheduleState.parse(it) }
+        val runningHere = active != null && active.plan.remoteId == entity.remoteId
+        return ScheduleOffer(
+            entity.remoteId, entity.name.ifBlank { document?.name.orEmpty() }, document?.weeks?.size ?: 0, document?.weeks?.sumOf { it.trainings.size } ?: 0,
+            document != null, entity.source == "generated", runningHere,
+            elsewhere = state?.status == ScheduleState.ACTIVE && entity.ownerDeviceId != null && entity.ownerDeviceId != deviceId,
+        )
+    }
+
+    /**
+     * Starts the schedule [remoteId] of the account on [startDay]; a plan that was running stops. A schedule that runs on another phone is started where
+     * that phone was (with its state), a generated one as the planner made it.
+     */
+    fun startSchedule(remoteId: String, startDay: Long = today(), done: (UploadedStart?) -> Unit = {}) {
+        write {
+            val entity = data.schedules.get(remoteId)
+            val document = entity?.let { (ScheduleReader.read(it.document) as? ScheduleResult.Readable)?.document }
+            if (entity == null || document == null) { done(null); return@write }
+            val state = entity.state?.let { ScheduleState.parse(it) }
+            val deviceId = data.account.status().deviceId
+            val elsewhere = state?.status == ScheduleState.ACTIVE && entity.ownerDeviceId != null && entity.ownerDeviceId != deviceId
+            val ftp = profile?.ftpW ?: ScheduleLimits.REFERENCE_FTP
+            // the plan is the schedule's own: pending, so the account learns that it runs here (with take over when another phone ran it)
+            val remote = if (elsewhere) nl.ergobuddy.storage.PlanEntity.REMOTE_TAKEOVER else nl.ergobuddy.storage.PlanEntity.REMOTE_PENDING
+            val stored: StoredPlan?
+            var result: UploadedStart? = null
+            if (document.source == ScheduleSource.GENERATED) {
+                val running = GeneratedSchedule.restore(document, state, ftp)
+                stored = running?.toStored(env.nowMs())
+            } else {
+                val outcome = if (elsewhere && state != null) UploadedSchedule.restore(document, state, remoteId, ftp) else UploadedSchedule.start(document, startDay, remoteId, ftp, profile?.ftpW)
+                result = outcome
+                stored = (outcome as? UploadedStart.Started)?.let { it.plan.toStoredUpload(env.nowMs(), document.name, it.ownWorkouts) }
+            }
+            if (stored == null) { done(result); return@write }
+            data.plans.active()?.let { data.plans.save(it.copy(plan = it.plan.copy(status = PlanState.STOPPED.name))) }
+            data.plans.save(stored.copy(plan = stored.plan.copy(title = document.name, remoteId = remoteId, remoteVersion = entity.version, remoteState = remote)))
+            done(result)
+        }
+    }
+
+    /** The user takes a schedule that runs on another phone over to this one. */
+    fun takeOverHere() = write {
+        val stored = data.plans.active() ?: return@write
+        if (stored.plan.remoteState == nl.ergobuddy.storage.PlanEntity.REMOTE_OTHER_PHONE) {
+            data.plans.save(stored.copy(plan = stored.plan.copy(remoteState = nl.ergobuddy.storage.PlanEntity.REMOTE_TAKEOVER)))
+        }
+    }
+
+    /** The answer to a conflict with a newer version at the account is "keep mine": the plan is sent again and takes the schedule over. */
+    fun keepMine() = write {
+        val stored = data.plans.active() ?: return@write
+        data.plans.keepMine(stored.plan.id)
+        requestSync()
+    }
+
+    /**
+     * The answer to a conflict: this phone takes the version the account holds. The choice is remembered and a sync starts at once; the plan is made
+     * again from the account's document and state as soon as that version is here (at once when it already is). If the sync fails the choice is given
+     * up and nothing on the phone has changed.
+     */
+    fun takeAccountVersion() = write {
+        val stored = data.plans.active() ?: return@write
+        if (!data.plans.requestAccountVersion(stored.plan.id, data.schedules)) requestSync()
     }
 
     fun applyChange(done: () -> Unit) {
@@ -358,3 +467,18 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
         scope.launch { writing.withLock { block() } }
     }
 }
+
+/** A schedule of the account as the plan screens offer it. [elsewhere]: it runs on another phone; [runningHere]: this phone runs it now. */
+data class ScheduleOffer(
+    val remoteId: String,
+    val name: String,
+    val weeks: Int,
+    val trainings: Int,
+    /** False: this app cannot read it (made for a newer app). */
+    val readable: Boolean,
+    val generated: Boolean,
+    val runningHere: Boolean,
+    val elsewhere: Boolean,
+)
+
+private fun nl.ergobuddy.storage.PlanOwnWorkoutEntity.toOwn() = OwnWorkout(workoutId, workoutId, false, null, ExchangeParser.parse(document))

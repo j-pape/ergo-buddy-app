@@ -22,6 +22,8 @@ import nl.ergobuddy.storage.sync.LinkRequest
 import nl.ergobuddy.storage.sync.LinkResponse
 import nl.ergobuddy.storage.sync.ProfileSnapshot
 import nl.ergobuddy.storage.sync.SYNC_CONTRACT
+import nl.ergobuddy.storage.sync.SchedulePut
+import nl.ergobuddy.storage.sync.ScheduleSaved
 import nl.ergobuddy.storage.sync.SessionUpload
 import nl.ergobuddy.storage.sync.SyncApi
 
@@ -36,8 +38,10 @@ class HttpSyncApi(
     private val baseUrl: String,
     engine: HttpClientEngine,
     limits: HttpLimits = HttpLimits(),
+    /** Sent as `X-App-Version` on every `/sync` request: the server only hands schedules to an app that knows them. */
+    private val appVersion: String? = null,
 ) : SyncApi {
-    constructor(baseUrl: String, limits: HttpLimits = HttpLimits()) : this(baseUrl, httpEngine(), limits)
+    constructor(baseUrl: String, limits: HttpLimits = HttpLimits(), appVersion: String? = null) : this(baseUrl, httpEngine(), limits, appVersion)
 
     private val client = HttpClient(engine) {
         expectSuccess = false
@@ -77,12 +81,18 @@ class HttpSyncApi(
         return send(HttpMethod.Get, "/sync/changes", token, query = query, success = 200, read = SyncJson::changes)
     }
 
+    override suspend fun putSchedule(token: String, id: String, put: SchedulePut): ApiResult<ScheduleSaved> =
+        send(HttpMethod.Put, "/sync/schedules/$id", token, SyncJson.schedulePut(put), compress = true, success = 200, read = SyncJson::scheduleSaved)
+
+    override suspend fun deleteSchedule(token: String, id: String): ApiResult<Unit> =
+        send(HttpMethod.Delete, "/sync/schedules/$id", token, success = 204) {}
+
     /**
      * The error code, or null. `HttpURLConnection` (also Android's) gives up on a 401 for a request that was sent with a body: the body, or the whole
      * answer, is lost. A revoked token is still recognised: every sync starts with the pull, a plain GET, where it does arrive.
      */
-    private suspend fun errorCode(response: HttpResponse): String? = try {
-        SyncJson.errorCode(response.bodyAsText())
+    private suspend fun errorBody(response: HttpResponse): String? = try {
+        response.bodyAsText()
     } catch (e: CancellationException) {
         throw e
     } catch (_: Exception) {
@@ -105,6 +115,7 @@ class HttpSyncApi(
             query.forEach { (name, value) -> parameter(name, value) }
             header(HttpHeaders.Accept, ContentType.Application.Json.toString())
             header("X-Sync-Contract", SYNC_CONTRACT.toString())
+            if (appVersion != null && path.startsWith("/sync") && !(path == "/sync/link" && method == HttpMethod.Post)) header("X-App-Version", appVersion.take(20))
             if (token != null) header(HttpHeaders.Authorization, "Bearer $token")
             if (body != null) {
                 var bytes = body.toString().encodeToByteArray()
@@ -120,7 +131,9 @@ class HttpSyncApi(
             val text = if (status == 204) "" else response.bodyAsText()
             ApiResult.Success(read(text))
         } else {
-            ApiResult.Failure(status, errorCode(response), response.headers[HttpHeaders.RetryAfter]?.toIntOrNull())
+            val text = errorBody(response)
+            val (currentVersion, owner) = if (status == 409 && text != null) SyncJson.refusal(text) else (null to null)
+            ApiResult.Failure(status, text?.let { SyncJson.errorCode(it) }, response.headers[HttpHeaders.RetryAfter]?.toIntOrNull(), currentVersion, owner)
         }
     } catch (e: CancellationException) {
         throw e

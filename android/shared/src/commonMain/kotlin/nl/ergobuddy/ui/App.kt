@@ -93,7 +93,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun App(host: AppHost) {
     ErgoTheme(scale = 1f) {
-        val vm: AppViewModel = viewModel { AppViewModel(host.data, AppEnv(host), host.devices) }
+        val vm: AppViewModel = viewModel { AppViewModel(
+                host.data, AppEnv(host), host.devices, host.account?.schedulesEnabled == true, { host.account?.requestSync(forced = true) }, host.account?.state,
+            ) }
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.bg) {
             AppContent(vm, host)
         }
@@ -190,6 +192,12 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     val screen by vm.screen.collectAsState()
     val safety by vm.safety.collectAsState()
     val fitness by vm.fitness.state.collectAsState()
+    // "Schema's meesturen?" once after linking (and once for a phone that was linked already), never during a workout or its pairing
+    val accountState = host.account?.state?.collectAsState()
+    val ask = host.account?.schedulesEnabled == true && screen is Screen.Tab && accountState?.value?.status?.let {
+        it.state == nl.ergobuddy.storage.AccountStatus.State.LINKED && !it.schedulesAsked
+    } == true
+    if (ask) ModalCard({}) { nl.ergobuddy.ui.account.SchedulesQuestion { host.account?.setSchedulesConsent(it) } }
     if (safety != null) ModalCard(vm::cancelSafety) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Title(stringResource(Res.string.safety_title), size = 20)

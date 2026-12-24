@@ -110,6 +110,23 @@ interface PlanDao {
     @Query("DELETE FROM plan_weeks WHERE planId = :planId")
     suspend fun deleteWeeks(planId: Long)
 
+    @Query("SELECT * FROM plans WHERE remoteId = :remoteId ORDER BY createdAt DESC LIMIT 1")
+    suspend fun byRemoteId(remoteId: String): PlanEntity?
+
+    /** Plans with something to tell the account, in the order they were made. */
+    @Query("SELECT * FROM plans WHERE remoteState IN ('PENDING', 'TAKEOVER') ORDER BY createdAt")
+    suspend fun toSend(): List<PlanEntity>
+
+    /** The plans of the planner no longer belong to a schedule at the account (the schedules were deleted there, or are about to be). */
+    @Query("UPDATE plans SET remoteId = NULL, remoteVersion = NULL, remoteState = NULL WHERE source = 'GENERATED'")
+    suspend fun forgetGeneratedRemote()
+
+    @Query("SELECT COUNT(*) FROM plans WHERE remoteState = 'LIMIT'")
+    suspend fun countLimited(): Int
+
+    @Query("UPDATE plans SET remoteId = :remoteId, remoteVersion = :version, remoteState = :state WHERE id = :id")
+    suspend fun setRemote(id: Long, remoteId: String?, version: Int?, state: String?)
+
     /** Stores a plan with its weeks and workouts, replacing what it had; returns its id. */
     @Transaction
     suspend fun save(
@@ -142,6 +159,27 @@ interface TestAdviceDao {
 
     @Query("DELETE FROM test_advice")
     suspend fun delete()
+}
+
+@Dao
+interface ScheduleDao {
+    @Query("SELECT * FROM schedules ORDER BY name, remoteId")
+    suspend fun all(): List<ScheduleEntity>
+
+    @Query("SELECT * FROM schedules ORDER BY name, remoteId")
+    fun observeAll(): Flow<List<ScheduleEntity>>
+
+    @Query("SELECT * FROM schedules WHERE remoteId = :id")
+    suspend fun get(id: String): ScheduleEntity?
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsert(schedule: ScheduleEntity)
+
+    @Query("DELETE FROM schedules WHERE remoteId = :id")
+    suspend fun delete(id: String)
+
+    @Query("DELETE FROM schedules")
+    suspend fun deleteAll()
 }
 
 @Dao

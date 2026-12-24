@@ -92,6 +92,7 @@ object UploadedSchedule {
                     ScheduleWeekKind.TAPER, ScheduleWeekKind.RACE -> WeekKind.TAPER
                 },
                 workouts = workouts,
+                note = week.note,
             )
         }
         val days = weeks.flatMap { it.workouts }.mapNotNull { it.weekday }
@@ -112,10 +113,37 @@ object UploadedSchedule {
             race = race?.let { Race(it.epochDay, it.distanceM) },
             uploaded = true,
         )
-        val ownDocuments = weeks.flatMap { it.workouts }.mapNotNull { parseOwnWorkoutId(it.workoutId)?.second }.distinct()
-            .associateWith { id -> own.getValue(id).document }
+        // by the id the plan and the sessions use for them
+        val ownDocuments = weeks.flatMap { it.workouts }.map { it.workoutId }.distinct().mapNotNull { id ->
+            parseOwnWorkoutId(id)?.let { (_, ownId) -> id to own.getValue(ownId).document }
+        }.toMap()
         return UploadedStart.Started(RunningPlan(TrainingPlan(request, weeks), ftpAtStartW = ftpAtStartW), ownDocuments, keptIndexes.first())
     }
+
+    /**
+     * The plan of a schedule that runs on another phone, for taking it over: started on the day it was started there, with what its state says.
+     * What was rowed there is not known here, and weeks that moved because of a pause on the other phone are not moved again.
+     */
+    fun restore(document: ScheduleDocument, state: ScheduleState, scheduleKey: String, ftpW: Int): UploadedStart {
+        val startDay = state.startEpochDay ?: return UploadedStart.NothingLeft
+        val started = start(document, startDay, scheduleKey, state.ftpAtStartW ?: ftpW, state.ftpAtStartW)
+        if (started !is UploadedStart.Started) return started
+        val kept = started.plan.plan.weeks
+        val offset = document.weeks.size - kept.size
+        val moved = state.weekMondays?.takeIf { it.size == document.weeks.size && kept.indices.all { i -> it[offset + i].isNotEmpty() } }
+        val weeks = kept.mapIndexed { i, w ->
+            if (moved == null) w else w.copy(mondays = moved[offset + i], skipped = state.skippedWeeks.orEmpty().contains(offset + i))
+        }
+        val plan = started.plan.copy(
+            plan = started.plan.plan.copy(weeks = weeks),
+            pausedSince = state.pausedSince, missedAnsweredThrough = state.missedAnsweredThrough, revision = state.revision,
+            raceStartMinute = state.raceStartMinute, doneElsewhere = state.doneKeys.orEmpty().toSet(),
+        )
+        return started.copy(plan = plan)
+    }
+
+    /** The stimulus of a library workout; the planner's own for the ones it knows. */
+    internal fun stimulusOfLibrary(id: String, f: WorkoutFigures): Stimulus = stimulusOf(TrainingRef.Library(id), f)
 
     /** The stimulus of a training: the planner's for a library workout, from the intensity for an own one. */
     private fun stimulusOf(ref: TrainingRef, f: WorkoutFigures): Stimulus {

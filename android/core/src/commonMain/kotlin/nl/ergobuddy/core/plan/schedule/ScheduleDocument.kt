@@ -11,7 +11,8 @@ enum class ScheduleGoal { FASTER_2K, FITTER, RAISE_FTP, HEALTH, RACE, OTHER }
 enum class ScheduleWeekKind { BUILD, LIGHT, TAPER, RACE, REST }
 
 /** The race a schedule leads to; [epochDay] is its date. */
-data class ScheduleRace(val epochDay: Long, val distanceM: Int)
+/** [turnOnMinutes] and [turnOffMinutes] (both or neither) are for a long race rowed in turns, in a generated schedule. */
+data class ScheduleRace(val epochDay: Long, val distanceM: Int, val turnOnMinutes: Int? = null, val turnOffMinutes: Int? = null)
 
 /** What a training is: a workout of the library, or one of the own workouts in the document. */
 sealed interface TrainingRef {

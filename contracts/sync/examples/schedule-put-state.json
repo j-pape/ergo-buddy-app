@@ -1,0 +1,14 @@
+{
+  "baseVersion": 1,
+  "state": {
+    "status": "stopped",
+    "startDate": "2027-01-04",
+    "pausedSince": null,
+    "missedAnsweredThrough": null,
+    "revision": 0,
+    "ftpAtStartW": 190,
+    "raceStartMinute": null,
+    "updatedAt": "2027-01-04T07:00:00Z"
+  },
+  "takeOver": false
+}

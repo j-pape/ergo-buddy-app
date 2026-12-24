@@ -42,6 +42,7 @@ import nl.ergobuddy.core.plan.UpcomingWorkout
 import nl.ergobuddy.core.plan.WeekKind
 import nl.ergobuddy.core.profile.FtpTest
 import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.profile.effectiveFtp
 import nl.ergobuddy.core.workout.library.PrimaryTarget
 import nl.ergobuddy.core.workout.library.WorkoutLibrary
 import nl.ergobuddy.shared.resources.*
@@ -70,6 +71,11 @@ class PlanActions(
     val removeTest: () -> Unit = {},
     val otherPlan: () -> Unit = {},
     val moveRace: (Long) -> Unit = {},
+    /** Starts a schedule of the account; the flag: begin on the next Monday instead of today. */
+    val startSchedule: (String, Boolean) -> Unit = { _, _ -> },
+    val takeOver: () -> Unit = {},
+    val keepMine: () -> Unit = {},
+    val takeAccountVersion: () -> Unit = {},
     val setRaceStart: (Int) -> Unit = {},
     val now: () -> Long = { 0L },
 )
@@ -85,7 +91,7 @@ private fun raceWorkout(distanceM: Int): String? = when (distanceM) {
 /** The dark card of the dashboard: what the plan says about today (screens 10-12 of the design and the other states). */
 @Composable
 fun PlanHero(plan: ActivePlan, profile: UserProfile, currentYear: Int, actions: PlanActions, plannedTest: String? = null) {
-    fun view(id: String) = WorkoutLibrary.byId(id)?.let { workoutView(it, profile, currentYear) }
+    fun view(id: String) = plan.template(id, profile.effectiveFtp().value)?.let { workoutView(it, profile, currentYear) }
     Card(color = Palette.dark, radius = 24.dp) {
         when (val today = plan.today) {
             is PlanToday.TrainingDay -> {
@@ -356,20 +362,20 @@ private fun Tiles(plan: ActivePlan) {
     val next = items.firstOrNull { it.status == PlanStatus.OPEN }?.workout?.key
     BoxWithConstraints(Fill) {
         val longest = items.maxOfOrNull { item ->
-            WorkoutLibrary.byId(item.workout.workoutId)?.name.orEmpty().split(' ', '-').maxOf { it.length }
+            plan.nameOf(item.workout.workoutId).split(' ', '-').maxOf { it.length }
         } ?: 0
         if (maxWidth >= 280.dp && longest <= LONGEST_TILE_WORD) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 for (row in items.chunked(3)) {
                     Row(Fill.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        for (item in row) Tile(item.workout, item.status, item.workout.key == next, Modifier.weight(1f).fillMaxHeight())
+                        for (item in row) Tile(plan, item.workout, item.status, item.workout.key == next, Modifier.weight(1f).fillMaxHeight())
                         for (i in row.size until 3) Box(Modifier.weight(1f))
                     }
                 }
             }
         } else {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                for (item in items) TileRow(item.workout, item.status, item.workout.key == next)
+                for (item in items) TileRow(plan, item.workout, item.status, item.workout.key == next)
             }
         }
     }
@@ -396,18 +402,18 @@ private fun TileIcon(status: PlanStatus, next: Boolean) {
 }
 
 @Composable
-private fun TileRow(workout: PlannedWorkout, status: PlanStatus, next: Boolean) {
+private fun TileRow(plan: ActivePlan, workout: PlannedWorkout, status: PlanStatus, next: Boolean) {
     Row(Fill.tileLook(status, next).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         TileIcon(status, next)
-        Txt(WorkoutLibrary.byId(workout.workoutId)?.name.orEmpty(), 13, Modifier.weight(1f), FontWeight.Bold)
+        Txt(plan.nameOf(workout.workoutId), 13, Modifier.weight(1f), FontWeight.Bold)
     }
 }
 
 @Composable
-private fun Tile(workout: PlannedWorkout, status: PlanStatus, next: Boolean, modifier: Modifier) {
+private fun Tile(plan: ActivePlan, workout: PlannedWorkout, status: PlanStatus, next: Boolean, modifier: Modifier) {
     Column(modifier.tileLook(status, next).padding(PaddingValues(8.dp)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TileIcon(status, next)
-        Txt(WorkoutLibrary.byId(workout.workoutId)?.name.orEmpty(), 13, weight = FontWeight.Bold)
+        Txt(plan.nameOf(workout.workoutId), 13, weight = FontWeight.Bold)
     }
 }
 

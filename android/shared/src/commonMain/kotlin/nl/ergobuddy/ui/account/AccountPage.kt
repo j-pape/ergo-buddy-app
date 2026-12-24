@@ -46,6 +46,9 @@ data class AccountActions(
     val onStatement: () -> Boolean = { false },
     /** Opens the website's page on deleting the account; false when there is no browser. */
     val onDeleteAccount: () -> Boolean = { false },
+    /** Schedules of the account are switched on in this build. */
+    val schedulesEnabled: Boolean = false,
+    val onSchedulesConsent: (consent: Boolean, wipe: Boolean) -> Unit = { _, _ -> },
 )
 
 /** Settings > Account. [controller] null = this platform cannot link. */
@@ -63,7 +66,10 @@ fun AccountRoute(
     }
     val state by controller.state.collectAsState()
     LaunchedEffect(controller) { controller.refresh() }
-    val actions = AccountActions(controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement, onDeleteAccount)
+    val actions = AccountActions(
+        controller::link, controller::unlink, { controller.requestSync(forced = true) }, controller::decideOlderSessions, onStatement, onDeleteAccount,
+        controller.schedulesEnabled, controller::setSchedulesConsent,
+    )
     AccountPage(state, actions, landscape, utcOffsetMinutes, onBack)
 }
 
@@ -135,6 +141,7 @@ private fun Linked(state: AccountUiState, actions: AccountActions, landscape: Bo
             PillButton(stringResource(Res.string.acc_older_skip), { actions.onOlderSessions(false) }, style = ButtonStyle.OUTLINE, height = 40.dp)
         }
     }
+    if (actions.schedulesEnabled) SchedulesConsent(status, actions)
     TwoPane(landscape, 1f, 1f, left = {
         Card(radius = 22.dp) {
             Txt(stringResource(Res.string.acc_linked_to, status.accountName.orEmpty()), 16, weight = FontWeight.Bold)
@@ -189,6 +196,49 @@ private fun DeleteAccountRow(onDelete: () -> Boolean) {
     if (failed) Muted(ACCOUNT_DELETE_URL, size = 12)
 }
 
+/** Whether schedules go to the account: a switch. Switching off asks whether what the account holds must be deleted too. */
+@Composable
+private fun SchedulesConsent(status: AccountStatus, actions: AccountActions) {
+    val off = rememberHeld("account-schedules-off")
+    Card(radius = 22.dp) {
+        Txt(stringResource(Res.string.acc_schedules_title), 16, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_question_text), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt(stringResource(Res.string.acc_schedules_switch), 14, Modifier.weight(1f))
+            Toggle(status.schedulesConsent, { if (it) actions.onSchedulesConsent(true, false) else off.value = "1" })
+        }
+        if (status.schedulesLimited) Txt(stringResource(Res.string.acc_schedules_limit), 12, Modifier.padding(top = 8.dp), color = Palette.high)
+    }
+    if (off.value == "1") ModalCard({ off.clear() }) {
+        SchedulesOffQuestion({ off.clear(); actions.onSchedulesConsent(false, true) }, { off.clear(); actions.onSchedulesConsent(false, false) }, { off.clear() })
+    }
+}
+
+/** The question when schedules are switched off: delete what the account holds of them too, or leave it. */
+@Composable
+fun SchedulesOffQuestion(onWipe: () -> Unit, onKeep: () -> Unit, onCancel: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Txt(stringResource(Res.string.acc_schedules_off_title), 19, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_off_text), size = 13)
+        PillButton(stringResource(Res.string.acc_schedules_off_wipe), onWipe, Modifier.fillMaxWidth(), ButtonStyle.DANGER, height = 44.dp)
+        PillButton(stringResource(Res.string.acc_schedules_off_keep), onKeep, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 44.dp)
+        PillButton(stringResource(Res.string.cancel), onCancel, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 40.dp)
+    }
+}
+
+/** "Schema's meesturen?", asked after linking (and once for a phone that was linked already): Ja sends schedules, Nee never asks again. */
+@Composable
+fun SchedulesQuestion(onAnswer: (Boolean) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Txt(stringResource(Res.string.acc_schedules_question_title), 19, weight = FontWeight.Bold)
+        Muted(stringResource(Res.string.acc_schedules_question_text), size = 13)
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End)) {
+            PillButton(stringResource(Res.string.acc_schedules_no), { onAnswer(false) }, style = ButtonStyle.OUTLINE, height = 44.dp)
+            PillButton(stringResource(Res.string.acc_schedules_yes), { onAnswer(true) }, style = ButtonStyle.PRIMARY, height = 44.dp)
+        }
+    }
+}
+
 @Composable
 private fun linkProblemText(problem: LinkResult): String = stringResource(
     when (problem) {
@@ -201,7 +251,7 @@ private fun linkProblemText(problem: LinkResult): String = stringResource(
 )
 
 @Composable
-private fun syncProblemText(problem: SyncResult): String = stringResource(
+internal fun syncProblemText(problem: SyncResult): String = stringResource(
     when (problem) {
         is SyncResult.Waiting -> Res.string.acc_sync_waiting
         SyncResult.UpgradeRequired -> Res.string.acc_sync_update

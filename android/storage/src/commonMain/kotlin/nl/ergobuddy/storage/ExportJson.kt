@@ -39,7 +39,7 @@ internal object ExportJson {
      * an older version would take it for a plan of its own planner.
      */
     private fun format(profile: UserProfile?, extras: ExportExtras) = when {
-        extras.plans.any { it.plan.source == PlanEntity.UPLOADED } -> 4
+        extras.plans.any { it.plan.source == PlanEntity.UPLOADED || it.plan.doneElsewhere != null } -> 4
         profile != null && profile.heightCm == null -> 3
         else -> 2
     }

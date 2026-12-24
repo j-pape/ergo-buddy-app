@@ -16,7 +16,10 @@ import nl.ergobuddy.storage.sync.LinkRequest
 import nl.ergobuddy.storage.sync.LinkResponse
 import nl.ergobuddy.storage.sync.ProfileSnapshot
 import nl.ergobuddy.storage.sync.RemoteChange
+import nl.ergobuddy.storage.sync.SchedulePut
+import nl.ergobuddy.storage.sync.ScheduleSaved
 import nl.ergobuddy.storage.sync.SessionUpload
+import nl.ergobuddy.core.plan.schedule.ScheduleState
 import kotlin.time.Instant
 
 internal object SyncJson {
@@ -149,8 +152,31 @@ internal object SyncJson {
         )
         "workoutDeleted" -> RemoteChange.WorkoutDeleted(o.text("id"))
         "favorite" -> RemoteChange.Favorite(o.text("workoutId"), o.bool("favorite"))
+        "schedule" -> if (o.value("deleted")?.content == "true") {
+            RemoteChange.ScheduleDeleted(o.text("id"))
+        } else {
+            RemoteChange.Schedule(
+                o.text("id"), o.int("version"), o.text("source"), o.getValue("document").obj().toString(),
+                (o["state"] as? JsonObject)?.let { ScheduleState.parse(it.toString()) }, o.textOrNull("ownerDeviceId"),
+            )
+        }
         else -> RemoteChange.Unknown
     }
+
+    fun schedulePut(p: SchedulePut): JsonObject = buildJsonObject {
+        put("baseVersion", p.baseVersion)
+        p.document?.let { put("document", Json.parseToJsonElement(it)) }
+        p.state?.let { put("state", Json.parseToJsonElement(it.toJson())) }
+        if (p.takeOver) put("takeOver", true)
+    }
+
+    fun scheduleSaved(body: String): ScheduleSaved = ScheduleSaved(Json.parseToJsonElement(body).obj().int("version"))
+
+    /** What a 409 holds: the version and owner the server has. */
+    fun refusal(body: String): Pair<Int?, String?> = runCatching {
+        val o = Json.parseToJsonElement(body).obj()
+        (o.value("currentVersion")?.content?.toIntOrNull()) to o.textOrNull("ownerDeviceId")
+    }.getOrDefault(null to null)
 
     /** The `code` of an error body; null when it is not one of ours. */
     fun errorCode(body: String): String? = runCatching { Json.parseToJsonElement(body).obj().textOrNull("code") }.getOrNull()

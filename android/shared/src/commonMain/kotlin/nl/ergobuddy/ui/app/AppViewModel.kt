@@ -34,6 +34,7 @@ import nl.ergobuddy.ui.workouts.LibrarySource
 import nl.ergobuddy.ui.workouts.OwnWorkout
 import nl.ergobuddy.ui.workouts.toOwnWorkout
 import nl.ergobuddy.ui.onboarding.ProfileDraft
+import nl.ergobuddy.ui.plan.PlanContent
 import nl.ergobuddy.ui.plan.PlanController
 
 /** The five items of the menu; Games is a filter chip under Workouts, not a menu item. */
@@ -96,7 +97,16 @@ class AppEnv(val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val app
 /**
  * State and actions of the app shell: navigation, onboarding and the profile. Survives rotation (it is a ViewModel); the profile itself lives in Room.
  */
-class AppViewModel(private val data: AppData, private val env: AppEnv, val devices: DeviceManager = NoDeviceManager()) : ViewModel() {
+class AppViewModel(
+    private val data: AppData,
+    private val env: AppEnv,
+    val devices: DeviceManager = NoDeviceManager(),
+    /** Schedules of the account are shown and can be started. */
+    schedulesEnabled: Boolean = false,
+    requestSync: () -> Unit = {},
+    /** What the account page shows, for the plan card that waits for a sync (null: no account in this build). */
+    val accountState: kotlinx.coroutines.flow.StateFlow<nl.ergobuddy.account.AccountUiState>? = null,
+) : ViewModel() {
     val profile: StateFlow<ProfileLoad> = data.profile.observe()
         .map { if (it == null) ProfileLoad.None else ProfileLoad.Loaded(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoad.Loading)
@@ -110,7 +120,7 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     val sessions: StateFlow<List<StoredSession>> = data.sessions.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The training plan and its wizard. */
-    val plan = PlanController(data, env, viewModelScope)
+    val plan = PlanController(data, env, viewModelScope, schedulesEnabled, requestSync)
 
     private val _filter = MutableStateFlow<WorkoutCategory?>(null)
     /** The category filter of the workout library (null = all). */
@@ -182,7 +192,11 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     }
 
     /** An own or shared workout that can be read; null for a library id or an unknown one. */
-    private fun own(workoutId: String?): OwnWorkout? = ownWorkouts.value.firstOrNull { it.id == workoutId && it.workout != null }
+    private fun own(workoutId: String?): OwnWorkout? =
+        ownWorkouts.value.firstOrNull { it.id == workoutId && it.workout != null } ?: planOwn(workoutId)
+
+    /** An own workout of the schedule that runs now; null for any other id. */
+    fun planOwn(workoutId: String?): OwnWorkout? = (plan.content.value as? PlanContent.Active)?.plan?.own?.get(workoutId)?.takeIf { it.workout != null }
 
     private val _duration = MutableStateFlow(DurationFilter.ALL)
     /** The duration filter of the workout library; like the category it is remembered while the app is open. */

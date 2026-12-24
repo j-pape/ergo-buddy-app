@@ -104,4 +104,17 @@
     <string name="imp_err_invalid">Dit is geen bruikbare export van Ergo-Buddy. Er is niets veranderd.</string>
     <string name="imp_err_store">Opslaan lukte niet, bijvoorbeeld door te weinig ruimte. Er is niets veranderd.</string>
     <string name="imp_err_detail">Waar het misging: %1$s</string>
+
+    <!-- Schedules in the account (proposals) -->
+    <string name="acc_schedules_question_title">Schema's meesturen?</string>
+    <string name="acc_schedules_question_text">Wil je dat de app je schema's in je account zet? Dan zie je ze ook op de website en kun je ze op een andere telefoon gebruiken.\n\nWat we meesturen: je doel, je wedstrijd (als je die hebt), je trainingsdagen, de weken met hun trainingen en hoe ver je ermee bent.\n\nHet doel Afvallen en gezondheid zegt iets over je gezondheid. Dat sturen we alleen als je hier Ja kiest. Je kunt dit later altijd veranderen bij Account.</string>
+    <string name="acc_schedules_yes">Ja</string>
+    <string name="acc_schedules_no">Nee</string>
+    <string name="acc_schedules_title">Schema's meesturen</string>
+    <string name="acc_schedules_switch">Schema's meesturen</string>
+    <string name="acc_schedules_off_title">Ook wissen wat er al staat?</string>
+    <string name="acc_schedules_off_text">Je stuurt je schema's niet meer mee. Wil je ook wissen wat de app al van je schema's in je account heeft gezet? Schema's die je zelf op de website hebt gemaakt blijven staan.</string>
+    <string name="acc_schedules_off_wipe">Ja, wissen</string>
+    <string name="acc_schedules_off_keep">Nee, laten staan</string>
+    <string name="acc_schedules_limit">Je account bevat het maximale aantal schema's. Nieuwe schema's blijven alleen op deze telefoon. Verwijder oude schema's op de website om ruimte te maken.</string>
 </resources>

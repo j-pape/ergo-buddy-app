@@ -53,21 +53,22 @@ internal class ExportExtras(
             "pausedSince" to num(p.pausedSince), "missedAnsweredThrough" to num(p.missedAnsweredThrough), "revision" to "${p.revision}",
             "turnOnMinutes" to num(p.turnOnMinutes), "turnOffMinutes" to num(p.turnOffMinutes), "longDay" to num(p.longDay),
             "longDayMinutes" to num(p.longDayMinutes), "raceStartMinute" to num(p.raceStartMinute),
-        ) + (if (p.source != PlanEntity.UPLOADED) emptyList() else listOf(
+        ) + (if (p.doneElsewhere == null) emptyList() else listOf("doneElsewhere" to str(p.doneElsewhere))) + (if (p.source != PlanEntity.UPLOADED) emptyList() else listOf(
             "source" to str(p.source), "title" to (p.title?.let { str(it) } ?: "null"),
             "ownWorkouts" to list(s.ownWorkouts) { obj("workoutId" to str(it.workoutId), "document" to str(it.document)) },
         )) + listOf(
             "planWeeks" to list(s.weeks) { w ->
                 obj(
-                    "number" to "${w.number}", "mondays" to w.mondays, "kind" to str(w.kind), "skipped" to "${w.skipped}",
-                    "workouts" to list(s.workouts.filter { it.weekNumber == w.number }) {
+                    listOf(
+                        "number" to "${w.number}", "mondays" to w.mondays, "kind" to str(w.kind), "skipped" to "${w.skipped}",
+                    ) + (if (w.note == null) emptyList() else listOf("note" to str(w.note))) + listOf("workouts" to list(s.workouts.filter { it.weekNumber == w.number }) {
                         obj(
                             listOf(
                                 "position" to "${it.position}", "key" to str(it.workoutKey), "workoutId" to str(it.workoutId),
                                 "weekday" to num(it.weekday), "importance" to str(it.importance), "stimulus" to str(it.stimulus), "load" to "${it.load}",
                             ) + (if (it.note == null) emptyList() else listOf("note" to str(it.note))),
                         )
-                    },
+                    })
                 )
             },
         ))

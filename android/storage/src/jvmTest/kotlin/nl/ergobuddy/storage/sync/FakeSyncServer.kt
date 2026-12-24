@@ -1,8 +1,9 @@
 package nl.ergobuddy.storage.sync
 
+import nl.ergobuddy.core.plan.schedule.ScheduleState
 import kotlinx.coroutines.CancellationException
 
-enum class Op { LINK, UNLINK, PUT_SESSION, DELETE_SESSION, PUT_PROFILE, PUT_FAVORITES, CHANGES }
+enum class Op { LINK, UNLINK, PUT_SESSION, DELETE_SESSION, PUT_PROFILE, PUT_FAVORITES, CHANGES, PUT_SCHEDULE, DELETE_SCHEDULE }
 
 /** How a request goes wrong. [applied]: the server did the work, only the response got lost. */
 sealed interface Fault {
@@ -31,9 +32,43 @@ class FakeSyncServer : SyncApi {
                 is RemoteChange.Workout -> "w:${change.id}"
                 is RemoteChange.WorkoutDeleted -> "w:${change.id}"
                 is RemoteChange.Favorite -> "f:${change.workoutId}"
+                is RemoteChange.Schedule -> "s:${change.id}"
+                is RemoteChange.ScheduleDeleted -> "s:${change.id}"
                 RemoteChange.Unknown -> "u:${seq + 1}"
             }
             rows[key] = ++seq to change
+        }
+
+        /** A schedule as the server holds it. [owner] is a device id. */
+        class Schedule(var version: Int, val source: String, var document: String, var state: ScheduleState?, var owner: String?)
+
+        val schedules = LinkedHashMap<String, Schedule>()
+        val goneSchedules = mutableSetOf<String>()
+        var schedulesOff = false
+
+        fun publishSchedule(id: String) {
+            val s = schedules.getValue(id)
+            publish(RemoteChange.Schedule(id, s.version, s.source, s.document, s.state, s.owner))
+        }
+
+        /** The website makes a schedule (an uploaded one). */
+        fun uploadSchedule(id: String, document: String) {
+            schedules[id] = Schedule(1, "uploaded", document, null, null)
+            publishSchedule(id)
+        }
+
+        /** The website deletes a schedule. */
+        fun deleteScheduleOnSite(id: String) {
+            val version = schedules.remove(id)?.version ?: 0
+            goneSchedules += id
+            publish(RemoteChange.ScheduleDeleted(id))
+            check(version >= 0)
+        }
+
+        /** Another phone writes the state of a schedule and owns it from then on. */
+        fun otherPhoneRuns(id: String, state: ScheduleState) {
+            schedules.getValue(id).apply { this.state = state; owner = "another-phone" }
+            publishSchedule(id)
         }
 
         val favorites get() = rows.values.mapNotNull { it.second as? RemoteChange.Favorite }.filter { it.favorite }.map { it.workoutId }.toSet()
@@ -117,6 +152,47 @@ class FakeSyncServer : SyncApi {
             // as the real server: one bad id refuses the whole batch
             if (changes.any { !isWorkoutId(it.workoutId) }) return@authorized ApiResult.Failure(422, "validation_failed")
             changes.forEach { a.publish(RemoteChange.Favorite(it.workoutId, it.favorite)) }
+            ApiResult.Success(Unit)
+        }
+    }
+
+    /** token to device id, as the link response gave it */
+    private fun deviceOf(token: String) = "device-" + token.removePrefix("token-")
+
+    override suspend fun putSchedule(token: String, id: String, put: SchedulePut) = handle(Op.PUT_SCHEDULE) {
+        authorized(token) { a ->
+            if (a.schedulesOff) return@authorized ApiResult.Failure(404, "schedules_off")
+            if (id in a.goneSchedules) return@authorized ApiResult.Failure(410, "gone")
+            if (put.document == null && put.state == null) return@authorized ApiResult.Failure(422, "validation_failed")
+            val device = deviceOf(token)
+            val current = a.schedules[id]
+            if (current == null) {
+                if (put.document == null || put.state == null || put.baseVersion != 0) return@authorized ApiResult.Failure(422, "validation_failed")
+                if (a.schedules.size >= 50) return@authorized ApiResult.Failure(422, "schedules.limit")
+                a.schedules[id] = Account.Schedule(1, "generated", put.document, put.state, device)
+                a.publishSchedule(id)
+                return@authorized ApiResult.Success(ScheduleSaved(1))
+            }
+            if (current.owner != null && current.owner != device && !put.takeOver) {
+                return@authorized ApiResult.Failure(409, "schedule.not_owner", currentVersion = current.version, ownerDeviceId = current.owner)
+            }
+            val newDocument = put.document != null && put.document != current.document
+            if (newDocument && put.baseVersion != current.version) {
+                return@authorized ApiResult.Failure(409, "schedule.conflict", currentVersion = current.version, ownerDeviceId = current.owner)
+            }
+            if (newDocument) { current.document = put.document!!; current.version++ }
+            if (put.state != null) current.state = put.state
+            current.owner = device
+            a.publishSchedule(id)
+            ApiResult.Success(ScheduleSaved(current.version))
+        }
+    }
+
+    override suspend fun deleteSchedule(token: String, id: String) = handle(Op.DELETE_SCHEDULE) {
+        authorized(token) { a ->
+            a.schedules.remove(id)
+            a.goneSchedules += id
+            a.publish(RemoteChange.ScheduleDeleted(id))
             ApiResult.Success(Unit)
         }
     }
