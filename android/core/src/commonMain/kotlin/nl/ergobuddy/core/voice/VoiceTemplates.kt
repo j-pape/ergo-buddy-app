@@ -254,13 +254,13 @@ object VoiceTemplates {
 
     /**
      * Everything that may be said for block [index] at a moment known beforehand: the preview of it, its start line, half way and the last ten
-     * seconds, in every variant, and the countdown words. For a voice that has to have them ready.
+     * seconds, in every variant, and the countdown words, as they are said in a group. For a voice that has to have them ready.
      */
     fun blockLines(blocks: List<Block>, index: Int): List<Utterance> {
         if (index !in blocks.indices) return emptyList()
         val state = WorkoutEngine(Workout("", blocks)).start(0)
         fun variants(type: MotivationType, block: Int, params: Map<String, Int>) = (0..3).mapNotNull {
-            compose(MotivationEvent(type, "${type.name.lowercase()}_$it", MotivationPriority.NORMAL, block, params), state, blocks)
+            compose(MotivationEvent(type, "${type.name.lowercase()}_$it", MotivationPriority.NORMAL, block, params), state, blocks, together = true)
         }
         val preview = if (index > 0) variants(MotivationType.NEXT_BLOCK_PREVIEW, index - 1, mapOf("next_block" to index)) else emptyList()
         val during = listOf(MotivationType.BLOCK_START, MotivationType.HALFWAY, MotivationType.LAST_10_SECONDS).flatMap { variants(it, index, emptyMap()) }
@@ -273,8 +273,11 @@ object VoiceTemplates {
     /**
      * Builds the utterance for an event, or null if there is nothing sensible to say (e.g. range feedback without a deviation).
      * [state] is the state the event was produced from, [blocks] the workout's blocks.
+     *
+     * [together] is for a group, where the others may hear the same line at the same moment in the same room: only what is the same for everybody
+     * is said, so of the targets only a stroke rate (the others are each rower's own, and stay on the screen).
      */
-    fun compose(event: MotivationEvent, state: WorkoutState, blocks: List<Block>): Utterance? {
+    fun compose(event: MotivationEvent, state: WorkoutState, blocks: List<Block>, together: Boolean = false): Utterance? {
         val variant = event.key.substringAfterLast('_').toIntOrNull() ?: 0
         val list = templates[event.type] ?: return null
         val block = blocks.getOrNull(event.blockIndex)
@@ -284,7 +287,7 @@ object VoiceTemplates {
         if (block?.kind == BlockKind.REST && (event.type == MotivationType.HALFWAY || event.type == MotivationType.LAST_10_SECONDS)) return null
         var parts = list[(if (calm) calmVariant(event.type, variant) else variant).coerceIn(0, list.size - 1)]
 
-        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(shortStart(blocks, event.blockIndex))
+        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(shortStart(blocks, event.blockIndex, together))
         val inMeters = event.params["meters"] != null
         if (inMeters && event.type == MotivationType.LAST_10_SECONDS) return if (calm) null else Utterance(listOf(fixed(LAST_METERS)))
         if (inMeters && event.type == MotivationType.NEXT_BLOCK_PREVIEW) parts = listOf(say(PREVIEW_METERS), Part.NextName)
@@ -306,7 +309,7 @@ object VoiceTemplates {
                 Part.BlockTarget -> {
                     val b = block ?: return null
                     // a very short block: the line has to be over before the countdown, so the target stays on the screen
-                    if (b.distanceM != null || b.durationSec >= TARGET_SAID_FROM_SEC) segs.addAll(targetSegs(b.target))
+                    if (b.distanceM != null || b.durationSec >= TARGET_SAID_FROM_SEC) segs.addAll(targetSegs(spokenTarget(b.target, together)))
                 }
                 Part.NextName -> segs.add(nameSeg((blocks.getOrNull(event.params["next_block"] ?: -1) ?: return null).name))
                 Part.Count -> segs.add(fixed(countWords[event.params["seconds"]] ?: countWords.getValue(1)))
@@ -333,12 +336,14 @@ object VoiceTemplates {
     private const val TARGET_SAID_FROM_SEC = 12
 
     /** Start of a block in a fast series: "Rust." or "Aan!"; only the first effort of the series also gets the target. */
-    private fun shortStart(blocks: List<Block>, index: Int): List<Seg> {
+    private fun shortStart(blocks: List<Block>, index: Int, together: Boolean): List<Seg> {
         val block = blocks[index]
         if (block.kind == BlockKind.REST) return listOf(nameSeg(block.name))
         val previousWork = blocks.subList(0, index).lastOrNull { it.kind != BlockKind.REST }
-        return listOf(fixed(GO)) + if (previousWork?.shortCues == true) emptyList() else targetSegs(block.target)
+        return listOf(fixed(GO)) + if (previousWork?.shortCues == true) emptyList() else targetSegs(spokenTarget(block.target, together))
     }
+
+    private fun spokenTarget(target: Target?, together: Boolean): Target? = if (together && target !is Target.StrokeRate) null else target
 
     // ---- ramp test cues (short on purpose: at 30 s steps the voice must not pile up)
 

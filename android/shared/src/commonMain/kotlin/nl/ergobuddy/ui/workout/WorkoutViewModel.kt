@@ -20,6 +20,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import nl.ergobuddy.core.motivation.MotivationConfig
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.motivation.MotivationPriority
 import nl.ergobuddy.core.motivation.MotivationType
@@ -110,7 +111,7 @@ class WorkoutViewModel(
     private var demo: DemoErgometerSource? = null
     private val hrMerger = HeartRateMerger()
     private val ramp = runner as? RampTestRunner
-    private val motivation = MotivationEngine()
+    private val motivation = MotivationEngine(MotivationConfig(together = runner.speaksTogether))
     private var startedAtMs = 0L
 
     private val _ui = MutableStateFlow(WorkoutUiState(runner.workout, runner.start(0), zones = zones, ergDot = ConnectionDot.SEARCHING, hrDot = null, ramp = ramp?.info))
@@ -272,7 +273,7 @@ class WorkoutViewModel(
         }
         prepareNextLines(st)
         for (ev in motivation.onState(st, nowMs)) {
-            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks) ?: continue
+            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether) ?: continue
             say(utterance, ev.priority == MotivationPriority.CRITICAL, runner.lineDelayMs(ev.type, st))
         }
         if (st.status == RunStatus.FINISHED) finish(completed = true)

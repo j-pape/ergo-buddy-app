@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -70,6 +71,17 @@ fun WorkoutScreen(
         ErgoTheme(scale) {
             Box(Modifier.align(Alignment.Center).size((DESIGN_W * scale).dp, (DESIGN_H * scale).dp)) {
                 WorkoutContent(state, onToggleVoice, onTitleLongPress, onStop, onEndRamp, onEndCooldown, band, card, note)
+            }
+            // over everything and across the whole screen: the pops of the last three seconds, out of the "Klaar!" tile
+            val s = state.engine
+            if (state.ramp == null && s.nextBlock == null) {
+                val (x, w) = doneTile(tileLayout(s.block.target).small != null)
+                val left = (maxWidth - (DESIGN_W * scale).dp) / 2
+                val top = (maxHeight - (DESIGN_H * scale).dp) / 2
+                val mouth = popperMouth(x, w)
+                // the big time and "Klaar!" stay readable
+                val keepClear = listOf(Rect(836f, 184f, 1100f, 300f), Rect(x + 12f, 474f, mouth.x - 44f, 520f))
+                FinalPops(s.totalRemainingMs, s.status == RunStatus.RUNNING, left, top, scale, mouth, keepClear)
             }
         }
     }
@@ -273,13 +285,16 @@ private fun WorkoutContent(
         }
     } else if (layout.small != null) {
         SmallTile(822f, stringResource(Res.string.wk_tile_power), s.live.powerW?.let { roundHalfUpInt(it).toString() } ?: "–", stringResource(Res.string.wk_unit_w))
-        if (next != null) NextCard(952f, 224f, 17f, stringResource(Res.string.wk_next), nextText) else DoneCard(952f, 224f, 24f, stringResource(Res.string.wk_next), stringResource(Res.string.wk_done))
+        if (next != null) NextCard(952f, 224f, 17f, stringResource(Res.string.wk_next), nextText) else DoneCard(doneTile(true).first, doneTile(true).second, 24f, stringResource(Res.string.wk_next), stringResource(Res.string.wk_done))
     } else if (next != null) {
         NextCard(822f, 354f, 24f, stringResource(Res.string.wk_next), nextText)
     } else {
-        DoneCard(822f, 354f, 28f, stringResource(Res.string.wk_next), stringResource(Res.string.wk_done))
+        DoneCard(doneTile(false).first, doneTile(false).second, 28f, stringResource(Res.string.wk_next), stringResource(Res.string.wk_done))
     }
 }
+
+/** Where the "Klaar!" tile is (x and width): beside the Watt tile when there is one. */
+private fun doneTile(besideSmallTile: Boolean): Pair<Float, Float> = if (besideSmallTile) 952f to 224f else 822f to 354f
 
 @Composable
 private fun tileSlot(@Suppress("UNUSED_PARAMETER") x: Float, content: @Composable () -> Unit) = content()

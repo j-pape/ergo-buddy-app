@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 /** The animations that can celebrate a completed workout. Drawn by the UI; this module only knows which one is next. */
 enum class CelebrationKind {
-    CONFETTI_CANNONS,
+    PARTY_POPPERS,
     UNICORN,
     FIREWORKS,
     ROWING_BOAT,

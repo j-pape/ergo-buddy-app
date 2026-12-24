@@ -418,13 +418,22 @@ fun NextCard(x: Float, w: Float, fontSize: Float, label: String, text: String) {
     }
 }
 
-internal const val CANNON_TAG = "cannon"
+internal const val POPPER_TAG = "popper"
 
-/** The "Straks" tile of the last block: nothing comes next, so it says "Klaar!" with a small confetti cannon. */
+private const val DONE_Y = 464f
+private const val DONE_H = 64f
+/** Beside the Watt tile the box is narrow: a narrower popper, so that it stays clear of the word. */
+private fun popperWidth(w: Float): Float = if (w < 300f) 60f else 96f
+
+/** The mouth of the popper in the "Klaar!" tile at [x] with width [w], in design pixels: where its shots start. */
+internal fun popperMouth(x: Float, w: Float): Offset =
+    Offset(x + w - 8f - DONE_H * nl.ergobuddy.ui.celebration.TILE_MOUTH_FROM_RIGHT, DONE_Y + DONE_H * nl.ergobuddy.ui.celebration.TILE_MOUTH_FROM_TOP)
+
+/** The "Straks" tile of the last block: nothing comes next, so it says "Klaar!" with a small party popper. */
 @Composable
 fun DoneCard(x: Float, w: Float, fontSize: Float, label: String, text: String) {
-    Card(x, 464f, w, 64f) {
-        Box(Modifier.at(20f, 0f, w - 24f, 64f), contentAlignment = Alignment.CenterStart) {
+    Card(x, DONE_Y, w, DONE_H) {
+        Box(Modifier.at(20f, 0f, w - 24f, DONE_H), contentAlignment = Alignment.CenterStart) {
             androidx.compose.material3.Text(
                 buildAnnotatedString {
                     withStyle(SpanStyle(fontSize = su(fontSize * .66f), fontWeight = FontWeight.Medium, color = Palette.mute)) { append("$label ") }
@@ -434,9 +443,8 @@ fun DoneCard(x: Float, w: Float, fontSize: Float, label: String, text: String) {
                 style = androidx.compose.ui.text.TextStyle(fontFamily = LocalFont.current, fontFeatureSettings = "tnum"),
             )
         }
-        // beside the Watt tile the box is narrow: a smaller cannon, so that it stays clear of the word
-        val cannon = if (w < 300f) 60f else 128f
-        Box(Modifier.at(w - cannon - 8f, 0f, cannon, 64f).testTag(CANNON_TAG)) { nl.ergobuddy.ui.celebration.CannonIcon(Modifier.fillMaxSize()) }
+        val popper = popperWidth(w)
+        Box(Modifier.at(w - popper - 8f, 0f, popper, DONE_H).testTag(POPPER_TAG)) { nl.ergobuddy.ui.celebration.PopperIcon(Modifier.fillMaxSize()) }
     }
 }
 
