@@ -1,0 +1,228 @@
+{
+  "schemaVersion": 1,
+  "name": "Vier weken rustig opbouwen",
+  "description": "Drie trainingen per week, de vierde week is lichter.",
+  "goal": "fitter",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "tempotraining-4x6"
+        },
+        {
+          "library": "rustig-duur-30"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "drempel-3x6"
+        },
+        {
+          "library": "rustig-duur-30"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duurinterval-3x6"
+        },
+        {
+          "library": "drempel-4x4"
+        },
+        {
+          "library": "duur-45"
+        }
+      ]
+    },
+    {
+      "kind": "light",
+      "note": "Een lichtere week.",
+      "days": [
+        {
+          "library": "rustig-duur-30"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    }
+  ],
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "zelfde",
+      "name": "A",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "type": "repeat",
+          "times": 4,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Techniek",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 240
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 60,
+                "max": 70
+              },
+              "strokeRate": {
+                "min": 16,
+                "max": 18
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 60
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 40,
+              "max": 55
+            }
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 20
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "id": "zelfde",
+      "name": "B",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "type": "repeat",
+          "times": 4,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Techniek",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 240
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 60,
+                "max": 70
+              },
+              "strokeRate": {
+                "min": 16,
+                "max": 18
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 60
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 40,
+              "max": 55
+            }
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 20
+          }
+        }
+      ]
+    }
+  ]
+}

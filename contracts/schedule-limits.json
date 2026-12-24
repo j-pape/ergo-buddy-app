@@ -1,0 +1,615 @@
+{
+    "version": 1,
+    "about": "Written by android/core ScheduleLimitsTest (see there); do not edit by hand. The website and the app both test against this file.",
+    "rules": {
+        "maxWeeklyIncrease": 0.15,
+        "minAllowedStep": 12,
+        "maxHardPerWeekUpToTwoSessions": 1,
+        "maxHardPerWeekFromThreeSessions": 2,
+        "noHardDaysBeforeRace": 2,
+        "maxSameEasyPerWeek": 2,
+        "lightEvery": 4
+    },
+    "measured": {
+        "plans": 9360,
+        "weeks": 90144,
+        "maxWeekLoad": 299,
+        "maxWeekSeconds": 21600,
+        "maxSessionSeconds": 4500,
+        "maxSessionsPerWeek": 6,
+        "maxHardPerWeek": 2
+    },
+    "thresholds": {
+        "weekLoad": {
+            "warnAbove": 375,
+            "errorAbove": 600
+        },
+        "weekSeconds": {
+            "warnAbove": 27000,
+            "errorAbove": 72000
+        },
+        "sessionSeconds": {
+            "warnAbove": 5700,
+            "errorAbove": 14400
+        },
+        "sessionsPerWeek": {
+            "warnAbove": 6,
+            "errorAbove": 7
+        },
+        "hardPerWeek": {
+            "warnAbove": 2,
+            "errorAbove": 4
+        }
+    },
+    "classifier": {
+        "hardFromIntensity": 0.8,
+        "lastEasyIntensity": 0.79,
+        "about": "A workout is hard when the work-weighted intensity of its work blocks (INTERVAL, FREE, TEST; PlanLoad.intensity, fraction of FTP) is at least hardFromIntensity. Every catalog workout falls on the side its class says."
+    },
+    "library": {
+        "ftpW": 200,
+        "about": "Per library workout at the reference FTP: duration and load as PlanLoad computes them, the work-weighted intensity, and whether the planner counts it as hard (an all-out test counts as hard).",
+        "workouts": [
+            {
+                "id": "2000m-op-tijd",
+                "seconds": 1660,
+                "load": 22,
+                "intensity": 1.0,
+                "hard": true
+            },
+            {
+                "id": "2km-voorbereiding",
+                "seconds": 2280,
+                "load": 37,
+                "intensity": 1.14,
+                "hard": true
+            },
+            {
+                "id": "afstand-10km",
+                "seconds": 3334,
+                "load": 57,
+                "intensity": 0.84,
+                "hard": true
+            },
+            {
+                "id": "afstand-3x2000",
+                "seconds": 2832,
+                "load": 49,
+                "intensity": 0.985,
+                "hard": true
+            },
+            {
+                "id": "afstand-5km",
+                "seconds": 2010,
+                "load": 37,
+                "intensity": 0.94,
+                "hard": true
+            },
+            {
+                "id": "afstand-5x1000",
+                "seconds": 2810,
+                "load": 47,
+                "intensity": 1.04,
+                "hard": true
+            },
+            {
+                "id": "afstand-8x500",
+                "seconds": 2668,
+                "load": 44,
+                "intensity": 1.13,
+                "hard": true
+            },
+            {
+                "id": "drempel-2x10",
+                "seconds": 1800,
+                "load": 35,
+                "intensity": 0.96,
+                "hard": true
+            },
+            {
+                "id": "drempel-2x15",
+                "seconds": 2940,
+                "load": 54,
+                "intensity": 0.95,
+                "hard": true
+            },
+            {
+                "id": "drempel-2x8",
+                "seconds": 1800,
+                "load": 32,
+                "intensity": 0.985,
+                "hard": true
+            },
+            {
+                "id": "drempel-3x12",
+                "seconds": 3420,
+                "load": 65,
+                "intensity": 0.96,
+                "hard": true
+            },
+            {
+                "id": "drempel-3x15",
+                "seconds": 4080,
+                "load": 73,
+                "intensity": 0.915,
+                "hard": true
+            },
+            {
+                "id": "drempel-3x6",
+                "seconds": 1800,
+                "load": 34,
+                "intensity": 0.985,
+                "hard": true
+            },
+            {
+                "id": "drempel-3x8",
+                "seconds": 2700,
+                "load": 48,
+                "intensity": 0.985,
+                "hard": true
+            },
+            {
+                "id": "drempel-4x4",
+                "seconds": 1800,
+                "load": 33,
+                "intensity": 1.015,
+                "hard": true
+            },
+            {
+                "id": "drempel-4x5",
+                "seconds": 2460,
+                "load": 44,
+                "intensity": 1.015,
+                "hard": true
+            },
+            {
+                "id": "duur-25",
+                "seconds": 1500,
+                "load": 16,
+                "intensity": 0.67,
+                "hard": false
+            },
+            {
+                "id": "duur-2x20",
+                "seconds": 3120,
+                "load": 35,
+                "intensity": 0.67,
+                "hard": false
+            },
+            {
+                "id": "duur-30-tempowissels",
+                "seconds": 1800,
+                "load": 21,
+                "intensity": 0.704,
+                "hard": false
+            },
+            {
+                "id": "duur-30-versnellingen",
+                "seconds": 1800,
+                "load": 21,
+                "intensity": 0.682,
+                "hard": false
+            },
+            {
+                "id": "duur-3x20",
+                "seconds": 4620,
+                "load": 49,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "duur-40-tempowissels",
+                "seconds": 2400,
+                "load": 29,
+                "intensity": 0.7,
+                "hard": false
+            },
+            {
+                "id": "duur-45",
+                "seconds": 2700,
+                "load": 31,
+                "intensity": 0.67,
+                "hard": false
+            },
+            {
+                "id": "duur-55-versnellingen",
+                "seconds": 3300,
+                "load": 44,
+                "intensity": 0.7115,
+                "hard": false
+            },
+            {
+                "id": "duur-70-tempoblokken",
+                "seconds": 4200,
+                "load": 52,
+                "intensity": 0.6934,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-2x10",
+                "seconds": 1800,
+                "load": 24,
+                "intensity": 0.76,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-3x15",
+                "seconds": 3720,
+                "load": 48,
+                "intensity": 0.74,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-3x6",
+                "seconds": 1800,
+                "load": 24,
+                "intensity": 0.79,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-4x5",
+                "seconds": 1800,
+                "load": 25,
+                "intensity": 0.79,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-5x5",
+                "seconds": 2460,
+                "load": 32,
+                "intensity": 0.79,
+                "hard": false
+            },
+            {
+                "id": "duurinterval-6x6",
+                "seconds": 3240,
+                "load": 41,
+                "intensity": 0.76,
+                "hard": false
+            },
+            {
+                "id": "duurtraining-3x10",
+                "seconds": 2820,
+                "load": 28,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "ftp-test-20",
+                "seconds": 2760,
+                "load": 47,
+                "intensity": 1.0,
+                "hard": true
+            },
+            {
+                "id": "herstelroeien-20",
+                "seconds": 1200,
+                "load": 9,
+                "intensity": 0.55,
+                "hard": false
+            },
+            {
+                "id": "hiit-15-15",
+                "seconds": 1680,
+                "load": 33,
+                "intensity": 1.4,
+                "hard": true
+            },
+            {
+                "id": "hiit-20-40-60",
+                "seconds": 1680,
+                "load": 31,
+                "intensity": 1.2917,
+                "hard": true
+            },
+            {
+                "id": "hiit-30-30",
+                "seconds": 2280,
+                "load": 44,
+                "intensity": 1.3,
+                "hard": true
+            },
+            {
+                "id": "hiit-40-20",
+                "seconds": 2100,
+                "load": 43,
+                "intensity": 1.225,
+                "hard": true
+            },
+            {
+                "id": "interval-10x1",
+                "seconds": 2040,
+                "load": 34,
+                "intensity": 1.2,
+                "hard": true
+            },
+            {
+                "id": "interval-5x2",
+                "seconds": 1800,
+                "load": 30,
+                "intensity": 1.13,
+                "hard": true
+            },
+            {
+                "id": "interval-5x4",
+                "seconds": 2700,
+                "load": 48,
+                "intensity": 1.065,
+                "hard": true
+            },
+            {
+                "id": "interval-6x3",
+                "seconds": 2580,
+                "load": 47,
+                "intensity": 1.1,
+                "hard": true
+            },
+            {
+                "id": "interval-8x1",
+                "seconds": 1620,
+                "load": 27,
+                "intensity": 1.2,
+                "hard": true
+            },
+            {
+                "id": "kennismaking-tempo-3x4",
+                "seconds": 1440,
+                "load": 18,
+                "intensity": 0.8,
+                "hard": true
+            },
+            {
+                "id": "korte-piramide-1-2-3-2-1",
+                "seconds": 1560,
+                "load": 26,
+                "intensity": 1.1,
+                "hard": true
+            },
+            {
+                "id": "kracht-3x12",
+                "seconds": 3420,
+                "load": 48,
+                "intensity": 0.8,
+                "hard": true
+            },
+            {
+                "id": "kracht-4x4",
+                "seconds": 2220,
+                "load": 26,
+                "intensity": 0.8,
+                "hard": true
+            },
+            {
+                "id": "kracht-4x8",
+                "seconds": 3270,
+                "load": 44,
+                "intensity": 0.8,
+                "hard": true
+            },
+            {
+                "id": "kracht-5x5",
+                "seconds": 2880,
+                "load": 37,
+                "intensity": 0.8,
+                "hard": true
+            },
+            {
+                "id": "ladder-1-5-1",
+                "seconds": 3000,
+                "load": 57,
+                "intensity": 1.0618,
+                "hard": true
+            },
+            {
+                "id": "ladder-250-1000",
+                "seconds": 2494,
+                "load": 42,
+                "intensity": 1.1011,
+                "hard": true
+            },
+            {
+                "id": "lang-blok-20",
+                "seconds": 1200,
+                "load": 13,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-25",
+                "seconds": 1500,
+                "load": 16,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-30",
+                "seconds": 1800,
+                "load": 20,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-35",
+                "seconds": 2100,
+                "load": 23,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-40",
+                "seconds": 2550,
+                "load": 27,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-45",
+                "seconds": 2850,
+                "load": 31,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-50",
+                "seconds": 3150,
+                "load": 35,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-55",
+                "seconds": 3450,
+                "load": 38,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lang-blok-60",
+                "seconds": 3750,
+                "load": 42,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lange-duur-60",
+                "seconds": 3600,
+                "load": 40,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lange-duur-75",
+                "seconds": 4500,
+                "load": 50,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "lange-duur-90",
+                "seconds": 5400,
+                "load": 61,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "losroeien-15",
+                "seconds": 900,
+                "load": 7,
+                "intensity": 0.525,
+                "hard": false
+            },
+            {
+                "id": "noorse-4x4",
+                "seconds": 2400,
+                "load": 42,
+                "intensity": 1.1,
+                "hard": true
+            },
+            {
+                "id": "over-unders-4x5",
+                "seconds": 2640,
+                "load": 43,
+                "intensity": 0.985,
+                "hard": true
+            },
+            {
+                "id": "over-unders-5x6",
+                "seconds": 3300,
+                "load": 58,
+                "intensity": 0.975,
+                "hard": true
+            },
+            {
+                "id": "pyramide-4x4",
+                "seconds": 2040,
+                "load": 34,
+                "intensity": 0.9333,
+                "hard": true
+            },
+            {
+                "id": "ramp-test",
+                "seconds": 1800,
+                "load": 27,
+                "intensity": 1.0,
+                "hard": true
+            },
+            {
+                "id": "rustig-duur-30",
+                "seconds": 1800,
+                "load": 19,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "rustig-tempo-3x5",
+                "seconds": 1800,
+                "load": 24,
+                "intensity": 0.84,
+                "hard": true
+            },
+            {
+                "id": "rustige-piramide-4-6-4",
+                "seconds": 1680,
+                "load": 18,
+                "intensity": 0.7086,
+                "hard": false
+            },
+            {
+                "id": "slagtempo-ladder-18-22",
+                "seconds": 1680,
+                "load": 18,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "sprint-10x20",
+                "seconds": 2000,
+                "load": 25,
+                "intensity": 1.55,
+                "hard": true
+            },
+            {
+                "id": "sprint-8x30",
+                "seconds": 1770,
+                "load": 25,
+                "intensity": 1.45,
+                "hard": true
+            },
+            {
+                "id": "tabata-roeien",
+                "seconds": 1600,
+                "load": 29,
+                "intensity": 1.5,
+                "hard": true
+            },
+            {
+                "id": "techniek-laag-tempo",
+                "seconds": 1680,
+                "load": 16,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "tempokameel",
+                "seconds": 2100,
+                "load": 22,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "tempopiramide",
+                "seconds": 2040,
+                "load": 21,
+                "intensity": 0.65,
+                "hard": false
+            },
+            {
+                "id": "tempotraining-4x6",
+                "seconds": 2700,
+                "load": 42,
+                "intensity": 0.9,
+                "hard": true
+            }
+        ]
+    }
+}

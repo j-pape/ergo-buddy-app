@@ -1,0 +1,79 @@
+{
+  "schemaVersion": 1,
+  "name": "Lang en steeds hetzelfde",
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "lang-110",
+      "name": "Lange duur 110 minuten",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 600
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 65
+          }
+        },
+        {
+          "type": "block",
+          "name": "Duur",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 5400
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 60,
+            "max": 70
+          },
+          "strokeRate": {
+            "min": 18,
+            "max": 20
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 600
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          }
+        }
+      ]
+    }
+  ],
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "own": "lang-110"
+        },
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "duur-45"
+        }
+      ]
+    }
+  ]
+}

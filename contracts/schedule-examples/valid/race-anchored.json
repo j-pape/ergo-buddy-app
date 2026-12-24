@@ -1,0 +1,114 @@
+{
+  "schemaVersion": 1,
+  "name": "Zes weken naar de 2000 m op 13 maart",
+  "goal": "race",
+  "race": {
+    "date": "2027-03-13",
+    "distanceM": 2000
+  },
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-3x6"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-3x8"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "light",
+      "days": [
+        {
+          "day": 2,
+          "library": "rustig-duur-30"
+        },
+        {
+          "day": 4,
+          "library": "duurinterval-3x6"
+        },
+        {
+          "day": 6,
+          "library": "duur-45"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "pyramide-4x4"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "taper",
+      "days": [
+        {
+          "day": 2,
+          "library": "duurinterval-3x6"
+        },
+        {
+          "day": 4,
+          "library": "interval-5x2"
+        },
+        {
+          "day": 6,
+          "library": "rustig-duur-30"
+        }
+      ]
+    },
+    {
+      "kind": "race",
+      "note": "Wedstrijdweek: rustig en scherp.",
+      "days": [
+        {
+          "day": 2,
+          "library": "rustig-duur-30"
+        },
+        {
+          "day": 3,
+          "library": "kennismaking-tempo-3x4"
+        },
+        {
+          "day": 4,
+          "library": "losroeien-15"
+        }
+      ]
+    }
+  ]
+}

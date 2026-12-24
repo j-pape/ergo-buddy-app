@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "name": "Vier weken rustig opbouwen",
+  "description": "Drie trainingen per week, de vierde week is lichter.",
+  "goal": "fitter",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "own": "vier-uur"
+        }
+      ]
+    }
+  ],
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "vier-uur",
+      "name": "Vier uur en een minuut",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Duur",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 14460
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 60,
+            "max": 70
+          }
+        }
+      ]
+    }
+  ]
+}
