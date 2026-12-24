@@ -11,6 +11,7 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 - Het aftellen werkt nu ook bij korte blokken.
 - Na de workout blijft het scherm liggend, tot je je telefoon rechtop pakt.
 - Je lengte wordt niet meer gevraagd.
+- In de laatste drie seconden schiet een party popper confetti over het scherm.
 
 ## 0.2.1
 

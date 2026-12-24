@@ -56,7 +56,7 @@ class FeedbackScreenshotTest : ViewModelTestBase() {
     }
 
     @Test
-    fun lastBlockShowsKlaarWithACannon() {
+    fun lastBlockShowsKlaarWithAPartyPopper() {
         val bytes = render(2400, 1080) { CompositionLocalProvider(LocalAnimationsEnabled provides false) { WorkoutScreen(lastBlockState()) } }
         File(dir, "laatste-blok-klaar.png").writeBytes(bytes)
         assertTrue(bytes.size > 20_000)

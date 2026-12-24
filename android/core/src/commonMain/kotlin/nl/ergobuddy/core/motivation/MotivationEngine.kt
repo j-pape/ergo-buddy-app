@@ -51,6 +51,11 @@ data class MotivationConfig(
     /** At most this many LOW priority messages per block. */
     val maxLowPerBlock: Int = 4,
     val countdown: Boolean = true,
+    /**
+     * In a group: the lines about the workout itself (not about the own rowing) come out the same on every phone, whatever each rower did. Their
+     * variant follows from the block, and a remark about the own rowing never holds one back.
+     */
+    val together: Boolean = false,
     /** Number of text variants available per type; the engine never picks the same variant twice in a row for a type. */
     val variants: Map<MotivationType, Int> = MotivationType.entries.associateWith {
         when (it) {
@@ -78,7 +83,7 @@ data class MotivationConfig(
  *   (the events carry a `meters` param then).
  * - No range feedback in the first seconds of a block, in the last 10 seconds of a block, or while paused.
  * - "Back in range" is only said after an out-of-range message was actually emitted for this excursion.
- * - The text variant of a type never repeats back to back.
+ * - The text variant of a type never repeats back to back (in a group, see [MotivationConfig.together], it follows from the block number).
  */
 class MotivationEngine(
     private val config: MotivationConfig = MotivationConfig(),
@@ -186,6 +191,12 @@ class MotivationEngine(
     }
 
     private companion object {
+        /** What is said at a moment and about a thing that is the same for everybody in a group. */
+        val ABOUT_THE_WORKOUT = setOf(
+            MotivationType.BLOCK_START, MotivationType.HALFWAY, MotivationType.NEXT_BLOCK_PREVIEW, MotivationType.LAST_10_SECONDS,
+            MotivationType.COUNTDOWN, MotivationType.WORKOUT_DONE,
+        )
+
         /** Shorter blocks get no countdown: it would cut off their own start line. */
         const val SHORT_COUNTDOWN_MIN_MS = 5_000
         const val HALFWAY_MIN_M = 250
@@ -252,8 +263,9 @@ class MotivationEngine(
         nowMs: Long,
         params: Map<String, Int> = emptyMap(),
     ): Boolean {
+        val shared = config.together && type in ABOUT_THE_WORKOUT
         val last = lastEmittedMs
-        if (last != null) {
+        if (last != null && !shared) {
             val gap = when (priority) {
                 MotivationPriority.CRITICAL -> 0L
                 MotivationPriority.NORMAL -> config.minIntervalMs / 4
@@ -266,7 +278,7 @@ class MotivationEngine(
             lowInBlock++
         }
         lastEmittedMs = nowMs
-        val variant = pickVariant(type)
+        val variant = if (shared) state.blockIndex % (config.variants[type] ?: 1) else pickVariant(type)
         out.add(MotivationEvent(type, "${type.name.lowercase()}_$variant", priority, state.blockIndex, params))
         return true
     }
