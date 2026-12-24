@@ -110,16 +110,18 @@ fun NavShell(
     AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
         val ins = appInsets()
         val imeVisible = ins.ime.getBottom(LocalDensity.current) > 0
+        // movable: the page keeps what was typed or opened when the phone is turned (the rail makes the layout differ)
+        val page = nl.ergobuddy.ui.components.rememberMovable { content(landscape) }
         if (landscape) {
             // the background of the box runs to the screen edge; the rail and the page stay inside the system bars, the camera cutout and the keyboard
             Row(Modifier.fillMaxSize().windowInsetsPadding(ins.safeDrawing).padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                 Rail(selected, onSelect)
-                Box(Modifier.weight(1f).fillMaxHeight()) { content(true) }
+                Box(Modifier.weight(1f).fillMaxHeight()) { page() }
             }
         } else {
             Column(Modifier.fillMaxSize()) {
                 // the page clears the status bar and the cutout; with the keyboard open it moves up and the bar makes room
-                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(ins.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).windowInsetsPadding(ins.ime.only(WindowInsetsSides.Bottom))) { content(false) }
+                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(ins.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).windowInsetsPadding(ins.ime.only(WindowInsetsSides.Bottom))) { page() }
                 if (!imeVisible) BottomBar(selected, onSelect, ins.bottomBar, onBarBounds)
             }
         }

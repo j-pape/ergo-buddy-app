@@ -281,13 +281,17 @@ private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     NavShell(tab.item, vm::open) { landscape ->
         Box(Modifier.fillMaxSize().pagePadding(landscape)) {
             when (tab.item) {
-                NavItem.SETTINGS -> if (landscape) {
+                NavItem.SETTINGS -> {
                     val page = tab.page ?: SettingsPage.PROFILE
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        SettingsChips(page, vm::openSettings)
-                        Box(Modifier.weight(1f).fillMaxWidth()) { SettingsRoute(vm, host, profile, true, page, tab.detail) }
-                    }
-                } else SettingsRoute(vm, host, profile, false, tab.page, tab.detail)
+                    // movable: an open edit dialog or typed text stays when the phone is turned
+                    val route = nl.ergobuddy.ui.components.rememberMovable { SettingsRoute(vm, host, profile, landscape, if (landscape) page else tab.page, tab.detail) }
+                    if (landscape) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SettingsChips(page, vm::openSettings)
+                            Box(Modifier.weight(1f).fillMaxWidth()) { route() }
+                        }
+                    } else route()
+                }
                 NavItem.DASHBOARD -> {
                     val fitness by vm.fitness.state.collectAsState()
                     DashboardRoute(vm, plan, profile, landscape, fitness.plannedTest, messageShown = fitness.suggestion != null)

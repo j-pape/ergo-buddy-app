@@ -70,13 +70,16 @@ fun PageBody(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
 /** Two cards next to each other in landscape, stacked in portrait. */
 @Composable
 fun TwoPane(landscape: Boolean, leftWeight: Float = 1f, rightWeight: Float = 1f, left: @Composable () -> Unit, right: @Composable () -> Unit) {
+    // movable: what is typed in a card stays when the phone is turned
+    val l = nl.ergobuddy.ui.components.rememberMovable(left)
+    val r = nl.ergobuddy.ui.components.rememberMovable(right)
     if (landscape) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            Box(Modifier.weight(leftWeight)) { left() }
-            Box(Modifier.weight(rightWeight)) { right() }
+            Box(Modifier.weight(leftWeight)) { l() }
+            Box(Modifier.weight(rightWeight)) { r() }
         }
     } else {
-        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { left(); right() }
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { l(); r() }
     }
 }
 

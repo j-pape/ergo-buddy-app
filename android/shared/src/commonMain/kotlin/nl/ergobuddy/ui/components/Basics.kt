@@ -65,6 +65,17 @@ fun AdaptiveBox(modifier: Modifier = Modifier, content: @Composable (landscape: 
     }
 }
 
+/**
+ * Content that keeps its state when it moves to another place in the layout, which is what turning the phone does when portrait and landscape arrange the
+ * same pieces differently (`if (landscape) Row { a(); b() } else Column { a(); b() }`): without this, everything typed in `a` or `b` is lost on the turn.
+ * Call the returned function in each branch instead of the content itself.
+ */
+@Composable
+fun rememberMovable(content: @Composable () -> Unit): @Composable () -> Unit {
+    val latest = androidx.compose.runtime.rememberUpdatedState(content)
+    return remember { androidx.compose.runtime.movableContentOf { latest.value() } }
+}
+
 /** Text in the app's font with tabular digits; [size] in sp. */
 @Composable
 fun Txt(
