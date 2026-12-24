@@ -2,7 +2,8 @@
 // Checks the clip folder against its manifest.json before the clips go into a release build: the same set of ids (no clip missing, none extra), and every
 // clip is an Ogg Opus file of the duration the manifest says. Used after clips were restored from a cache, so that a damaged or swapped cache entry fails the
 // build instead of ending up in the app. Needs ffprobe.
-//   node tools/voice/verify-clips.mjs [<clip folder>]
+//   node tools/voice/verify-clips.mjs [<clip folder> [<phrases file>]]
+// The phrases file has the layout of phrases.nl.json: { "clips": { "<id>": "<text>" } }.
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
@@ -14,7 +15,8 @@ const dir = resolve(process.argv[2] ?? resolve(here, '../..', config.outDir))
 const manifestFile = resolve(dir, 'manifest.json')
 if (!existsSync(manifestFile)) { console.error(`no manifest.json in ${dir}`); process.exit(1) }
 const manifest = JSON.parse(readFileSync(manifestFile, 'utf8'))
-const phrases = JSON.parse(readFileSync(resolve(here, 'phrases.nl.json'), 'utf8'))
+const phrases = JSON.parse(readFileSync(resolve(process.argv[3] ?? resolve(here, 'phrases.nl.json')), 'utf8')).clips
+if (!phrases || typeof phrases !== 'object' || Object.keys(phrases).length === 0) { console.error('the phrases file has no clips'); process.exit(1) }
 
 const problems = []
 const ids = manifest.clips.map((c) => c.id)
