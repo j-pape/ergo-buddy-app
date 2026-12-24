@@ -138,7 +138,8 @@ function check(ogg, caf) {
   try { full = pcm(caf) } catch { /* not every ffmpeg reads it; the app side check (AVAudioFile in the simulator) covers decoding */ }
   if (full) {
     const a = pcm(ogg)
-    const b = full.subarray(table.priming * 2, (table.priming + table.valid) * 2)
+    // newer ffmpeg versions apply the priming and remainder of the table themselves, older ones return every frame of every packet
+    const b = full.length === table.valid * 2 ? full : full.subarray(table.priming * 2, (table.priming + table.valid) * 2)
     if (a.length !== b.length || Buffer.compare(a, b) !== 0) return `decoded samples differ (${a.length} vs ${b.length} bytes)`
   }
   return null
