@@ -84,7 +84,7 @@ fun DashboardScreen(
             }
         } else if (landscape) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1.7f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1.9f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     suggested()
                     stats()
                 }
