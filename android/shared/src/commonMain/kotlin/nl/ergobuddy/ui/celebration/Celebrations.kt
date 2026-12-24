@@ -2,10 +2,6 @@ package nl.ergobuddy.ui.celebration
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -19,6 +15,9 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -62,7 +61,7 @@ fun CelebrationOverlay(kind: CelebrationKind, onFinished: () -> Unit, modifier: 
 
 /** The moment of each celebration that shows best as a still picture. */
 fun stillMoment(kind: CelebrationKind): Float = when (kind) {
-    CelebrationKind.CONFETTI_CANNONS -> 0.30f
+    CelebrationKind.PARTY_POPPERS -> 0.30f
     CelebrationKind.UNICORN -> 0.50f
     CelebrationKind.FIREWORKS -> 0.45f
     CelebrationKind.ROWING_BOAT -> 0.50f
@@ -70,17 +69,70 @@ fun stillMoment(kind: CelebrationKind): Float = when (kind) {
     CelebrationKind.TROPHY -> 0.55f
 }
 
-/** The cannon of the "Klaar!" tile: shoots a small burst of confetti every few seconds (still picture when animations are off). */
+/**
+ * The party popper of the "Klaar!" tile, its mouth up and to the left, into the screen. It stands still; what it shoots at the very end flies over
+ * the whole screen and is drawn there.
+ */
 @Composable
-fun CannonIcon(modifier: Modifier = Modifier, freezeAt: Float? = null) {
-    val animated = LocalAnimationsEnabled.current
-    val cycle = if (animated && freezeAt == null) {
-        val transition = rememberInfiniteTransition(label = "cannon")
-        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(2800, easing = LinearEasing), RepeatMode.Restart), label = "cycle")
-    } else null
-    val fx = remember { Fx(CelebrationKind.CONFETTI_CANNONS) }
-    Canvas(modifier) { fx.drawTileCannon(this, freezeAt ?: cycle?.value ?: 0.22f) }
+fun PopperIcon(modifier: Modifier = Modifier) {
+    val path = remember { Path() }
+    Canvas(modifier) {
+        val h = size.height
+        val mouth = Offset(size.width - h * TILE_MOUTH_FROM_RIGHT, h * TILE_MOUTH_FROM_TOP)
+        partyPopper(path, mouth, h * 0.66f, TILE_ANGLE)
+        // a few bits just out of the mouth and a curl of streamer: this is what tells a popper from a cone
+        drawCircle(Palette.high, h * 0.05f, mouth + Offset(-h * 0.2f, -h * 0.24f))
+        drawCircle(Palette.low, h * 0.045f, mouth + Offset(-h * 0.33f, h * 0.04f))
+        drawCircle(Palette.good, h * 0.045f, mouth + Offset(h * 0.06f, -h * 0.34f))
+        path.rewind()
+        path.moveTo(mouth.x - h * 0.06f, mouth.y - h * 0.1f)
+        path.quadraticTo(mouth.x - h * 0.32f, mouth.y - h * 0.1f, mouth.x - h * 0.24f, mouth.y - h * 0.26f)
+        path.quadraticTo(mouth.x - h * 0.18f, mouth.y - h * 0.4f, mouth.x - h * 0.34f, mouth.y - h * 0.4f)
+        drawPath(path, Palette.zone6, style = Stroke(h * 0.045f, cap = StrokeCap.Round))
+    }
 }
+
+/** Where the mouth of [PopperIcon] is, as parts of its height, and which way it points (0 = right, -90 = up). */
+const val TILE_MOUTH_FROM_RIGHT = 0.62f
+const val TILE_MOUTH_FROM_TOP = 0.5f
+private const val TILE_ANGLE = -142f
+
+/** A party popper: a striped cone of [length] with its round opening at [mouth], pointing [angleDeg]. [path] is reused. */
+internal fun DrawScope.partyPopper(path: Path, mouth: Offset, length: Float, angleDeg: Float, recoil: Float = 0f) {
+    val half = length * 0.34f
+    rotate(angleDeg, mouth) {
+        // drawn lying down, the mouth to the right, then turned
+        val tip = mouth.x - length - length * 0.12f * recoil
+        val end = mouth.x - length * 0.12f * recoil
+        fun cone() {
+            path.rewind()
+            path.moveTo(tip, mouth.y); path.lineTo(end, mouth.y - half); path.lineTo(end, mouth.y + half); path.close()
+        }
+        cone()
+        drawPath(path, Palette.accent)
+        clipPath(path) {
+            for ((i, at) in floatArrayOf(0.34f, 0.6f, 0.86f).withIndex()) {
+                val x = tip + length * at
+                drawLine(if (i == 1) Palette.good else Palette.high, Offset(x + half * 0.5f, mouth.y - half), Offset(x - half * 0.5f, mouth.y + half), length * 0.11f)
+            }
+        }
+        cone()
+        drawPath(path, Palette.ink, style = Stroke(length * 0.045f, join = StrokeJoin.Round))
+        val rim = length * 0.13f
+        drawOval(Palette.dark, Offset(end - rim, mouth.y - half), Size(rim * 2f, half * 2f))
+        drawOval(Palette.ink, Offset(end - rim, mouth.y - half), Size(rim * 2f, half * 2f), style = Stroke(length * 0.06f))
+    }
+}
+
+/** One piece of confetti: a small rectangle that tumbles (its width follows a cosine like a flipping paper). */
+internal fun DrawScope.confettiPiece(color: Color, x: Float, y: Float, size: Float, spin: Float, flip: Float) {
+    rotate(spin, Offset(x, y)) {
+        val w = size * (0.25f + 0.75f * abs(cos(flip)))
+        drawRect(color, Offset(x - w / 2f, y - size / 2f), Size(w, size * 1.6f))
+    }
+}
+
+internal val confettiColors get() = palette
 
 private val palette = arrayOf(Palette.accent, Palette.high, Palette.low, Palette.good, Palette.zone6, Color(0xFFFF7AB6), Color(0xFFFF9A4A))
 private val fireColors = arrayOf(Color(0xFFFFC84A), Color(0xFFFF5A7A), Color(0xFF5CC8FF), Color(0xFF7CFF9B), Color(0xFFD08CFF), Color(0xFFFF9A4A), Color(0xFFFFE86B))
@@ -106,7 +158,7 @@ private class Fx(val kind: CelebrationKind) {
 
     fun draw(s: DrawScope, t: Float) {
         when (kind) {
-            CelebrationKind.CONFETTI_CANNONS -> cannons(s, t)
+            CelebrationKind.PARTY_POPPERS -> poppers(s, t)
             CelebrationKind.UNICORN -> unicorn(s, t)
             CelebrationKind.FIREWORKS -> fireworks(s, t)
             CelebrationKind.ROWING_BOAT -> boat(s, t)
@@ -117,29 +169,9 @@ private class Fx(val kind: CelebrationKind) {
 
     // ---- shared pieces
 
-    /** A cannon with its muzzle at the pivot side: [angleDeg] is the direction of the barrel (0 = right, -90 = up). */
-    private fun cannon(s: DrawScope, base: Offset, size: Float, angleDeg: Float, recoil: Float) = with(s) {
-        rotate(angleDeg, base) {
-            val back = size * 0.22f * recoil
-            drawRoundRect(Palette.dark, Offset(base.x - size * 0.2f - back, base.y - size * 0.3f), Size(size * 1.15f, size * 0.6f), CornerRadius(size * 0.12f))
-            drawRect(Palette.accent, Offset(base.x + size * 0.25f - back, base.y - size * 0.3f), Size(size * 0.12f, size * 0.6f))
-            drawRoundRect(Palette.high, Offset(base.x + size * 0.85f - back, base.y - size * 0.38f), Size(size * 0.28f, size * 0.76f), CornerRadius(size * 0.08f))
-        }
-        drawCircle(Palette.ink, size * 0.3f, base)
-        drawCircle(Palette.accent, size * 0.1f, base)
-    }
+    // ---- 1. two party poppers
 
-    /** One piece of confetti: a small rectangle that tumbles (its width follows a cosine like a flipping paper). */
-    private fun piece(s: DrawScope, color: Color, x: Float, y: Float, size: Float, spin: Float, flip: Float) = with(s) {
-        rotate(spin, Offset(x, y)) {
-            val w = size * (0.25f + 0.75f * abs(cos(flip)))
-            drawRect(color, Offset(x - w / 2f, y - size / 2f), Size(w, size * 1.6f))
-        }
-    }
-
-    // ---- 1. confetti cannons (also used for the tile icon)
-
-    private fun cannons(s: DrawScope, t: Float) {
+    private fun poppers(s: DrawScope, t: Float) {
         val w = s.size.width; val h = s.size.height
         val unit = min(h, w * 1.3f)
         val csize = unit * 0.13f
@@ -148,11 +180,12 @@ private class Fx(val kind: CelebrationKind) {
         val fade = fadeOut(t)
         for (side in 0..1) {
             val dir = if (side == 0) 1f else -1f
-            val bx = if (side == 0) csize * 0.7f else w - csize * 0.7f
-            val by = h - csize * 0.7f
+            val angle = if (side == 0) -58f else -122f
+            val bx = if (side == 0) csize * 1.1f else w - csize * 1.1f
+            val by = h - csize * 1.4f
             var recoil = 0f
             for (b in bursts) { val d = t - b; if (d in 0f..0.05f) recoil = max(recoil, 1f - d / 0.05f) }
-            cannon(s, Offset(bx, by), csize, if (side == 0) -58f else -122f, recoil)
+            with(s) { partyPopper(path, Offset(bx, by), csize * 1.3f, angle, recoil) }
             for (bi in 0 until bursts.size) {
                 val tau = (t - bursts[bi]) * TOTAL_S
                 if (tau < 0f) continue
@@ -166,30 +199,9 @@ private class Fx(val kind: CelebrationKind) {
                     val x = bx + dir * cos(ang) * sp * d + sin(tau * (3f + r4[i] * 3f) + r5[i] * TWO_PI) * w * 0.012f
                     val y = by + sin(ang) * sp * d + vt * (tau - d)
                     if (y > h + 20f) continue
-                    piece(s, palette[i % palette.size].copy(alpha = fade), x, y, unit * (0.012f + r3[i] * 0.012f), tau * (120f + r4[i] * 300f) * dir, tau * (4f + r2[i] * 5f))
+                    with(s) { confettiPiece(palette[i % palette.size].copy(alpha = fade), x, y, unit * (0.012f + r3[i] * 0.012f), tau * (120f + r4[i] * 300f) * dir, tau * (4f + r2[i] * 5f)) }
                 }
             }
-        }
-    }
-
-    /** The small cannon of the "Klaar!" tile: [p] 0..1 is one cycle, the shot happens at the start. */
-    fun drawTileCannon(s: DrawScope, p: Float) {
-        val h = s.size.height; val w = s.size.width
-        val csize = h * 0.44f
-        val base = Offset(csize * 0.55f, h - csize * 0.6f)
-        val recoil = if (p < 0.08f) 1f - p / 0.08f else 0f
-        cannon(s, base, csize, -45f, recoil)
-        val tau = p * 2.8f
-        for (i in 0 until 14) {
-            val ang = (-45f + (r1[i] - 0.5f) * 44f) * (PI.toFloat() / 180f)
-            val sp = h * (1.1f + r2[i] * 0.9f)
-            val kd = 2.6f
-            val d = (1f - exp(-kd * tau)) / kd
-            val x = base.x + cos(ang) * sp * d + csize * 0.9f
-            val y = base.y + sin(ang) * sp * d + h * 0.22f * (tau - d) - csize * 0.55f
-            if (y > h || x > w) continue
-            val a = clamp01((1.8f - tau) / 0.8f)
-            piece(s, palette[i % palette.size].copy(alpha = a), x, y, h * 0.07f, tau * 200f * (r4[i] + 0.4f), tau * 6f + r5[i] * 6f)
         }
     }
 
