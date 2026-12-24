@@ -41,3 +41,25 @@ targets:
         script: |
           cd "$SRCROOT/../android"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+  # Only for the simulator proof in CI (.github/workflows/ios.yml): starts the app, walks through a few screens and writes screenshots. Not part of the app.
+  ErgoBuddyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: ErgoBuddy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.ergobuddy.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ErgoBuddy
+schemes:
+  ErgoBuddyUI:
+    build:
+      targets:
+        ErgoBuddy: all
+        ErgoBuddyUITests: [test]
+    test:
+      targets:
+        - ErgoBuddyUITests

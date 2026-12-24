@@ -54,3 +54,30 @@ jobs:
           xcodebuild -project ErgoBuddy.xcodeproj -scheme ErgoBuddy -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet build
           test -d build/Build/Products/Debug-iphonesimulator/Ergo-Buddy.app/Frameworks/Shared.framework
+      - name: Voice clip format, decoded by iOS (two synthetic tones, not the real clips)
+        run: |
+          brew install ffmpeg
+          mkdir -p "$RUNNER_TEMP/tones"
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=1" -af volume=4 -ac 1 -ar 48000 -c:a libopus -b:a 24k "$RUNNER_TEMP/tones/low.ogg"
+          ffmpeg -loglevel error -f lavfi -i "sine=frequency=880:duration=0.5" -af volume=4 -ac 1 -ar 48000 -c:a libopus -b:a 24k "$RUNNER_TEMP/tones/high.ogg"
+          node iosApp/tools/voice-to-caf.mjs "$RUNNER_TEMP/tones" --verify
+          xcrun --sdk iphonesimulator swiftc -target arm64-apple-ios17.0-simulator iosApp/tools/proof/ToneCheck.swift -o "$RUNNER_TEMP/ToneCheck"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl spawn "$UDID" "$RUNNER_TEMP/ToneCheck" "$RUNNER_TEMP/tones" low=1@440 high=0.5@880
+        working-directory: ${{ github.workspace }}
+      - name: App in the simulator, screenshots
+        working-directory: iosApp
+        run: |
+          mkdir -p "$RUNNER_TEMP/shots"
+          UDID=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if 'iPhone' in x['name']))")
+          TEST_RUNNER_SHOT_DIR="$RUNNER_TEMP/shots" xcodebuild test -project ErgoBuddy.xcodeproj -scheme ErgoBuddyUI -destination "id=$UDID" \
+            -derivedDataPath build -resultBundlePath "$RUNNER_TEMP/proof.xcresult" ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO
+      - name: Screenshots (simulator content only)
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: simulator-screenshots
+          path: ${{ runner.temp }}/shots
+          retention-days: 3
+          if-no-files-found: warn
