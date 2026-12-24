@@ -99,12 +99,12 @@ class UploadedScheduleScreenshotTest : ViewModelTestBase() {
         return host
     }
 
-    private fun shot(name: String, host: TestHost, schedules: Boolean = false, setup: (AppViewModel) -> Unit = {}) {
+    private fun shot(name: String, host: TestHost, schedules: Boolean = false, scroll: Int = 0, setup: (AppViewModel) -> Unit = {}) {
         for (landscape in listOf(true, false)) {
             val vm = track(AppViewModel(host.data, AppEnv(host), schedulesEnabled = schedules))
             runBlocking { withTimeout(10_000) { vm.profile.first { it !is nl.ergobuddy.ui.app.ProfileLoad.Loading }; vm.plan.content.first { it != PlanContent.Loading } } }
             setup(vm)
-            ReferencePhone.shot(dir, name, landscape) { AppContent(vm, host) }
+            ReferencePhone.shot(dir, name, landscape, scroll = scroll) { AppContent(vm, host) }
             assertTrue(File(dir, "$name${if (landscape) "" else "-staand"}.png").length() > 5_000)
         }
     }
@@ -131,6 +131,8 @@ class UploadedScheduleScreenshotTest : ViewModelTestBase() {
             )
         }
         shot("schema-05-schemas-uit-account", host, schedules = true) { it.open(NavItem.SCHEMA) }
+        // the page scrolls: the same screen after three steps down
+        shot("schema-05b-schemas-uit-account-scroll", host, schedules = true, scroll = 4) { it.open(NavItem.SCHEMA) }
     }
 
     @Test fun ownWorkoutOfTheScheduleCanBeResolvedForARun() {
