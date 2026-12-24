@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.settings
 
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -63,10 +64,21 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
                 Row(Modifier.fillMaxWidth().height(54.dp).noIndicationClick { onOpen(p) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     GlyphIcon(p.glyph(), 20.dp)
                     Txt(stringResource(p.label()), 16, Modifier.weight(1f), FontWeight.Medium)
+                    // the one setting that is a choice: its value is on the row
+                    if (p == SettingsPage.POWER) Muted(stringResource(if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.wk_tile_split else Res.string.wk_tile_power), size = 14)
                     GlyphIcon(Glyph.CHEVRON_RIGHT, 16.dp, Palette.mute)
                 }
             }
         }
+    }
+}
+
+/** "Watt of split": how power targets and the FTP are read on this device; the same setting as on the gauge and under the FTP. */
+@Composable
+fun PowerDisplayPage(landscape: Boolean, onBack: () -> Unit) {
+    PageBody {
+        PageHeader(stringResource(Res.string.set_power), stringResource(Res.string.set_power_sub), landscape, stringResource(Res.string.nav_settings), onBack)
+        Card(radius = 22.dp) { PowerDisplayPicker() }
     }
 }
 

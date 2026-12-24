@@ -151,6 +151,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
         "settings" to { vm -> vm.open(NavItem.SETTINGS) },
         "settings-profile" to { vm -> vm.openSettings(SettingsPage.PROFILE) },
         "settings-zones" to { vm -> vm.openSettings(SettingsPage.ZONES) },
+        "settings-power" to { vm -> vm.openSettings(SettingsPage.POWER) },
         "settings-devices" to { vm -> vm.openSettings(SettingsPage.DEVICES) },
         "settings-privacy" to { vm -> vm.openSettings(SettingsPage.PRIVACY) },
         "settings-about" to { vm -> vm.openSettings(SettingsPage.ABOUT) },
@@ -223,7 +224,23 @@ class AllScreensLayoutTest : ViewModelTestBase() {
         }
     }
 
-    private fun run(landscape: Boolean, fontScale: Float, snapshots: Boolean = false) {
+    private fun run(landscape: Boolean, fontScale: Float, snapshots: Boolean = false, display: nl.ergobuddy.core.present.PowerDisplay = nl.ergobuddy.core.present.PowerDisplay.WATT) {
+        val found = collect(landscape, fontScale, display)
+        assertTrue(found.isEmpty(), "Texts that are cut off or broken up:\n" + found.distinct().joinToString("\n"))
+    }
+
+    /**
+     * Split at the largest font: the screens had problems at 1.3 before there was a split (they are only tested up to 1.15), so only what split adds to the
+     * problems of the watts at the same size fails.
+     */
+    private fun runSplitAgainstWatts(landscape: Boolean, fontScale: Float) {
+        val inWatts = collect(landscape, fontScale, nl.ergobuddy.core.present.PowerDisplay.WATT).toSet()
+        val inSplit = collect(landscape, fontScale, nl.ergobuddy.core.present.PowerDisplay.SPLIT)
+        val added = inSplit.filter { it !in inWatts }.distinct()
+        assertTrue(added.isEmpty(), "Texts that the split cuts off or breaks up (the watts do not):\n" + added.joinToString("\n"))
+    }
+
+    private fun collect(landscape: Boolean, fontScale: Float, display: nl.ergobuddy.core.present.PowerDisplay): List<String> {
         val found = ArrayList<String>()
         val (w, h) = if (landscape) ReferencePhone.LONG to ReferencePhone.SHORT else ReferencePhone.SHORT to ReferencePhone.LONG
         val all = (screens() + ("result" to { vm: AppViewModel -> vm.openSession(vm.sessions.value.first().id) }) +
@@ -246,6 +263,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             if (sc.plan != null) rowedPlanWeeks(host, sc.plan)
             val vm = track(AppViewModel(host.data, AppEnv(host), host.devices))
             runBlocking { while (vm.profile.value == ProfileLoad.Loading) Thread.sleep(20) }
+            vm.setPowerDisplay(display)
             val expected = runBlocking { host.data.sessions.all().size }
             runBlocking { withTimeout(10_000) { vm.sessions.first { it.size >= expected } } }
             if (sc.plan != null) runBlocking { withTimeout(10_000) { vm.plan.content.first { it is PlanContent.Active } } }
@@ -268,10 +286,10 @@ class AllScreensLayoutTest : ViewModelTestBase() {
                 scene.render(nanos).close()
                 val label = "$name ${if (landscape) "landscape" else "portrait"} font $fontScale"
                 found += problems(label, Probe(scene))
-                if (fontScale == 1f) ReferencePhone.shot(ReferencePhone.dir, "layout-$name", landscape, fontScale) { AppContent(vm, host) }
+                if (fontScale == 1f) ReferencePhone.shot(ReferencePhone.dir, "layout-${if (display == nl.ergobuddy.core.present.PowerDisplay.SPLIT) "split-" else ""}$name", landscape, fontScale) { AppContent(vm, host) }
             } finally { scene.close() }
         }
-        assertTrue(found.isEmpty(), "Texts that are cut off or broken up:\n" + found.distinct().joinToString("\n"))
+        return found
     }
 
     /** The states of the account and import pages need no server: each is shown inside the shell as the app shows it. */
@@ -399,6 +417,12 @@ class AllScreensLayoutTest : ViewModelTestBase() {
     @Test fun allScreensLandscape() = run(landscape = true, fontScale = 1f)
     @Test fun allScreensPortraitLargerFont() = run(landscape = false, fontScale = 1.15f)
     @Test fun allScreensLandscapeLargerFont() = run(landscape = true, fontScale = 1.15f)
+
+    // power targets read as split: every screen again, in both directions, at font 1.0 and 1.3 (and the watts at 1.3, which the larger-font runs above skip)
+    @Test fun allScreensSplitPortrait() = run(landscape = false, fontScale = 1f, display = nl.ergobuddy.core.present.PowerDisplay.SPLIT)
+    @Test fun allScreensSplitLandscape() = run(landscape = true, fontScale = 1f, display = nl.ergobuddy.core.present.PowerDisplay.SPLIT)
+    @Test fun allScreensSplitPortraitLargestFont() = runSplitAgainstWatts(landscape = false, fontScale = 1.3f)
+    @Test fun allScreensSplitLandscapeLargestFont() = runSplitAgainstWatts(landscape = true, fontScale = 1.3f)
 
     @Test
     fun theSelectedMenuLabelNeverTouchesTheEdgeOfItsPill() {

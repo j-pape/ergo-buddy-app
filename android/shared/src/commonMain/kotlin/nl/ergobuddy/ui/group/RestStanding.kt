@@ -1,5 +1,8 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.powerLabel
+import nl.ergobuddy.core.present.powerRangeLabel
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -141,8 +144,10 @@ private fun RestBar(powerW: Double?, target: Target.Power?, modifier: Modifier) 
         modifier.fillMaxWidth().height(du(44f)).clip(RoundedCornerShape(du(16f))).background(Palette.neutralArc).padding(horizontal = du(16f)),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(du(14f)),
     ) {
-        val watt = powerW?.let { roundHalfUpInt(it).toString() } ?: "–"
-        Txt(stringResource(Res.string.grp_rest_power, watt), sized(17f), weight = FontWeight.Bold, color = Palette.mute, maxLines = 1)
+        val display = LocalPowerDisplay.current.display
+        // the bar is drawn in watts either way; only the numbers are read in the chosen unit
+        val shown = powerW?.let { powerLabel(it, display) } ?: "–"
+        Txt(stringResource(Res.string.grp_rest_power, shown), sized(17f), weight = FontWeight.Bold, color = Palette.mute, maxLines = 1)
         if (target != null) {
             // the bar runs from nothing to twice the middle of the target, which puts the target in the middle
             val full = (target.minW + target.maxW).toFloat()
@@ -153,7 +158,7 @@ private fun RestBar(powerW: Double?, target: Target.Power?, modifier: Modifier) 
                 drawLine(Palette.fieldBorder, androidx.compose.ui.geometry.Offset(x(target.minW.toFloat()), y), androidx.compose.ui.geometry.Offset(x(target.maxW.toFloat()), y), size.height * .7f)
                 powerW?.let { drawCircle(Palette.ink, size.height * .42f, androidx.compose.ui.geometry.Offset(x(it.toFloat()), y)) }
             }
-            Txt(stringResource(Res.string.grp_rest_target, target.minW, target.maxW), sized(15f), color = Palette.mute, maxLines = 1)
+            Txt(stringResource(Res.string.grp_rest_target, powerRangeLabel(target.minW, target.maxW, display)), sized(15f), color = Palette.mute, maxLines = 1)
         }
     }
 }

@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.core.profile.FtpEstimator
 import nl.ergobuddy.core.profile.FtpTest
 import nl.ergobuddy.core.profile.UserProfile
@@ -38,7 +39,7 @@ import nl.ergobuddy.ui.plan.PlanController
 /** The five items of the menu; Games is a filter chip under Workouts, not a menu item. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
-enum class SettingsPage { PROFILE, ZONES, DEVICES, ACCOUNT, PRIVACY, ABOUT }
+enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
 const val IMPORT_DETAIL = "import"
@@ -124,6 +125,15 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     private val _wipeAsked = MutableStateFlow(false)
     /** The confirmation dialog of "Alle gegevens wissen" (17b) is open. */
     val wipeAsked: StateFlow<Boolean> = _wipeAsked.asStateFlow()
+
+    private val _powerDisplay = MutableStateFlow(PowerDisplay.parse(runCatching { data.powerDisplayMarker() }.getOrNull()))
+    /** How this device shows power targets (watts or split): display only, remembered on the device, one setting for every screen. */
+    val powerDisplay: StateFlow<PowerDisplay> = _powerDisplay.asStateFlow()
+
+    fun setPowerDisplay(display: PowerDisplay) {
+        _powerDisplay.value = display
+        viewModelScope.launch { runCatching { data.setPowerDisplayMarker(display.name) } }
+    }
 
     private val _exportFirst = MutableStateFlow(true)
     val exportFirst: StateFlow<Boolean> = _exportFirst.asStateFlow()
@@ -355,6 +365,7 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
         viewModelScope.launch {
             if (exportFirst) host.exportFile(exportFileName(), "application/json", data.exportJson(env.nowMs(), env.appVersion))
             data.wipeAll()
+            _powerDisplay.value = PowerDisplay.DEFAULT
             host.groups?.wipe()
             host.deleteAllRawLogs()
             _onboarding.value = OnboardingState()

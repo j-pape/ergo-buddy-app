@@ -101,7 +101,7 @@ class AppDecisionsTest : ViewModelTestBase() {
             var nanos = 0L
             fun frames(n: Int = 12) { nanos = scene.settle(nanos, steps = maxOf(3, n / 4), stepMs = 400, pauseMs = 25) }
             frames(30)
-            val labels = mapOf(SettingsPage.PROFILE to "Profiel", SettingsPage.ZONES to "Zones", SettingsPage.DEVICES to "Apparaten", SettingsPage.ACCOUNT to "Account koppelen", SettingsPage.PRIVACY to "Privacy", SettingsPage.ABOUT to "Over")
+            val labels = mapOf(SettingsPage.PROFILE to "Profiel", SettingsPage.ZONES to "Zones", SettingsPage.POWER to "Watt of split", SettingsPage.DEVICES to "Apparaten", SettingsPage.ACCOUNT to "Account koppelen", SettingsPage.PRIVACY to "Privacy", SettingsPage.ABOUT to "Over")
             for (page in SettingsPage.entries) {
                 var tries = 0
                 while (true) {

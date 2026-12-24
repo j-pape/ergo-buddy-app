@@ -2,6 +2,10 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.4.0
+
+- Je doelen en je FTP zie je nu als split per 500 meter. Liever watt? Tik tijdens het roeien op de meter, of kies het bij Instellingen.
+
 ## 0.3.0
 
 - Samen roeien: maak een groep, deel de link of de code en start samen, ook met mensen die de workout nog niet kennen.

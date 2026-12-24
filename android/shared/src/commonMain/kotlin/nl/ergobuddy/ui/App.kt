@@ -71,6 +71,8 @@ import nl.ergobuddy.ui.devices.DemoDeviceRow
 import nl.ergobuddy.ui.devices.DeviceRows
 import nl.ergobuddy.ui.devices.DevicesList
 import nl.ergobuddy.ui.devices.rememberDevices
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.ui.components.PowerDisplayControl
 import nl.ergobuddy.ui.settings.AboutPage
 import nl.ergobuddy.ui.settings.LicencesPage
 import nl.ergobuddy.ui.settings.DevicesPage
@@ -102,7 +104,9 @@ fun App(host: AppHost) {
 @Composable
 fun AppContent(vm: AppViewModel, host: AppHost) {
     val account = host.account?.state?.collectAsState()
+    val powerDisplay by vm.powerDisplay.collectAsState()
     CompositionLocalProvider(
+        LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
     ) { nl.ergobuddy.ui.share.ProvideShareDialog { Content(vm, host) } }
@@ -220,6 +224,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
                     sessionInfo = SessionInfo(r.workoutId, r.ftp), zones = profile.heartRateZones(vm.currentYear),
                     runner = vm.runnerFor(s.workoutId) ?: nl.ergobuddy.core.workout.EngineRunner(r.workout, r.workoutId, r.ftp),
+                    powerDisplay = vm.powerDisplay,
                 )
             }
             WorkoutRoute(wvm, host, onExit = vm::leaveWorkout, onSaveFtp = vm::saveFtpFromTest, knownFtpW = profile.ftpW)
@@ -312,6 +317,7 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
         null -> SettingsList(profile.name, vm::openSettings)
         SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, { vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID) }, back, vm::utcOffsetMinutes)
         SettingsPage.ZONES -> ZonesPage(profile, vm.currentYear, landscape, vm::updateProfile, back)
+        SettingsPage.POWER -> nl.ergobuddy.ui.settings.PowerDisplayPage(landscape, back)
         SettingsPage.DEVICES -> {
             val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
             DevicesPage(ds, da, landscape, back)
