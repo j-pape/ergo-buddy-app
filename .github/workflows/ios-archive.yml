@@ -43,6 +43,10 @@ jobs:
           done
           node iosApp/tools/voice-to-caf.mjs "$dir"
           node iosApp/tools/voice-to-caf.mjs "$dir" --verify
+      - name: More memory for the release link of the framework (the default of 2 GB is for the Android build in a small container)
+        run: |
+          mkdir -p ~/.gradle
+          printf 'org.gradle.jvmargs=-Xmx5g -Dfile.encoding=UTF-8\n' >> ~/.gradle/gradle.properties
       - name: Android SDK (Gradle reads the Android module also for iOS tasks)
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
