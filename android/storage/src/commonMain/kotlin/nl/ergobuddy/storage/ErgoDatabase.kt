@@ -17,9 +17,9 @@ import androidx.room.RoomDatabaseConstructor
     entities = [
         ProfileEntity::class, DeviceEntity::class, SessionEntity::class, SessionBlockEntity::class,
         FavoriteEntity::class, CustomWorkoutEntity::class, FitnessMeasurementEntity::class, PlanEntity::class, PlanWeekEntity::class,
-        PlannedWorkoutEntity::class, SyncAccountEntity::class, SyncItemEntity::class, TestAdviceEntity::class,
+        PlannedWorkoutEntity::class, PlanOwnWorkoutEntity::class, SyncAccountEntity::class, SyncItemEntity::class, TestAdviceEntity::class,
     ],
-    version = 4,
+    version = 5,
     exportSchema = true,
 )
 @ConstructedBy(ErgoDatabaseConstructor::class)
@@ -48,5 +48,5 @@ expect object ErgoDatabaseConstructor : RoomDatabaseConstructor<ErgoDatabase> {
 
 /** Migrations between schema versions. */
 object Migrations {
-    val ALL: Array<androidx.room.migration.Migration> = arrayOf(Migration1To2, Migration2To3, Migration3To4)
+    val ALL: Array<androidx.room.migration.Migration> = arrayOf(Migration1To2, Migration2To3, Migration3To4, Migration4To5)
 }

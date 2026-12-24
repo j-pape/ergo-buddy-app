@@ -20,6 +20,8 @@ data class PlannedWorkout(
     val importance: Importance,
     val stimulus: Stimulus,
     val load: Int,
+    /** What the maker of an uploaded schedule wrote with this training; null for a generated plan. */
+    val note: String? = null,
 )
 
 /**

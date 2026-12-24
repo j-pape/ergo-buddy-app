@@ -46,26 +46,34 @@ internal class ExportExtras(
 
     private fun plan(s: StoredPlan): String {
         val p = s.plan
-        return obj(
+        return obj(listOf(
             "status" to str(p.status), "createdAt" to "${p.createdAt}", "goal" to str(p.goal), "weeks" to num(p.weeks), "perWeek" to "${p.perWeek}",
             "maxMinutes" to "${p.maxMinutes}", "level" to str(p.level), "startEpochDay" to "${p.startEpochDay}", "fixedDays" to p.fixedDays,
             "raceEpochDay" to num(p.raceEpochDay), "raceDistanceM" to num(p.raceDistanceM), "ftpAtStartW" to num(p.ftpAtStartW),
             "pausedSince" to num(p.pausedSince), "missedAnsweredThrough" to num(p.missedAnsweredThrough), "revision" to "${p.revision}",
             "turnOnMinutes" to num(p.turnOnMinutes), "turnOffMinutes" to num(p.turnOffMinutes), "longDay" to num(p.longDay),
             "longDayMinutes" to num(p.longDayMinutes), "raceStartMinute" to num(p.raceStartMinute),
+        ) + (if (p.source != PlanEntity.UPLOADED) emptyList() else listOf(
+            "source" to str(p.source), "title" to (p.title?.let { str(it) } ?: "null"),
+            "ownWorkouts" to list(s.ownWorkouts) { obj("workoutId" to str(it.workoutId), "document" to str(it.document)) },
+        )) + listOf(
             "planWeeks" to list(s.weeks) { w ->
                 obj(
                     "number" to "${w.number}", "mondays" to w.mondays, "kind" to str(w.kind), "skipped" to "${w.skipped}",
                     "workouts" to list(s.workouts.filter { it.weekNumber == w.number }) {
                         obj(
-                            "position" to "${it.position}", "key" to str(it.workoutKey), "workoutId" to str(it.workoutId), "weekday" to num(it.weekday),
-                            "importance" to str(it.importance), "stimulus" to str(it.stimulus), "load" to "${it.load}",
+                            listOf(
+                                "position" to "${it.position}", "key" to str(it.workoutKey), "workoutId" to str(it.workoutId),
+                                "weekday" to num(it.weekday), "importance" to str(it.importance), "stimulus" to str(it.stimulus), "load" to "${it.load}",
+                            ) + (if (it.note == null) emptyList() else listOf("note" to str(it.note))),
                         )
                     },
                 )
             },
-        )
+        ))
     }
+
+    private fun obj(members: List<Pair<String, String>>) = obj(*members.toTypedArray())
 
     private fun obj(vararg members: Pair<String, String>) = members.joinToString(", ", "{", "}") { (k, v) -> "\"$k\": $v" }
 

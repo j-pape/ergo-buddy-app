@@ -16,6 +16,9 @@ val accountEnabled = (project.findProperty("accountEnabled") as String?) != "fal
 // INTERNET permission of the account build, so without the account there are no groups either.
 val groupsEnabled = accountEnabled && (project.findProperty("groupsEnabled") as String?) != "false"
 
+// Schedules that somebody else made (website, AI guide) are switched off until they can be delivered through the account: -PschedulesEnabled=true turns them on.
+val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled") as String?) == "true"
+
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
 val appVersion = (project.findProperty("appVersion") as String?) ?: "0.4.1"
 
@@ -46,6 +49,7 @@ android {
         buildConfigField("String", "SYNC_BASE_URL", "\"\"") // fixed to ergo-buddy.nl, see SyncServer
         buildConfigField("boolean", "ACCOUNT_ENABLED", "$accountEnabled")
         buildConfigField("boolean", "GROUPS_ENABLED", "$groupsEnabled")
+        buildConfigField("boolean", "SCHEDULES_ENABLED", "$schedulesEnabled")
         // the join link is only claimed by a build that can join (AndroidManifest.xml)
         resValue("bool", "groups_enabled", "$groupsEnabled")
     }

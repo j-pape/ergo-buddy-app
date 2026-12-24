@@ -39,21 +39,35 @@ data class PlanRequest(
     val longDay: Int? = null,
     /** The longest spell of the long day, in minutes; the long day has two of them. */
     val longDayMinutes: Int = LONG_DAY_MINUTES.last(),
+    /**
+     * A plan that was made by somebody else (an uploaded schedule), not by [PlanGenerator]: the answers of the wizard do not exist, so [perWeek] is the
+     * most trainings in a week, [fixedDays] the weekdays that are used (empty: no days), [weeks] the number of weeks and [race] may go with any goal.
+     * Such a plan is never planned again from this request: [PlanProgress.change], [PlanProgress.moveRace] and the lightening of a week do not apply.
+     */
+    val uploaded: Boolean = false,
 ) {
     init {
-        require(perWeek in PER_WEEK) { "Between 2 and 6 workouts a week, not $perWeek" }
-        require(maxMinutes in MAX_MINUTES) { "Maximum duration must be one of $MAX_MINUTES" }
-        require(fixedDays.isEmpty() || (fixedDays.size == perWeek && fixedDays.toSet().size == perWeek && fixedDays.all { it in 1..7 })) {
-            "Fixed days must be empty or $perWeek different weekdays: $fixedDays"
-        }
-        require(longDay == null || (goal == PlanGoal.RACE && longDay in fixedDays)) { "A long day belongs to a race plan and is one of its days" }
-        require(longDayMinutes in LONG_DAY_MINUTES) { "A spell of the long day lasts one of $LONG_DAY_MINUTES minutes" }
-        if (goal == PlanGoal.RACE) {
-            require(race != null && weeks == null) { "A race plan has a race and no number of weeks" }
-            require(race.epochDay > startEpochDay) { "The race must be after the start date" }
-            require(race.epochDay - startEpochDay <= MAX_RACE_DAYS) { "The race is more than $MAX_RACE_DAYS days away" }
+        if (uploaded) {
+            require(perWeek in 1..7) { "Between 1 and 7 trainings a week, not $perWeek" }
+            require(fixedDays.size <= 7 && fixedDays.toSet().size == fixedDays.size && fixedDays.all { it in 1..7 }) { "Weekdays: $fixedDays" }
+            require(weeks == null || weeks > 0) { "A schedule has weeks" }
+            require(longDay == null) { "A long day belongs to a generated plan" }
+            require(race == null || race.epochDay > startEpochDay) { "The race must be after the start date" }
         } else {
-            require(race == null && weeks in LENGTHS) { "A plan without a race lasts one of $LENGTHS weeks" }
+            require(perWeek in PER_WEEK) { "Between 2 and 6 workouts a week, not $perWeek" }
+            require(maxMinutes in MAX_MINUTES) { "Maximum duration must be one of $MAX_MINUTES" }
+            require(fixedDays.isEmpty() || (fixedDays.size == perWeek && fixedDays.toSet().size == perWeek && fixedDays.all { it in 1..7 })) {
+                "Fixed days must be empty or $perWeek different weekdays: $fixedDays"
+            }
+            require(longDay == null || (goal == PlanGoal.RACE && longDay in fixedDays)) { "A long day belongs to a race plan and is one of its days" }
+            require(longDayMinutes in LONG_DAY_MINUTES) { "A spell of the long day lasts one of $LONG_DAY_MINUTES minutes" }
+            if (goal == PlanGoal.RACE) {
+                require(race != null && weeks == null) { "A race plan has a race and no number of weeks" }
+                require(race.epochDay > startEpochDay) { "The race must be after the start date" }
+                require(race.epochDay - startEpochDay <= MAX_RACE_DAYS) { "The race is more than $MAX_RACE_DAYS days away" }
+            } else {
+                require(race == null && weeks in LENGTHS) { "A plan without a race lasts one of $LENGTHS weeks" }
+            }
         }
     }
 

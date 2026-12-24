@@ -9,6 +9,10 @@ import nl.ergobuddy.core.plan.PlanRequest
 import nl.ergobuddy.core.plan.Race
 import nl.ergobuddy.core.plan.RunningPlan
 import nl.ergobuddy.core.plan.Turns
+import nl.ergobuddy.core.plan.schedule.ScheduleReader
+import nl.ergobuddy.core.plan.schedule.ScheduleResult
+import nl.ergobuddy.core.plan.schedule.UploadedSchedule
+import nl.ergobuddy.core.plan.schedule.UploadedStart
 import nl.ergobuddy.storage.importing.ImportReport
 import okio.Path.Companion.toPath
 import okio.fakefilesystem.FakeFileSystem
@@ -161,5 +165,60 @@ class PlanMappingTest {
         assertNull(stored.copy(plan = stored.plan.copy(maxMinutes = 90)).toRunningPlan())
         assertNull(stored.copy(plan = stored.plan.copy(fixedDays = "x")).toRunningPlan())
         assertNull(stored.copy(weeks = emptyList()).toRunningPlan())
+    }
+
+    private fun uploaded(): Pair<RunningPlan, Map<String, String>> {
+        val own = """{"schemaVersion": 1, "name": "Own 3x8", "steps": [{"type": "block", "kind": "warmup", "name": "Warm-up", "length": {"type": "time", "seconds": 600}},
+            {"type": "block", "kind": "interval", "name": "Work", "length": {"type": "time", "seconds": 480}, "target": {"type": "powerPctFtp", "min": 90, "max": 100}}]}"""
+        val text = """{"schemaVersion": 1, "source": "uploaded", "name": "Six weeks", "goal": "race", "race": {"date": "2030-03-16", "distanceM": 2000},
+            "workouts": [{"id": "own-1", "name": "Own 3x8", "schemaVersion": 1, "steps": ${own.substringAfter("\"steps\": ")}],
+            "weeks": [{"kind": "build", "note": "Start easy", "days": [{"day": 2, "own": "own-1", "note": "Keep the rate low"}, {"day": 4, "library": "duur-45"}]},
+              {"kind": "rest"}, {"kind": "taper", "days": [{"day": 3, "library": "duur-25"}]}]}"""
+        val document = (ScheduleReader.read(text) as ScheduleResult.Readable).document
+        val started = UploadedSchedule.start(document, 21_000, "0123456789", 200) as UploadedStart.Started
+        return started.plan to started.ownWorkouts
+    }
+
+    @Test
+    fun anUploadedScheduleComesBackFromTheDatabaseAsItWasWithItsOwnWorkouts() = runTest {
+        val (running, own) = uploaded()
+        val repository = PlanRepository(database().plans())
+        val id = repository.save(running.toStoredUpload(createdAtMs = 9, title = "Six weeks", ownWorkouts = own))
+        val stored = repository.active()!!
+        assertEquals(PlanEntity.UPLOADED, stored.plan.source)
+        assertEquals("Six weeks", stored.plan.title)
+        assertEquals(own.keys, stored.ownWorkouts.map { it.workoutId }.toSet())
+        assertEquals(own.values.toSet(), stored.ownWorkouts.map { it.document }.toSet())
+        assertEquals(running, stored.toRunningPlan())
+        assertEquals("Keep the rate low", stored.toRunningPlan()!!.plan.weeks[0].workouts[0].note)
+        // a change of the progress saves it again and keeps what only the stored plan knows
+        val paused = PlanProgress().pause(running, 21_005)
+        repository.save(paused.toStored(createdAtMs = 9, id = id, previous = stored))
+        val again = repository.active()!!
+        assertEquals("Six weeks", again.plan.title)
+        assertEquals(stored.ownWorkouts.size, again.ownWorkouts.size)
+        assertEquals(paused, again.toRunningPlan())
+        // deleting the plan deletes its own workouts
+        repository.delete(id)
+        assertEquals(emptyList(), database().plans().ownWorkouts(id))
+    }
+
+    @Test
+    fun anUploadedScheduleSurvivesExportAndImportAndAnOlderAppSaysItIsTooNew() = runTest {
+        val (running, own) = uploaded()
+        val source = AppData(database(), fs, "/u1".toPath())
+        source.plans.save(running.toStoredUpload(createdAtMs = 9, title = "Six weeks", ownWorkouts = own))
+        val file = source.exportJson(1234, "1.0")
+        assertTrue(file.contains("\"format\": 4"))
+        val target = AppData(database(), fs, "/u2".toPath())
+        target.importJson(file)
+        val stored = target.plans.active()!!
+        assertEquals(running, stored.toRunningPlan())
+        assertEquals("Six weeks", stored.plan.title)
+        assertEquals(own.keys, stored.ownWorkouts.map { it.workoutId }.toSet())
+        // an export without such a schedule stays as old apps can read it
+        val generated = AppData(database(), fs, "/u3".toPath())
+        generated.plans.save(plans()[0].toStored(createdAtMs = 9))
+        assertTrue(!generated.exportJson(1234, "1.0").contains("\"format\": 4"))
     }
 }

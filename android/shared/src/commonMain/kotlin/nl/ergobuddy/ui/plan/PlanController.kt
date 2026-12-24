@@ -28,6 +28,10 @@ import nl.ergobuddy.core.plan.Race
 import nl.ergobuddy.core.plan.RunningPlan
 import nl.ergobuddy.core.plan.WeekView
 import nl.ergobuddy.core.plan.mondayOf
+import nl.ergobuddy.core.plan.schedule.ScheduleDocument
+import nl.ergobuddy.core.plan.schedule.ScheduleLimits
+import nl.ergobuddy.core.plan.schedule.UploadedSchedule
+import nl.ergobuddy.core.plan.schedule.UploadedStart
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.civilDateOf
 import nl.ergobuddy.core.profile.effectiveFtp
@@ -38,6 +42,7 @@ import nl.ergobuddy.storage.StoredPlan
 import nl.ergobuddy.storage.StoredSession
 import nl.ergobuddy.storage.toRunningPlan
 import nl.ergobuddy.storage.toStored
+import nl.ergobuddy.storage.toStoredUpload
 import nl.ergobuddy.ui.app.AppEnv
 
 /** The screens of the wizard, in order. [COUNT] and [DAYS] are both "step 3 of 5". */
@@ -105,6 +110,7 @@ data class ActivePlan(
     val current: WeekView get() = weeks.lastOrNull { it.week.monday <= todayDay } ?: weeks.first()
     val request: PlanRequest get() = running.plan.request
     val paused: Boolean get() = running.pausedSince != null
+    val uploaded: Boolean get() = request.uploaded
 }
 
 sealed interface PlanContent {
@@ -285,6 +291,21 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
         }
     }
 
+    /**
+     * Starts a schedule somebody else made on [startEpochDay]; a plan that was running stops. [scheduleKey] names the schedule in the ids of its own
+     * workouts. Returns what [UploadedSchedule.start] says when nothing could be started (a race that is over, no week left).
+     */
+    fun startUploaded(document: ScheduleDocument, scheduleKey: String, startEpochDay: Long = today(), done: (UploadedStart) -> Unit = {}) {
+        write {
+            val result = UploadedSchedule.start(document, startEpochDay, scheduleKey, profile?.ftpW ?: ScheduleLimits.REFERENCE_FTP, profile?.ftpW)
+            if (result is UploadedStart.Started) {
+                data.plans.active()?.let { data.plans.save(it.copy(plan = it.plan.copy(status = PlanState.STOPPED.name))) }
+                data.plans.save(result.plan.toStoredUpload(env.nowMs(), document.name, result.ownWorkouts))
+            }
+            done(result)
+        }
+    }
+
     fun applyChange(done: () -> Unit) {
         val state = _wizard.value
         if (!state.changing || !canContinue(state)) return
@@ -298,7 +319,9 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
     }
 
     /** The race moved, to the reserve date for example. */
-    fun moveRace(day: Long) = change { progress, running -> if (day >= today()) progress.moveRace(running, day, sessions, today()) else running }
+    fun moveRace(day: Long) = change { progress, running ->
+        if (day >= today() && !running.plan.request.uploaded) progress.moveRace(running, day, sessions, today()) else running
+    }
 
     fun setRaceStart(minute: Int) = change { _, running -> running.copy(raceStartMinute = minute) }
 
@@ -328,7 +351,7 @@ class PlanController(private val data: AppData, private val env: AppEnv, private
     private fun change(block: (PlanProgress, RunningPlan) -> RunningPlan) = write {
         val stored = data.plans.active() ?: return@write
         val running = stored.toRunningPlan() ?: return@write
-        data.plans.save(block(progress(), running).toStored(stored.plan.createdAt, id = stored.plan.id))
+        data.plans.save(block(progress(), running).toStored(stored.plan.createdAt, id = stored.plan.id, previous = stored))
     }
 
     private fun write(block: suspend () -> Unit) {

@@ -209,7 +209,10 @@ internal fun Manage(plan: ActivePlan, landscape: Boolean, onClose: () -> Unit, o
                 val text = if (plan.request.race == null) Res.string.plan_pause_text else Res.string.plan_pause_race_text
                 ManageRow(PlanGlyph.PAUSE, stringResource(Res.string.plan_pause), stringResource(text), compact = landscape) { onClose(); actions.pause() }
             }
-            ManageRow(null, stringResource(Res.string.plan_adjust), stringResource(Res.string.plan_adjust_text), compact = landscape) { onClose(); actions.change() }
+            // an uploaded schedule is what its maker wrote: it is not planned again
+            if (!plan.request.uploaded) {
+                ManageRow(null, stringResource(Res.string.plan_adjust), stringResource(Res.string.plan_adjust_text), compact = landscape) { onClose(); actions.change() }
+            }
             if (plannedTest == null) {
                 ManageRow(PlanGlyph.TROPHY, stringResource(Res.string.plan_test_menu), stringResource(Res.string.plan_test_menu_text), compact = landscape) { onClose(); actions.planTest() }
             } else {

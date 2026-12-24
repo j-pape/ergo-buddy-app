@@ -17,7 +17,7 @@ import nl.ergobuddy.core.plan.WeekKind
 enum class PlanState { ACTIVE, FINISHED, STOPPED }
 
 /** The rows of a running plan. [id] 0 makes a new plan; an existing id replaces that plan. */
-fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE, id: Long = 0): StoredPlan {
+fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE, id: Long = 0, previous: StoredPlan? = null): StoredPlan {
     val request = plan.request
     val entity = PlanEntity(
         id = id, status = state.name, createdAt = createdAtMs, goal = request.goal.name, weeks = request.weeks, perWeek = request.perWeek,
@@ -26,16 +26,32 @@ fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE,
         ftpAtStartW = ftpAtStartW, pausedSince = pausedSince, missedAnsweredThrough = missedAnsweredThrough, revision = revision,
         turnOnMinutes = request.race?.turns?.onMinutes, turnOffMinutes = request.race?.turns?.offMinutes, longDay = request.longDay,
         longDayMinutes = request.longDay?.let { request.longDayMinutes }, raceStartMinute = raceStartMinute,
+        source = if (request.uploaded) PlanEntity.UPLOADED else PlanEntity.GENERATED,
+        // what only the stored plan knows stays when the plan is saved again after a change of its progress
+        title = previous?.plan?.title, remoteId = previous?.plan?.remoteId, remoteVersion = previous?.plan?.remoteVersion,
+        remoteState = previous?.plan?.remoteState,
     )
     val weeks = plan.weeks.map { week ->
         PlanWeekEntity(id, week.number, encodeIntList(week.mondays.map { it.toInt() })!!, week.kind.name, week.skipped)
     }
     val workouts = plan.weeks.flatMap { week ->
         week.workouts.mapIndexed { position, w ->
-            PlannedWorkoutEntity(id, week.number, position, w.key, w.workoutId, w.weekday, w.importance.name, w.stimulus.name, w.load)
+            PlannedWorkoutEntity(id, week.number, position, w.key, w.workoutId, w.weekday, w.importance.name, w.stimulus.name, w.load, w.note)
         }
     }
-    return StoredPlan(entity, weeks, workouts)
+    return StoredPlan(entity, weeks, workouts, previous?.ownWorkouts.orEmpty())
+}
+
+/**
+ * The rows of a schedule that was just started: [title] and the documents of its own workouts ([ownWorkouts]: workout id in the plan to document).
+ */
+fun RunningPlan.toStoredUpload(createdAtMs: Long, title: String, ownWorkouts: Map<String, String>): StoredPlan {
+    require(plan.request.uploaded) { "Only an uploaded schedule has a title and own workouts" }
+    val stored = toStored(createdAtMs)
+    return stored.copy(
+        plan = stored.plan.copy(title = title, remoteState = PlanEntity.REMOTE_PENDING),
+        ownWorkouts = ownWorkouts.map { (id, document) -> PlanOwnWorkoutEntity(0, id, document) },
+    )
 }
 
 /**
@@ -43,9 +59,10 @@ fun RunningPlan.toStored(createdAtMs: Long, state: PlanState = PlanState.ACTIVE,
  * without both lengths or without a race, a long day without a race or outside the chosen days, a start time without a race.
  */
 internal fun PlanEntity.consistent(): PlanEntity {
-    val race = goal == PlanGoal.RACE.name && raceEpochDay != null && raceDistanceM != null
+    val uploaded = source == PlanEntity.UPLOADED
+    val race = (goal == PlanGoal.RACE.name || uploaded) && raceEpochDay != null && raceDistanceM != null
     val turns = race && (turnOnMinutes ?: 0) > 0 && (turnOffMinutes ?: 0) > 0
-    val long = race && longDay != null && longDay in decodeIntList(fixedDays).orEmpty()
+    val long = !uploaded && race && longDay != null && longDay in decodeIntList(fixedDays).orEmpty()
     return copy(
         turnOnMinutes = turnOnMinutes.takeIf { turns },
         turnOffMinutes = turnOffMinutes.takeIf { turns },
@@ -61,6 +78,7 @@ internal fun PlanEntity.consistent(): PlanEntity {
  */
 fun StoredPlan.toRunningPlan(): RunningPlan? = runCatching {
     val plan = plan.consistent()
+    val uploaded = plan.source == PlanEntity.UPLOADED
     // with fixed days every workout has its day; the screens count on that
     require(decodeIntList(plan.fixedDays)!!.isEmpty() || workouts.all { it.weekday in 1..7 })
     val turns = plan.turnOnMinutes?.let { on -> plan.turnOffMinutes?.let { off -> Turns(on, off) } }
@@ -68,7 +86,7 @@ fun StoredPlan.toRunningPlan(): RunningPlan? = runCatching {
     val request = PlanRequest(
         goal = PlanGoal.valueOf(plan.goal), weeks = plan.weeks, perWeek = plan.perWeek, maxMinutes = plan.maxMinutes, level = Level.valueOf(plan.level),
         startEpochDay = plan.startEpochDay, fixedDays = decodeIntList(plan.fixedDays)!!, race = race, longDay = plan.longDay,
-        longDayMinutes = plan.longDayMinutes ?: PlanRequest.LONG_DAY_MINUTES.last(),
+        longDayMinutes = plan.longDayMinutes ?: PlanRequest.LONG_DAY_MINUTES.last(), uploaded = uploaded,
     )
     val byWeek = workouts.groupBy { it.weekNumber }
     val planWeeks = weeks.sortedBy { it.number }.map { week ->
@@ -77,7 +95,7 @@ fun StoredPlan.toRunningPlan(): RunningPlan? = runCatching {
         PlanWeek(
             number = week.number, mondays = mondays, kind = WeekKind.valueOf(week.kind), skipped = week.skipped,
             workouts = byWeek[week.number].orEmpty().sortedBy { it.position }.map {
-                PlannedWorkout(it.workoutKey, it.workoutId, it.weekday, Importance.valueOf(it.importance), Stimulus.valueOf(it.stimulus), it.load)
+                PlannedWorkout(it.workoutKey, it.workoutId, it.weekday, Importance.valueOf(it.importance), Stimulus.valueOf(it.stimulus), it.load, it.note)
             },
         )
     }

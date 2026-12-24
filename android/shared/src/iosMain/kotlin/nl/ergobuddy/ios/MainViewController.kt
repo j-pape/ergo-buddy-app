@@ -27,6 +27,9 @@ internal object IosGraph {
     /** Switch for the group workouts, as `-PgroupsEnabled` on Android (off there until they are finished). */
     const val GROUPS_ENABLED = true
 
+    /** Switch for schedules that somebody else made, as `-PschedulesEnabled` on Android: off until they can be delivered through the account. */
+    const val SCHEDULES_ENABLED = false
+
     fun host(version: String): IosAppHost = host ?: build(version).also { host = it }
 
     /** The host if the app has started (a link can arrive before the first screen). */

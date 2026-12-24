@@ -287,7 +287,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
                 }
             }
         }
-        val lighter = today - since > 7
+        // an uploaded schedule keeps the trainings it was made with: nothing of ours replaces them
+        val lighter = today - since > 7 && !running.plan.request.uploaded
         val target = weeks.firstOrNull { !it.skipped && it.sunday >= today }
         return running.copy(
             plan = running.plan.copy(weeks = weeks.map { if (lighter && it === target) lighten(it, sessions) else it }),
@@ -311,11 +312,11 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
                     it
                 } else {
                     val moved = it.copy(mondays = it.mondays.dropLast(1) + (it.monday + delta))
-                    if (it.number == missed.number) lighten(moved, sessions) else moved
+                    if (it.number == missed.number && !running.plan.request.uploaded) lighten(moved, sessions) else moved
                 }
             }
         } else {
-            running.plan.weeks.map { if (it.monday == monday) lighten(it, sessions) else it }
+            running.plan.weeks.map { if (it.monday == monday && !running.plan.request.uploaded) lighten(it, sessions) else it }
         }
         return running.copy(plan = running.plan.copy(weeks = weeks), missedAnsweredThrough = monday - 7)
     }
@@ -374,7 +375,7 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
         running: RunningPlan, perWeek: Int, fixedDays: List<Int>, maxMinutes: Int, sessions: List<CompletedSession>, today: Long,
         longDay: Int? = running.plan.request.longDay, longDayMinutes: Int = running.plan.request.longDayMinutes,
     ): RunningPlan = replan(
-        running,
+        running.also { require(!it.plan.request.uploaded) { "An uploaded schedule is not planned again" } },
         running.plan.request.copy(perWeek = perWeek, fixedDays = fixedDays.sorted(), maxMinutes = maxMinutes, longDay = longDay, longDayMinutes = longDayMinutes),
         sessions, today,
     )
@@ -382,6 +383,7 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
     /** The race moved (to a reserve date, say): the weeks that passed stay, the rest is planned towards the new date. */
     fun moveRace(running: RunningPlan, raceDay: Long, sessions: List<CompletedSession>, today: Long): RunningPlan {
         val request = running.plan.request
+        require(!request.uploaded) { "An uploaded schedule is not planned again" }
         val race = requireNotNull(request.race) { "Only a race can move" }
         require(raceDay >= today) { "A race cannot move into the past" }
         return replan(running, request.copy(race = race.copy(epochDay = raceDay)), sessions, today)

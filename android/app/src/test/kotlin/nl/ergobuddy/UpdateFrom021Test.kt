@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Updating from the first tester version (0.2.1, database schema 3) to 0.3.0 (schema 4): a database with a row in EVERY table, as made from the exported
+ * Updating from the first tester version (0.2.1, database schema 3) to the current version (schema 5): a database with a row in EVERY table, as made from the exported
  * schema of version 3, is opened with the migrations of the app. Every row must still be there with its values, and the height may now be empty.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,8 +58,8 @@ class UpdateFrom021Test {
         assertEquals("the test covers every table of version 3", 13, tables.size)
         val db = Room.databaseBuilder(context, ErgoDatabase::class.java, name).addMigrations(*Migrations.ALL).build()
         try {
-            val sql = db.openHelper.writableDatabase // opening runs the migrations and Room checks the result against version 4
-            assertEquals(4, sql.version)
+            val sql = db.openHelper.writableDatabase // opening runs the migrations and Room checks the result against version 5
+            assertEquals(5, sql.version)
             for (table in tables) sql.query("SELECT COUNT(*) FROM `$table`").use { c -> c.moveToFirst(); assertEquals("rows in $table", 1, c.getInt(0)) }
             sql.query("SELECT name, birthYear, sex, weightKg, heightCm, maxHr, restHr, ftpW, ftpTestedAt, hrZoneMethod, powerZoneBounds, hrZoneBounds, onboardingDone FROM profile").use { c ->
                 c.moveToFirst()

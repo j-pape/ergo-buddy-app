@@ -117,7 +117,7 @@ class UpdateKeepsLinkTest {
             )
         }
         val database = ErgoDatabase.get(context)
-        assertEquals(4, database.openHelper.readableDatabase.version)
+        assertEquals(5, database.openHelper.readableDatabase.version)
 
         assertEquals("device-token-of-the-link", keystoreTokenStore(context).read())
         assertTrue("reading must not throw the link away", file.exists())
