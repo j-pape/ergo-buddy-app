@@ -163,8 +163,13 @@ class AppViewModel(
     fun utcOffsetMinutes(epochMs: Long): Int = env.utcOffsetMinutes(epochMs)
 
     // ---- navigation
+    /**
+     * Opens the main screen of a tab: also when that tab is the one you are on, from any of its pages and detail screens (tapping the menu item again
+     * goes back to the list). Turning the phone does not come through here, so it keeps the page. In landscape, where the list and the page are side
+     * by side, no page means the first one.
+     */
     fun open(item: NavItem) {
-        _screen.value = Screen.Tab(item, if (item == NavItem.SETTINGS) (_screen.value as? Screen.Tab)?.page else null)
+        _screen.value = Screen.Tab(item)
     }
 
     fun setWorkoutFilter(category: WorkoutCategory?) {
