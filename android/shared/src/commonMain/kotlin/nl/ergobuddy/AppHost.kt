@@ -19,6 +19,9 @@ interface AppHost {
     /** The generated list of third-party libraries that the licences screen shows (a resource path): the one of the platform that this app is built for. */
     val librariesFile: String get() = nl.ergobuddy.ui.settings.Licences.LIBRARIES_FILE
 
+    /** Android or iPhone: selects the texts that differ (see `LocalAppPlatform`). */
+    val platform: nl.ergobuddy.ui.app.AppPlatform get() = nl.ergobuddy.ui.app.AppPlatform.ANDROID
+
     /** The debug panel of the workout screen (tap the title line): steers the demo rower and plays the celebrations. Off in release builds. */
     val debugTools: Boolean get() = true
 

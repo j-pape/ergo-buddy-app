@@ -103,6 +103,7 @@ fun App(host: AppHost) {
 fun AppContent(vm: AppViewModel, host: AppHost) {
     val account = host.account?.state?.collectAsState()
     CompositionLocalProvider(
+        nl.ergobuddy.ui.app.LocalAppPlatform provides host.platform,
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
     ) { nl.ergobuddy.ui.share.ProvideShareDialog { Content(vm, host) } }

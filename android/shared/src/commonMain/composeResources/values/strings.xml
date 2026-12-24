@@ -514,6 +514,8 @@
     <string name="dev_phone_known">Bekend op deze telefoon, niet in de buurt gezien</string>
     <string name="dev_bt_off">Bluetooth staat uit. Zet Bluetooth aan en zoek opnieuw.</string>
     <string name="dev_need_permission">Geef toestemming om apparaten in de buurt te zoeken.</string>
+    <!-- PROPOSAL (iOS): the iPhone asks for "Bluetooth", not for "apparaten in de buurt" -->
+    <string name="dev_need_permission_ios">Geef toestemming voor Bluetooth om apparaten te zoeken.</string>
     <string name="dev_nothing_found">Niets gevonden. Zet de roeimachine aan en roei een paar slagen, of zet de hartslagband om.</string>
     <string name="dev_rescan">Zoek opnieuw</string>
     <string name="dev_connecting">Verbinden…</string>
@@ -604,6 +606,8 @@
     <string name="grp_share">Deel de link</string>
     <string name="grp_share_text">Roei met me mee in Ergo-Buddy: %1$s</string>
     <string name="grp_share_failed">Er is geen app gevonden om de link mee te delen.</string>
+    <!-- PROPOSAL (iOS): the share sheet always opens, so the Android wording does not fit -->
+    <string name="grp_share_failed_ios">Delen is niet gelukt. Probeer het opnieuw.</string>
     <string name="grp_give_code">Of geef de code:</string>
     <string name="grp_room">Wachtruimte · %1$d</string>
     <string name="grp_you">%1$s (jij)</string>
@@ -723,6 +727,9 @@
     <string name="share_share">Delen…</string>
     <string name="share_note">Delen opent het deelmenu van de telefoon. Daar kies je zelf Strava of een andere app.</string>
     <string name="share_saved">Opgeslagen in de galerij, map %1$s.</string>
+    <!-- PROPOSAL (iOS): the images go to the Photos app; there is no folder of our own -->
+    <string name="share_save_ios">Opslaan in Foto's</string>
+    <string name="share_saved_ios">Opgeslagen in Foto's.</string>
     <string name="share_save_failed">Opslaan is niet gelukt. Er is niets bewaard; probeer het opnieuw.</string>
     <string name="share_share_failed">Delen is niet gelukt. Probeer het opnieuw.</string>
     <string name="share_rendering">Afbeeldingen maken…</string>

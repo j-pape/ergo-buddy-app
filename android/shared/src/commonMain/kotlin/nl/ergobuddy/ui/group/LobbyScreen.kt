@@ -104,7 +104,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 RoomHead(lobby) { askLeave = true }
                 Invite(lobby, share, portrait = false)
-                if (shareFailed) Txt(stringResource(Res.string.grp_share_failed), 12, color = Palette.high)
+                if (shareFailed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (lobby.members.size <= ROWS_UP_TO) LazyColumn(Modifier.fillMaxSize()) {
                         items(lobby.members, key = { it.id }) { Member(it, canRemove(lobby, it)) { askRemove = it } }
@@ -123,7 +123,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                 RoomHead(lobby) { askLeave = true }
                 Invite(lobby, share, portrait = true)
-                if (shareFailed) Txt(stringResource(Res.string.grp_share_failed), 12, color = Palette.high)
+                if (shareFailed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high)
                 for (member in lobby.members) Member(member, canRemove(lobby, member)) { askRemove = member }
             }
         }
