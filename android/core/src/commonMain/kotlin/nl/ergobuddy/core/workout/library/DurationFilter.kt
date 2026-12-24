@@ -1,15 +1,22 @@
 package nl.ergobuddy.core.workout.library
 
 /**
- * The duration filter of the library. The "at most" options are cumulative (45 minutes includes everything shorter); [OVER_60] is the rest.
- * For distance workouts the estimated time from the user's FTP is used.
+ * The duration filter of the library. The four options are ranges that do not overlap, so every workout is in exactly one of them: up to and including
+ * 30 minutes, more than 30 up to and including 45, more than 45 up to and including 60, and more than 60. [ALL] shows everything (no filter).
+ * For distance workouts the estimated time from the user's FTP is used. Nothing stores these values: the choice only lives while the app is open.
  */
-enum class DurationFilter(val maxSec: Int?) {
-    ALL(null), UP_TO_30(30 * 60), UP_TO_45(45 * 60), UP_TO_60(60 * 60), OVER_60(null);
+enum class DurationFilter(private val overSec: Int?, private val upToSec: Int?) {
+    ALL(null, null),
+    UP_TO_30(null, 30 * 60),
+    FROM_30_TO_45(30 * 60, 45 * 60),
+    FROM_45_TO_60(45 * 60, 60 * 60),
+    OVER_60(60 * 60, null);
 
-    fun accepts(totalSec: Int): Boolean = when (this) {
-        ALL -> true
-        OVER_60 -> totalSec > 60 * 60
-        else -> totalSec <= maxSec!!
+    /** Whether a workout of [totalSec] seconds is in this range; the lower end is excluded, the upper end included. */
+    fun accepts(totalSec: Int): Boolean = (overSec == null || totalSec > overSec) && (upToSec == null || totalSec <= upToSec)
+
+    companion object {
+        /** The options that are a range, as the chips show them after "Alle". */
+        val RANGES: List<DurationFilter> = entries.filter { it != ALL }
     }
 }
