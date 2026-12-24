@@ -10,7 +10,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "0.3.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ErgoBuddy:
@@ -41,3 +41,33 @@ targets:
         script: |
           cd "$SRCROOT/../android"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
+  # Only for the simulator proof in CI (.github/workflows/ios.yml): starts the app, walks through a few screens and writes screenshots. Not part of the app.
+  ErgoBuddyUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+    dependencies:
+      - target: ErgoBuddy
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: nl.ergobuddy.uitests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: ErgoBuddy
+schemes:
+  ErgoBuddy: # given explicitly: with a custom scheme in the file, xcodegen no longer makes the default one
+    build:
+      targets:
+        ErgoBuddy: all
+    run:
+      config: Debug
+    archive:
+      config: Release
+  ErgoBuddyUI:
+    build:
+      targets:
+        ErgoBuddy: all
+        ErgoBuddyUITests: [test]
+    test:
+      targets:
+        - ErgoBuddyUITests
