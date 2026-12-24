@@ -41,6 +41,8 @@ tasks.named<Test>("jvmTest") {
     systemProperty("ergobuddy.exportPhrases", providers.gradleProperty("exportPhrases").orElse("").get())
     // -PexportLibrary=true makes WebLibraryExportTest rewrite the website's library from WorkoutLibrary
     systemProperty("ergobuddy.exportLibrary", providers.gradleProperty("exportLibrary").orElse("").get())
+    // -PexportScheduleLimits=true makes ScheduleLimitsTest rewrite contracts/schedule-limits.json from the planner
+    systemProperty("ergobuddy.exportScheduleLimits", providers.gradleProperty("exportScheduleLimits").orElse("").get())
     testLogging {
         events("passed", "failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL

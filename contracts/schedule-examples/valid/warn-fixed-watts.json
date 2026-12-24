@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "name": "Vaste watts",
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "watts-vast",
+      "name": "Vaste watts",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 600
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 65
+          }
+        },
+        {
+          "type": "block",
+          "name": "Duur",
+          "kind": "interval",
+          "length": {
+            "type": "time",
+            "seconds": 1800
+          },
+          "target": {
+            "type": "powerWatts",
+            "min": 150,
+            "max": 170
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          }
+        }
+      ]
+    }
+  ],
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "own": "watts-vast"
+        },
+        {
+          "library": "duur-45"
+        }
+      ]
+    }
+  ]
+}

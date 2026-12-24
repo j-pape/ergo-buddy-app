@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 1,
+  "name": "Vier weken rustig opbouwen",
+  "description": "Drie trainingen per week, de vierde week is lichter.",
+  "goal": "fitter",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "duur-25"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "drempel-3x6"
+        },
+        {
+          "library": "rustig-duur-30"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duurinterval-3x6"
+        },
+        {
+          "library": "drempel-4x4"
+        },
+        {
+          "library": "duur-45"
+        }
+      ]
+    },
+    {
+      "kind": "light",
+      "note": "Een lichtere week.",
+      "days": [
+        {
+          "library": "rustig-duur-30"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    }
+  ]
+}

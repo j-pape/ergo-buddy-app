@@ -1,0 +1,96 @@
+{
+  "schemaVersion": 1,
+  "name": "Zes weken met een rustweek",
+  "goal": "raiseFtp",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-2x8"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-3x6"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duurinterval-4x5"
+        },
+        {
+          "day": 4,
+          "library": "drempel-3x8"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "rest",
+      "note": "Vrij: geen roeien deze week."
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-4x5"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "taper",
+      "days": [
+        {
+          "day": 2,
+          "library": "rustig-duur-30"
+        },
+        {
+          "day": 4,
+          "library": "duurinterval-3x6"
+        },
+        {
+          "day": 6,
+          "library": "losroeien-15"
+        }
+      ]
+    }
+  ]
+}

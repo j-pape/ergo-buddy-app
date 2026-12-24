@@ -1,0 +1,162 @@
+{
+  "schemaVersion": 1,
+  "name": "Elke dag roeien",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        },
+        {
+          "library": "duur-25"
+        },
+        {
+          "library": "herstelroeien-20"
+        },
+        {
+          "library": "losroeien-15"
+        }
+      ]
+    }
+  ]
+}

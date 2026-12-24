@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "name": "Zwaar vlak voor de wedstrijd",
+  "race": {
+    "date": "2027-03-13",
+    "distanceM": 2000
+  },
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "library": "duur-45"
+        },
+        {
+          "day": 4,
+          "library": "drempel-3x6"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "race",
+      "days": [
+        {
+          "day": 2,
+          "library": "rustig-duur-30"
+        },
+        {
+          "day": 5,
+          "library": "interval-5x2"
+        }
+      ]
+    }
+  ]
+}
