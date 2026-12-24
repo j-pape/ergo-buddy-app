@@ -32,7 +32,14 @@ final class ProofTests: XCTestCase {
 
     /// Fills the empty text fields of a welcome step with made-up values (name, birth year, weight, FTP) and closes the keyboard.
     private func fill(_ app: XCUIApplication) {
-        let values = ["Test", "1985", "75", "200"]
+        // the heart rate step offers the estimate as a button: use it instead of typing; the FTP step is skipped by its own button
+        if app.staticTexts["Je hartslag"].exists {
+            let estimate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Gebruik'")).firstMatch
+            if estimate.exists && estimate.isHittable { estimate.tap(); Thread.sleep(forTimeInterval: 1) }
+            return
+        }
+        if app.staticTexts["Naam of bijnaam"].exists == false { return }
+        let values = ["Test", "1985", "75"]
         let fields = app.textViews.allElementsBoundByIndex
         for (i, field) in fields.enumerated() where i < values.count && field.exists && field.isHittable {
             field.tap()
