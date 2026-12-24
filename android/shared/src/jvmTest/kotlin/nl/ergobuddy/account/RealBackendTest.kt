@@ -209,6 +209,23 @@ class RealBackendTest {
         assertEquals(PlanEntity.REMOTE_SENT, a.data.plans.get(generatedId)!!.plan.remoteState)
         assertEquals(3, a.data.plans.get(generatedId)!!.plan.remoteVersion)
 
+        // a second conflict, answered with "Versie uit je account": remembered at once, applied when the sync has pulled it, no second tap
+        a.beforePut = {
+            val doc = a.data.schedules.get(generatedRemote)!!.document.replace("\"name\":\"", "\"name\":\"B2 ")
+            assertIs<ApiResult.Success<*>>(b.http.putSchedule(b.tokens.token!!, generatedRemote, nl.ergobuddy.storage.sync.SchedulePut(3, doc, null, takeOver = true)))
+        }
+        val again = a.data.plans.get(generatedId)!!
+        a.data.plans.save(again.copy(plan = again.plan.copy(title = "Mine2", remoteState = PlanEntity.REMOTE_TAKEOVER)))
+        a.sync()
+        assertEquals(PlanEntity.REMOTE_CONFLICT, a.data.plans.get(generatedId)!!.plan.remoteState)
+        assertEquals(4, a.data.plans.get(generatedId)!!.plan.remoteVersion)
+        assertEquals(false, a.data.plans.requestAccountVersion(generatedId, a.data.schedules), "the version is not here yet")
+        assertEquals(PlanEntity.REMOTE_TAKE_ACCOUNT, a.data.plans.get(generatedId)!!.plan.remoteState)
+        a.sync()
+        assertEquals(PlanEntity.REMOTE_SENT, a.data.plans.get(generatedId)!!.plan.remoteState)
+        assertEquals(4, a.data.plans.get(generatedId)!!.plan.remoteVersion)
+        assertTrue(a.data.schedules.get(generatedRemote)!!.document.contains("B2 "), "what the account holds")
+
         // 8. deleted on the site itself (the website's own action, asked for through the folder): both phones keep their plan, as a plan of their own
         askSite("delete", remote)
         a.sync()

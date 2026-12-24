@@ -33,10 +33,12 @@ fun ScheduleOffers(offers: List<ScheduleOffer>, replacing: Boolean, actions: Pla
     // kept over the turn of the phone: the portrait and landscape pages are built apart
     val held = rememberHeld("plan-offer-asking")
     val asking = offers.firstOrNull { it.remoteId == held.value }
-    Card(radius = 22.dp) {
+    Card(Modifier.fillMaxWidth(), radius = 22.dp) {
+        Column(Modifier.fillMaxWidth()) {
         Txt(stringResource(Res.string.plan_offers_title), 18, weight = FontWeight.Bold)
         Column(verticalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.padding(top = 8.dp)) {
             for (offer in offers) OfferRow(offer) { held.value = offer.remoteId }
+        }
         }
     }
     asking?.let { offer ->
@@ -59,13 +61,13 @@ fun ScheduleStartQuestion(offer: ScheduleOffer, replacing: Boolean, onCancel: ()
         if (replacing) Txt(stringResource(Res.string.plan_offer_replace), 13, color = Palette.high)
         if (offer.elsewhere) {
             Muted(stringResource(Res.string.plan_offer_elsewhere), size = 13)
-            PillButton(stringResource(Res.string.plan_offer_takeover), { onStart(false) }, Modifier.padding(top = 4.dp), ButtonStyle.PRIMARY, height = 48.dp)
+            PillButton(stringResource(Res.string.plan_offer_takeover), { onStart(false) }, Modifier.fillMaxWidth().padding(top = 4.dp), ButtonStyle.PRIMARY, height = 48.dp)
         } else {
             Muted(stringResource(Res.string.plan_offer_race_note), size = 12)
-            PillButton(stringResource(Res.string.plan_offer_today), { onStart(false) }, style = ButtonStyle.PRIMARY, height = 48.dp)
-            PillButton(stringResource(Res.string.plan_offer_monday), { onStart(true) }, style = ButtonStyle.OUTLINE, height = 48.dp)
+            PillButton(stringResource(Res.string.plan_offer_today), { onStart(false) }, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, height = 48.dp)
+            PillButton(stringResource(Res.string.plan_offer_monday), { onStart(true) }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 48.dp)
         }
-        PillButton(stringResource(Res.string.cancel), onCancel, style = ButtonStyle.OUTLINE, height = 40.dp)
+        PillButton(stringResource(Res.string.cancel), onCancel, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 40.dp)
     }
 }
 

@@ -221,7 +221,7 @@
     <string name="plan_race_move">Wedstrijd verplaatsen</string>
     <string name="plan_race_move_title">Nieuwe datum</string>
     <string name="plan_long_day_rhythm">Lange dag %1$s: 2 × %2$d min</string>
-    <string name="plan_other">Ander schema kiezen</string>
+    <string name="plan_other">Nieuw schema maken</string>
     <string name="plan_other_text">Dit schema stopt pas als je het nieuwe start</string>
 
     <!-- Schedules from the account (proposals) -->
