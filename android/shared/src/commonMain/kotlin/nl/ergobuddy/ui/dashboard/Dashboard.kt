@@ -73,7 +73,7 @@ fun DashboardScreen(
             Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { Txt(name.take(1).uppercase(), 17, weight = FontWeight.Bold) }
         }
         val suggested: @Composable () -> Unit = plan?.hero ?: { SuggestedCard(suggestion, ftpEstimated, onStart, onRemoveTest) }
-        val schedule: @Composable () -> Unit = plan?.week ?: { PlanCard(onChooseGoal) }
+        val schedule: @Composable () -> Unit = plan?.week ?: { PlanCard(onChooseGoal, stacked = landscape) }
         val stats: @Composable () -> Unit = { StatsCard(last7) }
         val recentCard: @Composable () -> Unit = { RecentCard(recent, utcOffsetMinutes, onAllHistory, onOpenSession) }
         if (landscape && plan != null) {
@@ -84,7 +84,7 @@ fun DashboardScreen(
             }
         } else if (landscape) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                Column(Modifier.weight(1.9f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Column(Modifier.weight(1.7f), verticalArrangement = Arrangement.spacedBy(14.dp)) {
                     suggested()
                     stats()
                 }
@@ -125,8 +125,9 @@ private fun SuggestedCard(v: WorkoutView, ftpEstimated: Boolean, onStart: () -> 
     }
 }
 
+/** [stacked]: the icon above the title (in the narrow column of the landscape dashboard the title needs the whole width, or a long word breaks in the middle). */
 @Composable
-private fun PlanCard(onChooseGoal: () -> Unit) {
+private fun PlanCard(onChooseGoal: () -> Unit, stacked: Boolean = false) {
     val dash = Palette.tlDone
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).drawBehind {
@@ -134,7 +135,10 @@ private fun PlanCard(onChooseGoal: () -> Unit) {
         }.padding(18.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (stacked) {
+            GlyphIcon(Glyph.CALENDAR, 24.dp)
+            Txt(stringResource(Res.string.dash_plan_title), 16, weight = FontWeight.Bold)
+        } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GlyphIcon(Glyph.CALENDAR, 24.dp)
             Txt(stringResource(Res.string.dash_plan_title), 18, weight = FontWeight.Bold)
         }
