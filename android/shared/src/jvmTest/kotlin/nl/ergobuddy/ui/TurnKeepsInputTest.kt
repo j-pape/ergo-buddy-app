@@ -238,4 +238,45 @@ class TurnKeepsInputTest : ViewModelTestBase() {
         screen.turnFast(6, keyboard = true)
         screen.turnAndCheck("account link after fast turns with keyboard, round $round")
     }
+
+    private fun accountApp(): Pair<Screen, AppViewModel> = app { vm, host ->
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default)
+        trackScope(scope)
+        val api = nl.ergobuddy.account.HttpSyncApi("http://127.0.0.1:9").also { a -> trackCloseable(AutoCloseable { a.close() }) }
+        host.account = nl.ergobuddy.account.AccountController(host.data, api, nl.ergobuddy.storage.sync.DeviceInfo("test", "android", "1"), host::nowMs, scope)
+        vm.openSettings(SettingsPage.ACCOUNT)
+    }
+
+    @Test fun anOldLinkCodeDoesNotComeBackAfterLeavingThePage() {
+        val (screen, vm) = accountApp()
+        screen.settle(); screen.edit("Account koppelen"); screen.type("oudecode1")
+        vm.openSettings(SettingsPage.ZONES); screen.settle()
+        vm.openSettings(SettingsPage.ACCOUNT); screen.settle()
+        assertEquals(listOf("field: "), screen.state(), "the code comes back after leaving the page")
+    }
+
+    @Test fun anOldLinkCodeDoesNotComeBackAfterLeavingTheTabs() {
+        val (screen, vm) = accountApp()
+        screen.settle(); screen.edit("Account koppelen"); screen.type("oudecode2")
+        vm.startWorkout(null); screen.settle()
+        vm.open(NavItem.DASHBOARD); screen.settle()
+        vm.openSettings(SettingsPage.ACCOUNT); screen.settle()
+        assertEquals(listOf("field: "), screen.state(), "the code comes back after a workout")
+    }
+
+    @Test fun aUsedLinkCodeIsRemovedWhenTheAccountIsLinked() {
+        val held = nl.ergobuddy.ui.components.HeldState()
+        held.values[nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY] = "gebruikt"
+        var state by mutableStateOf(nl.ergobuddy.account.AccountUiState())
+        val screen = Screen {
+            CompositionLocalProvider(nl.ergobuddy.ui.components.LocalHeldState provides held) {
+                AdaptiveBox { l -> nl.ergobuddy.ui.account.AccountPage(state, nl.ergobuddy.ui.account.AccountActions({}, {}, {}, {}), l, { 0 }, {}) }
+            }
+        }
+        screen.settle()
+        assertEquals("gebruikt", held.values[nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY])
+        state = state.copy(status = nl.ergobuddy.storage.AccountStatus(state = nl.ergobuddy.storage.AccountStatus.State.LINKED, accountName = "Sanne"))
+        screen.settle()
+        assertEquals(null, held.values[nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY], "a used code stays in the kept state")
+    }
 }

@@ -281,6 +281,13 @@ private fun testPlannedText(plan: PlanController): StringResource {
 
 @Composable
 private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile: UserProfile, tab: Screen.Tab) {
+    // the link code kept for a turn of the phone is dropped when the account page is left (another page or tab) or the tabs are left altogether
+    // (a workout, the wizard, a wipe); a turn changes neither the tab nor the page, so it keeps the code
+    val held = nl.ergobuddy.ui.components.LocalHeldState.current
+    androidx.compose.runtime.LaunchedEffect(tab.item, tab.page) {
+        if (!(tab.item == NavItem.SETTINGS && tab.page == SettingsPage.ACCOUNT)) held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY) } }
     NavShell(tab.item, vm::open) { landscape ->
         Box(Modifier.fillMaxSize().pagePadding(landscape)) {
             when (tab.item) {
