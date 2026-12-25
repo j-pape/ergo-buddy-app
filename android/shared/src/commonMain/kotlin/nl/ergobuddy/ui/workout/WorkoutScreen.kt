@@ -124,7 +124,8 @@ private fun WorkoutContent(
                     withStyle(SpanStyle(fontSize = su(22f), color = Palette.mute)) { append(" · " + stringResource(Res.string.wk_total_of) + " " + total) }
                 },
                 maxLines = 1, softWrap = false,
-                style = androidx.compose.ui.text.TextStyle(fontFamily = nl.ergobuddy.ui.theme.LocalFont.current, fontFeatureSettings = "tnum"),
+                // the base size is the size of the spans: with the default 14 sp underneath, the line box is placed lower than the letters and the bottom of them is cut off
+                style = androidx.compose.ui.text.TextStyle(fontFamily = nl.ergobuddy.ui.theme.LocalFont.current, fontSize = su(22f), fontFeatureSettings = "tnum"),
             )
         }
         val frac = s.blockFraction

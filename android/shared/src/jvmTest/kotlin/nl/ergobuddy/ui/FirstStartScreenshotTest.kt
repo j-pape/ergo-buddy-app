@@ -117,4 +117,19 @@ class FirstStartScreenshotTest : ViewModelTestBase() {
             } finally { h.close() }
         }
     }
+
+    @Test fun theAboutStepExplainsWhatWeightAndSexAreFor() {
+        val text = "Leeftijd helpt bij een schatting van je maximale hartslag. Met je gewicht en geslacht schatten we je FTP, zolang je die nog niet weet."
+        for (p in phones) for (landscape in listOf(false, true)) for (fontScale in listOf(1f, 1.3f)) {
+            val tag = (if (landscape) "liggend" else "staand") + if (fontScale > 1f) "-130procent" else ""
+            val h = scene(p, landscape, fontScale, onboarding(OnboardingStep.ABOUT, draft))
+            try {
+                h.frames()
+                h.png("over-jou-${p.name}-$tag")
+                val node = assertNotNull(h.nodes().firstOrNull { n -> h.texts(n).any { it == text } }, "the explanation is on the page: ${p.name} $tag")
+                val widthPx = ((if (landscape) p.hDp else p.wDp) * p.density).toInt()
+                assertTrue(node.size.width in 1..widthPx, "${p.name} $tag: the text is ${node.size.width} px wide on a $widthPx px screen")
+            } finally { h.close() }
+        }
+    }
 }

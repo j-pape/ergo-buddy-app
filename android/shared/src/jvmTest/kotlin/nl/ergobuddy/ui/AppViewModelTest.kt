@@ -93,7 +93,8 @@ class AppViewModelTest : ViewModelTestBase() {
         assertEquals(OnboardingStep.POWER, vm.onboarding.value.step)
         vm.onboardingNext() // FTP known but empty: refuses
         assertEquals(OnboardingStep.POWER, vm.onboarding.value.step)
-        vm.onboardingSkipFtp()
+        vm.onboardingDraft { it.copy(ftpKnown = false) } // "Nog niet"
+        vm.onboardingNext()
         assertEquals(OnboardingStep.DEVICES, vm.onboarding.value.step)
         var done = false
         vm.finishOnboarding { done = true }
@@ -162,7 +163,7 @@ class AppViewModelTest : ViewModelTestBase() {
         val vm = newVm()
         vm.onboardingDraft { draft }
         repeat(3) { vm.onboardingNext() }
-        vm.onboardingSkipFtp()
+        vm.onboardingNext()
         vm.finishOnboarding {}
         awaitValue { vm.profile.value as? ProfileLoad.Loaded }
         val r = vm.resolveWorkout(FtpTest.TWENTY_MIN_ID)!!
@@ -240,7 +241,7 @@ class AppViewModelTest : ViewModelTestBase() {
         val vm = newVm(host)
         vm.onboardingDraft { draft }
         repeat(3) { vm.onboardingNext() }
-        vm.onboardingSkipFtp()
+        vm.onboardingNext()
         vm.finishOnboarding {}
         awaitValue { vm.profile.value as? ProfileLoad.Loaded }
         vm.saveFtpFromTest(212)

@@ -153,7 +153,7 @@ private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
     }
     val actions = OnboardingActions(
         onImport = { vm.onboardingImport(true) },
-        onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext, onSkipFtp = vm::onboardingSkipFtp,
+        onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext,
         onFinish = { exit ->
             vm.finishOnboarding {
                 when (exit) {

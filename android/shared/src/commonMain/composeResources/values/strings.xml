@@ -199,7 +199,7 @@
     <string name="ob_field_rest_hr">je rusthartslag</string>
     <string name="ob_field_ftp">je FTP</string>
     <string name="ob_why_title">Waarom vragen we dit?</string>
-    <string name="ob_why_text">Leeftijd helpt bij een schatting van je maximale hartslag. Gewicht laat je vermogen ook in W/kg zien.</string>
+    <string name="ob_why_text">Leeftijd helpt bij een schatting van je maximale hartslag. Met je gewicht en geslacht schatten we je FTP, zolang je die nog niet weet.</string>
     <string name="ob_stays_local">Blijft op dit toestel.</string>
     <string name="ob_heart_title">Je hartslag</string>
     <string name="ob_max_hr">Maximale hartslag</string>
@@ -237,7 +237,6 @@
     <string name="ob_without_ftp">Zonder FTP</string>
     <string name="ob_without_ftp_text">Tot je FTP bekend is, rekent de app met een schatting. Je doelen passen daarbij.</string>
     <string name="ob_without_ftp_text2">Na de FTP-test rekenen we je vermogenszones en de bijbehorende splits precies uit.</string>
-    <string name="ob_skip_ftp">Sla over — ik weet mijn FTP nog niet</string>
     <string name="ob_done">Klaar</string>
     <string name="ob_devices_title">Koppel je apparaten</string>
     <string name="ob_devices_text">Zet je roeier en hartslagband aan. Deze stap is optioneel; je kunt ook later koppelen.</string>

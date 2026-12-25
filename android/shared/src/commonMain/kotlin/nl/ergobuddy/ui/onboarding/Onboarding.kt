@@ -54,7 +54,6 @@ class OnboardingActions(
     val onDraft: ((ProfileDraft) -> ProfileDraft) -> Unit = {},
     val onBack: () -> Unit = {},
     val onNext: () -> Unit = {},
-    val onSkipFtp: () -> Unit = {},
     /** Finishes the onboarding (saves the profile); the argument tells where to go next. */
     val onFinish: (OnboardingExit) -> Unit = {},
     /** "Ik heb een export": to the import, instead of the introduction. */
@@ -146,9 +145,6 @@ private fun Header(step: OnboardingStep) {
 private fun Footer(state: OnboardingState, a: OnboardingActions, landscape: Boolean, between: (@Composable (Modifier) -> Unit)?) {
     val step = state.step
     if (step == OnboardingStep.WELCOME) return
-    // beside each other "Sla over" and "Klaar" do not fit a phone held upright: "Sla over" gets a line of its own
-    val skipAbove = !landscape && step == OnboardingStep.POWER && state.draft.ftpKnown
-    if (skipAbove) PillButton(stringResource(Res.string.ob_skip_ftp), a.onSkipFtp, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BackLink(stringResource(Res.string.back), a.onBack)
         // the box keeps the room also when there is nothing to say, so the buttons stay where they are
@@ -156,7 +152,6 @@ private fun Footer(state: OnboardingState, a: OnboardingActions, landscape: Bool
         else if (step != OnboardingStep.DEVICES) Spacer1()
         when (step) {
             OnboardingStep.POWER -> {
-                if (state.draft.ftpKnown && !skipAbove) PillButton(stringResource(Res.string.ob_skip_ftp), a.onSkipFtp, style = ButtonStyle.OUTLINE)
                 PillButton(stringResource(Res.string.ob_done), a.onNext, trailingIcon = Glyph.CHEVRON_RIGHT)
             }
             OnboardingStep.DEVICES -> {

@@ -345,12 +345,6 @@ class AppViewModel(
         _onboarding.update { if (open) it.copy(importing = true) else OnboardingState() }
     }
 
-    /** "Sla over — ik weet mijn FTP nog niet": no FTP, on to the next step. */
-    fun onboardingSkipFtp() {
-        onboardingDraft { it.copy(ftpKnown = false) }
-        onboardingNext()
-    }
-
     /** Saves the profile (onboarding done) and continues with [then]. */
     fun finishOnboarding(then: () -> Unit) {
         val st = _onboarding.value

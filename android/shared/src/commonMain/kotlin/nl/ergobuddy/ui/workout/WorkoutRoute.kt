@@ -187,7 +187,7 @@ fun StopDialog(inRamp: Boolean, onContinue: () -> Unit, onEndRamp: () -> Unit, o
     }
 }
 
-/** "Waterrower niet gevonden" with the two ways out. */
+/** "<rower> niet gevonden" with the two ways out. */
 @Composable
 private fun NotFoundBanner(label: ErgLabel, onRetry: () -> Unit, onDemo: () -> Unit) {
     val device = stringResource(if (label == ErgLabel.PM5) Res.string.wk_device_pm5 else Res.string.wk_device_rower)

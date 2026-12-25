@@ -98,7 +98,6 @@ class OnboardingWalkTest : ViewModelTestBase() {
                 tap("Klaar")
                 visible("Vul je FTP in.")
                 typeAt(0, "230")
-                node("Sla over — ik weet mijn FTP nog niet", clickable = true)
                 picture("power")
                 tap("Klaar")
                 at(OnboardingStep.DEVICES)
