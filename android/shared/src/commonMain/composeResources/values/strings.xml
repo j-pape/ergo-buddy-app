@@ -14,11 +14,10 @@
     <string name="wk_title_line">%1$s · Blok %2$d van %3$d · </string>
     <string name="wk_device_demo">Demo-roeimachine</string>
     <string name="wk_device_rower">Roeimachine</string>
-    <string name="wk_device_waterrower">Waterrower</string>
     <string name="wk_device_pm5">PM5</string>
     <string name="wk_state_searching">zoeken</string>
     <string name="wk_state_lost">weg</string>
-    <string name="wk_device_hr">Hartband</string>
+    <string name="wk_device_hr">Hartslagband</string>
     <string name="wk_voice_on">stem aan</string>
     <string name="wk_voice_off">stem uit</string>
     <string name="wk_btn_voice_on">Stem aan</string>
@@ -200,7 +199,7 @@
     <string name="ob_field_rest_hr">je rusthartslag</string>
     <string name="ob_field_ftp">je FTP</string>
     <string name="ob_why_title">Waarom vragen we dit?</string>
-    <string name="ob_why_text">Leeftijd helpt bij een schatting van je maximale hartslag. Gewicht laat je vermogen ook in W/kg zien.</string>
+    <string name="ob_why_text">Leeftijd helpt bij een schatting van je maximale hartslag. Met je gewicht en geslacht schatten we je FTP, zolang je die nog niet weet.</string>
     <string name="ob_stays_local">Blijft op dit toestel.</string>
     <string name="ob_heart_title">Je hartslag</string>
     <string name="ob_max_hr">Maximale hartslag</string>
@@ -236,9 +235,8 @@
     <string name="ob_pw_zones">Jouw vermogenszones</string>
     <string name="ob_pct_of_ftp">% van FTP</string>
     <string name="ob_without_ftp">Zonder FTP</string>
-    <string name="ob_without_ftp_text">Tot je FTP bekend is, hebben doelen in workouts vaste waarden: watt, hartslag of split.</string>
-    <string name="ob_without_ftp_text2">Na de FTP-test rekenen we je vermogenszones en de bijbehorende splits automatisch uit.</string>
-    <string name="ob_skip_ftp">Sla over — ik weet mijn FTP nog niet</string>
+    <string name="ob_without_ftp_text">Tot je FTP bekend is, rekent de app met een schatting. Je doelen passen daarbij.</string>
+    <string name="ob_without_ftp_text2">Na de FTP-test rekenen we je vermogenszones en de bijbehorende splits precies uit.</string>
     <string name="ob_done">Klaar</string>
     <string name="ob_devices_title">Koppel je apparaten</string>
     <string name="ob_devices_text">Zet je roeier en hartslagband aan. Deze stap is optioneel; je kunt ook later koppelen.</string>
@@ -255,6 +253,7 @@
     <string name="ob_sum_about">Over jou</string>
     <string name="ob_sum_heart">Hartslag</string>
     <string name="ob_sum_ftp">FTP</string>
+    <string name="ob_device_none">Nog niet gekoppeld</string>
     <string name="ob_sum_device">Apparaat</string>
     <string name="ob_ftp_not_set">nog niet bepaald</string>
     <string name="ob_later_badge">Later</string>
@@ -270,7 +269,7 @@
     <string name="prof_local">Lokaal profiel op dit toestel</string>
     <string name="prof_physical">FYSIEKE GEGEVENS</string>
     <string name="prof_ftp_none">Nog niet bepaald</string>
-    <string name="prof_ftp_none_text">Doe de FTP-test voor vermogenszones en splits. Tot dan gelden vaste watt, hartslag of split.</string>
+    <string name="prof_ftp_none_text">Doe de FTP-test voor je eigen vermogenszones en splits. Tot dan rekent de app met een schatting.</string>
     <string name="prof_ftp_test">FTP-test doen</string>
     <string name="prof_ftp_type">Of typ je FTP in</string>
     <string name="prof_wkg">%1$s W/kg</string>

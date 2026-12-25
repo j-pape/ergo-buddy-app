@@ -130,7 +130,7 @@ class PelotonBandTest : ViewModelTestBase() {
                 val scene = ImageComposeScene(width * 2, height * 2, Density(2f)) {
                     ErgoTheme(1f) {
                         WorkoutScreen(
-                            WorkoutUiState(workout, state, ergLabel = ErgLabel.WATERROWER),
+                            WorkoutUiState(workout, state, ergLabel = ErgLabel.FTMS),
                             band = { PelotonBand(frame, workout, state.blockIndex, state.blockFraction) },
                             card = frame.takeIf { it.restRows.isNotEmpty() }?.let {
                                 { RestStanding(it, power, state.block.target as? Target.Power) }
@@ -181,7 +181,7 @@ class PelotonBandTest : ViewModelTestBase() {
             ReferencePhone.shot(dir, "rust-groep-${display.name.lowercase()}", landscape = true) {
                 androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.components.LocalPowerDisplay provides nl.ergobuddy.ui.components.PowerDisplayControl(display)) {
                     WorkoutScreen(
-                        WorkoutUiState(workout, state, ergLabel = ErgLabel.WATERROWER),
+                        WorkoutUiState(workout, state, ergLabel = ErgLabel.FTMS),
                         band = { PelotonBand(frame, workout, state.blockIndex, state.blockFraction) },
                         card = frame.takeIf { it.restRows.isNotEmpty() }?.let { { RestStanding(it, power, state.block.target as? Target.Power) } },
                         note = "Groep van Mark · 6 roeiers",
@@ -201,7 +201,7 @@ class PelotonBandTest : ViewModelTestBase() {
             val scene = ImageComposeScene(822 * 2, 369 * 2, Density(2f)) {
                 ErgoTheme(1f) {
                     WorkoutScreen(
-                        WorkoutUiState(workout, state, ergLabel = ErgLabel.WATERROWER),
+                        WorkoutUiState(workout, state, ergLabel = ErgLabel.FTMS),
                         band = { PelotonBand(frame, workout, state.blockIndex, state.blockFraction) },
                         card = frame.takeIf { it.restRows.isNotEmpty() }?.let { { RestStanding(it, power, state.block.target as? Target.Power) } },
                         note = "Groep van Mark · $count roeiers",

@@ -48,6 +48,9 @@ class RowerSimulator(
     /** Optional fixed stroke rate; null derives it from power. */
     var targetSpm: Double? = null
 
+    /** Wander of the stroke rate around [targetSpm] in strokes per minute (a slow wave); 0 = exactly the target. */
+    var spmVariation: Double = 0.0
+
     /** Optional fixed steady-state heart rate (bpm); null derives it from power. */
     var heartRateOverride: Double? = null
 
@@ -68,7 +71,7 @@ class RowerSimulator(
     fun steadyHeartRate(watts: Double): Double = heartRateOverride ?: (if (watts <= 0.0) 70.0 else 85.0 + 0.4 * watts)
 
     /** Stroke rate for a power. */
-    fun spmFor(watts: Double): Double = targetSpm ?: (16.0 + (watts - 100.0) * 0.06).coerceIn(14.0, 36.0)
+    fun spmFor(watts: Double): Double = targetSpm?.let { it + spmVariation * sin(timeMs / 1000.0 * 0.45) } ?: (16.0 + (watts - 100.0) * 0.06).coerceIn(14.0, 36.0)
 
     /** Advances simulated time by [dtSec] seconds (in small internal steps) and reports what happened. */
     fun advance(dtSec: Double): SimStep {

@@ -163,7 +163,7 @@ class ConnectionCoordinatorTest : ViewModelTestBase() {
         val vm = track(WorkoutViewModel(workout, SilentSpeaker, sourcesProvider = { scope -> provider.create(scope, false) }))
         try {
             advanceTimeBy(1_000)
-            assertEquals(ErgLabel.WATERROWER, vm.ui.value.ergLabel)
+            assertEquals(ErgLabel.FTMS, vm.ui.value.ergLabel)
             assertEquals(ConnectionDot.SEARCHING, vm.ui.value.ergDot)
             assertFalse(vm.notFound.value)
             advanceTimeBy(10_500)

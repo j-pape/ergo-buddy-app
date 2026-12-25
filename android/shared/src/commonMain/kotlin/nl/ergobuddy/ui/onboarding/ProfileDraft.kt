@@ -17,8 +17,8 @@ data class ProfileDraft(
     val weightKg: String = "",
     val maxHr: String = "",
     val restHr: String = "",
-    /** true = the user knows the FTP and types it; false = skipped ("Nog niet"). */
-    val ftpKnown: Boolean = true,
+    /** true = the user knows the FTP and types it; false = "Nog niet", which is where a new user starts (the estimate is used until a test). */
+    val ftpKnown: Boolean = false,
     val ftp: String = "",
 ) {
     private fun String.num(): Double? = ProfileInput.decimal(this)

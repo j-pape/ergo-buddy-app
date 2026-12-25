@@ -70,7 +70,7 @@ class ScreenshotTest : ViewModelTestBase() {
         val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "phase-2e").apply { mkdirs() }
         val base = state(fixtures[0])
         val variants = mapOf(
-            "workout-waterrower-hr-zoekt" to base.copy(ergLabel = nl.ergobuddy.ui.workout.ErgLabel.WATERROWER, ergDot = nl.ergobuddy.erg.ConnectionDot.CONNECTED, hrDot = nl.ergobuddy.erg.ConnectionDot.SEARCHING),
+            "workout-waterrower-hr-zoekt" to base.copy(ergLabel = nl.ergobuddy.ui.workout.ErgLabel.FTMS, ergDot = nl.ergobuddy.erg.ConnectionDot.CONNECTED, hrDot = nl.ergobuddy.erg.ConnectionDot.SEARCHING),
             "workout-pm5-kwijt" to base.copy(ergLabel = nl.ergobuddy.ui.workout.ErgLabel.PM5, ergDot = nl.ergobuddy.erg.ConnectionDot.LOST, hrDot = null),
         )
         for ((name, ui) in variants) {

@@ -77,7 +77,7 @@ class RealSourcesTest : ViewModelTestBase() {
         try {
             advanceTimeBy(100)
             assertEquals(1, erg.connects)
-            assertEquals(ErgLabel.WATERROWER, vm.ui.value.ergLabel)
+            assertEquals(ErgLabel.FTMS, vm.ui.value.ergLabel)
             assertEquals(ConnectionDot.SEARCHING, vm.ui.value.ergDot)
             assertEquals(false, vm.debug.value.demoControls)
             erg.state.value = ErgConnState.Connected("S4 Comms")

@@ -46,12 +46,14 @@ import nl.ergobuddy.ui.onboarding.ProfileDraft.DraftField
 import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.compose.resources.stringResource
 
+/** The devices that are connected at the end of the introduction, by name; null = none of that kind. */
+data class ConnectedDevices(val rower: String? = null, val strap: String? = null)
+
 /** What the onboarding screens can do; the view model implements these. */
 class OnboardingActions(
     val onDraft: ((ProfileDraft) -> ProfileDraft) -> Unit = {},
     val onBack: () -> Unit = {},
     val onNext: () -> Unit = {},
-    val onSkipFtp: () -> Unit = {},
     /** Finishes the onboarding (saves the profile); the argument tells where to go next. */
     val onFinish: (OnboardingExit) -> Unit = {},
     /** "Ik heb een export": to the import, instead of the introduction. */
@@ -61,7 +63,9 @@ class OnboardingActions(
 enum class OnboardingExit { DASHBOARD, FIRST_WORKOUT, FTP_TEST }
 
 @Composable
-fun OnboardingScreen(state: OnboardingState, currentYear: Int, actions: OnboardingActions, devicesContent: @Composable () -> Unit = {}) {
+fun OnboardingScreen(
+    state: OnboardingState, currentYear: Int, actions: OnboardingActions, devicesContent: @Composable () -> Unit = {}, connected: ConnectedDevices = ConnectedDevices(),
+) {
     AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
         val step = state.step
         // a phone on its side with the keyboard open has room for one field and the buttons, no more: the header goes and the spacing tightens
@@ -76,7 +80,7 @@ fun OnboardingScreen(state: OnboardingState, currentYear: Int, actions: Onboardi
                     OnboardingStep.HEART -> Heart(state, currentYear, landscape, actions)
                     OnboardingStep.POWER -> Power(state, currentYear, landscape, actions)
                     OnboardingStep.DEVICES -> Devices(landscape, devicesContent)
-                    OnboardingStep.DONE -> Done(state, currentYear, landscape, actions)
+                    OnboardingStep.DONE -> Done(state, currentYear, landscape, actions, connected)
                 }
             }
             // tight: between the buttons, where it costs no height
@@ -141,9 +145,6 @@ private fun Header(step: OnboardingStep) {
 private fun Footer(state: OnboardingState, a: OnboardingActions, landscape: Boolean, between: (@Composable (Modifier) -> Unit)?) {
     val step = state.step
     if (step == OnboardingStep.WELCOME) return
-    // beside each other "Sla over" and "Klaar" do not fit a phone held upright: "Sla over" gets a line of its own
-    val skipAbove = !landscape && step == OnboardingStep.POWER && state.draft.ftpKnown
-    if (skipAbove) PillButton(stringResource(Res.string.ob_skip_ftp), a.onSkipFtp, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         BackLink(stringResource(Res.string.back), a.onBack)
         // the box keeps the room also when there is nothing to say, so the buttons stay where they are
@@ -151,7 +152,6 @@ private fun Footer(state: OnboardingState, a: OnboardingActions, landscape: Bool
         else if (step != OnboardingStep.DEVICES) Spacer1()
         when (step) {
             OnboardingStep.POWER -> {
-                if (state.draft.ftpKnown && !skipAbove) PillButton(stringResource(Res.string.ob_skip_ftp), a.onSkipFtp, style = ButtonStyle.OUTLINE)
                 PillButton(stringResource(Res.string.ob_done), a.onNext, trailingIcon = Glyph.CHEVRON_RIGHT)
             }
             OnboardingStep.DEVICES -> {
@@ -481,7 +481,7 @@ private fun Devices(landscape: Boolean, content: @Composable () -> Unit) {
 
 // ---- 06 klaar
 @Composable
-private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: OnboardingActions) {
+private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: OnboardingActions, connected: ConnectedDevices) {
     val d = state.draft
     val unknown = stringResource(Res.string.ob_not_set)
     val typedFtp = d.ftp.trim().toIntOrNull()?.takeIf { d.ftpKnown }
@@ -501,9 +501,12 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
                 }
                 SummaryRow(Glyph.BOLT, stringResource(Res.string.ob_sum_ftp)) {
                     if (ftpText != null) Txt(ftpText, 14, weight = FontWeight.Bold)
-                    else { Txt(stringResource(Res.string.ob_ftp_not_set), 14, weight = FontWeight.Bold); Badge(stringResource(Res.string.ob_later_badge), Modifier.padding(start = 8.dp), bg = Palette.warn, fg = Palette.ink) }
+                    else { Txt(stringResource(Res.string.ob_ftp_not_set), 14, weight = FontWeight.Bold); Badge(stringResource(Res.string.ob_later_badge), bg = Palette.warn, fg = Palette.ink) }
                 }
-                SummaryRow(Glyph.ROWER, stringResource(Res.string.ob_sum_device)) { Txt(stringResource(Res.string.dev_demo_name), 14, weight = FontWeight.Bold) }
+                // what is really connected (the demo rower is only what the app falls back on when there is nothing)
+                SummaryRow(Glyph.ROWER, stringResource(Res.string.ob_sum_device)) {
+                    Txt(listOfNotNull(connected.rower, connected.strap).joinToString(" · ").ifEmpty { stringResource(Res.string.ob_device_none) }, 14, weight = FontWeight.Bold)
+                }
             }
         }
     }, right = {
@@ -527,12 +530,14 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
     })
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryRow(icon: Glyph, label: String, value: @Composable () -> Unit) {
     // grows with the font: a value that does not fit on one line takes a second one
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GlyphIcon(icon, 16.dp, Palette.mute)
         Txt(label, 12, Modifier.width((72.dp * LocalDensity.current.fontScale).coerceIn(72.dp, 76.dp)), color = Palette.mute)
-        Row(verticalAlignment = Alignment.CenterVertically) { value() }
+        // a value with a badge next to it ("nog niet bepaald" and "Later") moves the badge to the next line at large text, never breaking a word
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) { value() }
     }
 }

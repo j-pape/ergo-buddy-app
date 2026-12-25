@@ -6,7 +6,7 @@ import nl.ergobuddy.core.workout.Workout
 import nl.ergobuddy.core.workout.WorkoutState
 
 /** Which ergometer the workout runs on (for the label in the status row). */
-enum class ErgLabel { DEMO, WATERROWER, PM5 }
+enum class ErgLabel { DEMO, FTMS, PM5 }
 
 /** Everything the (stateless) workout screen needs. */
 data class WorkoutUiState(

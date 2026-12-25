@@ -32,13 +32,26 @@ fun effortPowerFor(block: Block, preset: EffortPreset): Double {
 
 /** The stroke rate the simulated rower takes for a block with a stroke rate target; null = let it follow from the power. */
 fun effortSpmFor(block: Block, preset: EffortPreset): Double? {
-    val t = block.target as? Target.StrokeRate ?: return null
+    val t = block.target as? Target.StrokeRate ?: return effortSpmForRange(block, preset)
     return when (preset) {
         EffortPreset.TOO_LOW -> t.minSpm - 3.0
         EffortPreset.IN_RANGE -> (t.minSpm + t.maxSpm) / 2.0
         EffortPreset.TOO_HIGH -> t.maxSpm + 3.0
     }
 }
+
+/** A block with a stroke rate range next to its main target: the simulated rower rows in, below or above that range. */
+private fun effortSpmForRange(block: Block, preset: EffortPreset): Double? {
+    val r = block.spmRange ?: return null
+    return when (preset) {
+        EffortPreset.TOO_LOW -> r.first - 3.0
+        EffortPreset.IN_RANGE -> (r.first + r.last) / 2.0
+        EffortPreset.TOO_HIGH -> r.last + 3.0
+    }
+}
+
+/** How far the demo's stroke rate wanders around a stroke rate it was given for a range (not for a main stroke rate target, which must stay exact). */
+const val DEMO_SPM_VARIATION = 0.7
 
 private fun pick(p: EffortPreset, low: Double, mid: Double, high: Double) = when (p) {
     EffortPreset.TOO_LOW -> low
