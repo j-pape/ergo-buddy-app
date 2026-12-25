@@ -170,6 +170,8 @@ data class AccountStatus(
     val schedulesLimited: Boolean = false,
     /** The question "Schema's meesturen?" was answered. */
     val schedulesAsked: Boolean = false,
+    /** Schedules of the planner are, or may still be, at the account: consent is on, or it is off but they were kept or a deletion is not finished. */
+    val schedulesOnSite: Boolean = false,
 ) {
     enum class State { NOT_LINKED, LINKED, REVOKED }
 }
@@ -192,6 +194,7 @@ class AccountRepository(private val db: ErgoDatabase) {
             rejected = id?.let { db.sync().rejectedCount(it) } ?: 0,
             undecidedSessions = id?.let { db.sync().countUndecided(it) } ?: 0,
             schedulesConsent = account.schedulesConsent, deviceId = account.deviceId, schedulesLimited = db.plans().countLimited() > 0, schedulesAsked = account.schedulesAsked,
+            schedulesOnSite = id != null && (account.schedulesConsent || account.schedulesWipe || db.schedules().countGenerated(id) > 0),
         )
     }
 

@@ -36,6 +36,8 @@ import nl.ergobuddy.ui.devices.DevicesUiState
 import nl.ergobuddy.ui.devices.DevicesList
 import nl.ergobuddy.ui.app.LocalAccountAvailable
 import nl.ergobuddy.ui.app.LocalAccountLinked
+import nl.ergobuddy.ui.app.LocalSchedulesEnabled
+import nl.ergobuddy.ui.app.LocalSchedulesOnSite
 import nl.ergobuddy.ui.app.SettingsPage
 import nl.ergobuddy.ui.app.settingsPages
 import nl.ergobuddy.ui.app.glyph
@@ -114,14 +116,23 @@ fun PrivacyPage(
             Card(radius = 22.dp) {
                 Muted(stringResource(Res.string.priv_where), size = 11)
                 // what is there, in a word, and whether it is also on the site
+                val schedules = LocalSchedulesEnabled.current
                 val rows = if (linked) {
                     listOf(
                         Triple(Res.string.priv_profile, Res.string.priv_profile_sub_linked, true),
                         Triple(Res.string.priv_person, Res.string.priv_person_sub, false),
                         Triple(Res.string.priv_workouts_linked, Res.string.priv_workouts_sub_linked, true),
-                        Triple(Res.string.priv_plans, Res.string.priv_plans_sub, false),
-                        Triple(Res.string.priv_devices, Res.string.priv_devices_sub, false),
-                    )
+                    ) + (
+                        if (schedules) {
+                            // schedules are also on the site only when the owner said Ja (or what was sent is still there); the rest of the row never is
+                            listOf(
+                                Triple(Res.string.priv_schedules, Res.string.priv_schedules_sub, LocalSchedulesOnSite.current),
+                                Triple(Res.string.priv_fitness, Res.string.priv_fitness_sub, false),
+                            )
+                        } else {
+                            listOf(Triple(Res.string.priv_plans, Res.string.priv_plans_sub, false))
+                        }
+                        ) + listOf(Triple(Res.string.priv_devices, Res.string.priv_devices_sub, false))
                 } else {
                     listOf(
                         Triple(Res.string.priv_profile, Res.string.priv_profile_sub, false),
@@ -147,6 +158,7 @@ fun PrivacyPage(
                     Muted(
                         stringResource(
                             when {
+                                linked && LocalSchedulesEnabled.current -> Res.string.priv_footer_linked_schedules
                                 linked -> Res.string.priv_footer_linked
                                 LocalAccountAvailable.current -> Res.string.priv_footer_account
                                 else -> Res.string.priv_footer

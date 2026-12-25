@@ -12,6 +12,10 @@
     <string name="acc_received_title">NAAR JE TELEFOON</string>
     <string name="acc_received">Je eigen en gedeelde workouts, en favorieten</string>
     <string name="acc_sent_phone">Naam en versie van je telefoon</string>
+    <!-- With schedules switched on (SCHEDULES_ENABLED): the lists above and below say that schedules may go to the account, after a Ja. -->
+    <string name="acc_sent_schedules">Schema’s, alleen als je daar Ja voor kiest</string>
+    <string name="acc_received_schedules">Je eigen en gedeelde workouts, je schema’s, en favorieten</string>
+    <string name="acc_never_schedules">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
     <string name="acc_never">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, schema’s, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
     <string name="acc_link_title">Vul de code in</string>
     <string name="acc_link_help">Ga op ergo-buddy.nl naar Account, Gekoppelde app. Daar staat een code van 8 cijfers die 10 minuten geldig is.</string>
@@ -63,7 +67,13 @@
     <string name="priv_workouts_sub_linked">Met het verloop per seconde; demo’s niet</string>
     <string name="priv_plans">Schema’s en conditie</string>
     <string name="priv_plans_sub">En demo-trainingen en Bluetooth-logboeken</string>
+    <!-- With schedules switched on: the row above is two rows. -->
+    <string name="priv_schedules">Schema’s</string>
+    <string name="priv_schedules_sub">Je doel, wedstrijd, trainingsdagen en weken</string>
+    <string name="priv_fitness">Conditie</string>
+    <string name="priv_fitness_sub">En demo-trainingen en Bluetooth-logboeken</string>
     <string name="priv_footer_linked">Geen analytics, geen advertenties. Gekoppeld: de app stuurt je trainingen, favorieten, FTP, zones, gewicht en de naam en versie van je telefoon naar ergo-buddy.nl. Hartslag alleen met je toestemming. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
+    <string name="priv_footer_linked_schedules">Geen analytics, geen advertenties. Gekoppeld: de app stuurt je trainingen, favorieten, FTP, zones, gewicht en de naam en versie van je telefoon naar ergo-buddy.nl. Hartslag alleen met je toestemming. Schema’s alleen als je daar Ja voor kiest. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
     <string name="priv_your_data_text_linked">Bewaar een kopie van alles op dit toestel. Wat op de website staat download je daar.</string>
     <string name="priv_danger_text_linked">Wist alles van dit toestel. Op ergo-buddy.nl blijft het staan.</string>
     <string name="del_text_linked">Deze training verdwijnt uit je historie en uit je totalen, en bij het synchroniseren ook van ergo-buddy.nl. Dit kan niet ongedaan worden gemaakt.</string>

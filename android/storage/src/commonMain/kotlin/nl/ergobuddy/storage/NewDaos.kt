@@ -175,6 +175,10 @@ interface ScheduleDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsert(schedule: ScheduleEntity)
 
+    /** Schedules of the planner that the account holds, as far as this phone knows. */
+    @Query("SELECT COUNT(*) FROM schedules WHERE accountId = :accountId AND source = 'generated'")
+    suspend fun countGenerated(accountId: String): Int
+
     @Query("DELETE FROM schedules WHERE remoteId = :id")
     suspend fun delete(id: String)
 

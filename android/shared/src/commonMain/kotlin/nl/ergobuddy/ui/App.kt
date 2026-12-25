@@ -114,6 +114,8 @@ fun AppContent(vm: AppViewModel, host: AppHost) {
         LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
+        nl.ergobuddy.ui.app.LocalSchedulesEnabled provides (host.account?.schedulesEnabled == true),
+        nl.ergobuddy.ui.app.LocalSchedulesOnSite provides (account?.value?.status?.schedulesOnSite == true),
     ) { nl.ergobuddy.ui.share.ProvideShareDialog { Content(vm, host) } }
 }
 

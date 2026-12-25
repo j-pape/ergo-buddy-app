@@ -27,6 +27,7 @@ import nl.ergobuddy.storage.AccountStatus
 import nl.ergobuddy.storage.sync.LinkResult
 import nl.ergobuddy.storage.sync.SyncResult
 import nl.ergobuddy.ui.ACCOUNT_DELETE_URL
+import nl.ergobuddy.ui.app.LocalSchedulesEnabled
 import nl.ergobuddy.ui.components.*
 import nl.ergobuddy.ui.settings.ModalCard
 import nl.ergobuddy.ui.settings.PageBody
@@ -113,10 +114,13 @@ private fun Explanation(onStatement: () -> Boolean) {
         Txt(stringResource(Res.string.acc_intro_title), 16, weight = FontWeight.Bold)
         Muted(stringResource(Res.string.acc_intro), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 12)
         Muted(stringResource(Res.string.acc_sent_title), size = 11)
-        for (line in listOf(Res.string.acc_sent_sessions, Res.string.acc_sent_profile, Res.string.acc_sent_changes, Res.string.acc_sent_heart, Res.string.acc_sent_phone)) Line(stringResource(line))
+        val schedules = LocalSchedulesEnabled.current
+        val sent = listOf(Res.string.acc_sent_sessions, Res.string.acc_sent_profile, Res.string.acc_sent_changes) +
+            (if (schedules) listOf(Res.string.acc_sent_schedules) else emptyList()) + listOf(Res.string.acc_sent_heart, Res.string.acc_sent_phone)
+        for (line in sent) Line(stringResource(line))
         Muted(stringResource(Res.string.acc_received_title), Modifier.padding(top = 8.dp), size = 11)
-        Line(stringResource(Res.string.acc_received))
-        Muted(stringResource(Res.string.acc_never), Modifier.padding(top = 8.dp), size = 12)
+        Line(stringResource(if (schedules) Res.string.acc_received_schedules else Res.string.acc_received))
+        Muted(stringResource(if (schedules) Res.string.acc_never_schedules else Res.string.acc_never), Modifier.padding(top = 8.dp), size = 12)
         PrivacyStatementLink(onStatement, Modifier.padding(top = 8.dp))
     }
 }

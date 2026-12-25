@@ -427,4 +427,32 @@ class ScheduleSyncTest {
         assertEquals(4, plan(id).remoteVersion)
         assertTrue(!server.account().schedules.getValue(remote).document.contains("Site "), "the document of this phone replaced it")
     }
+
+    @Test
+    fun theAccountMayHoldSchedulesOfThePlannerOnlyAfterJaOrWhatWasSentIsStillThere() = runTest {
+        suspend fun onSite() = data.account.status().schedulesOnSite
+        link()
+        assertEquals(false, onSite(), "not asked yet")
+        // Nee: never, also with a plan of the planner on the phone
+        data.account.setSchedulesConsent(false)
+        generatedPlan()
+        sync()
+        assertEquals(false, onSite())
+        // Ja: on the site, also before anything was sent
+        data.account.setSchedulesConsent(true)
+        assertEquals(true, onSite())
+        sync()
+        // off, leaving what is there: still on the site
+        data.account.setSchedulesConsent(false, wipe = false)
+        assertEquals(true, onSite(), "what was sent is kept")
+        // off with deleting, not finished (no connection): still on the site until it is done
+        server.fail(Op.DELETE_SCHEDULE, Fault.Answer(null))
+        data.account.setSchedulesConsent(false, wipe = true)
+        assertEquals(true, onSite())
+        assertIs<SyncResult.Failed>(engine().sync(force = true))
+        assertEquals(true, onSite(), "the deletion has not finished")
+        now += 3_600_000
+        sync()
+        assertEquals(false, onSite(), "deleted: nothing of the planner is at the account")
+    }
 }
