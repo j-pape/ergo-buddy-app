@@ -40,6 +40,8 @@ class PlatformAccountTest {
     }
 
     @Test fun theVersionOfIosIsTheOneOfTheBundleAndBothPlatformsHaveTheSameVersion() {
+        // the iOS project is next to android/ in a checkout (CI); the build container only has android/
+        org.junit.Assume.assumeTrue(File("../../iosApp/project.yml").exists() || File("iosApp/project.yml").exists())
         val swift = source("../../iosApp/Sources/App.swift", "iosApp/Sources/App.swift")
         assertTrue("CFBundleShortVersionString" in swift)
         val plist = source("../../iosApp/Info.plist", "iosApp/Info.plist")
