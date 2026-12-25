@@ -125,11 +125,24 @@ object FitnessMeasurer {
                 )
                 return MeasurementResult(measurement, null, outcomes)
             }
-            if (block.kind == BlockKind.WARMUP) warmupSec += block.endSec - block.startSec
+            warmupSec += warmupContribution(block, power)
             val whole = power.meanOver(block.startSec * 1000L, block.endSec * 1000L, FitnessConfig.MAX_HOLD_MS).mean
             if (whole != null && whole >= FitnessConfig.HARD_EFFORT_FTP_FRACTION * workout.ftpW) hardBefore = true
         }
         return MeasurementResult(null, null, outcomes)
+    }
+
+    /**
+     * What a finished block adds to the warm-up of the blocks after it: a warm-up block its length (as it always did), a rest nothing, any other block
+     * the seconds in which was rowed (a pause, a part missed by joining a group late or standing still does not count).
+     */
+    private fun warmupContribution(block: FitnessBlock, power: TimedSeries): Int = when (block.kind) {
+        BlockKind.WARMUP -> block.endSec - block.startSec
+        BlockKind.REST -> 0
+        else -> (block.startSec until block.endSec).count { t ->
+            val w = power.valueAt(t * 1000L, FitnessConfig.MAX_HOLD_MS)
+            w != null && w > FitnessConfig.ROWING_MIN_POWER_W
+        }
     }
 
     /** The intensity rules on the means of a window; null = inside all bounds. */
