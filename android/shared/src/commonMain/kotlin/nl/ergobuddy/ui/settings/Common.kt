@@ -143,5 +143,6 @@ internal fun settingsSubtitle(page: SettingsPage): org.jetbrains.compose.resourc
     SettingsPage.DEVICES -> Res.string.set_devices_sub
     SettingsPage.ACCOUNT -> Res.string.set_account_sub
     SettingsPage.PRIVACY -> Res.string.set_privacy_sub
+    SettingsPage.SHARE -> Res.string.set_share_sub
     SettingsPage.ABOUT -> Res.string.set_about_sub
 }

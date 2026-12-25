@@ -40,7 +40,7 @@ import nl.ergobuddy.ui.plan.PlanController
 /** The five items of the menu; Games is a filter chip under Workouts, not a menu item. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
-enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, ABOUT }
+enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
 const val IMPORT_DETAIL = "import"

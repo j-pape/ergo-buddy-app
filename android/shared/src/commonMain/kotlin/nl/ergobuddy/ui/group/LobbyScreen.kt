@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -75,6 +76,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
     /** The question before a start that may leave people behind; null = none. */
     var askStart by remember { mutableStateOf<String?>(null) }
     var shareFailed by remember { mutableStateOf(false) }
+    var shareApp by remember { mutableStateOf(false) }
     // back does not slip out of a group that stays connected: it asks first
     BackHandler { askLeave = true }
     val text = stringResource(Res.string.grp_share_text, lobby.joinUrl)
@@ -104,6 +106,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 RoomHead(lobby) { askLeave = true }
                 Invite(lobby, share, portrait = false)
+                NoAppYet { shareApp = true }
                 if (shareFailed) Txt(stringResource(Res.string.grp_share_failed), 12, color = Palette.high)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (lobby.members.size <= ROWS_UP_TO) LazyColumn(Modifier.fillMaxSize()) {
@@ -123,11 +126,13 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                 RoomHead(lobby) { askLeave = true }
                 Invite(lobby, share, portrait = true)
+                NoAppYet { shareApp = true }
                 if (shareFailed) Txt(stringResource(Res.string.grp_share_failed), 12, color = Palette.high)
                 for (member in lobby.members) Member(member, canRemove(lobby, member)) { askRemove = member }
             }
         }
     }
+    if (shareApp) nl.ergobuddy.ui.share.ShareAppDialog(actions.onShare) { shareApp = false }
     if (askLeave) Confirm(
         stringResource(if (lobby.starter) Res.string.grp_stop_ask else Res.string.grp_leave_ask),
         stringResource(if (lobby.starter) Res.string.grp_stop else Res.string.grp_leave),
@@ -252,6 +257,15 @@ private fun Invite(lobby: Lobby, onShare: () -> Unit, portrait: Boolean) {
             PillButton(share, onShare, style = ButtonStyle.DARK, height = 48.dp)
         }
     }
+}
+
+/** Small, under the code: the way to the QR code and the link of the app itself, for somebody who has not installed it. */
+@Composable
+private fun NoAppYet(onClick: () -> Unit) {
+    Txt(
+        stringResource(Res.string.share_app_ask), 13, Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 14.dp),
+        color = Palette.mute, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+    )
 }
 
 /** A full boat: everybody as their letters with a mark for how ready they are. The starter taps somebody to remove them. */

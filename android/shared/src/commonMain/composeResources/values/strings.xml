@@ -63,6 +63,16 @@
     <!-- A heart rate block without heart rate: the target is a power (proposals) -->
     <string name="wk_no_hr_split">Geen hartslag: je doel is nu een split.</string>
     <string name="wk_no_hr_watt">Geen hartslag: je doel is nu in watt.</string>
+    <!-- Pass the app on (proposals) -->
+    <string name="set_share">Deel de app</string>
+    <string name="set_share_sub">Laat iemand naast je de app scannen of stuur de link</string>
+    <string name="share_app_scan">Naast je aan de roeimachine?</string>
+    <string name="share_app_scan_sub">Laat de ander deze code scannen met de camera van de telefoon. Dan opent de pagina om de app te installeren.</string>
+    <string name="share_app_ask">Heeft iemand de app nog niet?</string>
+    <string name="share_app_button">Link delen</string>
+    <string name="share_app_failed">Delen lukt niet op deze telefoon.</string>
+    <string name="share_app_qr_description">QR-code voor %1$s</string>
+    <string name="share_app_text">Ergo-Buddy, de trainingsapp voor je roeiergometer: %1$s</string>
     <string name="wk_unit_switch_action">Wissel tussen watt en split</string>
     <string name="wk_unit_spm">spm</string>
     <string name="wk_unit_min">min</string>
