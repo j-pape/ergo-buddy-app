@@ -506,7 +506,7 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
                 }
                 SummaryRow(Glyph.BOLT, stringResource(Res.string.ob_sum_ftp)) {
                     if (ftpText != null) Txt(ftpText, 14, weight = FontWeight.Bold)
-                    else { Txt(stringResource(Res.string.ob_ftp_not_set), 14, weight = FontWeight.Bold); Badge(stringResource(Res.string.ob_later_badge), Modifier.padding(start = 8.dp), bg = Palette.warn, fg = Palette.ink) }
+                    else { Txt(stringResource(Res.string.ob_ftp_not_set), 14, weight = FontWeight.Bold); Badge(stringResource(Res.string.ob_later_badge), bg = Palette.warn, fg = Palette.ink) }
                 }
                 // what is really connected (the demo rower is only what the app falls back on when there is nothing)
                 SummaryRow(Glyph.ROWER, stringResource(Res.string.ob_sum_device)) {
@@ -535,12 +535,14 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
     })
 }
 
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun SummaryRow(icon: Glyph, label: String, value: @Composable () -> Unit) {
     // grows with the font: a value that does not fit on one line takes a second one
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GlyphIcon(icon, 16.dp, Palette.mute)
         Txt(label, 12, Modifier.width((72.dp * LocalDensity.current.fontScale).coerceIn(72.dp, 76.dp)), color = Palette.mute)
-        Row(verticalAlignment = Alignment.CenterVertically) { value() }
+        // a value with a badge next to it ("nog niet bepaald" and "Later") moves the badge to the next line at large text, never breaking a word
+        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.Center, itemVerticalAlignment = Alignment.CenterVertically) { value() }
     }
 }
