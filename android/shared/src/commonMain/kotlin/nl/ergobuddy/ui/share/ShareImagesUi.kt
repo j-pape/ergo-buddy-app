@@ -165,7 +165,8 @@ internal fun ShareImagesDialog(record: SessionRecord, utcOffsetMinutes: Int, sha
     var message by remember { mutableStateOf<Pair<String, Boolean>?>(null) }
     // one action at a time: a second tap while saving or sharing does nothing
     var busy by remember { mutableStateOf(false) }
-    val saved = stringResource(Res.string.share_saved, "Pictures/Ergo-Buddy")
+    val ios = nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS
+    val saved = if (ios) stringResource(Res.string.share_saved_ios) else stringResource(Res.string.share_saved, "Pictures/Ergo-Buddy")
     val saveFailed = stringResource(Res.string.share_save_failed)
     val shareFailed = stringResource(Res.string.share_share_failed)
     val done = (rendering as? Rendering.Done)?.images
@@ -207,7 +208,7 @@ internal fun ShareImagesDialog(record: SessionRecord, utcOffsetMinutes: Int, sha
         }
     }
     val buttons: @Composable (Boolean) -> Unit = { compact ->
-        PillButton(stringResource(Res.string.share_save), saveAction, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, enabled = done != null && !busy, height = if (compact) 48.dp else 52.dp)
+        PillButton(stringResource(if (ios) Res.string.share_save_ios else Res.string.share_save), saveAction, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, enabled = done != null && !busy, height = if (compact) 48.dp else 52.dp)
         PillButton(stringResource(Res.string.share_share), shareAction, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, enabled = done != null && !busy, height = if (compact) 48.dp else 52.dp)
     }
 

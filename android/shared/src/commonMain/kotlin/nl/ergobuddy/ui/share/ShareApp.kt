@@ -40,7 +40,7 @@ private fun CodeAndButton(onShare: (String) -> Boolean, codeSize: Dp, modifier: 
         QrCode(codeSize, description = stringResource(Res.string.share_app_qr_description, AppLink.SHOWN))
         Txt(AppLink.SHOWN, 16, weight = FontWeight.Bold, align = TextAlign.Center)
         PillButton(stringResource(Res.string.share_app_button), { failed = !onShare(text) }, Modifier.fillMaxWidth(), ButtonStyle.DARK, height = 52.dp)
-        if (failed) Txt(stringResource(Res.string.share_app_failed), 12, color = Palette.high, align = TextAlign.Center)
+        if (failed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high, align = TextAlign.Center)
     }
 }
 
