@@ -2,6 +2,7 @@ package nl.ergobuddy.core.workout
 
 import nl.ergobuddy.core.session.SessionRecorder
 import nl.ergobuddy.core.workout.library.TargetSpec
+import nl.ergobuddy.core.workout.library.resolve
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -171,5 +172,36 @@ class HeartRateStandInTest {
         val kept = SessionRecorder(Workout("t", listOf(hrBlock)), "x", null).build(true, 0, e.last.totalElapsedMs, e.last.blockResults)
         assertTrue(kept.blocks.single().targetText.endsWith("bpm"), kept.blocks.single().targetText)
         assertNotEquals("", kept.blocks.single().targetText)
+    }
+
+    @Test fun anOwnWorkoutWithAPercentageOfMaximumHeartRateGetsAStandInToo() {
+        val json = """{"schemaVersion":1,"name":"Eigen","steps":[{"type":"block","name":"Rustig","kind":"interval","length":{"type":"time","seconds":600},"target":{"type":"heartRatePctMax","min":60,"max":75}}]}"""
+        val parsed = (nl.ergobuddy.core.workout.exchange.ExchangeParser.parse(json) as nl.ergobuddy.core.workout.exchange.ExchangeResult.Readable).workout
+        val template = nl.ergobuddy.core.workout.library.WorkoutTemplate("own", "Eigen", nl.ergobuddy.core.workout.library.WorkoutCategory.DUUR, "", parsed.templates(200))
+        val resolved = template.resolve(nl.ergobuddy.core.workout.library.ResolveContext(nl.ergobuddy.core.profile.EffectiveFtp(200, false), HeartRateZones(maxHr = 185)))
+        val block = resolved.blocks.single()
+        assertEquals(Target.HeartRate(111, 139), block.target)
+        assertEquals(HeartRateStandIn.power(TargetSpec.HeartRatePctMax(60, 75), 200), block.heartRateStandIn)
+        val d = Driver(WorkoutEngine(resolved))
+        d.seconds(10)
+        assertEquals(block.heartRateStandIn, d.last.block.target)
+        assertTrue(d.last.onStandIn)
+        d.seconds(1, hr = 130.0)
+        assertTrue(d.last.onStandIn, "not yet 5 s of heart rate")
+    }
+
+    @Test fun theStateSaysWhenItIsOnTheStandIn() {
+        val d = driver(hrBlock)
+        d.seconds(5, hr = 140.0)
+        assertTrue(!d.last.onStandIn)
+        d.seconds(20, hr = null)
+        assertTrue(d.last.onStandIn)
+    }
+
+    @Test fun theLibraryHasSixHeartRateWorkoutsAndEveryOneHasAStandIn() {
+        val ctx = nl.ergobuddy.core.workout.library.ResolveContext(nl.ergobuddy.core.profile.EffectiveFtp(200, false), HeartRateZones(maxHr = 185))
+        val withHr = nl.ergobuddy.core.workout.library.WorkoutLibrary.all.filter { w -> w.blocks.any { it.target is TargetSpec.HeartRateZone || it.target is TargetSpec.HeartRatePctMax } }
+        assertEquals(6, withHr.size, withHr.map { it.id }.toString())
+        for (w in withHr) for (b in w.resolve(ctx).blocks) assertEquals(b.target is Target.HeartRate, b.heartRateStandIn != null, "${w.id}: ${b.name}")
     }
 }
