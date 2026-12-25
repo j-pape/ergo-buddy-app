@@ -46,6 +46,9 @@ import nl.ergobuddy.ui.onboarding.ProfileDraft.DraftField
 import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.compose.resources.stringResource
 
+/** The devices that are connected at the end of the introduction, by name; null = none of that kind. */
+data class ConnectedDevices(val rower: String? = null, val strap: String? = null)
+
 /** What the onboarding screens can do; the view model implements these. */
 class OnboardingActions(
     val onDraft: ((ProfileDraft) -> ProfileDraft) -> Unit = {},
@@ -61,7 +64,9 @@ class OnboardingActions(
 enum class OnboardingExit { DASHBOARD, FIRST_WORKOUT, FTP_TEST }
 
 @Composable
-fun OnboardingScreen(state: OnboardingState, currentYear: Int, actions: OnboardingActions, devicesContent: @Composable () -> Unit = {}) {
+fun OnboardingScreen(
+    state: OnboardingState, currentYear: Int, actions: OnboardingActions, devicesContent: @Composable () -> Unit = {}, connected: ConnectedDevices = ConnectedDevices(),
+) {
     AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
         val step = state.step
         // a phone on its side with the keyboard open has room for one field and the buttons, no more: the header goes and the spacing tightens
@@ -76,7 +81,7 @@ fun OnboardingScreen(state: OnboardingState, currentYear: Int, actions: Onboardi
                     OnboardingStep.HEART -> Heart(state, currentYear, landscape, actions)
                     OnboardingStep.POWER -> Power(state, currentYear, landscape, actions)
                     OnboardingStep.DEVICES -> Devices(landscape, devicesContent)
-                    OnboardingStep.DONE -> Done(state, currentYear, landscape, actions)
+                    OnboardingStep.DONE -> Done(state, currentYear, landscape, actions, connected)
                 }
             }
             // tight: between the buttons, where it costs no height
@@ -481,7 +486,7 @@ private fun Devices(landscape: Boolean, content: @Composable () -> Unit) {
 
 // ---- 06 klaar
 @Composable
-private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: OnboardingActions) {
+private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: OnboardingActions, connected: ConnectedDevices) {
     val d = state.draft
     val unknown = stringResource(Res.string.ob_not_set)
     val typedFtp = d.ftp.trim().toIntOrNull()?.takeIf { d.ftpKnown }
@@ -503,7 +508,10 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
                     if (ftpText != null) Txt(ftpText, 14, weight = FontWeight.Bold)
                     else { Txt(stringResource(Res.string.ob_ftp_not_set), 14, weight = FontWeight.Bold); Badge(stringResource(Res.string.ob_later_badge), Modifier.padding(start = 8.dp), bg = Palette.warn, fg = Palette.ink) }
                 }
-                SummaryRow(Glyph.ROWER, stringResource(Res.string.ob_sum_device)) { Txt(stringResource(Res.string.dev_demo_name), 14, weight = FontWeight.Bold) }
+                // what is really connected (the demo rower is only what the app falls back on when there is nothing)
+                SummaryRow(Glyph.ROWER, stringResource(Res.string.ob_sum_device)) {
+                    Txt(listOfNotNull(connected.rower, connected.strap).joinToString(" · ").ifEmpty { stringResource(Res.string.ob_device_none) }, 14, weight = FontWeight.Bold)
+                }
             }
         }
     }, right = {

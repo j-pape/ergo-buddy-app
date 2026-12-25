@@ -92,6 +92,9 @@ class OnboardingWalkTest : ViewModelTestBase() {
                 picture("heart")
                 tap("Volgende")
                 at(OnboardingStep.POWER)
+                // a new user starts on "Nog niet": Klaar works at once; the field comes with "Ik ken mijn FTP"
+                reachable("Ik ken mijn FTP")
+                tap("Ik ken mijn FTP")
                 tap("Klaar")
                 visible("Vul je FTP in.")
                 typeAt(0, "230")
@@ -151,6 +154,8 @@ class OnboardingWalkTest : ViewModelTestBase() {
                 val n = nodes().firstOrNull { text in texts(it) }
                 if (n != null && whole(n) && n.boundsInRoot.bottom <= usable) return
                 scene.sendPointerEvent(PointerEventType.Scroll, Offset(w * 0.75f, usable * 0.6f), scrollDelta = Offset(0f, 5f))
+                // the left pane of a landscape step scrolls on its own
+                scene.sendPointerEvent(PointerEventType.Scroll, Offset(w * 0.25f, usable * 0.6f), scrollDelta = Offset(0f, 5f))
                 settle()
             }
             node(text, clickable = false)

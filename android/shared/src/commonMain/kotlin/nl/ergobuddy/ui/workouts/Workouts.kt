@@ -348,7 +348,7 @@ fun WorkoutDetailScreen(
                     Txt("${if (count == 1) stringResource(Res.string.own_one_block) else stringResource(Res.string.wk_blocks, count)}$avg", 13, color = Palette.darkMute)
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         for (c in chips) {
-                            val name = stringResource(when (c.label) { ChipLabel.DEMO -> Res.string.dev_demo_name; ChipLabel.WATERROWER -> Res.string.wk_device_waterrower; ChipLabel.PM5 -> Res.string.wk_device_pm5; ChipLabel.STRAP -> Res.string.wk_device_hr })
+                            val name = stringResource(when (c.label) { ChipLabel.DEMO -> Res.string.dev_demo_name; ChipLabel.FTMS -> Res.string.wk_device_rower; ChipLabel.PM5 -> Res.string.wk_device_pm5; ChipLabel.STRAP -> Res.string.wk_device_hr })
                             if (c.connected) Badge("● $name", bg = Palette.softIn, fg = Palette.good)
                             else Badge("○ " + stringResource(Res.string.dev_chip_searching, name), bg = Palette.warn, fg = Palette.ink)
                         }

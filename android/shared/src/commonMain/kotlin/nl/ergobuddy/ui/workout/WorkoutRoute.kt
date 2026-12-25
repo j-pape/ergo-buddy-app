@@ -190,7 +190,7 @@ fun StopDialog(inRamp: Boolean, onContinue: () -> Unit, onEndRamp: () -> Unit, o
 /** "Waterrower niet gevonden" with the two ways out. */
 @Composable
 private fun NotFoundBanner(label: ErgLabel, onRetry: () -> Unit, onDemo: () -> Unit) {
-    val device = stringResource(if (label == ErgLabel.PM5) Res.string.wk_device_pm5 else Res.string.wk_device_waterrower)
+    val device = stringResource(if (label == ErgLabel.PM5) Res.string.wk_device_pm5 else Res.string.wk_device_rower)
     nl.ergobuddy.ui.components.Card(color = Palette.dark, radius = 18.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 10.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             nl.ergobuddy.ui.components.Txt(stringResource(Res.string.wk_not_found, device), 15, weight = androidx.compose.ui.text.font.FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)

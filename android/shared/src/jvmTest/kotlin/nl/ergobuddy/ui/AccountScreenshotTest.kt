@@ -48,7 +48,7 @@ class AccountScreenshotTest : ViewModelTestBase() {
         name = "Sanne", birthYear = 1986, sex = Sex.VROUW, weightKg = 78.0, heightCm = 184, maxHr = 185, restHr = 52, createdAt = 1, onboardingDone = true,
     )
 
-    private val sanneDraft = ProfileDraft(name = "Sanne", birthYear = "1986", sex = Sex.VROUW, weightKg = "78", maxHr = "185", restHr = "52", ftp = "200")
+    private val sanneDraft = ProfileDraft(name = "Sanne", birthYear = "1986", sex = Sex.VROUW, weightKg = "78", maxHr = "185", restHr = "52", ftp = "200", ftpKnown = true)
 
     private fun render(name: String, landscape: Boolean, host: TestHost, vm: AppViewModel) {
         val (w, h) = if (landscape) 2400 to 1080 else 1080 to 2400

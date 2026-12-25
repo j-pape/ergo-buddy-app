@@ -14,7 +14,6 @@
     <string name="wk_title_line">%1$s · Blok %2$d van %3$d · </string>
     <string name="wk_device_demo">Demo-roeimachine</string>
     <string name="wk_device_rower">Roeimachine</string>
-    <string name="wk_device_waterrower">Waterrower</string>
     <string name="wk_device_pm5">PM5</string>
     <string name="wk_state_searching">zoeken</string>
     <string name="wk_state_lost">weg</string>
@@ -255,6 +254,7 @@
     <string name="ob_sum_about">Over jou</string>
     <string name="ob_sum_heart">Hartslag</string>
     <string name="ob_sum_ftp">FTP</string>
+    <string name="ob_device_none">Nog niet gekoppeld</string>
     <string name="ob_sum_device">Apparaat</string>
     <string name="ob_ftp_not_set">nog niet bepaald</string>
     <string name="ob_later_badge">Later</string>

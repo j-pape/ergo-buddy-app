@@ -18,7 +18,7 @@ import nl.ergobuddy.core.sim.toErgSample
 import nl.ergobuddy.core.sim.toErgStroke
 
 /** What the simulated rower is asked to do: [powerW] 0 means stop rowing; [spm] null derives the stroke rate from the power. */
-data class DemoEffort(val powerW: Double, val spm: Double? = null)
+data class DemoEffort(val powerW: Double, val spm: Double? = null, val spmVariation: Double = 0.0)
 
 /**
  * A simulated WaterRower-like ergometer: realistic data at about 1 Hz plus a stroke event per stroke (see [RowerSimulator] for the model).
@@ -51,8 +51,8 @@ class DemoErgometerSource(
     /** Current time acceleration factor. */
     val timeScale: Double get() = scale.value
 
-    fun setEffort(powerW: Double, spm: Double? = null) {
-        effort.value = DemoEffort(powerW, spm)
+    fun setEffort(powerW: Double, spm: Double? = null, spmVariation: Double = 0.0) {
+        effort.value = DemoEffort(powerW, spm, spmVariation)
     }
 
     fun setTimeScale(scale: Double) {
@@ -73,6 +73,7 @@ class DemoErgometerSource(
                 val e = effort.value
                 simulator.targetPowerW = e.powerW
                 simulator.targetSpm = e.spm
+                simulator.spmVariation = e.spmVariation
                 val step = simulator.advance(1.0)
                 for (s in step.strokes) _events.tryEmit(ErgEvent.Stroke(s.toErgStroke()))
                 _events.tryEmit(ErgEvent.Sample(step.sample.toErgSample()))

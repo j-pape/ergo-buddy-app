@@ -164,10 +164,12 @@ private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
             }
         },
     )
+    val connections by host.devices.connections.collectAsState()
+    fun connectedName(strap: Boolean) = connections.values.firstOrNull { (it.kind == nl.ergobuddy.core.ble.BleDeviceKind.HEART_RATE) == strap && it.state is nl.ergobuddy.erg.ErgConnState.Connected }?.name
     OnboardingScreen(state, vm.currentYear, actions, devicesContent = {
         val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
         DevicesList(ds, da, forget = false)
-    })
+    }, connected = nl.ergobuddy.ui.onboarding.ConnectedDevices(connectedName(strap = false), connectedName(strap = true)))
 }
 
 /** The import, reached from the first screen: with a profile from the file the introduction is over, without one it starts as before. */

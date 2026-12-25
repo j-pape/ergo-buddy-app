@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineScope
 import nl.ergobuddy.erg.ErgConnState
 import nl.ergobuddy.erg.ErgometerSource
 import nl.ergobuddy.core.present.PowerDisplay
+import nl.ergobuddy.core.workout.Target
 import nl.ergobuddy.core.workout.HeartRateZones
 import nl.ergobuddy.core.celebration.CelebrationKind
 import nl.ergobuddy.core.celebration.CelebrationPicker
@@ -173,8 +174,8 @@ class WorkoutViewModel(
             ergKind = erg.kind
             val label = when (erg.kind) {
                 ErgDeviceKind.PM5, ErgDeviceKind.DEMO_PM5 -> ErgLabel.PM5
-                ErgDeviceKind.FTMS_ROWER -> ErgLabel.WATERROWER
-                ErgDeviceKind.DEMO_WATERROWER -> if (sources.demo != null) ErgLabel.DEMO else ErgLabel.WATERROWER
+                ErgDeviceKind.FTMS_ROWER -> ErgLabel.FTMS
+                ErgDeviceKind.DEMO_WATERROWER -> if (sources.demo != null) ErgLabel.DEMO else ErgLabel.FTMS
             }
             _ui.update { it.copy(ergLabel = label, hrDot = if (sources.heartRate != null) ConnectionDot.SEARCHING else if (sources.demo != null) ConnectionDot.CONNECTED else null) }
             // start collecting before connecting: the sources have no replay
@@ -338,7 +339,9 @@ class WorkoutViewModel(
 
     private fun applyPreset(p: EffortPreset, st: WorkoutState = _ui.value.engine) {
         val w = effortPowerFor(st.block, p)
-        demo?.setEffort(w, manualSpm?.toDouble() ?: effortSpmFor(st.block, p))
+        // the stroke rate follows the block (a range next to the target wanders a little, a main stroke rate target stays exact)
+        val wander = if (manualSpm == null && st.block.target !is Target.StrokeRate && st.block.spmRange != null) nl.ergobuddy.core.sim.DEMO_SPM_VARIATION else 0.0
+        demo?.setEffort(w, manualSpm?.toDouble() ?: effortSpmFor(st.block, p), wander)
         _debug.update { it.copy(powerW = w.toInt()) }
     }
 

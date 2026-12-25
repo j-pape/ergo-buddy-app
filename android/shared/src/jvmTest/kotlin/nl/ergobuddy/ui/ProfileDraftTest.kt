@@ -5,11 +5,17 @@ import nl.ergobuddy.ui.onboarding.ProfileDraft
 import nl.ergobuddy.ui.onboarding.ProfileDraft.DraftField
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProfileDraftTest {
-    private val ok = ProfileDraft(name = "Sanne", birthYear = "1986", weightKg = "78,5")
+    private val ok = ProfileDraft(name = "Sanne", birthYear = "1986", weightKg = "78,5", ftpKnown = true)
+
+    @Test fun aNewUserStartsOnNotYet() {
+        assertFalse(ProfileDraft().ftpKnown)
+        assertTrue(ProfileDraft(name = "Sanne", birthYear = "1986", weightKg = "78,5").powerErrors().isEmpty())
+    }
 
     @Test fun validAboutHasNoErrors() = assertTrue(ok.aboutErrors(2026).isEmpty())
 

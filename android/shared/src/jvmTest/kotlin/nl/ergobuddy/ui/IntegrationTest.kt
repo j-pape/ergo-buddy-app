@@ -107,7 +107,7 @@ class BackAndRowsTest : ViewModelTestBase() {
         val h = KnownDevice("AA:02", "Polar", BleDeviceKind.HEART_RATE, 4)
         assertEquals(listOf(DeviceChip(ChipLabel.DEMO, true)), deviceChips(emptyMap(), emptyList()))
         assertEquals(listOf(DeviceChip(ChipLabel.DEMO, true)), deviceChips(emptyMap(), listOf(h)), "a strap alone does not leave the demo")
-        assertEquals(listOf(DeviceChip(ChipLabel.WATERROWER, false), DeviceChip(ChipLabel.STRAP, false)), deviceChips(emptyMap(), listOf(k, h)))
+        assertEquals(listOf(DeviceChip(ChipLabel.FTMS, false), DeviceChip(ChipLabel.STRAP, false)), deviceChips(emptyMap(), listOf(k, h)))
         val conns = mapOf(
             "AA:03" to DeviceConnection("AA:03", "PM5", BleDeviceKind.PM5, ErgConnState.Connected("PM5")),
             "AA:02" to DeviceConnection("AA:02", "Polar", BleDeviceKind.HEART_RATE, ErgConnState.Connecting),

@@ -149,7 +149,7 @@ private fun WorkoutContent(
     val deviceName = stringResource(
         when (ui.ergLabel) {
             ErgLabel.DEMO -> Res.string.wk_device_demo
-            ErgLabel.WATERROWER -> Res.string.wk_device_waterrower
+            ErgLabel.FTMS -> Res.string.wk_device_rower
             ErgLabel.PM5 -> Res.string.wk_device_pm5
         },
     )
