@@ -17,7 +17,7 @@
     <string name="wk_device_pm5">PM5</string>
     <string name="wk_state_searching">zoeken</string>
     <string name="wk_state_lost">weg</string>
-    <string name="wk_device_hr">Hartband</string>
+    <string name="wk_device_hr">Hartslagband</string>
     <string name="wk_voice_on">stem aan</string>
     <string name="wk_voice_off">stem uit</string>
     <string name="wk_btn_voice_on">Stem aan</string>
@@ -235,8 +235,8 @@
     <string name="ob_pw_zones">Jouw vermogenszones</string>
     <string name="ob_pct_of_ftp">% van FTP</string>
     <string name="ob_without_ftp">Zonder FTP</string>
-    <string name="ob_without_ftp_text">Tot je FTP bekend is, hebben doelen in workouts vaste waarden: watt, hartslag of split.</string>
-    <string name="ob_without_ftp_text2">Na de FTP-test rekenen we je vermogenszones en de bijbehorende splits automatisch uit.</string>
+    <string name="ob_without_ftp_text">Tot je FTP bekend is, rekent de app met een schatting. Je doelen passen daarbij.</string>
+    <string name="ob_without_ftp_text2">Na de FTP-test rekenen we je vermogenszones en de bijbehorende splits precies uit.</string>
     <string name="ob_skip_ftp">Sla over — ik weet mijn FTP nog niet</string>
     <string name="ob_done">Klaar</string>
     <string name="ob_devices_title">Koppel je apparaten</string>
@@ -270,7 +270,7 @@
     <string name="prof_local">Lokaal profiel op dit toestel</string>
     <string name="prof_physical">FYSIEKE GEGEVENS</string>
     <string name="prof_ftp_none">Nog niet bepaald</string>
-    <string name="prof_ftp_none_text">Doe de FTP-test voor vermogenszones en splits. Tot dan gelden vaste watt, hartslag of split.</string>
+    <string name="prof_ftp_none_text">Doe de FTP-test voor je eigen vermogenszones en splits. Tot dan rekent de app met een schatting.</string>
     <string name="prof_ftp_test">FTP-test doen</string>
     <string name="prof_ftp_type">Of typ je FTP in</string>
     <string name="prof_wkg">%1$s W/kg</string>
