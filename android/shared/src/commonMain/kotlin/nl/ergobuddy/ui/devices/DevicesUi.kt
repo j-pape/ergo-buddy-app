@@ -195,7 +195,7 @@ fun SearchHeader(state: DevicesUiState, actions: DeviceActions) {
         SearchPhase.DONE_NOTHING -> stringResource(Res.string.dev_none_sub)
         SearchPhase.TOO_FREQUENT -> stringResource(Res.string.dev_too_frequent, (state.scanState as? ErgConnState.ScanTooFrequent)?.retryAfterSec ?: 30)
         SearchPhase.BLUETOOTH_OFF -> stringResource(Res.string.dev_bt_off)
-        SearchPhase.NO_PERMISSION -> stringResource(Res.string.dev_need_permission)
+        SearchPhase.NO_PERMISSION -> stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.dev_need_permission_ios else Res.string.dev_need_permission)
         SearchPhase.FAILED -> (state.scanState as? ErgConnState.Failed)?.reason.orEmpty()
     }
     val bad = phase == SearchPhase.TOO_FREQUENT || phase == SearchPhase.BLUETOOTH_OFF || phase == SearchPhase.FAILED

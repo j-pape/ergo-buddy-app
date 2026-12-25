@@ -62,6 +62,11 @@ private fun NavItem.label(): StringResource = when (this) {
 /** Whether this build has the optional account; without it there is no Account page. */
 val LocalAccountAvailable = staticCompositionLocalOf { false }
 
+/** The platform the app runs on: a few texts are only true on one of them (see the `_ios` strings). */
+enum class AppPlatform { ANDROID, IOS }
+
+val LocalAppPlatform = staticCompositionLocalOf { AppPlatform.ANDROID }
+
 /** An account is linked: what the screens say about where the data is follows. */
 val LocalAccountLinked = staticCompositionLocalOf { false }
 

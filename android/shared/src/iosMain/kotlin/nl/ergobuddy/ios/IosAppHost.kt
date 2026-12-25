@@ -29,6 +29,7 @@ internal class IosAppHost(
     override val groups: GroupController?,
 ) : AppHost {
     override val debugTools: Boolean = false
+    override val platform = nl.ergobuddy.ui.app.AppPlatform.IOS
     override val librariesFile: String = Licences.LIBRARIES_FILE_IOS
 
     override fun nowMs(): Long = (NSDate().timeIntervalSince1970 * 1000).toLong()
