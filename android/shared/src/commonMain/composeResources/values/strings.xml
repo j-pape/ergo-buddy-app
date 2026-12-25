@@ -60,6 +60,9 @@
     <string name="unit_pick_text">Alleen de weergave: je doelen, scores en gegevens blijven in watt.</string>
     <string name="prof_ftp_split_hint">Een split per 500 m, bijvoorbeeld 2:05. Je FTP wordt in watt bewaard.</string>
     <string name="err_ftp_split">Vul een split in tussen %1$s en %2$s.</string>
+    <!-- A heart rate block without heart rate: the target is a power (proposals) -->
+    <string name="wk_no_hr_split">Geen hartslag: je doel is nu een split.</string>
+    <string name="wk_no_hr_watt">Geen hartslag: je doel is nu in watt.</string>
     <string name="wk_unit_switch_action">Wissel tussen watt en split</string>
     <string name="wk_unit_spm">spm</string>
     <string name="wk_unit_min">min</string>

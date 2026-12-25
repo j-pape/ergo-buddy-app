@@ -179,7 +179,8 @@ private fun WorkoutContent(
             )
         }
     }
-    if (note != null) Box(Modifier.at(910f, 120f, 266f, 28f), contentAlignment = Alignment.CenterEnd) { DText(note, 16f, Modifier, color = Palette.ink, weight = FontWeight.Bold) }
+    // while the target is a power that stands in for heart rate, that hint takes the place of the note (below, where the unit is known)
+    if (note != null && !(s.onStandIn && ramp == null)) Box(Modifier.at(910f, 120f, 266f, 28f), contentAlignment = Alignment.CenterEnd) { DText(note, 16f, Modifier, color = Palette.ink, weight = FontWeight.Bold) }
     // invisible hit area for the debug panel
     Box(Modifier.at(470f, 120f, 260f, 28f).clickable(onClick = onTitle))
 
@@ -189,6 +190,11 @@ private fun WorkoutContent(
     val control = nl.ergobuddy.ui.components.LocalPowerDisplay.current
     val display = if (ramp != null) PowerDisplay.WATT else control.display
     val shownTarget = target?.let { ShownTarget.of(it, display) }
+    if (s.onStandIn && ramp == null) {
+        Box(Modifier.at(846f, 120f, 330f, 28f), contentAlignment = Alignment.CenterEnd) {
+            DText(stringResource(if (display == PowerDisplay.SPLIT) Res.string.wk_no_hr_split else Res.string.wk_no_hr_watt), 14f, Modifier, color = Palette.subtle, weight = FontWeight.Medium)
+        }
+    }
     val gauge = if (target != null && ts != null) gaugeModel(target, ts, display) else null
     // a stroke rate target is about the tempo, not about pushing harder
     val tempo = target is Target.StrokeRate

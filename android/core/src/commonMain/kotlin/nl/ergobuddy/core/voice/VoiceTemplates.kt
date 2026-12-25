@@ -302,7 +302,13 @@ object VoiceTemplates {
     fun compose(event: MotivationEvent, state: WorkoutState, blocks: List<Block>, together: Boolean = false, display: PowerDisplay? = null): Utterance? {
         val variant = event.key.substringAfterLast('_').toIntOrNull() ?: 0
         val list = templates[event.type] ?: return null
-        val block = blocks.getOrNull(event.blockIndex)
+        val planned = blocks.getOrNull(event.blockIndex)
+        // a heart rate block held against the power that stands in for it is announced with that power: the block of the moment, or the one ahead
+        val block = if (planned?.heartRateStandIn == null) planned else when (event.blockIndex) {
+            state.blockIndex -> state.block
+            state.blockIndex + 1 -> state.nextBlock ?: planned
+            else -> planned
+        }
         // Rest, warming-up and cool-down are not for cheering: those get the plain lines only.
         val calm = block != null && block.kind in CALM_KINDS
         // in a rest there is nothing to encourage at all, also not on the way through a rest over a distance
