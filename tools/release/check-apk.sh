@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Controleert een APK die gedeeld gaat worden: pakketnaam, versienaam en -code, geldige handtekening (niet de debug-sleutel), niet debugbaar en alleen
 # verwachte rechten. Gebruik: tools/release/check-apk.sh <apk> <versienaam> <versiecode>
-# Op de tweede regel staat of groepen (samen roeien) in de APK zitten: "GROUPS ja|nee".
+# Op de tweede regel staat of groepen (samen roeien) in de APK zitten: "GROUPS ja|nee"; daarna of schema's (van de website en via het account) erin zitten: "SCHEDULES ja|nee".
 # Stopt met een foutmelding (en exitcode 1) bij een afwijking; anders staat op de laatste regel "CERT <sha256>" en op de eerste "PERMS <lijst>".
 set -uo pipefail
 APK="$(readlink -f "$1")"; VERSION="$2"; CODE="$3"
@@ -13,6 +13,8 @@ REPORT="$(docker run --rm -v "$(dirname "$APK")":/apk:ro --entrypoint bash "$IMA
     "$BT/aapt2" dump permissions "/apk/$0"
     echo "---RESOURCES"
     "$BT/aapt2" dump resources "/apk/$0" | grep -A2 "bool/groups_enabled"
+    echo "---SCHEDULES"
+    "$BT/aapt2" dump resources "/apk/$0" | grep -A2 "bool/schedules_enabled"
     echo "---MANIFEST"
     "$BT/aapt2" dump xmltree "/apk/$0" --file AndroidManifest.xml
     echo "---CERTS"
@@ -38,8 +40,11 @@ done
 types="$(sed -n 's/.*:foregroundServiceType([^)]*)=//p' <<<"$manifest" | tr '\n' ' ')"
 [ "$types" = "0x00000010 " ] || [ "$types" = "16 " ] || fail "voorgrondservice van een ander type dan alleen connectedDevice: '$types'"
 echo "PERMS $(sed -n "s/^uses-permission[^:]*: name='android.permission.\([^']*\)'.*/\1/p" <<<"$perms" | tr '\n' ' ')"
-GROUPS_IN=nee; grep -qE "\(\) (true|0xffffffff)" <<<"$res" && GROUPS_IN=ja
+res_groups="${res%%---SCHEDULES*}"; res_schedules="${res#*---SCHEDULES}"
+GROUPS_IN=nee; grep -qE "\(\) (true|0xffffffff)" <<<"$res_groups" && GROUPS_IN=ja
 echo "GROUPS $GROUPS_IN"
+SCHEDULES_IN=nee; grep -qE "\(\) (true|0xffffffff)" <<<"$res_schedules" && SCHEDULES_IN=ja
+echo "SCHEDULES $SCHEDULES_IN"
 echo "PKG $pkg"
 CERT_SHA="$(sed -n 's/^V[0-9.]* Signer: certificate SHA-256 digest: //p' <<<"$certs" | head -1)"
 echo "CERT $CERT_SHA"

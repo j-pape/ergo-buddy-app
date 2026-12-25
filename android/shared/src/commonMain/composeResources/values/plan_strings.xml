@@ -227,7 +227,7 @@
     <!-- Schedules from the account (proposals) -->
     <string name="plan_uploaded_fixed">Dit schema is zoals de maker het schreef. De app past het niet aan.</string>
     <string name="plan_rest_week">Rustweek: deze week staan er geen trainingen in.</string>
-    <string name="plan_offers_title">Schema's uit je account</string>
+    <string name="plan_offers_title">Schema’s uit je account</string>
     <string name="plan_offer_meta">%1$d weken · %2$d trainingen</string>
     <string name="plan_offer_start">Start dit schema</string>
     <string name="plan_offer_takeover">Hier overnemen</string>

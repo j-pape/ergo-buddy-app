@@ -85,6 +85,28 @@ class SchedulesTextsTest {
         }
     }
 
+    @Test fun theWipeTextNamesSchedulesOnlyWhileTheyMayBeAtTheAccount() {
+        fun wipe(schedules: Boolean, onSite: Boolean, block: UiHarness.() -> Unit) {
+            val h = UiHarness { App(true, schedules, onSite) { PrivacyPage(false, true, true, {}, {}, {}, {}, {}, {}) } }
+            h.frames(10)
+            h.block()
+            h.close()
+        }
+        wipe(schedules = false, onSite = true) { assertTrue(has("je trainingen, profiel en favorieten blijven daar")) }
+        wipe(schedules = true, onSite = false) { assertTrue(has("je trainingen, profiel en favorieten blijven daar")); assertTrue(!has("schema’s blijven daar")) }
+        wipe(schedules = true, onSite = true) { assertTrue(has("je trainingen, profiel, favorieten en schema’s blijven daar")) }
+    }
+
+    @Test fun theFooterBeforeLinkingMentionsSchedulesOnlyWithTheFeature() {
+        for (schedules in listOf(false, true)) {
+            val h = UiHarness { App(false, schedules, false) { Privacy(false) } }
+            h.frames(10)
+            assertEquals(schedules, h.has("gaan je trainingen, en als je dat kiest je schema’s, naar ergo-buddy.nl"))
+            assertEquals(!schedules, h.has("gaan je trainingen naar ergo-buddy.nl"))
+            h.close()
+        }
+    }
+
     @Test fun pictures() {
         val linked = AccountUiState(AccountStatus(AccountStatus.State.LINKED, "Sanne de Vries", true, 1_797_845_400_000, schedulesConsent = true, schedulesOnSite = true))
         for (landscape in listOf(true, false)) {

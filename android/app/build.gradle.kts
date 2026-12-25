@@ -16,11 +16,12 @@ val accountEnabled = (project.findProperty("accountEnabled") as String?) != "fal
 // INTERNET permission of the account build, so without the account there are no groups either.
 val groupsEnabled = accountEnabled && (project.findProperty("groupsEnabled") as String?) != "false"
 
-// Schedules that somebody else made (website, AI guide) are switched off until they can be delivered through the account: -PschedulesEnabled=true turns them on.
-val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled") as String?) == "true"
+// Schedules (from the website and the planner's own, through the account) are part of every build since 0.5.0; -PschedulesEnabled=false leaves them out. They need
+// the account, so without it there are no schedules either.
+val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled") as String?) != "false"
 
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
-val appVersion = (project.findProperty("appVersion") as String?) ?: "0.4.1"
+val appVersion = (project.findProperty("appVersion") as String?) ?: "0.5.0"
 
 // Signing of the release build: an untracked keystore.properties (see tools/release/create-keystore.sh). Looked up in android/signing/ (git ignores that
 // folder; tools/release/build-release.sh puts the signing files there for the build and removes them afterwards) and then next to this project; the
@@ -52,6 +53,8 @@ android {
         buildConfigField("boolean", "SCHEDULES_ENABLED", "$schedulesEnabled")
         // the join link is only claimed by a build that can join (AndroidManifest.xml)
         resValue("bool", "groups_enabled", "$groupsEnabled")
+        // for tools/release/check-apk.sh: whether the APK has schedules
+        resValue("bool", "schedules_enabled", "$schedulesEnabled")
     }
 
     signingConfigs {

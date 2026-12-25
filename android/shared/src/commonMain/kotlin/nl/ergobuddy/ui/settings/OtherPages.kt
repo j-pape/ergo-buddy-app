@@ -160,6 +160,7 @@ fun PrivacyPage(
                             when {
                                 linked && LocalSchedulesEnabled.current -> Res.string.priv_footer_linked_schedules
                                 linked -> Res.string.priv_footer_linked
+                                LocalAccountAvailable.current && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
                                 LocalAccountAvailable.current -> Res.string.priv_footer_account
                                 else -> Res.string.priv_footer
                             },
@@ -191,7 +192,9 @@ fun PrivacyPage(
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.softHigh), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.TRASH, 17.dp, Palette.high) }
                 Txt(stringResource(Res.string.wipe_title), 19, weight = FontWeight.Bold)
             }
-            Muted(stringResource(if (linked) Res.string.wipe_text_linked else Res.string.wipe_text), size = 13)
+            // schedules are named only while they may be at the account
+            val wipeLinked = if (LocalSchedulesEnabled.current && LocalSchedulesOnSite.current) Res.string.wipe_text_linked_schedules else Res.string.wipe_text_linked
+            Muted(stringResource(if (linked) wipeLinked else Res.string.wipe_text), size = 13)
             Row(Modifier.noIndicationClick { onExportFirst(!exportFirst) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(if (exportFirst) Palette.dark else Color.White).border(2.dp, Palette.dark, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                     if (exportFirst) GlyphIcon(Glyph.CHECK, 14.dp, Color.White)

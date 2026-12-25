@@ -8,6 +8,7 @@
 #   tools/release/build-release.sh --public              voor de store: faalt als de stemclips niet van Azure Speech komen (docs/voice.md)
 #   tools/release/build-release.sh --allow-dirty         proefbouw met niet-vastgelegde wijzigingen (alleen voor jezelf; het bestand krijgt -DIRTY en mag niet naar testers)
 #   tools/release/build-release.sh --clips <map>         map met de stemclips (*.ogg en manifest.json)
+#   tools/release/build-release.sh --no-schedules        zonder schema's (standaard zitten ze erin, vanaf 0.5.0)
 #   tools/release/build-release.sh --minify              met R8 (krimpen en versluieren); nog niet bewezen veilig, zie docs/release.md
 #
 # Wat het controleert (en bij een fout stopt): pakketnaam, versienaam en -code, ondertekend met JOUW sleutel (niet met de debug-sleutel), niet
@@ -23,13 +24,14 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SIGNING="${ERGO_SIGNING_DIR:-$HOME/.ergo-buddy-signing}"
 UPLOAD="${ERGO_UPLOAD_SIGNING_DIR:-$HOME/.ergo-buddy-upload}"
 IMAGE="${ERGO_BUILD_IMAGE:-ergo-buddy-android-build}"
-VERSION=""; BUILD=0; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"
+VERSION=""; BUILD=0; SCHEDULES=true; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
         --build) BUILD="$2"; shift 2 ;;
         --public) PUBLIC=true; shift ;;
         --minify) MINIFY=true; shift ;;
+        --no-schedules) SCHEDULES=false; shift ;;
         --clips) CLIPS_GIVEN="$2"; shift 2 ;;
         --allow-dirty) DIRTY_OK=true; shift ;;
         *) echo "Onbekende optie: $1" >&2; exit 2 ;;
@@ -90,7 +92,7 @@ if [ -n "$CLIPS" ]; then ADDED_CLIPS=true; "$ROOT/tools/voice/add-clips.sh" "$CL
 node "$ROOT/tools/voice/verify-clips.mjs" "$VOICE/nl" || { echo "De stemclips horen niet bij deze versie van de zinnen (docs/voice.md); niet gebouwd." >&2; exit 1; }
 CLIP_COUNT="$(find "$VOICE/nl" -name '*.ogg' | wc -l)"
 
-GRADLE_ARGS=("-PappVersion=$VERSION" "-PversionBuild=$BUILD")
+GRADLE_ARGS=("-PappVersion=$VERSION" "-PversionBuild=$BUILD" "-PschedulesEnabled=$SCHEDULES")
 $PUBLIC && GRADLE_ARGS+=("-PpublicRelease=true")
 $MINIFY && GRADLE_ARGS+=("-PreleaseMinify=true")
 echo "== Bouwen: versie $VERSION (code $CODE)$($PUBLIC && echo ', publieke release')$($MINIFY && echo ', met R8')"
@@ -126,7 +128,9 @@ AAB_CLIPS="$(sed -n 's/^ASSETS [0-9]* VOICE \([0-9]*\) .*/\1/p' <<<"$AAB_CHECK")
 [ "$AAB_CLIPS" = "$CLIP_COUNT" ] || { echo "FOUT: uit de bundle krijgt een telefoon $AAB_CLIPS van de $CLIP_COUNT stemclips; upload hem niet." >&2; exit 1; }
 ENGINE="$(sed -n 's/.*"engine"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$VOICE/nl/manifest.json" | head -1)"
 ON_MAIN="nee (geen release voor anderen)"; ! git -C "$ROOT" merge-base --is-ancestor HEAD origin/main 2>/dev/null || ON_MAIN=ja
-pkg="$(sed -n 's/^PKG //p' <<<"$CHECK")"; GROUPS_IN="$(sed -n 's/^GROUPS //p' <<<"$CHECK")"; PERMS="$(sed -n 's/^PERMS //p' <<<"$CHECK")"; CERT_SHA="$(sed -n 's/^CERT //p' <<<"$CHECK")"
+pkg="$(sed -n 's/^PKG //p' <<<"$CHECK")"; GROUPS_IN="$(sed -n 's/^GROUPS //p' <<<"$CHECK")"; SCHEDULES_IN="$(sed -n 's/^SCHEDULES //p' <<<"$CHECK")"; PERMS="$(sed -n 's/^PERMS //p' <<<"$CHECK")"; CERT_SHA="$(sed -n 's/^CERT //p' <<<"$CHECK")"
+WANT_SCHEDULES="nee"; ! $SCHEDULES || WANT_SCHEDULES="ja"
+[ "$SCHEDULES_IN" = "$WANT_SCHEDULES" ] || { echo "FOUT: de APK zegt SCHEDULES $SCHEDULES_IN, maar de bouw vroeg om $WANT_SCHEDULES; niet delen." >&2; exit 1; }
 mkdir -p "$ROOT/release-out"
 SUFFIX=""; [ -z "$DIRTY" ] || SUFFIX="-DIRTY"
 OUT="$ROOT/release-out/ergo-buddy-$VERSION-$CODE$SUFFIX.apk"
@@ -143,6 +147,7 @@ echo "  Uit commit:     $COMMIT$([ -z "$DIRTY" ] || echo ' MET NIET-VASTGELEGDE 
 echo "  Pakket:         $pkg, niet debugbaar"
 echo "  Ondertekend:    ja, certificaat SHA-256 $CERT_SHA"
 echo "  Groepen:        $GROUPS_IN (samen roeien en de link ergo-buddy.nl/groep)"
+echo "  Schema's:       $SCHEDULES_IN (van de website en via je account)"
 echo "  Rechten:        $PERMS"
 echo "  Stemclips:      $CLIP_COUNT, van $ENGINE$([ "$ENGINE" = edge ] && echo ' (edge-tts: alleen voor een kleine groep testers, niet voor het publiek; docs/voice.md)')"
 echo "  Grootte:        $SIZE"
