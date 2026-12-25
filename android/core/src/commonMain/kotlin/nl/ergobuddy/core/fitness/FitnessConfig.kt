@@ -36,8 +36,13 @@ object FitnessConfig {
     const val EVEN_STRETCH_SEC = 30
     /** ... has a mean power within this share of the window mean. From a source; "variation" read this way is our own assumption. */
     const val MAX_POWER_DEVIATION = 0.10
-    /** Total duration of warm-up blocks before the block. From a source. */
+    /**
+     * Rowing before the block: the planned (stored) duration of warm-up blocks, plus the seconds actually rowed in every other earlier block that is not
+     * a rest (a group workout leaves its warm-up out). From a source; counting rowed work blocks as warm-up is our own assumption.
+     */
     const val MIN_WARMUP_SEC = 5 * 60
+    /** A second counts as rowed when the power held at that moment (see [MAX_HOLD_MS]) is above this. Our own assumption. */
+    const val ROWING_MIN_POWER_W = 20.0
     /** No earlier block with a mean power at or above this share of FTP. From a source. */
     const val HARD_EFFORT_FTP_FRACTION = 1.00
 

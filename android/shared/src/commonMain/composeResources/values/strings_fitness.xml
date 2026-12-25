@@ -10,7 +10,7 @@
     <string name="fit_legend_last">laatste 5: ±%1$d W</string>
 
     <string name="fit_none_title">Nog geen metingen</string>
-    <string name="fit_none_text">Een training telt mee als er na de warming-up een werkblok van minstens 6 minuten in zit, gelijkmatig en stevig genoeg, met hartslagmeting.</string>
+    <string name="fit_none_text">Een training telt mee als er na minstens 5 minuten roeien een werkblok van minstens 6 minuten in zit, gelijkmatig en stevig genoeg, met hartslagmeting.</string>
     <string name="fit_more_one">Nog 1 training tot je eerste vergelijking</string>
     <string name="fit_more">Nog %1$d trainingen tot je eerste vergelijking</string>
     <string name="fit_more_new_one">Nog 1 training tot een nieuwe vergelijking</string>
@@ -38,7 +38,7 @@
     <string name="fit_skip_title">Je laatste training telde niet mee</string>
     <string name="fit_skip_hr">De hartslagmeting ontbrak (deels). Draag de band en controleer of hij verbonden is.</string>
     <string name="fit_skip_short">Er zat geen werkblok van 6 minuten of langer in.</string>
-    <string name="fit_skip_warmup">Er ging minder dan 5 minuten warming-up aan vooraf.</string>
+    <string name="fit_skip_warmup">Er ging minder dan 5 minuten roeien aan vooraf.</string>
     <string name="fit_skip_sprint">Het lange blok kwam na een heel zwaar blok.</string>
     <string name="fit_skip_uneven">Het vermogen was niet gelijkmatig genoeg.</string>
     <string name="fit_skip_easy">Het was te rustig: onder 60% van je FTP.</string>

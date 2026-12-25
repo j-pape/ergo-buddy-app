@@ -8,6 +8,7 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 - Valt je hartslag tijdens een blok weg, dan schakelt de app na 15 seconden over op dat doel.
 - Deel de app: laat iemand een QR-code scannen of stuur de link. Je vindt het bij Instellingen en in de wachtruimte van een groep.
 - De code van een groep bestaat voortaan uit cijfers: makkelijker om voor te lezen en in te typen.
+- Ook een training in een groep kan nu meetellen bij Conditie: eerdere blokken gelden als warming-up.
 
 ## 0.5.0
 
