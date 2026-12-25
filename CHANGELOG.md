@@ -2,6 +2,14 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.5.0
+
+- Schema’s van de website: maak er een op ergo-buddy.nl, ook met je eigen AI, en gebruik het in de app bij Schema.
+- Je schema loopt ook op een andere telefoon verder: de app onthoudt hoe ver je bent en welke trainingen klaar zijn.
+- Nieuw is de vraag “Schema’s meesturen?”. Jij kiest of je schema’s in je account komen en kunt dat altijd veranderen bij Instellingen, Account. Zeg je nee, dan gebeurt er niets, en je kunt ook laten wissen wat er al staat.
+- Het filter op duur in Workouts toont nu stukken: tot 30, 30 tot 45, 45 tot 60 en meer dan 60 minuten.
+- Tik je op Instellingen terwijl je al in Instellingen bent, dan ga je terug naar de lijst.
+
 ## 0.4.1
 
 - Verlaat je de app tijdens een demo-workout, dan wacht de demo op je. Met een echte roeimachine loopt je training gewoon door. In een groep loopt de klok voor iedereen door.

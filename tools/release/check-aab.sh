@@ -6,7 +6,7 @@
 #   - dat de bundle met de verwachte sleutel is ondertekend (upload- of app-sleutel);
 #   - dat een telefoon met een andere taal en schermdichtheid alle bestanden krijgt (teksten, stem, lettertypen);
 #   - dat de native bibliotheken op 16 KB-pagina's zijn uitgelijnd (eis van Play).
-# Laatste regels bij succes: "ASSETS <aantal> VOICE <aantal> FONTS <aantal>", "PERMS ...", "GROUPS ja|nee", "CERT <sha256>". Exitcode 1 bij een afwijking.
+# Laatste regels bij succes: "ASSETS <aantal> VOICE <aantal> FONTS <aantal>", "PERMS ...", "GROUPS ja|nee", "SCHEDULES ja|nee", "CERT <sha256>". Exitcode 1 bij een afwijking.
 set -euo pipefail
 AAB="$(readlink -f "$1")"; VERSION="$2"; CODE="$3"; EXPECTED="$4"
 IMAGE="${ERGO_BUILD_IMAGE:-ergo-buddy-android-build}"
@@ -78,5 +78,5 @@ with zipfile.ZipFile(work + "/universal.apk") as z:
                 sys.exit("FOUT: %s is niet op 16 KB uitgelijnd" % n)
 print("ASSETS %d VOICE %d FONTS %d" % (len(device), voice, fonts))
 PY
-grep -E '^(PERMS|GROUPS) ' <<<"$APK_CHECK"
+grep -E '^(PERMS|GROUPS|SCHEDULES) ' <<<"$APK_CHECK"
 echo "CERT $CERT"
