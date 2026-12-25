@@ -63,7 +63,7 @@
     <!-- A heart rate block without heart rate: the target is a power -->
     <string name="wk_no_hr_split">Geen hartslag: je doel is nu een split.</string>
     <string name="wk_no_hr_watt">Geen hartslag: je doel is nu in watt.</string>
-    <!-- Pass the app on (proposals) -->
+    <!-- Pass the app on -->
     <string name="set_share">Deel de app</string>
     <string name="set_share_sub">Met een QR-code of een link</string>
     <string name="share_app_scan">Zit er iemand naast je?</string>
