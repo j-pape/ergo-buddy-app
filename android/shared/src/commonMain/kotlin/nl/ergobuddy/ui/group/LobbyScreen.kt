@@ -105,8 +105,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             }
             Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 RoomHead(lobby) { askLeave = true }
-                Invite(lobby, share, portrait = false)
-                NoAppYet { shareApp = true }
+                Invite(lobby, share, portrait = false) { shareApp = true }
                 if (shareFailed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high)
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     if (lobby.members.size <= ROWS_UP_TO) LazyColumn(Modifier.fillMaxSize()) {
@@ -125,14 +124,13 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             }
             Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                 RoomHead(lobby) { askLeave = true }
-                Invite(lobby, share, portrait = true)
-                NoAppYet { shareApp = true }
+                Invite(lobby, share, portrait = true) { shareApp = true }
                 if (shareFailed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high)
                 for (member in lobby.members) Member(member, canRemove(lobby, member)) { askRemove = member }
             }
         }
     }
-    if (shareApp) nl.ergobuddy.ui.share.ShareAppDialog(actions.onShare) { shareApp = false }
+    if (shareApp) nl.ergobuddy.ui.share.ShareAppDialog(landscape, actions.onShare) { shareApp = false }
     if (askLeave) Confirm(
         stringResource(if (lobby.starter) Res.string.grp_stop_ask else Res.string.grp_leave_ask),
         stringResource(if (lobby.starter) Res.string.grp_stop else Res.string.grp_leave),
@@ -216,7 +214,7 @@ private const val COPIED_MS = 2_000L
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Invite(lobby: Lobby, onShare: () -> Unit, portrait: Boolean) {
+private fun Invite(lobby: Lobby, onShare: () -> Unit, portrait: Boolean, onNoApp: () -> Unit) {
     val few = lobby.members.count { !it.left } <= FEW_PEOPLE
     val spaced = GroupCode.spaced(lobby.code)
     val label = stringResource(Res.string.grp_code_value, spaced)
@@ -246,6 +244,7 @@ private fun Invite(lobby: Lobby, onShare: () -> Unit, portrait: Boolean) {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
             code()
             PillButton(share, onShare, Modifier.fillMaxWidth(), ButtonStyle.DARK, height = 52.dp)
+            NoAppYet(onNoApp)
         }
     } else {
         // next to each other where it fits, else under each other
@@ -254,18 +253,27 @@ private fun Invite(lobby: Lobby, onShare: () -> Unit, portrait: Boolean) {
             verticalArrangement = Arrangement.spacedBy(4.dp), itemVerticalAlignment = Alignment.CenterVertically,
         ) {
             code()
-            PillButton(share, onShare, style = ButtonStyle.DARK, height = 48.dp)
+            // the way to the app of somebody else stands next to the button, so that the people keep their height; at large text it moves under it
+            val roomy = LocalDensity.current.fontScale < 1.5f
+            if (roomy) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                PillButton(share, onShare, style = ButtonStyle.DARK, height = 48.dp)
+                NoAppYet(onNoApp, Modifier.weight(1f, fill = false), maxLines = 2)
+            } else Column {
+                PillButton(share, onShare, style = ButtonStyle.DARK, height = 48.dp)
+                NoAppYet(onNoApp)
+            }
         }
     }
 }
 
-/** Small, under the code: the way to the QR code and the link of the app itself, for somebody who has not installed it. */
+/** Small: the way to the QR code and the link of the app itself, for somebody who has not installed it. */
 @Composable
-private fun NoAppYet(onClick: () -> Unit) {
-    Txt(
-        stringResource(Res.string.share_app_ask), 13, Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 6.dp, vertical = 14.dp),
-        color = Palette.mute, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
-    )
+private fun NoAppYet(onClick: () -> Unit, modifier: Modifier = Modifier, maxLines: Int = 1) {
+    Box(modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick).heightIn(min = 48.dp).padding(horizontal = 6.dp), contentAlignment = Alignment.CenterStart) {
+        Txt(
+            stringResource(Res.string.share_app_ask), 13, color = Palette.mute, maxLines = maxLines, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+        )
+    }
 }
 
 /** A full boat: everybody as their letters with a mark for how ready they are. The starter taps somebody to remove them. */

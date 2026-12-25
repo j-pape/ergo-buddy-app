@@ -20,6 +20,11 @@ import nl.ergobuddy.ui.group.GroupContext
 import nl.ergobuddy.ui.group.GroupPage
 import nl.ergobuddy.ui.settings.SettingsList
 import nl.ergobuddy.ui.share.AppLink
+import nl.ergobuddy.ui.share.AppQr
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import org.jetbrains.skia.Bitmap
+import org.jetbrains.skia.Image
 import nl.ergobuddy.ui.share.ShareAppPage
 import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.skia.EncodedImageFormat
@@ -82,18 +87,55 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
         } finally { h.close() }
     }
 
+    private fun UiHarness.codeNode() = nodes().firstOrNull { n ->
+        n.config.getOrNull(SemanticsProperties.ContentDescription)?.any { it.startsWith("QR-code voor") } == true
+    }
+
+    /** The whole code is inside the visible area at the start position, at least 150 dp, and what is drawn there is exactly the matrix (a scanner reads it). */
+    private fun UiHarness.assertCodeShown(what: String, p: Phone, landscape: Boolean) {
+        val widthPx = ((if (landscape) p.hDp else p.wDp) * p.density).toInt()
+        val heightPx = ((if (landscape) p.wDp else p.hDp) * p.density).toInt()
+        val b = assertNotNull(codeNode(), "$what: no code").boundsInRoot
+        assertTrue(b.left >= 0 && b.top >= 0 && b.right <= widthPx && b.bottom <= heightPx, "$what: the code is cut off: $b in $widthPx x $heightPx")
+        assertTrue(b.width >= 150 * p.density - 1, "$what: too small: ${b.width}")
+        val bytes = scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }
+        val bitmap = Bitmap.makeFromImage(Image.makeFromEncoded(bytes))
+        val cells = AppQr.SIZE + 2 * AppQr.QUIET_ZONE
+        val cell = b.width / cells
+        fun darkAt(cx: Int, cy: Int) = (bitmap.getColor((b.left + (cx + 0.5f) * cell).toInt(), (b.top + (cy + 0.5f) * cell).toInt()) and 0xFF) < 128
+        for (y in 0 until AppQr.SIZE) for (x in 0 until AppQr.SIZE) {
+            assertEquals(AppQr.dark(x, y), darkAt(x + AppQr.QUIET_ZONE, y + AppQr.QUIET_ZONE), "$what: module $x,$y")
+        }
+        for (i in 0 until cells) for (q in 0 until AppQr.QUIET_ZONE) {
+            assertFalse(darkAt(i, q) || darkAt(q, i) || darkAt(i, cells - 1 - q) || darkAt(cells - 1 - q, i), "$what: quiet zone $i,$q")
+        }
+    }
+
+    private fun heightOf(p: Phone, landscape: Boolean) = ((if (landscape) p.wDp else p.hDp) * p.density).toInt()
+
     @Test fun theSettingsPageInEveryShape() {
         for (p in phones) for (landscape in listOf(false, true)) for (fontScale in listOf(1f, 2f)) {
             var shared: String? = null
             val h = harness(p, landscape, fontScale) { ShareAppPage(landscape, { shared = it; true }, {}) }
             try {
                 h.frames()
+                val what = "settings ${p.name} ${tag(landscape, fontScale)}"
                 h.png("instellingen-${p.name}-${tag(landscape, fontScale)}")
-                assertNotNull(h.findText("Link delen"))
-                if (fontScale == 1f && !landscape) {
-                    h.click(h.findText("Link delen")!!)
-                    val text = assertNotNull(shared)
-                    assertTrue(AppLink.URL in text && text.startsWith("Ergo-Buddy, de trainingsapp voor je roeiergometer"), text)
+                val button = assertNotNull(h.findText("Link delen"), what)
+                if (fontScale == 1f) {
+                    h.assertCodeShown(what, p, landscape)
+                    // everything on one small screen, without scrolling
+                    assertTrue(button.boundsInRoot.bottom <= heightOf(p, landscape), "$what: button ${button.boundsInRoot}")
+                    assertTrue(assertNotNull(h.findText("Zit er iemand naast je?"), what).boundsInRoot.bottom <= heightOf(p, landscape), "$what: words")
+                    if (!landscape) {
+                        // the code first, the words under it
+                        assertTrue(h.codeNode()!!.boundsInRoot.bottom <= h.findText("Zit er iemand naast je?")!!.boundsInRoot.top, what)
+                        h.click(button)
+                        val text = assertNotNull(shared)
+                        assertTrue(AppLink.URL in text && text.startsWith("Ergo-Buddy, de trainingsapp voor je roeiergometer"), text)
+                    }
+                } else if (landscape || p === phones[0]) {
+                    h.assertCodeShown(what, p, landscape)
                 }
             } finally { h.close() }
         }
@@ -110,7 +152,7 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
                 h.frames()
                 val what = "${p.name} ${tag(landscape, fontScale)} starter $starter $count"
                 val link = assertNotNull(h.findText("Heeft iemand de app nog niet?"), what)
-                val height = ((if (landscape) p.wDp else p.hDp) * p.density).toInt()
+                val height = heightOf(p, landscape)
                 if (fontScale == 1f) {
                     // the code, the share button of the group and (for the starter) the start button stay in sight, and the link is not over them
                     val code = assertNotNull(h.findText("ABCD 2345"), what).boundsInRoot
@@ -118,20 +160,30 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
                     assertTrue(code.bottom <= height && share.bottom <= height, "$what: $code $share")
                     assertFalse(link.boundsInRoot.overlaps(code) || link.boundsInRoot.overlaps(share), what)
                     if (starter) assertTrue(assertNotNull(h.findText("Start"), what).boundsInRoot.bottom <= height, what)
+                    // landscape: next to the button, in its row, so that the people keep the height they have without it
+                    if (landscape) {
+                        val l = link.boundsInRoot
+                        assertTrue(kotlin.math.abs(l.center.y - share.center.y) <= 6 && l.left >= share.right, "$what: link $l, button $share")
+                    }
                 }
                 if (count == 2 || !landscape) h.png("wachtruimte-${p.name}-${tag(landscape, fontScale)}-${if (starter) "starter" else "gast"}")
-                if (starter && fontScale == 1f && !landscape && p === phones[0]) {
-                    h.click(link)
-                    assertNotNull(h.findText("Link delen"), what)
-                    h.png("wachtruimte-${p.name}-${tag(landscape, fontScale)}-kaart")
-                    h.click(h.findText("Link delen")!!)
-                    val text = assertNotNull(shared)
-                    assertTrue(AppLink.URL in text, text)
-                    assertFalse("ABCD" in text || "2345" in text, "never the group code: $text")
-                }
-                if (starter && landscape && count == 2) {
+                // in a portrait page at 200 % the link is below the fold: a person scrolls to it first, this test does not
+                if (starter && link.boundsInRoot.height > 0 && link.boundsInRoot.bottom <= height) {
                     h.click(link)
                     h.png("wachtruimte-${p.name}-${tag(landscape, fontScale)}-kaart")
+                    // the code is whole at the start position, also at large text on the small phone
+                    h.assertCodeShown("dialog $what", p, landscape)
+                    if (fontScale == 1f) {
+                        val button = assertNotNull(h.findText("Link delen"), what)
+                        assertTrue(button.boundsInRoot.bottom <= height, "dialog $what: $button")
+                        assertTrue(assertNotNull(h.findText("Sluiten"), what).boundsInRoot.bottom <= height, "dialog $what: close")
+                    }
+                    if (fontScale == 1f && !landscape && p === phones[0]) {
+                        h.click(h.findText("Link delen")!!)
+                        val text = assertNotNull(shared)
+                        assertTrue(AppLink.URL in text, text)
+                        assertFalse("ABCD" in text || "2345" in text, "never the group code: $text")
+                    }
                 }
             } finally { h.close() }
         }

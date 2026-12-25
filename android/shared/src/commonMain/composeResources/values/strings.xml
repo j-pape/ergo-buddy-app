@@ -60,13 +60,13 @@
     <string name="unit_pick_text">Alleen de weergave: je doelen, scores en gegevens blijven in watt.</string>
     <string name="prof_ftp_split_hint">Een split per 500 m, bijvoorbeeld 2:05. Je FTP wordt in watt bewaard.</string>
     <string name="err_ftp_split">Vul een split in tussen %1$s en %2$s.</string>
-    <!-- A heart rate block without heart rate: the target is a power (proposals) -->
+    <!-- A heart rate block without heart rate: the target is a power -->
     <string name="wk_no_hr_split">Geen hartslag: je doel is nu een split.</string>
     <string name="wk_no_hr_watt">Geen hartslag: je doel is nu in watt.</string>
     <!-- Pass the app on (proposals) -->
     <string name="set_share">Deel de app</string>
-    <string name="set_share_sub">Laat iemand naast je de app scannen of stuur de link</string>
-    <string name="share_app_scan">Naast je aan de roeimachine?</string>
+    <string name="set_share_sub">Met een QR-code of een link</string>
+    <string name="share_app_scan">Zit er iemand naast je?</string>
     <string name="share_app_scan_sub">Laat de ander deze code scannen met de camera van de telefoon. Dan opent de pagina om de app te installeren.</string>
     <string name="share_app_ask">Heeft iemand de app nog niet?</string>
     <string name="share_app_button">Link delen</string>

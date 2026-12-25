@@ -80,12 +80,12 @@ fun TwoPane(landscape: Boolean, leftWeight: Float = 1f, rightWeight: Float = 1f,
     }
 }
 
-/** A modal card in the middle of the screen: at most 380 dp wide, never wider than the screen, above the keyboard and clear of the system bars. */
+/** A modal card in the middle of the screen: at most [maxWidth] (380 dp) wide, never wider than the screen, above the keyboard and clear of the system bars. */
 @Composable
-fun ModalCard(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+fun ModalCard(onDismiss: () -> Unit, maxWidth: androidx.compose.ui.unit.Dp = 380.dp, content: @Composable () -> Unit) {
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
         Box(Modifier.fillMaxWidth().windowInsetsPadding(nl.ergobuddy.ui.components.appInsets().safeDrawing).padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-            Box(Modifier.widthIn(max = 380.dp).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White).heightIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp)) { content() }
+            Box(Modifier.widthIn(max = maxWidth).fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White).heightIn(max = 640.dp).verticalScroll(rememberScrollState()).padding(22.dp)) { content() }
         }
     }
 }
