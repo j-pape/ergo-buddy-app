@@ -1,5 +1,9 @@
 package nl.ergobuddy.ui.workout
 
+import kotlin.time.TimeSource
+import kotlin.time.TimeMark
+import kotlin.time.Duration.Companion.milliseconds
+import androidx.compose.runtime.remember
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -9,6 +13,11 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.onClick
+import nl.ergobuddy.ui.components.Glyph
+import nl.ergobuddy.ui.components.GlyphIcon
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -185,6 +194,8 @@ fun GaugeCard(
     hardLabel: String,
     /** Rest: the target is only a light guide, drawn in calm colours without a status word or icon. */
     calm: Boolean = false,
+    /** Switching between watt and split by a double tap on the big number; null = not offered (no power target, ramp test, group standing). */
+    unitSwitch: UnitSwitch? = null,
 ) {
     val W = 600f
     val H = 376f
@@ -231,6 +242,29 @@ fun GaugeCard(
                 DText(freeTitle, 40f * k, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
             }
             ValueWithUnit(gauge.valueText, gauge.unit.label, 64f * k, 28f * k, Modifier.at(0f, cy - 32f * k, W, 66f * k))
+            if (unitSwitch != null) {
+                // one tap anywhere on the card (nothing is covered or moved; a wrong tap is undone by another one). A tap within half a second of a switch is
+                // ignored, so that a nervous double tap does not switch back. TalkBack gets the action under its own name.
+                val lastSwitch = remember { arrayOfNulls<TimeMark>(1) }
+                val switchOnce = {
+                    val last = lastSwitch[0]
+                    if (last == null || last.elapsedNow() > SWITCH_PAUSE) {
+                        lastSwitch[0] = TimeSource.Monotonic.markNow()
+                        unitSwitch.onSwitch()
+                    }
+                }
+                Box(
+                    Modifier.at(0f, 0f, W, H)
+                        .pointerInput(unitSwitch.onSwitch) { detectTapGestures(onTap = { switchOnce() }) }
+                        .semantics { onClick(label = unitSwitch.action) { switchOnce(); true } },
+                )
+                // small and quiet: which unit is shown, and that the other one is behind it
+                val on = Palette.ink
+                val off = Palette.mute
+                DText(unitSwitch.watt, 15f, Modifier.at(W - 142f, 18f, 44f, 22f), color = if (!unitSwitch.split) on else off, weight = if (!unitSwitch.split) FontWeight.Bold else FontWeight.Normal, align = TextAlign.End)
+                GlyphIcon(Glyph.REFRESH, du(16f), off, Modifier.at(W - 94f, 20f, 18f, 18f))
+                DText(unitSwitch.splitUnit, 15f, Modifier.at(W - 72f, 18f, 60f, 22f), color = if (unitSwitch.split) on else off, weight = if (unitSwitch.split) FontWeight.Bold else FontWeight.Normal)
+            }
             DText(goalLine, 20f, Modifier.at(0f, cy + 44f, W, 28f), color = Palette.subtle, weight = FontWeight.Medium, align = TextAlign.Center)
         } else {
             DText(freeTitle, 46f * k, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
@@ -239,6 +273,12 @@ fun GaugeCard(
         }
     }
 }
+
+/** Taps on the gauge that come sooner after a switch than this are ignored. */
+internal val SWITCH_PAUSE = 500.milliseconds
+
+/** The unit choice on the gauge: [split] is what is shown now; [action] is the accessibility label of the double tap. */
+class UnitSwitch(val split: Boolean, val watt: String, val splitUnit: String, val action: String, val onSwitch: () -> Unit)
 
 /** A big value with a small unit next to it, centred in the width of the modifier. */
 @Composable

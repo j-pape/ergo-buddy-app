@@ -70,12 +70,19 @@ val LocalAppPlatform = staticCompositionLocalOf { AppPlatform.ANDROID }
 /** An account is linked: what the screens say about where the data is follows. */
 val LocalAccountLinked = staticCompositionLocalOf { false }
 
+/** Schedules of the account are switched on in this build: the texts about where data goes then say that schedules may go to the account. */
+val LocalSchedulesEnabled = staticCompositionLocalOf { false }
+
+/** Schedules of the planner are, or may still be, at the account: consent is on, or consent is off but they were kept or are being deleted. */
+val LocalSchedulesOnSite = staticCompositionLocalOf { false }
+
 /** The settings pages of this build. */
 fun settingsPages(accountAvailable: Boolean): List<SettingsPage> = SettingsPage.entries.filter { accountAvailable || it != SettingsPage.ACCOUNT }
 
 fun SettingsPage.glyph() = when (this) {
     SettingsPage.PROFILE -> Glyph.USER
     SettingsPage.ZONES -> Glyph.CHART
+    SettingsPage.POWER -> Glyph.BOLT
     SettingsPage.DEVICES -> Glyph.BLUETOOTH
     SettingsPage.ACCOUNT -> Glyph.REFRESH
     SettingsPage.PRIVACY -> Glyph.SHIELD
@@ -85,6 +92,7 @@ fun SettingsPage.glyph() = when (this) {
 fun SettingsPage.label(): StringResource = when (this) {
     SettingsPage.PROFILE -> Res.string.set_profile
     SettingsPage.ZONES -> Res.string.set_zones
+    SettingsPage.POWER -> Res.string.set_power
     SettingsPage.DEVICES -> Res.string.set_devices
     SettingsPage.ACCOUNT -> Res.string.set_account
     SettingsPage.PRIVACY -> Res.string.set_privacy

@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
 import nl.ergobuddy.erg.ErgConnState
 import nl.ergobuddy.erg.ErgometerSource
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.core.workout.HeartRateZones
 import nl.ergobuddy.core.celebration.CelebrationKind
 import nl.ergobuddy.core.celebration.CelebrationPicker
@@ -107,8 +108,13 @@ class WorkoutViewModel(
     private val runner: WorkoutRunner = EngineRunner(workout, sessionInfo.workoutId, sessionInfo.ftp),
     /** Picks the celebration of a completed workout; the default is shared, so the same one never plays twice in a row within a run of the app. */
     private val celebrationPicker: CelebrationPicker = SharedCelebrationPicker,
+    /** How power targets are named by the coach (watts or split); it can change in the middle of a workout. Display only, see [PowerDisplay]. */
+    private val powerDisplay: StateFlow<PowerDisplay> = MutableStateFlow(PowerDisplay.DEFAULT),
 ) : ViewModel() {
     private var demo: DemoErgometerSource? = null
+    private var inForeground = true
+    /** The app is out of sight and the rower is the simulated one: it waits, and nothing is said. */
+    private val demoAway: Boolean get() = !inForeground && demo != null
     private val hrMerger = HeartRateMerger()
     private val ramp = runner as? RampTestRunner
     private val motivation = MotivationEngine(MotivationConfig(together = runner.speaksTogether))
@@ -191,6 +197,8 @@ class WorkoutViewModel(
             launch {
                 while (isActive) {
                     delay(runner.untilNextLookMs(tickMs))
+                    // a demo workout stands still while it waits; a group's clock goes on whoever is looking
+                    if (demoAway && !runner.ticksAlone) continue
                     if ((started || runner.ticksAlone) && _summary.value == null) {
                         // a group workout has begun whether or not the machine has said anything yet
                         if (!started && startedAtMs == 0L) startedAtMs = wallClockMs()
@@ -202,6 +210,19 @@ class WorkoutViewModel(
                 }
             }
         }
+    }
+
+    /**
+     * The app went out of sight or came back. With a real rowing machine nothing changes: the workout goes on. The demo rower stops, so that nothing
+     * is rowed or said unseen, and goes on where it was; in a group the clock does not wait, so it comes back where the others are by then.
+     */
+    fun setInForeground(shown: Boolean) {
+        if (shown == inForeground) return
+        inForeground = shown
+        demo?.paused = !shown
+        if (demoAway) speaker.stop()
+        // the time away is not silence from the machine
+        if (shown && demo != null) lastRealMark = TimeSource.Monotonic.markNow()
     }
 
     private fun watchForNotFound(erg: ErgometerSource) {
@@ -252,7 +273,7 @@ class WorkoutViewModel(
         if (_summary.value != null) return
         _ui.update { it.copy(engine = st, voiceOn = voiceOn, workout = runner.workout, ramp = ramp?.info) }
         if (ramp != null) {
-            ramp.drainCues().forEach { cue -> VoiceTemplates.composeRamp(cue)?.let { if (voiceOn) speaker.speak(it, interrupt = cue is RampCue.Warning) } }
+            ramp.drainCues().forEach { cue -> VoiceTemplates.composeRamp(cue)?.let { if (voiceOn && !demoAway) speaker.speak(it, interrupt = cue is RampCue.Warning) } }
             if (_debug.value.auto && st.blockIndex != autoBlock) { autoBlock = st.blockIndex; applyRampDemo(st) }
             // warm-up and cool-down use the normal block announcements (block start, halfway, countdown, ...); the ramp has its own cues above, so the
             // two never overlap. The cool-down start is said by the ramp cue, so its "block start" is left out.
@@ -260,8 +281,8 @@ class WorkoutViewModel(
             if (phase == RampPhase.WARMUP || phase == RampPhase.COOLDOWN) {
                 for (ev in motivation.onState(st, nowMs)) {
                     if (phase == RampPhase.COOLDOWN && ev.type == MotivationType.BLOCK_START) continue
-                    val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks) ?: continue
-                    if (voiceOn) speaker.speak(utterance, interrupt = ev.priority == MotivationPriority.CRITICAL)
+                    val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, display = powerDisplay.value) ?: continue
+                    if (voiceOn && !demoAway) speaker.speak(utterance, interrupt = ev.priority == MotivationPriority.CRITICAL)
                 }
             }
             if (ramp.isFinished) finish(completed = !ramp.aborted)
@@ -273,7 +294,7 @@ class WorkoutViewModel(
         }
         prepareNextLines(st)
         for (ev in motivation.onState(st, nowMs)) {
-            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether) ?: continue
+            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether, powerDisplay.value) ?: continue
             say(utterance, ev.priority == MotivationPriority.CRITICAL, runner.lineDelayMs(ev.type, st))
         }
         if (st.status == RunStatus.FINISHED) finish(completed = true)
@@ -281,24 +302,28 @@ class WorkoutViewModel(
 
     private fun say(utterance: nl.ergobuddy.core.voice.Utterance, interrupt: Boolean, delayMs: Long) {
         if (delayMs <= 0) {
-            if (voiceOn) speaker.speak(utterance, interrupt)
+            if (voiceOn && !demoAway) speaker.speak(utterance, interrupt)
         } else {
             viewModelScope.launch {
                 delay(delayMs)
                 // the voice may have been switched off, or the workout thrown away, in the meantime
-                if (voiceOn && !_discarded.value) speaker.speak(utterance, interrupt)
+                if (voiceOn && !demoAway && !_discarded.value) speaker.speak(utterance, interrupt)
             }
         }
     }
 
     private var preparedFor = -1
+    private var preparedDisplay: PowerDisplay? = null
 
     /** In a group the lines of the coming block are made ready while this one is rowed. */
     private fun prepareNextLines(st: WorkoutState) {
-        if (!runner.speaksTogether || st.blockIndex == preparedFor) return
+        // also when the unit was changed halfway: the lines that were made ready in the old unit are made again in the new one
+        val display = powerDisplay.value
+        if (!runner.speaksTogether || (st.blockIndex == preparedFor && display == preparedDisplay)) return
         preparedFor = st.blockIndex
+        preparedDisplay = display
         // the rest of this block (half way, the last seconds) and the one that comes
-        (VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex) + VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex + 1))
+        (VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex, display) + VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex + 1, display))
             .distinct().forEach(speaker::prepare)
     }
 

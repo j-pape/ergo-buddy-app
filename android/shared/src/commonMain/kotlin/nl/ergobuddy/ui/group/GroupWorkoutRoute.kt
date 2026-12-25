@@ -64,6 +64,7 @@ fun GroupWorkoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
             sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             sessionInfo = SessionInfo(id, ftp), zones = profile.heartRateZones(vm.currentYear),
             runner = GroupRunner(workout, id, ftp, controller::elapsedMs),
+            powerDisplay = vm.powerDisplay,
         ).also { model ->
             // somebody else's workout can be kept afterwards; remembered now, while the group still has it
             val document = preview.document

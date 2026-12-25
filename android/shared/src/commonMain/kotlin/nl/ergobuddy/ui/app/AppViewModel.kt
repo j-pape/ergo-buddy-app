@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.core.profile.FtpEstimator
 import nl.ergobuddy.core.profile.FtpTest
 import nl.ergobuddy.core.profile.UserProfile
@@ -33,12 +34,13 @@ import nl.ergobuddy.ui.workouts.LibrarySource
 import nl.ergobuddy.ui.workouts.OwnWorkout
 import nl.ergobuddy.ui.workouts.toOwnWorkout
 import nl.ergobuddy.ui.onboarding.ProfileDraft
+import nl.ergobuddy.ui.plan.PlanContent
 import nl.ergobuddy.ui.plan.PlanController
 
 /** The five items of the menu; Games is a filter chip under Workouts, not a menu item. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
-enum class SettingsPage { PROFILE, ZONES, DEVICES, ACCOUNT, PRIVACY, ABOUT }
+enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
 const val IMPORT_DETAIL = "import"
@@ -95,7 +97,16 @@ class AppEnv(val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val app
 /**
  * State and actions of the app shell: navigation, onboarding and the profile. Survives rotation (it is a ViewModel); the profile itself lives in Room.
  */
-class AppViewModel(private val data: AppData, private val env: AppEnv, val devices: DeviceManager = NoDeviceManager()) : ViewModel() {
+class AppViewModel(
+    private val data: AppData,
+    private val env: AppEnv,
+    val devices: DeviceManager = NoDeviceManager(),
+    /** Schedules of the account are shown and can be started. */
+    schedulesEnabled: Boolean = false,
+    requestSync: () -> Unit = {},
+    /** What the account page shows, for the plan card that waits for a sync (null: no account in this build). */
+    val accountState: kotlinx.coroutines.flow.StateFlow<nl.ergobuddy.account.AccountUiState>? = null,
+) : ViewModel() {
     val profile: StateFlow<ProfileLoad> = data.profile.observe()
         .map { if (it == null) ProfileLoad.None else ProfileLoad.Loaded(it) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, ProfileLoad.Loading)
@@ -109,7 +120,7 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     val sessions: StateFlow<List<StoredSession>> = data.sessions.observeAll().stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
 
     /** The training plan and its wizard. */
-    val plan = PlanController(data, env, viewModelScope)
+    val plan = PlanController(data, env, viewModelScope, schedulesEnabled, requestSync)
 
     private val _filter = MutableStateFlow<WorkoutCategory?>(null)
     /** The category filter of the workout library (null = all). */
@@ -124,6 +135,15 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     private val _wipeAsked = MutableStateFlow(false)
     /** The confirmation dialog of "Alle gegevens wissen" (17b) is open. */
     val wipeAsked: StateFlow<Boolean> = _wipeAsked.asStateFlow()
+
+    private val _powerDisplay = MutableStateFlow(PowerDisplay.parse(runCatching { data.powerDisplayMarker() }.getOrNull()))
+    /** How this device shows power targets (watts or split): display only, remembered on the device, one setting for every screen. */
+    val powerDisplay: StateFlow<PowerDisplay> = _powerDisplay.asStateFlow()
+
+    fun setPowerDisplay(display: PowerDisplay) {
+        _powerDisplay.value = display
+        viewModelScope.launch { runCatching { data.setPowerDisplayMarker(display.name) } }
+    }
 
     private val _exportFirst = MutableStateFlow(true)
     val exportFirst: StateFlow<Boolean> = _exportFirst.asStateFlow()
@@ -143,8 +163,13 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     fun utcOffsetMinutes(epochMs: Long): Int = env.utcOffsetMinutes(epochMs)
 
     // ---- navigation
+    /**
+     * Opens the main screen of a tab: also when that tab is the one you are on, from any of its pages and detail screens (tapping the menu item again
+     * goes back to the list). Turning the phone does not come through here, so it keeps the page. In landscape, where the list and the page are side
+     * by side, no page means the first one.
+     */
     fun open(item: NavItem) {
-        _screen.value = Screen.Tab(item, if (item == NavItem.SETTINGS) (_screen.value as? Screen.Tab)?.page else null)
+        _screen.value = Screen.Tab(item)
     }
 
     fun setWorkoutFilter(category: WorkoutCategory?) {
@@ -172,7 +197,11 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
     }
 
     /** An own or shared workout that can be read; null for a library id or an unknown one. */
-    private fun own(workoutId: String?): OwnWorkout? = ownWorkouts.value.firstOrNull { it.id == workoutId && it.workout != null }
+    private fun own(workoutId: String?): OwnWorkout? =
+        ownWorkouts.value.firstOrNull { it.id == workoutId && it.workout != null } ?: planOwn(workoutId)
+
+    /** An own workout of the schedule that runs now; null for any other id. */
+    fun planOwn(workoutId: String?): OwnWorkout? = (plan.content.value as? PlanContent.Active)?.plan?.own?.get(workoutId)?.takeIf { it.workout != null }
 
     private val _duration = MutableStateFlow(DurationFilter.ALL)
     /** The duration filter of the workout library; like the category it is remembered while the app is open. */
@@ -355,6 +384,7 @@ class AppViewModel(private val data: AppData, private val env: AppEnv, val devic
         viewModelScope.launch {
             if (exportFirst) host.exportFile(exportFileName(), "application/json", data.exportJson(env.nowMs(), env.appVersion))
             data.wipeAll()
+            _powerDisplay.value = PowerDisplay.DEFAULT
             host.groups?.wipe()
             host.deleteAllRawLogs()
             _onboarding.value = OnboardingState()

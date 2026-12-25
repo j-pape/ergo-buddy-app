@@ -87,6 +87,11 @@ data class Block(
     val target: Target? = null,
     val spmRange: IntRange? = null,
     val shortCues: Boolean = false,
+    /**
+     * For a heart rate block: the power that stands in for the target when the rower has no heart rate (see [HeartRateStandIn]); null for every other block.
+     * The engine uses it when [EngineConfig.heartRateStandIn] is on and decides per block when.
+     */
+    val heartRateStandIn: Target.Power? = null,
 ) {
     /** Distance of a distance block in metres; null for a time-based block. */
     val distanceM: Int? get() = (duration as? BlockDuration.Distance)?.meters

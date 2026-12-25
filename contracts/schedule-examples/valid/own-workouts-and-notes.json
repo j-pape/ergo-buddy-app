@@ -1,0 +1,225 @@
+{
+  "schemaVersion": 1,
+  "name": "Techniek en drempel",
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "drempel-s1",
+      "name": "Drempel 3×8",
+      "category": "drempel",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 600
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 65
+          },
+          "strokeRate": {
+            "min": 18,
+            "max": 20
+          }
+        },
+        {
+          "type": "repeat",
+          "times": 3,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Drempel",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 480
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 92,
+                "max": 100
+              },
+              "strokeRate": {
+                "min": 22,
+                "max": 26
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 180
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 40,
+              "max": 55
+            }
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 20
+          }
+        }
+      ]
+    },
+    {
+      "schemaVersion": 1,
+      "id": "techniek-s2",
+      "name": "Techniek 4×4",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "type": "repeat",
+          "times": 4,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Techniek",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 240
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 60,
+                "max": 70
+              },
+              "strokeRate": {
+                "min": 16,
+                "max": 18
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 60
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 40,
+              "max": 55
+            }
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 20
+          }
+        }
+      ]
+    }
+  ],
+  "goal": "faster2k",
+  "description": "Twee eigen workouts en een lange duurtraining.",
+  "weeks": [
+    {
+      "kind": "build",
+      "note": "Let op de rug in de herhalingen.",
+      "days": [
+        {
+          "day": 2,
+          "own": "techniek-s2",
+          "note": "Kort en scherp."
+        },
+        {
+          "day": 4,
+          "own": "drempel-s1",
+          "importance": "key"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 2,
+          "own": "techniek-s2"
+        },
+        {
+          "day": 4,
+          "own": "drempel-s1",
+          "importance": "key"
+        },
+        {
+          "day": 6,
+          "library": "lange-duur-60"
+        }
+      ]
+    },
+    {
+      "kind": "light",
+      "days": [
+        {
+          "day": 3,
+          "library": "rustig-duur-30"
+        },
+        {
+          "day": 5,
+          "library": "duur-45"
+        }
+      ]
+    }
+  ]
+}

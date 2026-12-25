@@ -56,6 +56,14 @@
     <string name="wk_waiting">Begin met roeien om de workout te starten</string>
     <string name="wk_unit_w">W</string>
     <string name="wk_unit_s_per_500">/500m</string>
+    <string name="unit_pick_title">Vermogen lezen als</string>
+    <string name="unit_pick_text">Alleen de weergave: je doelen, scores en gegevens blijven in watt.</string>
+    <string name="prof_ftp_split_hint">Een split per 500 m, bijvoorbeeld 2:05. Je FTP wordt in watt bewaard.</string>
+    <string name="err_ftp_split">Vul een split in tussen %1$s en %2$s.</string>
+    <!-- A heart rate block without heart rate: the target is a power (proposals) -->
+    <string name="wk_no_hr_split">Geen hartslag: je doel is nu een split.</string>
+    <string name="wk_no_hr_watt">Geen hartslag: je doel is nu in watt.</string>
+    <string name="wk_unit_switch_action">Wissel tussen watt en split</string>
     <string name="wk_unit_spm">spm</string>
     <string name="wk_unit_min">min</string>
     <string name="wk_status_spm_low">Iets vlugger</string>
@@ -139,6 +147,8 @@
     <string name="set_profile">Profiel</string>
     <string name="set_profile_sub">Je gegevens, alleen op dit toestel.</string>
     <string name="set_zones">Zones</string>
+    <string name="set_power">Watt of split</string>
+    <string name="set_power_sub">Lees je vermogensdoelen en FTP als watt of als split.</string>
     <string name="set_zones_sub">Tik op een grens om hem aan te passen.</string>
     <string name="set_devices">Apparaten</string>
     <string name="set_devices_sub">Gekoppelde roeiers en hartslagbanden.</string>
@@ -270,8 +280,8 @@
     <string name="zones_active_pct">In gebruik: % van je maximale hartslag</string>
     <string name="zones_active_pct_no_rest">In gebruik: % van je maximale hartslag (vul je rusthartslag in voor Karvonen)</string>
     <string name="zones_need_rest">Vul eerst je rusthartslag in bij Profiel.</string>
-    <string name="zones_ftp_estimated">FTP geschat: %1$d W</string>
-    <string name="zones_split_note">Rechts: split /500m (watt = 2,80 / (split/500)³)</string>
+    <string name="zones_ftp_estimated">FTP geschat: %1$s</string>
+    <string name="zones_split_note">Split per 500 m: watt = 2,80 / (split/500)³</string>
     <string name="priv_where">WAT STAAT WAAR</string>
     <string name="priv_profile">Profiel, zones en FTP</string>
     <string name="priv_profile_sub">Naam, lichaamsgegevens, hartslag</string>
@@ -341,7 +351,7 @@
     <string name="target_open">zo hard mogelijk</string>
     <string name="start">Start</string>
     <string name="ftp_estimated_badge">FTP geschat</string>
-    <string name="ftp_estimated_badge_w">FTP geschat: %1$d W</string>
+    <string name="ftp_estimated_badge_w">FTP geschat: %1$s</string>
     <string name="dash_plan_title">Kies een trainingsschema</string>
     <string name="dash_plan_text">Train gericht naar een doel toe, in een paar vragen.</string>
     <string name="dash_choose_goal">Kies je doel</string>
@@ -361,8 +371,8 @@
     <string name="cat_afstand">Afstand</string>
     <string name="filter_duration_all">Alle</string>
     <string name="filter_duration_30">≤ 30 min</string>
-    <string name="filter_duration_45">≤ 45 min</string>
-    <string name="filter_duration_60">≤ 60 min</string>
+    <string name="filter_duration_30_45">30–45 min</string>
+    <string name="filter_duration_45_60">45–60 min</string>
     <string name="filter_duration_over_60">&gt; 60 min</string>
     <string name="wk_results">%1$d workouts</string>
     <string name="wk_result_one">1 workout</string>
@@ -413,7 +423,7 @@
     <string name="res_per_block">TIJD IN HET DOEL PER BLOK</string>
     <string name="res_hr_zones">HARTSLAGZONES</string>
     <string name="res_no_hr">Geen hartslag gemeten.</string>
-    <string name="ftp_new">Nieuwe FTP: %1$d W</string>
+    <string name="ftp_new">Nieuwe FTP: %1$s</string>
     <string name="ftp_new_text">Gemiddeld vermogen van de test maal 0,95. Opslaan past je zones en doelen aan.</string>
     <string name="ftp_save">Opslaan in profiel</string>
     <string name="ftp_not_now">Niet nu</string>
@@ -514,7 +524,7 @@
     <string name="dev_phone_known">Bekend op deze telefoon, niet in de buurt gezien</string>
     <string name="dev_bt_off">Bluetooth staat uit. Zet Bluetooth aan en zoek opnieuw.</string>
     <string name="dev_need_permission">Geef toestemming om apparaten in de buurt te zoeken.</string>
-    <!-- PROPOSAL (iOS): the iPhone asks for "Bluetooth", not for "apparaten in de buurt" -->
+    <!-- iOS: the iPhone asks for "Bluetooth", not for "apparaten in de buurt" -->
     <string name="dev_need_permission_ios">Geef toestemming voor Bluetooth om apparaten te zoeken.</string>
     <string name="dev_nothing_found">Niets gevonden. Zet de roeimachine aan en roei een paar slagen, of zet de hartslagband om.</string>
     <string name="dev_rescan">Zoek opnieuw</string>
@@ -555,7 +565,7 @@
     <string name="ramp_result_less">minder betrouwbaar</string>
     <string name="ramp_result_detail">Beste minuut %1$d W · gehaalde stap %2$d W</string>
     <string name="ramp_confirm_title">Veel anders dan je huidige FTP</string>
-    <string name="ramp_confirm_text">Deze uitkomst (%1$d W) wijkt meer dan 20 procent af van je huidige FTP (%2$d W). Weet je zeker dat je hem wilt opslaan?</string>
+    <string name="ramp_confirm_text">Deze uitkomst (%1$s) wijkt meer dan 20 procent af van je huidige FTP (%2$s). Weet je zeker dat je hem wilt opslaan?</string>
     <string name="ramp_confirm_yes">Ja, opslaan</string>
     <string name="ramp_none_short">De ramp duurde korter dan 6 minuten, dat is te kort voor een uitkomst. Probeer het op een andere dag nog eens, goed uitgerust.</string>
     <string name="ramp_none_gap">Er ontbreken te veel metingen in je beste minuut, dus er is geen uitkomst.</string>
@@ -606,7 +616,7 @@
     <string name="grp_share">Deel de link</string>
     <string name="grp_share_text">Roei met me mee in Ergo-Buddy: %1$s</string>
     <string name="grp_share_failed">Er is geen app gevonden om de link mee te delen.</string>
-    <!-- PROPOSAL (iOS): the share sheet always opens, so the Android wording does not fit -->
+    <!-- iOS: the share sheet always opens, so the Android wording does not fit -->
     <string name="grp_share_failed_ios">Delen is niet gelukt. Probeer het opnieuw.</string>
     <string name="grp_give_code">Of geef de code:</string>
     <string name="grp_room">Wachtruimte · %1$d</string>
@@ -685,8 +695,8 @@
     <string name="grp_others">· · · %1$d anderen</string>
     <string name="grp_you_short">Jij</string>
     <string name="grp_moved">van %1$d naar %2$d</string>
-    <string name="grp_rest_power">Rust · %1$s W</string>
-    <string name="grp_rest_target">doel %1$d–%2$d W</string>
+    <string name="grp_rest_power">Rust · %1$s</string>
+    <string name="grp_rest_target">doel %1$s</string>
     <string name="grp_show_blocks">bekijk de blokken</string>
     <string name="grp_leave_short">Verlaat</string>
     <string name="grp_stop_short">Stop</string>
@@ -727,7 +737,7 @@
     <string name="share_share">Delen…</string>
     <string name="share_note">Delen opent het deelmenu van de telefoon. Daar kies je zelf Strava of een andere app.</string>
     <string name="share_saved">Opgeslagen in de galerij, map %1$s.</string>
-    <!-- PROPOSAL (iOS): the images go to the Photos app; there is no folder of our own -->
+    <!-- iOS: the images go to the Photos app; there is no folder of our own -->
     <string name="share_save_ios">Opslaan in Foto's</string>
     <string name="share_saved_ios">Opgeslagen in Foto's.</string>
     <string name="share_save_failed">Opslaan is niet gelukt. Er is niets bewaard; probeer het opnieuw.</string>

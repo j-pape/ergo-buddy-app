@@ -60,7 +60,7 @@ class MigrationTest {
         val old = helper.createDatabase(1)
         old.fill()
         old.close()
-        helper.runMigrationsAndValidate(4, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -96,7 +96,7 @@ class MigrationTest {
 
     @Test fun anEmptyDatabaseMigratesToo() = runTest {
         helper.createDatabase(1).close()
-        helper.runMigrationsAndValidate(4, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
     }
 
     /** What a backup does not hold: favourites, own and shared workouts, and changes still waiting to be sent to a linked account. */
@@ -139,7 +139,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(4, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -161,7 +161,7 @@ class MigrationTest {
                 "'[55,75,90,105,120]', '[111,130,148,167]', 6, 1)",
         )
         old.close()
-        helper.runMigrationsAndValidate(4, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -210,7 +210,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(4, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -225,6 +225,74 @@ class MigrationTest {
                 assertNull(running.plan.request.race?.turns)
                 assertEquals(listOf("duur-45"), running.plan.weeks.single().workouts.map { it.workoutId })
             }
+        } finally { db.close() }
+    }
+
+    /**
+     * Version 5 adds columns and a table: a filled version 4 (a profile, sessions, a stopped and a running plan, a linked account) comes out the same,
+     * the plans are generated ones, and the new parts are empty.
+     */
+    @Test fun aFilledVersionFourStaysAsItWasWithARunningGeneratedPlan() = runTest {
+        val old = helper.createDatabase(4)
+        old.execSQL(
+            "INSERT INTO profile (id, name, birthYear, sex, weightKg, heightCm, maxHr, restHr, ftpW, ftpTestedAt, hrZoneMethod, powerZoneBounds, " +
+                "hrZoneBounds, createdAt, onboardingDone) VALUES (1, 'Sanne', 1986, 'VROUW', 78.5, NULL, 185, 52, 200, 5, 'KARVONEN', NULL, NULL, 5, 1)",
+        )
+        for (i in 1..3) {
+            old.execSQL(
+                "INSERT INTO sessions (id, workoutId, workoutName, startedAt, durationS, distanceM, avgPowerW, ftpEstimated, completed, uuid, ftpTest) " +
+                    "VALUES ($i, 'duur-45', 'Duur 45 min', ${startedAt + i}, 2700, 9000, 122, 0, 1, 'uuid-$i', 0)",
+            )
+        }
+        for ((id, status) in listOf(1 to "STOPPED", 2 to "ACTIVE")) {
+            old.execSQL(
+                "INSERT INTO plans (id, status, createdAt, goal, weeks, perWeek, maxMinutes, level, startEpochDay, fixedDays, raceEpochDay, " +
+                    "raceDistanceM, ftpAtStartW, pausedSince, missedAnsweredThrough, revision, turnOnMinutes, turnOffMinutes, longDay, longDayMinutes, " +
+                    "raceStartMinute) VALUES ($id, '$status', ${id * 10}, 'RACE', NULL, 3, 60, 'ONCE_OR_TWICE', 20808, '[3,6,7]', 20940, 100000, 200, " +
+                    "20850, 20843, 2, 45, 30, 7, 45, 600)",
+            )
+            old.execSQL("INSERT INTO plan_weeks (planId, number, mondays, kind, skipped) VALUES ($id, 1, '[20808]', 'BUILD', 0)")
+            old.execSQL("INSERT INTO plan_weeks (planId, number, mondays, kind, skipped) VALUES ($id, 2, '[20815,20822]', 'LIGHT', 1)")
+            old.execSQL(
+                "INSERT INTO planned_workouts (planId, weekNumber, position, workoutKey, workoutId, weekday, importance, stimulus, load) " +
+                    "VALUES ($id, 1, 0, 'w1-1', 'duur-45', 3, 'KEY', 'ENDURANCE', 30)",
+            )
+        }
+        old.execSQL(
+            "INSERT INTO sync_account (id, installationId, status, accountId, accountName, deviceId, linkedAt, heartRateConsent, cursor, " +
+                "cursorContract, lastSyncAt, lastError, failures, notBefore, upgradeBlockedVersion) VALUES (1, 'i-1', 'LINKED', 'a-1', 'Sanne', 'd-1', 1, " +
+                "1, 'c-1', 1, 2, NULL, 0, 0, NULL)",
+        )
+        old.close()
+        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+
+        val db = openErgoDatabase(dbPath.toOkioPath())
+        try {
+            val data = AppData(db, FileSystem.SYSTEM, folder.toOkioPath())
+            assertEquals("Sanne", data.profile.get()?.name)
+            assertEquals(3, db.sessions().allEntities().filterNot { it.ftpTest }.size)
+            assertEquals(listOf("uuid-1", "uuid-2", "uuid-3"), db.sessions().allEntities().map { it.uuid }.sorted())
+            val plans = data.plans.all().sortedBy { it.plan.id }
+            assertEquals(listOf("STOPPED", "ACTIVE"), plans.map { it.plan.status })
+            for (stored in plans) {
+                assertEquals(PlanEntity.GENERATED, stored.plan.source)
+                assertNull(stored.plan.title)
+                assertNull(stored.plan.remoteId)
+                assertNull(stored.plan.remoteState)
+                assertEquals(emptyList(), stored.ownWorkouts)
+                assertNull(stored.workouts.single().note)
+                // a running plan keeps everything of it: a pause, the answered weeks, the long day and the turns
+                val running = stored.toRunningPlan()!!
+                assertEquals(20850, running.pausedSince)
+                assertEquals(20843, running.missedAnsweredThrough)
+                assertEquals(7, running.plan.request.longDay)
+                assertEquals(30, running.plan.request.race?.turns?.offMinutes)
+                assertEquals(listOf(20815L, 20822L), running.plan.weeks[1].mondays)
+                assertTrue(!running.plan.request.uploaded)
+            }
+            val account = db.sync().account()!!
+            assertEquals("a-1", account.accountId)
+            assertTrue(!account.schedulesConsent, "nothing goes to the account until the owner says so")
         } finally { db.close() }
     }
 }

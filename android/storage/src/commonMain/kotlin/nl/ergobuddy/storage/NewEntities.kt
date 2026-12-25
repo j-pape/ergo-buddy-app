@@ -1,5 +1,6 @@
 package nl.ergobuddy.storage
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -85,11 +86,52 @@ data class PlanEntity(
     val longDayMinutes: Int? = null,
     /** Start on race day in minutes after midnight, if the rower filled it in. */
     val raceStartMinute: Int? = null,
+    // ---- version 5: schedules that somebody else made
+    /** [GENERATED] (made by the planner of this app) or [UPLOADED] (a schedule document). */
+    @ColumnInfo(defaultValue = "'GENERATED'") val source: String = GENERATED,
+    /** The name of an uploaded schedule; null for a generated plan. */
+    val title: String? = null,
+    /** The id of the schedule on the server, once it is in the account. */
+    val remoteId: String? = null,
+    /** The version of the schedule the server has of this plan. */
+    val remoteVersion: Int? = null,
+    /** What is left to do for the server: null, [REMOTE_PENDING] or [REMOTE_SENT]. */
+    val remoteState: String? = null,
+    /** Keys of trainings done on the phone that ran the plan before (a plan taken over), comma separated; null for none. */
+    val doneElsewhere: String? = null,
 ) {
     companion object {
         const val ACTIVE = "ACTIVE"
+        const val GENERATED = "GENERATED"
+        const val UPLOADED = "UPLOADED"
+        const val REMOTE_PENDING = "PENDING"
+        const val REMOTE_SENT = "SENT"
+        /** Pending, and this phone takes the schedule over from the phone that runs it. */
+        const val REMOTE_TAKEOVER = "TAKEOVER"
+        /** Another phone runs it: nothing is sent until the user takes it over here. */
+        const val REMOTE_OTHER_PHONE = "OTHER_PHONE"
+        /** The account has a newer version of the document: the user chooses before anything is sent. */
+        const val REMOTE_CONFLICT = "CONFLICT"
+        /** The account refused the schedule: it is tried again after the next change of the plan. */
+        const val REMOTE_REJECTED = "REJECTED"
+        /** The user chose the version at the account for a conflict; it is applied as soon as it has been pulled. */
+        const val REMOTE_TAKE_ACCOUNT = "TAKE_ACCOUNT"
+        /** The account holds as many schedules as it allows: this one stays on the phone. */
+        const val REMOTE_LIMIT = "LIMIT"
     }
 }
+
+/** An own workout of an uploaded schedule: the workout document as the schedule had it. [workoutId] is the id the sessions and the plan use. */
+@Entity(
+    tableName = "plan_own_workouts",
+    primaryKeys = ["planId", "workoutId"],
+    foreignKeys = [ForeignKey(PlanEntity::class, parentColumns = ["id"], childColumns = ["planId"], onDelete = ForeignKey.CASCADE)],
+)
+data class PlanOwnWorkoutEntity(
+    val planId: Long,
+    val workoutId: String,
+    val document: String,
+)
 
 @Entity(
     tableName = "plan_weeks",
@@ -103,6 +145,8 @@ data class PlanWeekEntity(
     val mondays: String,
     val kind: String,
     val skipped: Boolean,
+    /** Version 5: what the maker of an uploaded schedule wrote with this week. */
+    val note: String? = null,
 )
 
 @Entity(
@@ -121,6 +165,8 @@ data class PlannedWorkoutEntity(
     val importance: String,
     val stimulus: String,
     val load: Int,
+    /** Version 5: the note a schedule has with this training. */
+    val note: String? = null,
 )
 
 /** The single row ([ID] = 1) about the link with an account. The device token is not here but in the platform's `TokenStore`. */
@@ -146,6 +192,14 @@ data class SyncAccountEntity(
     val notBefore: Long = 0,
     /** The app version the server refused with "upgrade required". */
     val upgradeBlockedVersion: String? = null,
+    /** Version 5: the owner allowed schedules to go to the account. */
+    @ColumnInfo(defaultValue = "0") val schedulesConsent: Boolean = false,
+    /** The app version [cursor] was obtained with: after an update the cursor is dropped, or schedules pulled past before it would stay unseen. */
+    val cursorAppVersion: String? = null,
+    /** The question "Schema's meesturen?" was answered (yes or no); it is not asked again. */
+    @ColumnInfo(defaultValue = "0") val schedulesAsked: Boolean = false,
+    /** Withdrawn with "also delete": every schedule this account was sent is deleted at the account, tried again until it worked. */
+    @ColumnInfo(defaultValue = "0") val schedulesWipe: Boolean = false,
 ) {
     companion object {
         const val ID = 1
@@ -215,3 +269,20 @@ data class TestAdviceEntity(
         const val ID = 1
     }
 }
+
+/**
+ * A schedule of the account as the server has it (an uploaded one from the website, or a generated one of this or another phone). Whether it runs here
+ * is in the plan with the same [remoteId]. [state] is the JSON of the contract's `ScheduleState`, null as long as no phone has written one.
+ */
+@Entity(tableName = "schedules")
+data class ScheduleEntity(
+    @PrimaryKey val remoteId: String,
+    val accountId: String,
+    val version: Int,
+    val source: String,
+    val name: String,
+    val document: String,
+    val state: String? = null,
+    val ownerDeviceId: String? = null,
+    val receivedAt: Long = 0,
+)

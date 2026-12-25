@@ -1,8 +1,7 @@
 package nl.ergobuddy.ios
 
 import androidx.compose.ui.window.ComposeUIViewController
-import nl.ergobuddy.account.AccountController
-import nl.ergobuddy.account.HttpSyncApi
+import nl.ergobuddy.account.createAccountController
 import nl.ergobuddy.account.SyncServer
 import nl.ergobuddy.storage.AppData
 import nl.ergobuddy.storage.openErgoDatabase
@@ -15,6 +14,9 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import okio.FileSystem
 import platform.Foundation.NSDate
+import platform.Foundation.NSTimeZone
+import platform.Foundation.dateWithTimeIntervalSince1970
+import platform.Foundation.localTimeZone
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
@@ -27,6 +29,9 @@ internal object IosGraph {
     /** Switch for the group workouts, as `-PgroupsEnabled` on Android (off there until they are finished). */
     const val GROUPS_ENABLED = true
 
+    /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */
+    const val SCHEDULES_ENABLED = true
+
     fun host(version: String): IosAppHost = host ?: build(version).also { host = it }
 
     /** The host if the app has started (a link can arrive before the first screen). */
@@ -35,13 +40,16 @@ internal object IosGraph {
     private fun build(version: String): IosAppHost {
         excludeFromBackup()
         val data = AppData(openErgoDatabase(), FileSystem.SYSTEM, sessionsRoot(), KeychainTokenStore())
-        val account = AccountController(
+        val account = createAccountController(
             data,
-            HttpSyncApi(SyncServer.baseUrl(null, debug = false)),
-            // the model name, not the name the user gave the phone: no personal data
+            SyncServer.baseUrl(null, debug = false),
+            // the model name, not the name the user gave the phone: no personal data; [version] is CFBundleShortVersionString (App.swift)
             DeviceInfo(name = UIDevice.currentDevice.model, platform = "ios", appVersion = version),
-            { (NSDate().timeIntervalSince1970 * 1000).toLong() },
-            CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
+            schedulesEnabled = SCHEDULES_ENABLED,
+            clock = { (NSDate().timeIntervalSince1970 * 1000).toLong() },
+            // the offset at that moment, so daylight saving is right
+            utcOffsetMinutes = { ms -> NSTimeZone.localTimeZone.secondsFromGMTForDate(NSDate.dateWithTimeIntervalSince1970(ms / 1000.0)).toInt() / 60 },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
         )
         // on app start; does nothing while no account is linked
         account.requestSync()

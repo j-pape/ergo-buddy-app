@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "name": "Drie zware trainingen",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "drempel-3x6"
+        },
+        {
+          "library": "interval-5x2"
+        },
+        {
+          "library": "pyramide-4x4"
+        },
+        {
+          "library": "rustig-duur-30"
+        }
+      ]
+    }
+  ]
+}

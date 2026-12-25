@@ -20,6 +20,8 @@ data class RunningPlan(
     val revision: Int = 0,
     /** When the rower starts on race day, in minutes after midnight; for the swap schedule of a long race. */
     val raceStartMinute: Int? = null,
+    /** Keys of trainings that were done on another phone that ran this plan before (a plan taken over); they count as done here. */
+    val doneElsewhere: Set<String> = emptySet(),
 )
 
 /** [OPEN]: still to do (with a [WorkoutStatus.day] if the plan has fixed days); [DROPPED]: no longer fits in its week. */
@@ -96,6 +98,18 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
      * the planned day first. Free and stopped workouts never count. An FTP test is an all-out effort: it counts for one hard workout of the week that
      * was not rowed itself (that of its day first).
      */
+    /**
+     * [sessions] and what the phone that ran this plan before reported as done ([RunningPlan.doneElsewhere]), as sessions on the planned day. Same
+     * list again gives the same list, so a function that calls another one does not count twice.
+     */
+    private fun withCarried(running: RunningPlan, sessions: List<CompletedSession>): List<CompletedSession> {
+        if (running.doneElsewhere.isEmpty()) return sessions
+        val carried = running.plan.weeks.flatMap { w ->
+            w.workouts.filter { it.key in running.doneElsewhere }.map { CompletedSession(it.workoutId, w.monday + (it.weekday ?: 1) - 1, 0) }
+        }
+        return sessions + carried.filter { it !in sessions }
+    }
+
     private fun matches(week: PlanWeek, sessions: List<CompletedSession>): Map<String, CompletedSession> {
         val pool = sessions.filter { s -> s.completed && s.workoutId != null && week.mondays.any { s.epochDay in it..it + 6 } }
             .sortedBy { it.epochDay }.toMutableList()
@@ -122,7 +136,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
      * The state of one week on [today]: missed workouts move to free days, most important first, at most one a day; what does not fit is dropped,
      * least important first.
      */
-    fun weekView(running: RunningPlan, week: PlanWeek, sessions: List<CompletedSession>, today: Long): WeekView {
+    fun weekView(running: RunningPlan, week: PlanWeek, rowed: List<CompletedSession>, today: Long): WeekView {
+        val sessions = withCarried(running, rowed)
         val done = matches(week, sessions)
         val request = running.plan.request
         val from = maxOf(today, week.monday, request.startEpochDay)
@@ -206,7 +221,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
             .firstOrNull { answered == null || it.monday > answered }
     }
 
-    fun today(running: RunningPlan, sessions: List<CompletedSession>, today: Long, ftpNowW: Int? = null): PlanToday {
+    fun today(running: RunningPlan, rowed: List<CompletedSession>, today: Long, ftpNowW: Int? = null): PlanToday {
+        val sessions = withCarried(running, rowed)
         val request = running.plan.request
         val weeks = running.plan.weeks
         val total = weeks.size
@@ -263,7 +279,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
      * With a race the dates stay: weeks that fell entirely in the pause are skipped and the taper stays. After a pause of more than a week
      * the week in which the user continues is lighter.
      */
-    fun resume(running: RunningPlan, sessions: List<CompletedSession>, today: Long): RunningPlan {
+    fun resume(running: RunningPlan, rowed: List<CompletedSession>, today: Long): RunningPlan {
+        val sessions = withCarried(running, rowed)
         val since = running.pausedSince ?: return running
         require(today >= since) { "A pause cannot end before it starts" }
         val pauseMonday = mondayOf(since)
@@ -287,7 +304,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
                 }
             }
         }
-        val lighter = today - since > 7
+        // an uploaded schedule keeps the trainings it was made with: nothing of ours replaces them
+        val lighter = today - since > 7 && !running.plan.request.uploaded
         val target = weeks.firstOrNull { !it.skipped && it.sunday >= today }
         return running.copy(
             plan = running.plan.copy(weeks = weeks.map { if (lighter && it === target) lighten(it, sessions) else it }),
@@ -301,7 +319,8 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
      * "Continue where I was" after a missed week: the missed week (the first of them) and all later weeks move to this week, which is lighter.
      * A race date does not move, so then only this week gets lighter.
      */
-    fun continueWhereLeft(running: RunningPlan, sessions: List<CompletedSession>, today: Long): RunningPlan {
+    fun continueWhereLeft(running: RunningPlan, rowed: List<CompletedSession>, today: Long): RunningPlan {
+        val sessions = withCarried(running, rowed)
         val missed = missedWeek(running, sessions, today) ?: return running
         val monday = mondayOf(today)
         val weeks = if (running.plan.request.race == null) {
@@ -311,11 +330,11 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
                     it
                 } else {
                     val moved = it.copy(mondays = it.mondays.dropLast(1) + (it.monday + delta))
-                    if (it.number == missed.number) lighten(moved, sessions) else moved
+                    if (it.number == missed.number && !running.plan.request.uploaded) lighten(moved, sessions) else moved
                 }
             }
         } else {
-            running.plan.weeks.map { if (it.monday == monday) lighten(it, sessions) else it }
+            running.plan.weeks.map { if (it.monday == monday && !running.plan.request.uploaded) lighten(it, sessions) else it }
         }
         return running.copy(plan = running.plan.copy(weeks = weeks), missedAnsweredThrough = monday - 7)
     }
@@ -374,7 +393,7 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
         running: RunningPlan, perWeek: Int, fixedDays: List<Int>, maxMinutes: Int, sessions: List<CompletedSession>, today: Long,
         longDay: Int? = running.plan.request.longDay, longDayMinutes: Int = running.plan.request.longDayMinutes,
     ): RunningPlan = replan(
-        running,
+        running.also { require(!it.plan.request.uploaded) { "An uploaded schedule is not planned again" } },
         running.plan.request.copy(perWeek = perWeek, fixedDays = fixedDays.sorted(), maxMinutes = maxMinutes, longDay = longDay, longDayMinutes = longDayMinutes),
         sessions, today,
     )
@@ -382,6 +401,7 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
     /** The race moved (to a reserve date, say): the weeks that passed stay, the rest is planned towards the new date. */
     fun moveRace(running: RunningPlan, raceDay: Long, sessions: List<CompletedSession>, today: Long): RunningPlan {
         val request = running.plan.request
+        require(!request.uploaded) { "An uploaded schedule is not planned again" }
         val race = requireNotNull(request.race) { "Only a race can move" }
         require(raceDay >= today) { "A race cannot move into the past" }
         return replan(running, request.copy(race = race.copy(epochDay = raceDay)), sessions, today)
@@ -414,7 +434,14 @@ class PlanProgress(private val catalog: List<PlanWorkout> = PlanCatalog.standard
         return running.copy(plan = TrainingPlan(request, weeks + gone), revision = revision)
     }
 
-    fun summary(running: RunningPlan, sessions: List<CompletedSession>, ftpEndW: Int? = null): PlanSummary {
+    /** The keys of the planned workouts that are done, whether rowed here or reported by the phone that ran the plan before. */
+    fun doneKeys(running: RunningPlan, rowed: List<CompletedSession>): Set<String> {
+        val sessions = withCarried(running, rowed)
+        return running.plan.weeks.flatMapTo(LinkedHashSet()) { matches(it, sessions).keys }
+    }
+
+    fun summary(running: RunningPlan, rowed: List<CompletedSession>, ftpEndW: Int? = null): PlanSummary {
+        val sessions = withCarried(running, rowed)
         val weeks = running.plan.weeks
         val done = weeks.map { matches(it, sessions) }
         val load = weeks.mapIndexed { i, w ->

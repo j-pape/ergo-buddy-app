@@ -71,6 +71,8 @@ import nl.ergobuddy.ui.devices.DemoDeviceRow
 import nl.ergobuddy.ui.devices.DeviceRows
 import nl.ergobuddy.ui.devices.DevicesList
 import nl.ergobuddy.ui.devices.rememberDevices
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.ui.components.PowerDisplayControl
 import nl.ergobuddy.ui.settings.AboutPage
 import nl.ergobuddy.ui.settings.LicencesPage
 import nl.ergobuddy.ui.settings.DevicesPage
@@ -91,7 +93,9 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun App(host: AppHost) {
     ErgoTheme(scale = 1f) {
-        val vm: AppViewModel = viewModel { AppViewModel(host.data, AppEnv(host), host.devices) }
+        val vm: AppViewModel = viewModel { AppViewModel(
+                host.data, AppEnv(host), host.devices, host.account?.schedulesEnabled == true, { host.account?.requestSync(forced = true) }, host.account?.state,
+            ) }
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.bg) {
             AppContent(vm, host)
         }
@@ -102,10 +106,17 @@ fun App(host: AppHost) {
 @Composable
 fun AppContent(vm: AppViewModel, host: AppHost) {
     val account = host.account?.state?.collectAsState()
+    val powerDisplay by vm.powerDisplay.collectAsState()
+    // text and choices that must survive turning the phone live here, above the pages that build portrait and landscape differently
+    val held = androidx.compose.runtime.saveable.rememberSaveable(saver = nl.ergobuddy.ui.components.HeldState.Saver) { nl.ergobuddy.ui.components.HeldState() }
     CompositionLocalProvider(
         nl.ergobuddy.ui.app.LocalAppPlatform provides host.platform,
+        nl.ergobuddy.ui.components.LocalHeldState provides held,
+        LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
+        nl.ergobuddy.ui.app.LocalSchedulesEnabled provides (host.account?.schedulesEnabled == true),
+        nl.ergobuddy.ui.app.LocalSchedulesOnSite provides (account?.value?.status?.schedulesOnSite == true),
     ) { nl.ergobuddy.ui.share.ProvideShareDialog { Content(vm, host) } }
 }
 
@@ -184,6 +195,12 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     val screen by vm.screen.collectAsState()
     val safety by vm.safety.collectAsState()
     val fitness by vm.fitness.state.collectAsState()
+    // "Schema's meesturen?" once after linking (and once for a phone that was linked already), never during a workout or its pairing
+    val accountState = host.account?.state?.collectAsState()
+    val ask = host.account?.schedulesEnabled == true && screen is Screen.Tab && accountState?.value?.status?.let {
+        it.state == nl.ergobuddy.storage.AccountStatus.State.LINKED && !it.schedulesAsked
+    } == true
+    if (ask) ModalCard({}) { nl.ergobuddy.ui.account.SchedulesQuestion { host.account?.setSchedulesConsent(it) } }
     if (safety != null) ModalCard(vm::cancelSafety) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Title(stringResource(Res.string.safety_title), size = 20)
@@ -221,6 +238,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
                     sessionInfo = SessionInfo(r.workoutId, r.ftp), zones = profile.heartRateZones(vm.currentYear),
                     runner = vm.runnerFor(s.workoutId) ?: nl.ergobuddy.core.workout.EngineRunner(r.workout, r.workoutId, r.ftp),
+                    powerDisplay = vm.powerDisplay,
                 )
             }
             WorkoutRoute(wvm, host, onExit = vm::leaveWorkout, onSaveFtp = vm::saveFtpFromTest, knownFtpW = profile.ftpW)
@@ -274,6 +292,13 @@ private fun testPlannedText(plan: PlanController): StringResource {
 
 @Composable
 private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile: UserProfile, tab: Screen.Tab) {
+    // the link code kept for a turn of the phone is dropped when the account page is left (another page or tab) or the tabs are left altogether
+    // (a workout, the wizard, a wipe); a turn changes neither the tab nor the page, so it keeps the code
+    val held = nl.ergobuddy.ui.components.LocalHeldState.current
+    androidx.compose.runtime.LaunchedEffect(tab.item, tab.page) {
+        if (!(tab.item == NavItem.SETTINGS && tab.page == SettingsPage.ACCOUNT)) held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY) } }
     NavShell(tab.item, vm::open) { landscape ->
         Box(Modifier.fillMaxSize().pagePadding(landscape)) {
             when (tab.item) {
@@ -313,11 +338,15 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
         null -> SettingsList(profile.name, vm::openSettings)
         SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, { vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID) }, back, vm::utcOffsetMinutes)
         SettingsPage.ZONES -> ZonesPage(profile, vm.currentYear, landscape, vm::updateProfile, back)
+        SettingsPage.POWER -> nl.ergobuddy.ui.settings.PowerDisplayPage(landscape, back)
         SettingsPage.DEVICES -> {
             val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
             DevicesPage(ds, da, landscape, back)
         }
-        SettingsPage.ACCOUNT -> AccountRoute(host.account, landscape, vm::utcOffsetMinutes, back, onStatement = { host.openUrl(PRIVACY_URL) })
+        SettingsPage.ACCOUNT -> AccountRoute(
+            host.account, landscape, vm::utcOffsetMinutes, back,
+            onStatement = { host.openUrl(PRIVACY_URL) }, onDeleteAccount = { host.openUrl(ACCOUNT_DELETE_URL) },
+        )
         SettingsPage.PRIVACY -> if (detail == IMPORT_DETAIL) {
             val importer: ImportViewModel = viewModel { ImportViewModel(host.data) { host.account?.requestSync() } }
             val state by importer.state.collectAsState()
@@ -350,3 +379,6 @@ const val FEEDBACK_URL = "mailto:jospape@hotmail.com?subject=Ergo-Buddy"
 
 /** The privacy statement of the website, opened in the external browser. */
 const val PRIVACY_URL = "https://ergo-buddy.nl/privacy"
+
+/** Where the website explains and offers deleting the account. */
+const val ACCOUNT_DELETE_URL = "https://ergo-buddy.nl/account-verwijderen"

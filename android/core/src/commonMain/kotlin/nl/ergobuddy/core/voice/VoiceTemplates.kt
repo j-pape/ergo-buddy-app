@@ -4,7 +4,10 @@ import nl.ergobuddy.core.motivation.MotivationEvent
 import nl.ergobuddy.core.motivation.MotivationType
 import nl.ergobuddy.core.present.Deviation
 import nl.ergobuddy.core.present.DeviationKind
+import nl.ergobuddy.core.present.PowerDisplay
+import nl.ergobuddy.core.present.ShownTarget
 import nl.ergobuddy.core.present.deviationOf
+import nl.ergobuddy.core.present.MetricUnit
 import nl.ergobuddy.core.workout.Block
 import nl.ergobuddy.core.workout.DemoWorkouts
 import nl.ergobuddy.core.workout.Target
@@ -240,10 +243,29 @@ object VoiceTemplates {
         }
     }
 
-    private fun targetSegs(t: Target?): List<Seg> = when (t) {
-        is Target.Power ->
-            if (onStep(t.minW, POWER_STEP_RANGE) && onStep(t.maxW, POWER_STEP_RANGE)) listOf(powerFrom(t.minW), powerTo(t.maxW))
-            else listOf(fixed(POWER_RANGE), num(t.minW), fixed(AND), num(t.maxW), fixed(POWER_UNIT_END))
+    /**
+     * The target as speech in [display]: a power target is said as a split when the rower reads splits, and a split target in watts when the rower reads
+     * watts, with the same numbers the screen shows (see [ShownTarget]). The split is said fast first ("tussen één vijftig en één achtenvijftig"), as
+     * the recorded phrase for a split target always did.
+     */
+    private fun targetSegs(t: Target?, display: PowerDisplay? = null): List<Seg> {
+        val shown = t?.let { ShownTarget.of(it, display) }?.takeIf { it.converted }
+        return when {
+            shown == null -> targetSegsAsMade(t)
+            shown.unit == MetricUnit.SEC_PER_500 ->
+                listOf(fixed(SPLIT_RANGE)) + (shown.hard.let { splitTime(it) }) + fixed(AND) + (shown.easy?.let { splitTime(it) } ?: splitTime(SLOWEST_SAID_SEC))
+            else -> powerRangeSegs(shown.easy ?: 0, shown.hard)
+        }
+    }
+
+    private const val SLOWEST_SAID_SEC = 300
+
+    private fun powerRangeSegs(minW: Int, maxW: Int): List<Seg> =
+        if (onStep(minW, POWER_STEP_RANGE) && onStep(maxW, POWER_STEP_RANGE)) listOf(powerFrom(minW), powerTo(maxW))
+        else listOf(fixed(POWER_RANGE), num(minW), fixed(AND), num(maxW), fixed(POWER_UNIT_END))
+
+    private fun targetSegsAsMade(t: Target?): List<Seg> = when (t) {
+        is Target.Power -> powerRangeSegs(t.minW, t.maxW)
         is Target.HeartRate ->
             if (onStep(t.minBpm, HR_STEP_RANGE) && onStep(t.maxBpm, HR_STEP_RANGE)) listOf(hrFrom(t.minBpm), hrTo(t.maxBpm))
             else listOf(fixed(HR_RANGE), num(t.minBpm), fixed(AND), num(t.maxBpm), fixed(HR_UNIT_END))
@@ -256,11 +278,11 @@ object VoiceTemplates {
      * Everything that may be said for block [index] at a moment known beforehand: the preview of it, its start line, half way and the last ten
      * seconds, in every variant, and the countdown words, as they are said in a group. For a voice that has to have them ready.
      */
-    fun blockLines(blocks: List<Block>, index: Int): List<Utterance> {
+    fun blockLines(blocks: List<Block>, index: Int, display: PowerDisplay? = null): List<Utterance> {
         if (index !in blocks.indices) return emptyList()
         val state = WorkoutEngine(Workout("", blocks)).start(0)
         fun variants(type: MotivationType, block: Int, params: Map<String, Int>) = (0..3).mapNotNull {
-            compose(MotivationEvent(type, "${type.name.lowercase()}_$it", MotivationPriority.NORMAL, block, params), state, blocks, together = true)
+            compose(MotivationEvent(type, "${type.name.lowercase()}_$it", MotivationPriority.NORMAL, block, params), state, blocks, together = true, display = display)
         }
         val preview = if (index > 0) variants(MotivationType.NEXT_BLOCK_PREVIEW, index - 1, mapOf("next_block" to index)) else emptyList()
         val during = listOf(MotivationType.BLOCK_START, MotivationType.HALFWAY, MotivationType.LAST_10_SECONDS).flatMap { variants(it, index, emptyMap()) }
@@ -277,17 +299,23 @@ object VoiceTemplates {
      * [together] is for a group, where the others may hear the same line at the same moment in the same room: only what is the same for everybody
      * is said, so of the targets only a stroke rate (the others are each rower's own, and stay on the screen).
      */
-    fun compose(event: MotivationEvent, state: WorkoutState, blocks: List<Block>, together: Boolean = false): Utterance? {
+    fun compose(event: MotivationEvent, state: WorkoutState, blocks: List<Block>, together: Boolean = false, display: PowerDisplay? = null): Utterance? {
         val variant = event.key.substringAfterLast('_').toIntOrNull() ?: 0
         val list = templates[event.type] ?: return null
-        val block = blocks.getOrNull(event.blockIndex)
+        val planned = blocks.getOrNull(event.blockIndex)
+        // a heart rate block held against the power that stands in for it is announced with that power: the block of the moment, or the one ahead
+        val block = if (planned?.heartRateStandIn == null) planned else when (event.blockIndex) {
+            state.blockIndex -> state.block
+            state.blockIndex + 1 -> state.nextBlock ?: planned
+            else -> planned
+        }
         // Rest, warming-up and cool-down are not for cheering: those get the plain lines only.
         val calm = block != null && block.kind in CALM_KINDS
         // in a rest there is nothing to encourage at all, also not on the way through a rest over a distance
         if (block?.kind == BlockKind.REST && (event.type == MotivationType.HALFWAY || event.type == MotivationType.LAST_10_SECONDS)) return null
         var parts = list[(if (calm) calmVariant(event.type, variant) else variant).coerceIn(0, list.size - 1)]
 
-        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(shortStart(blocks, event.blockIndex, together))
+        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(shortStart(blocks, event.blockIndex, together, display))
         val inMeters = event.params["meters"] != null
         if (inMeters && event.type == MotivationType.LAST_10_SECONDS) return if (calm) null else Utterance(listOf(fixed(LAST_METERS)))
         if (inMeters && event.type == MotivationType.NEXT_BLOCK_PREVIEW) parts = listOf(say(PREVIEW_METERS), Part.NextName)
@@ -309,14 +337,17 @@ object VoiceTemplates {
                 Part.BlockTarget -> {
                     val b = block ?: return null
                     // a very short block: the line has to be over before the countdown, so the target stays on the screen
-                    if (b.distanceM != null || b.durationSec >= TARGET_SAID_FROM_SEC) segs.addAll(targetSegs(spokenTarget(b.target, together)))
+                    if (b.distanceM != null || b.durationSec >= TARGET_SAID_FROM_SEC) segs.addAll(targetSegs(spokenTarget(b.target, together), display))
                 }
                 Part.NextName -> segs.add(nameSeg((blocks.getOrNull(event.params["next_block"] ?: -1) ?: return null).name))
                 Part.Count -> segs.add(fixed(countWords[event.params["seconds"]] ?: countWords.getValue(1)))
                 Part.DeviationPhrase -> {
                     val ts = state.target ?: return null
-                    val d = deviationOf(ts) ?: return null
-                    segs.addAll(deviationSegs(deviationUnit(ts.metric, d), d.amount))
+                    // the numbers of the screen: a power target read as split is corrected in seconds, a split target read as watts in watts
+                    val shown = block?.target?.let { ShownTarget.of(it, display) }?.takeIf { it.converted }
+                    val d = deviationOf(ts, shown) ?: return null
+                    val metric = when (shown?.unit) { MetricUnit.SEC_PER_500 -> TargetMetric.SPLIT; MetricUnit.WATT -> TargetMetric.POWER; else -> ts.metric }
+                    segs.addAll(deviationSegs(deviationUnit(metric, d), d.amount))
                 }
             }
         }
@@ -336,11 +367,11 @@ object VoiceTemplates {
     private const val TARGET_SAID_FROM_SEC = 12
 
     /** Start of a block in a fast series: "Rust." or "Aan!"; only the first effort of the series also gets the target. */
-    private fun shortStart(blocks: List<Block>, index: Int, together: Boolean): List<Seg> {
+    private fun shortStart(blocks: List<Block>, index: Int, together: Boolean, display: PowerDisplay?): List<Seg> {
         val block = blocks[index]
         if (block.kind == BlockKind.REST) return listOf(nameSeg(block.name))
         val previousWork = blocks.subList(0, index).lastOrNull { it.kind != BlockKind.REST }
-        return listOf(fixed(GO)) + if (previousWork?.shortCues == true) emptyList() else targetSegs(spokenTarget(block.target, together))
+        return listOf(fixed(GO)) + if (previousWork?.shortCues == true) emptyList() else targetSegs(spokenTarget(block.target, together), display)
     }
 
     private fun spokenTarget(target: Target?, together: Boolean): Target? = if (together && target !is Target.StrokeRate) null else target

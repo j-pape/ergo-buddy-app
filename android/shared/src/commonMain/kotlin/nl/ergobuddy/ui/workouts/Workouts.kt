@@ -1,5 +1,9 @@
 package nl.ergobuddy.ui.workouts
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.powerLabel
+import nl.ergobuddy.core.present.targetUnit
+import nl.ergobuddy.core.present.PowerDisplay
 import nl.ergobuddy.ui.components.noIndicationClick
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.BorderStroke
@@ -187,8 +191,8 @@ private fun DurationFilter.label(): String = stringResource(
     when (this) {
         DurationFilter.ALL -> Res.string.filter_duration_all
         DurationFilter.UP_TO_30 -> Res.string.filter_duration_30
-        DurationFilter.UP_TO_45 -> Res.string.filter_duration_45
-        DurationFilter.UP_TO_60 -> Res.string.filter_duration_60
+        DurationFilter.FROM_30_TO_45 -> Res.string.filter_duration_30_45
+        DurationFilter.FROM_45_TO_60 -> Res.string.filter_duration_45_60
         DurationFilter.OVER_60 -> Res.string.filter_duration_over_60
     },
 )
@@ -281,7 +285,7 @@ private fun WorkoutCard(v: WorkoutView, favorite: Boolean, onFavorite: () -> Uni
         BlockChart(blockBars(v.workout.blocks, v.ctx.ftp.value), Modifier.padding(top = 10.dp, bottom = 8.dp), height = 44.dp)
         Row(Modifier.fillMaxWidth()) {
             Txt(stringResource(Res.string.wk_goal), 13, color = Palette.mute)
-            Txt(" " + primaryLabel(v.template.primaryTarget), 13, weight = FontWeight.Bold)
+            Txt(" " + primaryLabel(v.template.primaryTarget, LocalPowerDisplay.current.display), 13, weight = FontWeight.Bold)
             Spacer1()
             if (FtpTest.isTest(v.template.id)) Txt(stringResource(Res.string.wk_sets_ftp), 13, weight = FontWeight.Bold, color = Color(0xFF8A6200))
             if (v.own != null) Muted(minutesText(v), size = 13)
@@ -290,7 +294,7 @@ private fun WorkoutCard(v: WorkoutView, favorite: Boolean, onFavorite: () -> Uni
 }
 
 @Composable
-private fun primaryLabel(p: PrimaryTarget): String = stringResource(when (p) { PrimaryTarget.POWER -> Res.string.pt_watt; PrimaryTarget.HEART_RATE -> Res.string.pt_hr; PrimaryTarget.SPLIT -> Res.string.pt_split; PrimaryTarget.STROKE_RATE -> Res.string.pt_spm; PrimaryTarget.OPEN -> Res.string.pt_open })
+private fun primaryLabel(p: PrimaryTarget, display: PowerDisplay): String = stringResource(when (p) { PrimaryTarget.POWER -> if (display == PowerDisplay.SPLIT) Res.string.pt_split else Res.string.pt_watt; PrimaryTarget.HEART_RATE -> Res.string.pt_hr; PrimaryTarget.SPLIT -> if (display == PowerDisplay.WATT) Res.string.pt_watt else Res.string.pt_split; PrimaryTarget.STROKE_RATE -> Res.string.pt_spm; PrimaryTarget.OPEN -> Res.string.pt_open })
 
 /** Workout detail (10): block profile, block table resolved for the user, totals and Start. "Doelen aanpassen" waits for the builder (hidden). */
 /** Whether this test is planned, and the button that changes that. */
@@ -310,7 +314,7 @@ fun WorkoutDetailScreen(
         val origin = v.own?.let { stringResource(if (it.shared) Res.string.filter_shared else Res.string.filter_own) }
         val kind = listOfNotNull(origin, v.category?.localized()).joinToString(" · ")
         PageHeader(
-            t.name, "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${stringResource(Res.string.wk_goal_in)} ${primaryLabel(t.primaryTarget).lowercase()}", landscape,
+            t.name, "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${stringResource(Res.string.wk_goal_in)} ${primaryLabel(t.primaryTarget, LocalPowerDisplay.current.display).lowercase()}", landscape,
             stringResource(Res.string.wk_all), onBack,
             action = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -339,7 +343,7 @@ fun WorkoutDetailScreen(
                             Txt(stringResource(Res.string.wk_unit_min), 14, Modifier.padding(start = 4.dp, bottom = 8.dp), color = Color.White, maxLines = 1)
                         }
                     } else Txt(formatClock(v.totalSec), 44, weight = FontWeight.Bold, color = Color.White)
-                    val avg = v.averagePowerTarget?.let { " · ${stringResource(Res.string.wk_avg_goal)} $it W" } ?: ""
+                    val avg = v.averagePowerTarget?.let { " · ${stringResource(Res.string.wk_avg_goal)} ${powerLabel(it, LocalPowerDisplay.current.display)}" } ?: ""
                     val count = v.workout.blocks.size
                     Txt("${if (count == 1) stringResource(Res.string.own_one_block) else stringResource(Res.string.wk_blocks, count)}$avg", 13, color = Palette.darkMute)
                     androidx.compose.foundation.layout.FlowRow(Modifier.padding(top = 14.dp, bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -348,7 +352,7 @@ fun WorkoutDetailScreen(
                             if (c.connected) Badge("● $name", bg = Palette.softIn, fg = Palette.good)
                             else Badge("○ " + stringResource(Res.string.dev_chip_searching, name), bg = Palette.warn, fg = Palette.ink)
                         }
-                        if (v.ctx.ftp.estimated && t.primaryTarget != PrimaryTarget.HEART_RATE) Badge(stringResource(Res.string.ftp_estimated_badge_w, v.ctx.ftp.value), bg = Palette.warn, fg = Palette.ink)
+                        if (v.ctx.ftp.estimated && t.primaryTarget != PrimaryTarget.HEART_RATE) Badge(stringResource(Res.string.ftp_estimated_badge_w, powerLabel(v.ctx.ftp.value, LocalPowerDisplay.current.display)), bg = Palette.warn, fg = Palette.ink)
                     }
                     PillButton(stringResource(Res.string.start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, height = 52.dp)
                     // "Niet meer plannen" is too long for a pill in the narrow landscape card, so it is a text that may wrap
@@ -381,8 +385,9 @@ private fun CompactBlockTable(blocks: List<Block>) {
                     Txt(b.name, 14, Modifier.weight(1f), FontWeight.Bold, maxLines = 2)
                     Txt(blockLength(b), 13)
                 }
-                val goal = goalText(b)
-                val split = splitText(b)
+                val display = LocalPowerDisplay.current.display
+                val goal = goalText(b, display)
+                val split = otherText(b, display)
                 Row(Modifier.fillMaxWidth().padding(start = 32.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Txt(goal, 13, Modifier.weight(1f, fill = false), FontWeight.Bold)
                     if (split != "–") Txt(split, 13, color = Palette.subtle)
@@ -404,7 +409,7 @@ private fun WideBlockTable(blocks: List<Block>) {
             Muted(stringResource(Res.string.wk_col_block), Modifier.weight(1.4f), size = 12)
             Muted(stringResource(Res.string.wk_col_duration), Modifier.weight(0.8f), size = 12)
             Muted(stringResource(Res.string.wk_col_goal), Modifier.weight(1.4f), size = 12)
-            Muted(stringResource(Res.string.ob_col_split), Modifier.weight(1.2f), size = 12)
+            Muted(stringResource(if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.wk_tile_power else Res.string.ob_col_split), Modifier.weight(1.2f), size = 12)
         }
         blocks.forEachIndexed { i, b ->
             Row(Modifier.fillMaxWidth().heightIn(min = 31.dp).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -413,23 +418,20 @@ private fun WideBlockTable(blocks: List<Block>) {
                 val length = b.distanceM?.let(::formatMeters)
                     ?: if (b.durationSec % 60 == 0) stringResource(Res.string.wk_minutes, b.durationSec / 60) else formatClock(b.durationSec)
                 Txt(length, 13, Modifier.weight(0.8f), maxLines = 1)
-                Txt(goalText(b), 13, Modifier.weight(1.4f), FontWeight.Bold, maxLines = 2)
-                Txt(splitText(b), 13, Modifier.weight(1.2f), color = Palette.subtle, maxLines = 1)
+                val display = LocalPowerDisplay.current.display
+                Txt(goalText(b, display), 13, Modifier.weight(1.4f), FontWeight.Bold, maxLines = 2)
+                Txt(otherText(b, display), 13, Modifier.weight(1.2f), color = Palette.subtle, maxLines = 1)
             }
         }
     }
 }
 
 @Composable
-private fun goalText(b: Block): String = when {
-    b.target != null -> "${formatRange(b.target!!)} ${b.target!!.metric.unit().label}".replace(" /500m", "")
+private fun goalText(b: Block, display: PowerDisplay): String = when {
+    b.target != null -> "${formatRange(b.target!!, display)} ${targetUnit(b.target!!, display).label}".replace(" /500m", "")
     b.kind == BlockKind.TEST -> stringResource(Res.string.target_open)
     else -> "–"
 }
 
-/** Split range matching the block's target: from the power for power targets, the target itself for split targets, nothing for heart rate. */
-private fun splitText(b: Block): String = when (val t = b.target) {
-    is Target.Power -> listOfNotNull(Pace.splitSec(t.maxW.toDouble()), Pace.splitSec(t.minW.toDouble())).takeIf { it.size == 2 }?.let { "${formatClock(it[1])}–${formatClock(it[0])}" } ?: "–"
-    is Target.Split -> "${formatClock(t.slowestSec)}–${formatClock(t.fastestSec)}"
-    else -> "–"
-}
+/** The same goal in the other unit (beside the one that is chosen): the split for watts, the watts for a split; nothing for heart rate and stroke rate. */
+private fun otherText(b: Block, display: PowerDisplay): String = b.target?.takeIf { it is Target.Power || it is Target.Split }?.let { formatRange(it, display.other()) } ?: "–"

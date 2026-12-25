@@ -1,5 +1,8 @@
 package nl.ergobuddy.ui.plan
 
+import nl.ergobuddy.ui.components.LocalPowerDisplay
+import nl.ergobuddy.core.present.ShownTarget
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -54,7 +57,13 @@ internal fun RaceDayCard(plan: ActivePlan, race: Race, profile: UserProfile, lan
             Cap(stringResource(Res.string.plan_race_card))
             Txt("${dayText(race.epochDay, withYear = true)} · ${distanceText(race.distanceM)}", 16, weight = FontWeight.Bold)
             val watts = RaceDaySchedule.watts(race, profile.effectiveFtp().value)
-            Txt(stringResource(Res.string.plan_race_effort, watts.first, watts.last, RaceDaySchedule.STROKE_RATE.first, RaceDaySchedule.STROKE_RATE.last), 15)
+            val display = LocalPowerDisplay.current.display
+            val effort = if (display == PowerDisplay.SPLIT) {
+                // the fast end of the split goes with the most watts: slow to fast, like everywhere
+                val shown = ShownTarget.of(nl.ergobuddy.core.workout.Target.Power(watts.first, watts.last), display)!!
+                stringResource(Res.string.plan_race_effort_split, shown.easyText(), shown.hardText(), RaceDaySchedule.STROKE_RATE.first, RaceDaySchedule.STROKE_RATE.last)
+            } else stringResource(Res.string.plan_race_effort, watts.first, watts.last, RaceDaySchedule.STROKE_RATE.first, RaceDaySchedule.STROKE_RATE.last)
+            Txt(effort, 15)
             Muted(stringResource(Res.string.plan_race_effort_note), size = 13)
             Row(Fill, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Column(Modifier.weight(1f)) {

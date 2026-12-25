@@ -1,0 +1,117 @@
+{
+  "schemaVersion": 1,
+  "source": "generated",
+  "name": "Sneller op 2000 m",
+  "goal": "faster2k",
+  "request": {
+    "goal": "faster2k",
+    "weeks": 4,
+    "perWeek": 3,
+    "maxMinutes": 45,
+    "level": "onceOrTwice",
+    "startDate": "2027-01-04",
+    "fixedDays": [
+      1,
+      3,
+      5
+    ]
+  },
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "day": 1,
+          "library": "duur-45",
+          "id": "w1-0",
+          "importance": "normal"
+        },
+        {
+          "day": 3,
+          "library": "tempotraining-4x6",
+          "id": "w1-1",
+          "importance": "key"
+        },
+        {
+          "day": 5,
+          "library": "rustig-duur-30",
+          "id": "w1-2",
+          "importance": "easy"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "mondays": [
+        "2027-01-11"
+      ],
+      "days": [
+        {
+          "day": 1,
+          "library": "duur-45",
+          "id": "w2-0",
+          "importance": "normal"
+        },
+        {
+          "day": 3,
+          "library": "drempel-3x6",
+          "id": "w2-1",
+          "importance": "key"
+        },
+        {
+          "day": 5,
+          "library": "rustig-duur-30",
+          "id": "w2-2",
+          "importance": "easy"
+        }
+      ]
+    },
+    {
+      "kind": "build",
+      "mondays": [
+        "2027-01-18",
+        "2027-01-25"
+      ],
+      "days": [
+        {
+          "day": 1,
+          "library": "duurinterval-3x6",
+          "id": "r1-w3-0",
+          "importance": "normal"
+        },
+        {
+          "day": 3,
+          "library": "drempel-4x4",
+          "id": "r1-w3-1",
+          "importance": "key"
+        },
+        {
+          "day": 5,
+          "library": "duur-45",
+          "id": "r1-w3-2",
+          "importance": "easy"
+        }
+      ]
+    },
+    {
+      "kind": "light",
+      "mondays": [
+        "2027-02-01"
+      ],
+      "days": [
+        {
+          "day": 1,
+          "library": "rustig-duur-30",
+          "id": "r1-w4-0",
+          "importance": "easy"
+        },
+        {
+          "day": 3,
+          "library": "duurinterval-3x6",
+          "id": "r1-w4-1",
+          "importance": "normal"
+        }
+      ]
+    }
+  ]
+}

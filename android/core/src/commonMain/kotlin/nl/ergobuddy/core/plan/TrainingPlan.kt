@@ -20,6 +20,8 @@ data class PlannedWorkout(
     val importance: Importance,
     val stimulus: Stimulus,
     val load: Int,
+    /** What the maker of an uploaded schedule wrote with this training; null for a generated plan. */
+    val note: String? = null,
 )
 
 /**
@@ -35,6 +37,8 @@ data class PlanWeek(
     val kind: WeekKind,
     val workouts: List<PlannedWorkout>,
     val skipped: Boolean = false,
+    /** What the maker of an uploaded schedule wrote with this week; null for a generated plan. */
+    val note: String? = null,
 ) {
     val monday: Long get() = mondays.last()
     val sunday: Long get() = monday + 6

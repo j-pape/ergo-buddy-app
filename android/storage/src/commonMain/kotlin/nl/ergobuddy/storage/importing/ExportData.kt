@@ -14,6 +14,7 @@ import nl.ergobuddy.storage.DeviceEntity
 import nl.ergobuddy.storage.FavoriteEntity
 import nl.ergobuddy.storage.FitnessMeasurementEntity
 import nl.ergobuddy.storage.PlanEntity
+import nl.ergobuddy.storage.PlanOwnWorkoutEntity
 import nl.ergobuddy.storage.PlanWeekEntity
 import nl.ergobuddy.storage.PlannedWorkoutEntity
 import nl.ergobuddy.storage.StoredPlan
@@ -60,7 +61,7 @@ internal object ExportParser {
         val root = Obj(element, "file")
         root.oneOf("app", "ergo-buddy")
         val format = root.int("format")
-        if (format !in 1..3) throw InvalidExport("file.format: $format is not supported by this version of the app")
+        if (format !in 1..4) throw InvalidExport("file.format: $format is not supported by this version of the app")
         root.str("appVersion")
         root.long("exportedAt")
         val profile = if (root.isNull("profile")) null else root.obj("profile").let { p -> profile(p, format).also { p.done() } }
@@ -204,7 +205,11 @@ internal object ExportParser {
             turnOnMinutes = p.optionalInt("turnOnMinutes", 1..MINUTES_PER_DAY), turnOffMinutes = p.optionalInt("turnOffMinutes", 1..MINUTES_PER_DAY),
             longDay = p.optionalInt("longDay", 1..7), longDayMinutes = p.optionalInt("longDayMinutes", 1..MINUTES_PER_DAY),
             raceStartMinute = p.optionalInt("raceStartMinute", 0 until MINUTES_PER_DAY),
+            source = if (p.has("source")) p.str("source").also { if (it != PlanEntity.UPLOADED) p.fail("source", "only an uploaded schedule has a source") } else PlanEntity.GENERATED,
+            title = if (p.has("title")) p.strOrNull("title") else null,
+            doneElsewhere = if (p.has("doneElsewhere")) p.strOrNull("doneElsewhere", 20_000) else null,
         )
+        val own = if (p.has("ownWorkouts")) p.objects("ownWorkouts") { PlanOwnWorkoutEntity(0, it.str("workoutId"), it.str("document", 200_000)) } else emptyList()
         if ((entity.raceEpochDay == null) != (entity.raceDistanceM == null)) p.fail("raceDistanceM", "a race has both a date and a distance")
         val workouts = mutableListOf<PlannedWorkoutEntity>()
         val weeks = p.objects("planWeeks") { w ->
@@ -212,15 +217,15 @@ internal object ExportParser {
             workouts += w.objects("workouts") {
                 PlannedWorkoutEntity(
                     0, number, it.int("position"), it.str("key"), it.str("workoutId"), it.intOrNull("weekday", 1..7), it.str("importance"),
-                    it.str("stimulus"), it.int("load"),
+                    it.str("stimulus"), it.int("load"), if (it.has("note")) it.strOrNull("note") else null,
                 )
             }
-            PlanWeekEntity(0, number, encodeIntList(w.numbers("mondays").filterNotNull())!!, w.str("kind"), w.bool("skipped"))
+            PlanWeekEntity(0, number, encodeIntList(w.numbers("mondays").filterNotNull())!!, w.str("kind"), w.bool("skipped"), if (w.has("note")) w.strOrNull("note", 400) else null)
         }
         if (weeks.map { it.number }.toSet().size != weeks.size || workouts.map { it.weekNumber to it.position }.toSet().size != workouts.size) {
             p.fail("planWeeks", "the same week or position twice")
         }
-        return StoredPlan(entity.consistent(), weeks, workouts)
+        return StoredPlan(entity.consistent(), weeks, workouts, own)
     }
 
     /**

@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.components
 
+import nl.ergobuddy.core.present.ftpLabel
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -28,7 +29,8 @@ fun FtpOfferCard(candidateW: Int, knownFtpW: Int?, lessReliable: Boolean, onSave
     var answer by remember { mutableStateOf(Answer.ASKING) }
     Card(modifier, color = Palette.dark, radius = 20.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Txt(stringResource(Res.string.ftp_new, candidateW), 22, weight = FontWeight.Bold, color = Color.White)
+            val display = LocalPowerDisplay.current.display
+            Txt(stringResource(Res.string.ftp_new, ftpLabel(candidateW, display)), 22, weight = FontWeight.Bold, color = Color.White)
             if (lessReliable) Badge(stringResource(Res.string.ramp_result_less), bg = Palette.warn, fg = Palette.ink)
         }
         when (answer) {
@@ -43,7 +45,7 @@ fun FtpOfferCard(candidateW: Int, knownFtpW: Int?, lessReliable: Boolean, onSave
             }
             Answer.CONFIRMING -> {
                 Txt(stringResource(Res.string.ramp_confirm_title), 14, Modifier.padding(top = 6.dp), FontWeight.Bold, Color.White)
-                Txt(stringResource(Res.string.ramp_confirm_text, candidateW, knownFtpW ?: 0), 12, Modifier.padding(top = 2.dp, bottom = 10.dp), color = Palette.darkMute)
+                Txt(stringResource(Res.string.ramp_confirm_text, ftpLabel(candidateW, LocalPowerDisplay.current.display), ftpLabel(knownFtpW ?: 0, LocalPowerDisplay.current.display)), 12, Modifier.padding(top = 2.dp, bottom = 10.dp), color = Palette.darkMute)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(stringResource(Res.string.ramp_confirm_yes), { answer = Answer.SAVED; onSave(candidateW) }, style = ButtonStyle.ACCENT, height = 40.dp)
                     PillButton(stringResource(Res.string.cancel), { answer = Answer.DECLINED }, style = ButtonStyle.OUTLINE, height = 40.dp)

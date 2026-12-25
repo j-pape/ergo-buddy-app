@@ -77,7 +77,8 @@ class SessionRecorder(
                 index = i,
                 name = b.name,
                 kind = b.kind,
-                targetText = b.target?.let { "${formatRange(it)} ${it.metric.unit().label}" } ?: if (b.kind == BlockKind.TEST) "Zo hard mogelijk" else "",
+                // the target the block was really held against: the stand-in power when most of it was (a rower without heart rate)
+                targetText = (if (result?.standInDominant == true) result.standInTarget else b.target)?.let { "${formatRange(it)} ${it.metric.unit().label}" } ?: if (b.kind == BlockKind.TEST) "Zo hard mogelijk" else "",
                 durationSec = rowedSec(i, completed, result),
                 inTargetPct = result?.fractionInRange?.let { roundHalfUpInt(it * 100) },
                 avgPowerW = blocksPower[i].avg()?.let(::roundHalfUpInt),

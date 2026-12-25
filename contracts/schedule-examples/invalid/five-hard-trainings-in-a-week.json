@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "Vier weken rustig opbouwen",
+  "description": "Drie trainingen per week, de vierde week is lichter.",
+  "goal": "fitter",
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "interval-8x1"
+        },
+        {
+          "library": "interval-5x2"
+        },
+        {
+          "library": "hiit-30-30"
+        },
+        {
+          "library": "sprint-8x30"
+        },
+        {
+          "library": "drempel-3x6"
+        }
+      ]
+    }
+  ]
+}

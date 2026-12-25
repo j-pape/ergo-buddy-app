@@ -1,0 +1,380 @@
+{
+  "about": "Which example must give which result. structure: valid (passes contracts/schedule.schema.json), invalid (does not; the validator answers schedule.structure with the path of the offending field) or unreadable (the bytes are refused before the structure: StrictJson codes, with the path where there is one). For valid structure: a file in valid/ must have NO errors and exactly the listed warnings; a file in invalid/ must give AT LEAST the listed errors (a validator may report more). checkedBy: reference = a reference script kept with the website also judges it; validator = only the product validator can (a workout with min above max, a control character).",
+  "examples": [
+    {
+      "file": "valid/library-flexible-4-weeks.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/fixed-days-with-rest-week.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/own-workouts-and-notes.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/race-anchored.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/generated-fixed-days.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/generated-race-flexible.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": []
+    },
+    {
+      "file": "valid/warn-three-hard-in-a-week.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "hard.week_warn"
+      ]
+    },
+    {
+      "file": "valid/warn-load-jump.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "load.jump_warn"
+      ]
+    },
+    {
+      "file": "valid/warn-long-session-and-repeated.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "duration.session_warn",
+        "same.workout_repeated"
+      ]
+    },
+    {
+      "file": "valid/warn-fixed-watts.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "watts.fixed"
+      ]
+    },
+    {
+      "file": "valid/warn-seven-trainings-and-no-light-week.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "rest.missing",
+        "same.workout_repeated",
+        "trainings.per_week_high"
+      ]
+    },
+    {
+      "file": "valid/warn-hard-before-race.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "hard.before_race"
+      ]
+    },
+    {
+      "file": "valid/warn-own-workout-not-used.json",
+      "structure": "valid",
+      "errors": [],
+      "warnings": [
+        "own.unused"
+      ]
+    },
+    {
+      "file": "invalid/schema-version-2.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "schemaVersion"
+    },
+    {
+      "file": "invalid/field-unknown.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "foo"
+    },
+    {
+      "file": "invalid/training-library-and-own.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.days.0"
+    },
+    {
+      "file": "invalid/training-neither.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.days.0"
+    },
+    {
+      "file": "invalid/day-out-of-range.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.days.0.day"
+    },
+    {
+      "file": "invalid/eight-trainings-in-a-week.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.days"
+    },
+    {
+      "file": "invalid/week-kind-unknown.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.kind"
+    },
+    {
+      "file": "invalid/weeks-more-than-52.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks"
+    },
+    {
+      "file": "invalid/note-too-long.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.note"
+    },
+    {
+      "file": "invalid/generated-without-request.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "request"
+    },
+    {
+      "file": "invalid/uploaded-with-request.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "request"
+    },
+    {
+      "file": "invalid/generated-training-without-id.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.days.0.id"
+    },
+    {
+      "file": "invalid/generated-week-without-mondays.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "weeks.0.mondays"
+    },
+    {
+      "file": "invalid/date-not-iso.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "race.date"
+    },
+    {
+      "file": "invalid/thirty-one-own-workouts.json",
+      "structure": "invalid",
+      "errors": [
+        "schedule.structure"
+      ],
+      "path": "workouts"
+    },
+    {
+      "file": "invalid/file-bom.json",
+      "structure": "unreadable",
+      "errors": [
+        "file.bom"
+      ],
+      "path": ""
+    },
+    {
+      "file": "invalid/file-duplicate-key.json",
+      "structure": "unreadable",
+      "errors": [
+        "file.duplicate_key"
+      ],
+      "path": "name"
+    },
+    {
+      "file": "invalid/file-null.json",
+      "structure": "unreadable",
+      "errors": [
+        "file.null"
+      ],
+      "path": "description"
+    },
+    {
+      "file": "invalid/file-empty.json",
+      "structure": "unreadable",
+      "errors": [
+        "file.empty"
+      ],
+      "path": ""
+    },
+    {
+      "file": "invalid/file-array.json",
+      "structure": "unreadable",
+      "errors": [
+        "file.object"
+      ],
+      "path": ""
+    },
+    {
+      "file": "invalid/library-unknown-id.json",
+      "structure": "valid",
+      "errors": [
+        "library.unknown"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/own-not-in-the-file.json",
+      "structure": "valid",
+      "errors": [
+        "own.unknown"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/day-twice-in-a-week.json",
+      "structure": "valid",
+      "errors": [
+        "day.duplicate"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/days-for-some-and-not-for-others.json",
+      "structure": "valid",
+      "errors": [
+        "day.mixed"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/rest-week-with-trainings.json",
+      "structure": "valid",
+      "errors": [
+        "week.rest_has_trainings"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/no-trainings-at-all.json",
+      "structure": "valid",
+      "errors": [
+        "trainings.none"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/own-id-twice.json",
+      "structure": "valid",
+      "errors": [
+        "own.duplicate_id"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/own-workout-invalid.json",
+      "structure": "valid",
+      "errors": [
+        "own.invalid_workout"
+      ],
+      "checkedBy": "validator"
+    },
+    {
+      "file": "invalid/text-with-control-character.json",
+      "structure": "valid",
+      "errors": [
+        "text.invalid"
+      ],
+      "checkedBy": "validator"
+    },
+    {
+      "file": "invalid/more-than-26-weeks-without-a-race.json",
+      "structure": "valid",
+      "errors": [
+        "weeks.count"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/week-of-more-than-twenty-hours.json",
+      "structure": "valid",
+      "errors": [
+        "duration.week_error"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/session-longer-than-four-hours.json",
+      "structure": "valid",
+      "errors": [
+        "duration.session_error"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/load-more-than-twice-the-limit.json",
+      "structure": "valid",
+      "errors": [
+        "load.week_error"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/five-hard-trainings-in-a-week.json",
+      "structure": "valid",
+      "errors": [
+        "hard.week_error"
+      ],
+      "checkedBy": "reference"
+    },
+    {
+      "file": "invalid/load-jump-more-than-twice.json",
+      "structure": "valid",
+      "errors": [
+        "load.jump_error"
+      ],
+      "checkedBy": "reference"
+    }
+  ]
+}

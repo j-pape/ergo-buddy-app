@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ergo-buddy.nl/contracts/schedule.schema.json",
+  "title": "Ergo-Buddy training schedule",
+  "description": "Exchange format for a training schedule, version 1. Two sources: `uploaded` (written by somebody, for example an AI, and uploaded on the website) and `generated` (made by the app's own planner and kept in the account). This file judges the STRUCTURE only. Everything that needs counting or knowledge (limits, load, a library id that exists, days that clash, a reference to an own workout, text checks, file size) is judged by the validator, with codes of its own; contracts/schedule-limits.json holds the numbers and contracts/schedule-examples/manifest.json says which example must give which code. Same reading rules as a workout: UTF-8 without byte order mark, one object, no key twice, no null.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schemaVersion", "name", "weeks"],
+  "properties": {
+    "schemaVersion": { "const": 1 },
+    "source": {
+      "description": "Default `uploaded`. `generated` is only accepted from the app (device token), never from an upload.",
+      "enum": ["uploaded", "generated"]
+    },
+    "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+    "description": { "type": "string", "maxLength": 1000 },
+    "goal": { "enum": ["faster2k", "fitter", "raiseFtp", "health", "race", "other"] },
+    "race": { "$ref": "#/$defs/race" },
+    "request": { "$ref": "#/$defs/request" },
+    "workouts": {
+      "description": "Own workouts used by the weeks, each a workout of contracts/workout.schema.json with an id that is unique in this file. Not in a generated schedule: the planner only plans library workouts.",
+      "type": "array", "maxItems": 30,
+      "items": { "type": "object", "required": ["id"], "$ref": "https://ergo-buddy.nl/contracts/workout.schema.json" }
+    },
+    "weeks": { "type": "array", "minItems": 1, "maxItems": 52, "items": { "$ref": "#/$defs/week" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "source": { "const": "generated" } }, "required": ["source"] },
+      "then": {
+        "required": ["request"],
+        "not": { "required": ["workouts"] },
+        "properties": { "weeks": { "items": { "required": ["kind", "mondays"], "properties": { "days": { "items": { "required": ["library", "id", "importance"] } } } } } }
+      },
+      "else": {
+        "not": { "required": ["request"] },
+        "properties": {
+          "race": { "not": { "required": ["turns"] } },
+          "weeks": { "items": { "not": { "anyOf": [{ "required": ["mondays"] }, { "required": ["skipped"] }] }, "properties": { "days": { "items": { "not": { "required": ["id"] } } } } } }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "date": { "description": "A calendar date, ISO 8601, no time.", "type": "string", "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$" },
+    "race": {
+      "description": "The race this schedule leads to. Its week is the last week of an uploaded schedule; the weeks before it count back from it.",
+      "type": "object", "additionalProperties": false, "required": ["date", "distanceM"],
+      "properties": {
+        "date": { "$ref": "#/$defs/date" },
+        "distanceM": { "type": "integer", "minimum": 100, "maximum": 1000000 },
+        "turns": {
+          "description": "Generated schedules only: a long race rowed in turns.",
+          "type": "object", "additionalProperties": false, "required": ["onMinutes", "offMinutes"],
+          "properties": { "onMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 }, "offMinutes": { "type": "integer", "minimum": 1, "maximum": 1440 } }
+        }
+      }
+    },
+    "request": {
+      "description": "Generated schedules only: the answers the planner was given, so that changing the days, making a week lighter or moving the race still works after the schedule is restored on another phone.",
+      "type": "object", "additionalProperties": false, "required": ["goal", "perWeek", "maxMinutes", "level", "startDate"],
+      "properties": {
+        "goal": { "enum": ["faster2k", "fitter", "raiseFtp", "health", "race"] },
+        "weeks": { "description": "4, 8 or 12; absent for a race.", "enum": [4, 8, 12] },
+        "perWeek": { "type": "integer", "minimum": 2, "maximum": 6 },
+        "maxMinutes": { "enum": [30, 45, 60, 75] },
+        "level": { "enum": ["hardly", "onceOrTwice", "threeOrMore"] },
+        "startDate": { "$ref": "#/$defs/date" },
+        "fixedDays": { "type": "array", "maxItems": 6, "uniqueItems": true, "items": { "type": "integer", "minimum": 1, "maximum": 7 } },
+        "longDay": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "longDayMinutes": { "enum": [30, 45, 60] }
+      }
+    },
+    "week": {
+      "type": "object", "additionalProperties": false, "required": ["kind"],
+      "properties": {
+        "kind": { "enum": ["build", "light", "taper", "race", "rest"] },
+        "note": { "type": "string", "maxLength": 300 },
+        "days": { "type": "array", "maxItems": 7, "items": { "$ref": "#/$defs/training" } },
+        "mondays": {
+          "description": "Generated only: the Mondays of the calendar weeks in which this week was or is active (more than one after a pause); the last is the current one.",
+          "type": "array", "minItems": 1, "maxItems": 8, "items": { "$ref": "#/$defs/date" }
+        },
+        "skipped": { "description": "Generated only: the week fell in a pause of a race plan and no longer counts.", "type": "boolean" }
+      }
+    },
+    "training": {
+      "description": "One training: `library` (the id of a library workout) or `own` (the id of one of `workouts`), never both. `day` is 1 (Monday) to 7 (Sunday); in a schedule either every training has a day or none has.",
+      "type": "object", "additionalProperties": false,
+      "properties": {
+        "day": { "type": "integer", "minimum": 1, "maximum": 7 },
+        "library": { "$ref": "#/$defs/id" },
+        "own": { "$ref": "#/$defs/id" },
+        "importance": { "description": "How much it matters when not everything fits in a week. Without it the app decides.", "enum": ["key", "normal", "easy"] },
+        "note": { "type": "string", "maxLength": 200 },
+        "id": { "description": "Generated only: the stable key of the training in its plan.", "type": "string", "pattern": "^[A-Za-z0-9-]{1,40}$" }
+      },
+      "oneOf": [{ "required": ["library"] }, { "required": ["own"] }]
+    },
+    "id": { "type": "string", "pattern": "^[a-z0-9]+(-[a-z0-9]+)*$", "maxLength": 80 }
+  }
+}

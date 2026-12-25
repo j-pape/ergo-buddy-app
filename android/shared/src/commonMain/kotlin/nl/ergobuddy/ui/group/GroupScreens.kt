@@ -125,9 +125,10 @@ private fun Resume(workoutName: String, busy: Boolean, actions: GroupActions) {
 @Composable
 private fun Start(busy: Boolean, context: GroupContext, actions: GroupActions, landscape: Boolean) {
     var name by rememberSaveable { mutableStateOf(context.name) }
+    // above TwoPane: that builds its two cards in another layout when the phone is turned, which would empty the code
+    var code by rememberSaveable { mutableStateOf("") }
     TwoPane(landscape, left = {
         Card(radius = 22.dp) {
-            var code by rememberSaveable { mutableStateOf("") }
             Txt(stringResource(Res.string.grp_join_title), 17, weight = FontWeight.Bold)
             Field(stringResource(Res.string.grp_code), code, { code = it.take(MAX_INPUT) }, Modifier.padding(top = 10.dp))
             PillButton(

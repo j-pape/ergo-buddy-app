@@ -139,6 +139,18 @@ class MainActivity : ComponentActivity(), AppHost {
 
     override fun onWorkoutDeviceUse(real: Boolean) {
         realDevice = real
+        if (workoutActive) refreshWorkoutService()
+    }
+
+    /** The foreground service runs for a workout on a real rowing machine only. */
+    private fun refreshWorkoutService() {
+        if (workoutActive && realDevice) WorkoutService.update(this, lastTitle, lastText) else WorkoutService.stop(this)
+    }
+
+    private var foregroundListener: ((Boolean) -> Unit)? = null
+
+    override fun watchForeground(listener: ((Boolean) -> Unit)?) {
+        foregroundListener = listener
     }
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* the service runs either way */ }
@@ -165,12 +177,13 @@ class MainActivity : ComponentActivity(), AppHost {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
             controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             controller.hide(WindowInsetsCompat.Type.systemBars())
-            if (Build.VERSION.SDK_INT >= 33 &&
+            // the notification belongs to the foreground service: only asked for when there will be one
+            if (realDevice && Build.VERSION.SDK_INT >= 33 &&
                 ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
             ) {
                 notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
-            WorkoutService.update(this, lastTitle, lastText, realDevice)
+            refreshWorkoutService()
         } else {
             // the window of an activity that is being recreated (rotation) is going away anyway; the new one takes over the service
             if (isChangingConfigurations) return
@@ -225,18 +238,20 @@ class MainActivity : ComponentActivity(), AppHost {
     override fun onWorkoutBrief(title: String, text: String) {
         lastTitle = title
         lastText = text
-        if (workoutActive) WorkoutService.update(this, title, text, realDevice)
+        if (workoutActive && realDevice) WorkoutService.update(this, title, text)
     }
 
     override fun onStop() {
         uprightSensor?.disable()
         upright?.stop()
+        if (!isChangingConfigurations) foregroundListener?.invoke(false)
         super.onStop()
     }
 
     override fun onStart() {
         super.onStart()
         uprightSensor?.enable()
+        foregroundListener?.invoke(true)
     }
 
     override fun onDestroy() {

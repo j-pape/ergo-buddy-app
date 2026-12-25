@@ -206,6 +206,7 @@
     <string name="plan_block_half">1/2</string>
     <string name="plan_race_day_view">Bekijk je wedstrijddag</string>
     <string name="plan_race_card">WEDSTRIJDDAG</string>
+    <string name="plan_race_effort_split">Roei op %1$s tot %2$s /500m, tempo %3$d tot %4$d.</string>
     <string name="plan_race_effort">Roei op %1$d tot %2$d W, tempo %3$d tot %4$d.</string>
     <string name="plan_race_effort_note">Begin rustiger dan je wilt.</string>
     <string name="plan_race_start">Starttijd</string>
@@ -220,6 +221,31 @@
     <string name="plan_race_move">Wedstrijd verplaatsen</string>
     <string name="plan_race_move_title">Nieuwe datum</string>
     <string name="plan_long_day_rhythm">Lange dag %1$s: 2 × %2$d min</string>
-    <string name="plan_other">Ander schema kiezen</string>
+    <string name="plan_other">Nieuw schema maken</string>
     <string name="plan_other_text">Dit schema stopt pas als je het nieuwe start</string>
+
+    <!-- Schedules from the account (proposals) -->
+    <string name="plan_uploaded_fixed">Dit schema is zoals de maker het schreef. De app past het niet aan.</string>
+    <string name="plan_rest_week">Rustweek: deze week staan er geen trainingen in.</string>
+    <string name="plan_offers_title">Schema’s uit je account</string>
+    <string name="plan_offer_meta">%1$d weken · %2$d trainingen</string>
+    <string name="plan_offer_start">Start dit schema</string>
+    <string name="plan_offer_takeover">Hier overnemen</string>
+    <string name="plan_offer_elsewhere">Dit schema loopt op een andere telefoon.</string>
+    <string name="plan_offer_unreadable">Dit schema is gemaakt voor een nieuwere versie van de app. Werk de app bij om het te gebruiken.</string>
+    <string name="plan_offer_running">Dit schema loopt nu.</string>
+    <string name="plan_offer_dialog_title">Dit schema starten?</string>
+    <string name="plan_offer_replace">Je huidige schema stopt als je dit schema start.</string>
+    <string name="plan_offer_today">Vandaag beginnen</string>
+    <string name="plan_offer_monday">Maandag beginnen</string>
+    <string name="plan_offer_race_note">Dit schema telt terug vanaf de wedstrijd. Begin je later, dan vervallen de eerste weken.</string>
+    <string name="plan_account_other_title">Ander schema uit je account</string>
+    <string name="plan_account_other_text">Kies een schema dat je op de website hebt gemaakt of op een andere telefoon gebruikt.</string>
+    <string name="plan_elsewhere_title">Dit schema loopt nu op een andere telefoon</string>
+    <string name="plan_elsewhere_text">Zolang je het hier niet overneemt, stuurt deze telefoon niets over dit schema naar je account.</string>
+    <string name="plan_elsewhere_button">Hier overnemen</string>
+    <string name="plan_conflict_title">Het schema is op je account gewijzigd</string>
+    <string name="plan_conflict_text">Er staat een nieuwere versie in je account. Kies je Mijn schema houden, dan wordt het schema van deze telefoon weer het schema in je account. Kies je Versie uit je account, dan neemt deze telefoon die over.</string>
+    <string name="plan_conflict_keep">Mijn schema houden</string>
+    <string name="plan_conflict_take">Versie uit je account</string>
 </resources>

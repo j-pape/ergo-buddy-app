@@ -58,7 +58,7 @@ class NetworkAccessTest {
         fun code(file: File) = file.readText().replace(Regex("/\\*[\\s\\S]*?\\*/|(?<!:)//[^\n]*"), "")
         fun filesWith(pattern: Regex) = all.filter { pattern.containsMatchIn(code(it)) }.map { it.name }.sorted()
         assertEquals(listOf("HttpGroupApi.kt", "HttpSyncApi.kt", "KtorRelayDialer.kt", "RelayEngine.android.kt"), filesWith(network))
-        assertEquals(listOf("AppGraph.kt", "HttpSyncApi.kt"), filesWith(Regex("HttpSyncApi\\(")))
+        assertEquals(listOf("AccountSetup.kt", "HttpSyncApi.kt"), filesWith(Regex("HttpSyncApi\\(")))
         // made in one place, only when group workouts are built in; `GroupController` uses them on the user's request only
         assertEquals(listOf("AppGraph.kt", "HttpGroupApi.kt"), filesWith(Regex("HttpGroupApi\\(")))
         assertEquals(listOf("AppGraph.kt", "KtorRelayDialer.kt"), filesWith(Regex("KtorRelayDialer\\(")))

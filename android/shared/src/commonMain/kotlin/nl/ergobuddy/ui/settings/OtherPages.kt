@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.settings
 
+import nl.ergobuddy.core.present.PowerDisplay
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -35,6 +36,8 @@ import nl.ergobuddy.ui.devices.DevicesUiState
 import nl.ergobuddy.ui.devices.DevicesList
 import nl.ergobuddy.ui.app.LocalAccountAvailable
 import nl.ergobuddy.ui.app.LocalAccountLinked
+import nl.ergobuddy.ui.app.LocalSchedulesEnabled
+import nl.ergobuddy.ui.app.LocalSchedulesOnSite
 import nl.ergobuddy.ui.app.SettingsPage
 import nl.ergobuddy.ui.app.settingsPages
 import nl.ergobuddy.ui.app.glyph
@@ -63,10 +66,21 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
                 Row(Modifier.fillMaxWidth().height(54.dp).noIndicationClick { onOpen(p) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     GlyphIcon(p.glyph(), 20.dp)
                     Txt(stringResource(p.label()), 16, Modifier.weight(1f), FontWeight.Medium)
+                    // the one setting that is a choice: its value is on the row
+                    if (p == SettingsPage.POWER) Muted(stringResource(if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.wk_tile_split else Res.string.wk_tile_power), size = 14)
                     GlyphIcon(Glyph.CHEVRON_RIGHT, 16.dp, Palette.mute)
                 }
             }
         }
+    }
+}
+
+/** "Watt of split": how power targets and the FTP are read on this device; the same setting as on the gauge and under the FTP. */
+@Composable
+fun PowerDisplayPage(landscape: Boolean, onBack: () -> Unit) {
+    PageBody {
+        PageHeader(stringResource(Res.string.set_power), stringResource(Res.string.set_power_sub), landscape, stringResource(Res.string.nav_settings), onBack)
+        Card(radius = 22.dp) { PowerDisplayPicker() }
     }
 }
 
@@ -102,14 +116,23 @@ fun PrivacyPage(
             Card(radius = 22.dp) {
                 Muted(stringResource(Res.string.priv_where), size = 11)
                 // what is there, in a word, and whether it is also on the site
+                val schedules = LocalSchedulesEnabled.current
                 val rows = if (linked) {
                     listOf(
                         Triple(Res.string.priv_profile, Res.string.priv_profile_sub_linked, true),
                         Triple(Res.string.priv_person, Res.string.priv_person_sub, false),
                         Triple(Res.string.priv_workouts_linked, Res.string.priv_workouts_sub_linked, true),
-                        Triple(Res.string.priv_plans, Res.string.priv_plans_sub, false),
-                        Triple(Res.string.priv_devices, Res.string.priv_devices_sub, false),
-                    )
+                    ) + (
+                        if (schedules) {
+                            // schedules are also on the site only when the owner said Ja (or what was sent is still there); the rest of the row never is
+                            listOf(
+                                Triple(Res.string.priv_schedules, Res.string.priv_schedules_sub, LocalSchedulesOnSite.current),
+                                Triple(Res.string.priv_fitness, Res.string.priv_fitness_sub, false),
+                            )
+                        } else {
+                            listOf(Triple(Res.string.priv_plans, Res.string.priv_plans_sub, false))
+                        }
+                        ) + listOf(Triple(Res.string.priv_devices, Res.string.priv_devices_sub, false))
                 } else {
                     listOf(
                         Triple(Res.string.priv_profile, Res.string.priv_profile_sub, false),
@@ -135,7 +158,9 @@ fun PrivacyPage(
                     Muted(
                         stringResource(
                             when {
+                                linked && LocalSchedulesEnabled.current -> Res.string.priv_footer_linked_schedules
                                 linked -> Res.string.priv_footer_linked
+                                LocalAccountAvailable.current && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
                                 LocalAccountAvailable.current -> Res.string.priv_footer_account
                                 else -> Res.string.priv_footer
                             },
@@ -167,7 +192,9 @@ fun PrivacyPage(
                 Box(Modifier.size(34.dp).clip(CircleShape).background(Palette.softHigh), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.TRASH, 17.dp, Palette.high) }
                 Txt(stringResource(Res.string.wipe_title), 19, weight = FontWeight.Bold)
             }
-            Muted(stringResource(if (linked) Res.string.wipe_text_linked else Res.string.wipe_text), size = 13)
+            // schedules are named only while they may be at the account
+            val wipeLinked = if (LocalSchedulesEnabled.current && LocalSchedulesOnSite.current) Res.string.wipe_text_linked_schedules else Res.string.wipe_text_linked
+            Muted(stringResource(if (linked) wipeLinked else Res.string.wipe_text), size = 13)
             Row(Modifier.noIndicationClick { onExportFirst(!exportFirst) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.size(20.dp).clip(RoundedCornerShape(5.dp)).background(if (exportFirst) Palette.dark else Color.White).border(2.dp, Palette.dark, RoundedCornerShape(5.dp)), contentAlignment = Alignment.Center) {
                     if (exportFirst) GlyphIcon(Glyph.CHECK, 14.dp, Color.White)

@@ -171,6 +171,26 @@ class PelotonBandTest : ViewModelTestBase() {
         }
     }
 
+    /** The standing in a rest reads in the unit of the rower: the bar is drawn in watts, the numbers follow the setting. */
+    @Test
+    fun theRestStandingReadsInBothUnits() {
+        val (frame, state, power) = moment(6, 660_000L)
+        assertTrue(frame.restRows.isNotEmpty())
+        val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "telefoon")
+        for (display in nl.ergobuddy.core.present.PowerDisplay.entries) {
+            ReferencePhone.shot(dir, "rust-groep-${display.name.lowercase()}", landscape = true) {
+                androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.components.LocalPowerDisplay provides nl.ergobuddy.ui.components.PowerDisplayControl(display)) {
+                    WorkoutScreen(
+                        WorkoutUiState(workout, state, ergLabel = ErgLabel.WATERROWER),
+                        band = { PelotonBand(frame, workout, state.blockIndex, state.blockFraction) },
+                        card = frame.takeIf { it.restRows.isNotEmpty() }?.let { { RestStanding(it, power, state.block.target as? Target.Power) } },
+                        note = "Groep van Mark · 6 roeiers",
+                    )
+                }
+            }
+        }
+    }
+
     @Test
     fun whoLostTheConnectionStaysInSight() {
         val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "group").apply { mkdirs() }

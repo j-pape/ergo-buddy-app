@@ -25,6 +25,7 @@ class AppData(
     val workouts = CustomWorkoutRepository(db.workouts())
     val fitness = FitnessRepository(db.fitness())
     val plans = PlanRepository(db.plans())
+    val schedules = ScheduleRepository(db.schedules())
     val account = AccountRepository(db)
     val testAdvice = TestAdviceRepository(db.testAdvice())
 
@@ -32,7 +33,10 @@ class AppData(
     /** The token of the linked app, for making a group workout; null when not (or no longer) linked. */
     suspend fun deviceToken(): String? = if (account.status().state == AccountStatus.State.LINKED) tokens.read() else null
 
-    fun syncEngine(api: SyncApi, device: DeviceInfo, clock: () -> Long): SyncEngine = SyncEngine(db, sessions, api, tokens, device, clock)
+    fun syncEngine(
+        api: SyncApi, device: DeviceInfo, clock: () -> Long, schedulesEnabled: Boolean = false, utcOffsetMinutes: (Long) -> Int = { 0 },
+        scheduleName: suspend (nl.ergobuddy.core.plan.RunningPlan) -> String = { "Schema " + nl.ergobuddy.core.plan.schedule.isoDate(it.plan.request.startEpochDay) },
+    ): SyncEngine = SyncEngine(db, sessions, api, tokens, device, schedulesEnabled, utcOffsetMinutes, scheduleName, clock)
 
     /**
      * How far the fitness measurements have been derived from the sessions (a small text the app owns). It lives next to the sample files, so
@@ -58,6 +62,19 @@ class AppData(
     }
 
     /**
+     * How this device shows power targets, "WATT" or "SPLIT" (a device setting, a small text the app owns; display only, so never exported or synced).
+     * Next to the sample files like the other markers, so "Alle gegevens wissen" removes it and the device goes back to watts. Null = not chosen.
+     */
+    fun powerDisplayMarker(): String? = root.resolve(POWER_DISPLAY).let { file ->
+        if (fileSystem.exists(file)) fileSystem.read(file) { readUtf8() } else null
+    }
+
+    fun setPowerDisplayMarker(value: String) {
+        fileSystem.createDirectories(root)
+        fileSystem.write(root.resolve(POWER_DISPLAY)) { writeUtf8(value) }
+    }
+
+    /**
      * "Alle gegevens wissen": everything on this phone, including the link with an account and its token. Local only: what is on the server stays.
      */
     suspend fun wipeAll() {
@@ -71,6 +88,7 @@ class AppData(
             db.workouts().deleteAll()
             db.fitness().deleteAll()
             db.plans().deleteAll()
+            db.schedules().deleteAll()
             db.testAdvice().delete()
             db.devices().deleteAll()
             db.profile().delete()
@@ -96,5 +114,6 @@ class AppData(
     private companion object {
         const val FITNESS_MARKER = "fitness-derived"
         const val PLANNED_TEST = "planned-test"
+        const val POWER_DISPLAY = "power-display"
     }
 }

@@ -15,6 +15,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import nl.ergobuddy.account.AccountController
+import nl.ergobuddy.account.createAccountController
 import nl.ergobuddy.account.HttpSyncApi
 import nl.ergobuddy.account.SyncServer
 import nl.ergobuddy.storage.AppData
@@ -47,17 +48,18 @@ class AppGraph private constructor(context: Context) {
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    private fun accountController(context: Context) = AccountController(
-        data,
-        HttpSyncApi(SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG)),
-        DeviceInfo(
-            name = "${Build.MANUFACTURER} ${Build.MODEL}",
-            platform = "android",
-            appVersion = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull() ?: "",
-        ),
-        System::currentTimeMillis,
-        CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
-    )
+    private fun accountController(context: Context): AccountController {
+        val version = runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
+        return createAccountController(
+            data,
+            SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG),
+            DeviceInfo(name = "${Build.MANUFACTURER} ${Build.MODEL}", platform = "android", appVersion = version.orEmpty()),
+            schedulesEnabled = BuildConfig.SCHEDULES_ENABLED,
+            clock = System::currentTimeMillis,
+            utcOffsetMinutes = { java.util.TimeZone.getDefault().getOffset(it) / 60_000 },
+            scope = CoroutineScope(SupervisorJob() + Dispatchers.Default.limitedParallelism(1)),
+        )
+    }
 
     companion object {
         @Volatile private var instance: AppGraph? = null

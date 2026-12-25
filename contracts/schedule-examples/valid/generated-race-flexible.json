@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "source": "generated",
+  "name": "Naar de 2000 m op 13 maart",
+  "goal": "race",
+  "race": {
+    "date": "2027-03-13",
+    "distanceM": 2000
+  },
+  "request": {
+    "goal": "race",
+    "perWeek": 3,
+    "maxMinutes": 60,
+    "level": "threeOrMore",
+    "startDate": "2027-02-22"
+  },
+  "weeks": [
+    {
+      "kind": "build",
+      "mondays": [
+        "2027-02-22"
+      ],
+      "days": [
+        {
+          "library": "duur-45",
+          "id": "w1-0",
+          "importance": "normal"
+        },
+        {
+          "library": "drempel-3x6",
+          "id": "w1-1",
+          "importance": "key"
+        },
+        {
+          "library": "rustig-duur-30",
+          "id": "w1-2",
+          "importance": "easy"
+        }
+      ]
+    },
+    {
+      "kind": "taper",
+      "mondays": [
+        "2027-03-01"
+      ],
+      "days": [
+        {
+          "library": "duurinterval-3x6",
+          "id": "w2-0",
+          "importance": "normal"
+        },
+        {
+          "library": "interval-5x2",
+          "id": "w2-1",
+          "importance": "key"
+        }
+      ]
+    },
+    {
+      "kind": "race",
+      "mondays": [
+        "2027-03-08"
+      ],
+      "days": [
+        {
+          "library": "rustig-duur-30",
+          "id": "w3-0",
+          "importance": "easy"
+        }
+      ]
+    }
+  ]
+}

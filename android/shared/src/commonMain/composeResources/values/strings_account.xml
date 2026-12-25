@@ -12,6 +12,10 @@
     <string name="acc_received_title">NAAR JE TELEFOON</string>
     <string name="acc_received">Je eigen en gedeelde workouts, en favorieten</string>
     <string name="acc_sent_phone">Naam en versie van je telefoon</string>
+    <!-- With schedules switched on (SCHEDULES_ENABLED): the lists above and below say that schedules may go to the account, after a Ja. -->
+    <string name="acc_sent_schedules">Schema’s, alleen als je daar Ja voor kiest</string>
+    <string name="acc_received_schedules">Je eigen en gedeelde workouts, je schema’s, en favorieten</string>
+    <string name="acc_never_schedules">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
     <string name="acc_never">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, schema’s, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
     <string name="acc_link_title">Vul de code in</string>
     <string name="acc_link_help">Ga op ergo-buddy.nl naar Account, Gekoppelde app. Daar staat een code van 8 cijfers die 10 minuten geldig is.</string>
@@ -26,6 +30,7 @@
     <string name="acc_err_update">Werk eerst de app bij: deze versie kan niet meer koppelen.</string>
     <string name="acc_linked_to">Gekoppeld aan het account van %1$s</string>
     <string name="acc_linked_check">Klopt dit niet? Ontkoppel dan meteen.</string>
+    <string name="acc_delete">Account verwijderen</string>
     <string name="acc_older_title">Oudere trainingen meesturen?</string>
     <string name="acc_older_text">Op deze telefoon staan trainingen van vóór deze versie (%1$d). Van die trainingen weet de app niet of het demo's waren. Zaten er geen demo's bij die je liever niet op de website ziet, stuur ze dan mee.</string>
     <string name="acc_older_send">Meesturen</string>
@@ -50,6 +55,9 @@
     <string name="priv_import">Gegevens importeren</string>
     <string name="priv_footer_account">Geen analytics, geen advertenties. Alleen als je een account koppelt, gaan je trainingen naar ergo-buddy.nl. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
     <string name="priv_on_site">Ook op ergo-buddy.nl</string>
+    <!-- With schedules switched on, and only while schedules may be at the account (schedulesOnSite). -->
+    <string name="wipe_text_linked_schedules">Dit wist alles op deze telefoon, ook wat nog niet verstuurd is. Op ergo-buddy.nl wordt niets gewist: je trainingen, profiel, favorieten en schema’s blijven daar, en deze telefoon blijft daar in de lijst staan. Wil je dat weg, doe dat dan op de website. Dit kan niet ongedaan worden gemaakt.</string>
+    <string name="priv_footer_account_schedules">Geen analytics, geen advertenties. Alleen als je een account koppelt, gaan je trainingen, en als je dat kiest je schema’s, naar ergo-buddy.nl. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
     <string name="wipe_text_linked">Dit wist alles op deze telefoon, ook wat nog niet verstuurd is. Op ergo-buddy.nl wordt niets gewist: je trainingen, profiel en favorieten blijven daar, en deze telefoon blijft daar in de lijst staan. Wil je dat weg, doe dat dan op de website. Dit kan niet ongedaan worden gemaakt.</string>
 
     <!-- What is said about where the data is, once an account is linked. -->
@@ -62,7 +70,13 @@
     <string name="priv_workouts_sub_linked">Met het verloop per seconde; demo’s niet</string>
     <string name="priv_plans">Schema’s en conditie</string>
     <string name="priv_plans_sub">En demo-trainingen en Bluetooth-logboeken</string>
+    <!-- With schedules switched on: the row above is two rows. -->
+    <string name="priv_schedules">Schema’s</string>
+    <string name="priv_schedules_sub">Je doel, wedstrijd, trainingsdagen en weken</string>
+    <string name="priv_fitness">Conditie</string>
+    <string name="priv_fitness_sub">En demo-trainingen en Bluetooth-logboeken</string>
     <string name="priv_footer_linked">Geen analytics, geen advertenties. Gekoppeld: de app stuurt je trainingen, favorieten, FTP, zones, gewicht en de naam en versie van je telefoon naar ergo-buddy.nl. Hartslag alleen met je toestemming. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
+    <string name="priv_footer_linked_schedules">Geen analytics, geen advertenties. Gekoppeld: de app stuurt je trainingen, favorieten, FTP, zones, gewicht en de naam en versie van je telefoon naar ergo-buddy.nl. Hartslag alleen met je toestemming. Schema’s alleen als je daar Ja voor kiest. In een groep zien de anderen je roepnaam en of je in je doel zit, nooit hartslag of watt.</string>
     <string name="priv_your_data_text_linked">Bewaar een kopie van alles op dit toestel. Wat op de website staat download je daar.</string>
     <string name="priv_danger_text_linked">Wist alles van dit toestel. Op ergo-buddy.nl blijft het staan.</string>
     <string name="del_text_linked">Deze training verdwijnt uit je historie en uit je totalen, en bij het synchroniseren ook van ergo-buddy.nl. Dit kan niet ongedaan worden gemaakt.</string>
@@ -103,4 +117,17 @@
     <string name="imp_err_invalid">Dit is geen bruikbare export van Ergo-Buddy. Er is niets veranderd.</string>
     <string name="imp_err_store">Opslaan lukte niet, bijvoorbeeld door te weinig ruimte. Er is niets veranderd.</string>
     <string name="imp_err_detail">Waar het misging: %1$s</string>
+
+    <!-- Schedules in the account (proposals) -->
+    <string name="acc_schedules_question_title">Schema’s meesturen?</string>
+    <string name="acc_schedules_question_text">Wil je dat de app je schema’s in je account zet? Dan zie je ze ook op de website en kun je ze op een andere telefoon gebruiken.\n\nWat we meesturen: je doel, je wedstrijd (als je die hebt), je trainingsdagen, de weken met hun trainingen en hoe ver je ermee bent.\n\nHet doel Afvallen en gezondheid zegt iets over je gezondheid. Dat sturen we alleen als je hier Ja kiest. Je kunt dit later altijd veranderen bij Account.</string>
+    <string name="acc_schedules_yes">Ja</string>
+    <string name="acc_schedules_no">Nee</string>
+    <string name="acc_schedules_title">Schema’s meesturen</string>
+    <string name="acc_schedules_switch">Schema’s meesturen</string>
+    <string name="acc_schedules_off_title">Ook wissen wat er al staat?</string>
+    <string name="acc_schedules_off_text">Je stuurt je schema’s niet meer mee. Wil je ook wissen wat de app al van je schema’s in je account heeft gezet? Schema’s die je zelf op de website hebt gemaakt blijven staan.</string>
+    <string name="acc_schedules_off_wipe">Ja, wissen</string>
+    <string name="acc_schedules_off_keep">Nee, laten staan</string>
+    <string name="acc_schedules_limit">Je account bevat het maximale aantal schema’s. Nieuwe schema’s blijven alleen op deze telefoon. Verwijder oude schema’s op de website om ruimte te maken.</string>
 </resources>

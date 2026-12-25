@@ -54,7 +54,17 @@ data class BlockResult(
     val distanceM: Double = 0.0,
     /** Of the block, what went by in a group workout before this phone took part; it is in none of the figures above. */
     val missedMs: Long = 0,
+    /** Of the measured time, how long the block was held against the power that stands in for a heart rate target (the rower had no heart rate). */
+    val standInMs: Long = 0,
+    /** That stand-in target, set when [standInMs] is above zero. */
+    val standInTarget: Target.Power? = null,
 ) {
+    /**
+     * Which target the block counts as having had, for the record: the stand-in when more than half of the measured time was held against it, else the
+     * planned (heart rate) target. A block with both has one time on target: the time in range under whichever target applied at each moment.
+     */
+    val standInDominant: Boolean get() = standInTarget != null && standInMs * 2 > measuredMs
+
     /** Fraction 0..1 of the measured time that was in range; null if nothing was measured. */
     val fractionInRange: Double? get() = if (measuredMs > 0) inRangeMs.toDouble() / measuredMs else null
 }
@@ -94,6 +104,8 @@ data class WorkoutState(
     val blockTargetM: Int? = null,
     /** True when [totalRemainingMs] and [totalDurationMs] are estimates (a distance block is still part of the workout). */
     val totalEstimated: Boolean = false,
+    /** The block is a heart rate block held against the power that stands in for it (the rower has no heart rate): [block] and [target] already say so. */
+    val onStandIn: Boolean = false,
 ) {
     /** Remaining seconds of the block, rounded up (what a countdown shows). */
     val blockRemainingSecCeil: Int get() = ((blockRemainingMs + 999) / 1000).toInt()

@@ -181,7 +181,7 @@ class ImportTest {
         val db = database()
         val target = data(db)
         val damaged = listOf(
-            "", "not json", good.take(good.length / 2), good.replace("\"format\": 2", "\"format\": 4"),
+            "", "not json", good.take(good.length / 2), good.replace("\"format\": 2", "\"format\": 5"),
             // a missing height is only allowed from format 3 on
             good.replace("\"heightCm\": ${testProfile.heightCm},", "\"heightCm\": null,"),
             good.replace("\"app\": \"ergo-buddy\"", "\"app\": \"other\""), good.replace("\"durationS\": 2700", "\"durationS\": 27x0"),

@@ -1,0 +1,101 @@
+{
+  "schemaVersion": 1,
+  "name": "Een eigen workout die niemand gebruikt",
+  "workouts": [
+    {
+      "schemaVersion": 1,
+      "id": "over",
+      "name": "Over",
+      "category": "duur",
+      "steps": [
+        {
+          "type": "block",
+          "name": "Warming-up",
+          "kind": "warmup",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 50,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 18
+          }
+        },
+        {
+          "type": "repeat",
+          "times": 4,
+          "steps": [
+            {
+              "type": "block",
+              "name": "Techniek",
+              "kind": "interval",
+              "length": {
+                "type": "time",
+                "seconds": 240
+              },
+              "target": {
+                "type": "powerPctFtp",
+                "min": 60,
+                "max": 70
+              },
+              "strokeRate": {
+                "min": 16,
+                "max": 18
+              }
+            }
+          ],
+          "restBetween": {
+            "type": "block",
+            "name": "Rust",
+            "kind": "rest",
+            "length": {
+              "type": "time",
+              "seconds": 60
+            },
+            "target": {
+              "type": "powerPctFtp",
+              "min": 40,
+              "max": 55
+            }
+          }
+        },
+        {
+          "type": "block",
+          "name": "Cooldown",
+          "kind": "cooldown",
+          "length": {
+            "type": "time",
+            "seconds": 300
+          },
+          "target": {
+            "type": "powerPctFtp",
+            "min": 45,
+            "max": 60
+          },
+          "strokeRate": {
+            "min": 16,
+            "max": 20
+          }
+        }
+      ]
+    }
+  ],
+  "weeks": [
+    {
+      "kind": "build",
+      "days": [
+        {
+          "library": "duur-45"
+        },
+        {
+          "library": "rustig-duur-30"
+        }
+      ]
+    }
+  ]
+}

@@ -143,10 +143,10 @@ class Importer(private val db: ErgoDatabase, private val fileSystem: FileSystem,
             val plan = stored.plan
             val same = db.plans().all().firstOrNull { it.createdAt == plan.createdAt && it.goal == plan.goal && it.startEpochDay == plan.startEpochDay }
             when {
-                same != null -> tally.skip(ImportKind.PLAN, plan.goal, same = same.copy(id = 0) == plan)
+                same != null -> tally.skip(ImportKind.PLAN, plan.goal, same = same.copy(id = 0, remoteId = null, remoteVersion = null, remoteState = null) == plan)
                 plan.status == PlanEntity.ACTIVE && db.plans().active() != null ->
                     tally.skipped += Skipped(ImportKind.PLAN, plan.goal, SkipReason.ACTIVE_PLAN_EXISTS)
-                else -> { db.plans().save(plan, stored.weeks, stored.workouts); tally.add(ImportKind.PLAN) }
+                else -> { db.plans().save(plan, stored.weeks, stored.workouts, stored.ownWorkouts); tally.add(ImportKind.PLAN) }
             }
         }
 
