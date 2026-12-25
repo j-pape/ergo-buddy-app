@@ -191,8 +191,8 @@ private fun DurationFilter.label(): String = stringResource(
     when (this) {
         DurationFilter.ALL -> Res.string.filter_duration_all
         DurationFilter.UP_TO_30 -> Res.string.filter_duration_30
-        DurationFilter.UP_TO_45 -> Res.string.filter_duration_45
-        DurationFilter.UP_TO_60 -> Res.string.filter_duration_60
+        DurationFilter.FROM_30_TO_45 -> Res.string.filter_duration_30_45
+        DurationFilter.FROM_45_TO_60 -> Res.string.filter_duration_45_60
         DurationFilter.OVER_60 -> Res.string.filter_duration_over_60
     },
 )

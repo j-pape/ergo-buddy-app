@@ -106,4 +106,13 @@ class GroupVersionTest {
         assertTrue(tempo.template.totalDurationSec > 30 * 60)
         assertTrue(GroupLibrary.offers(context).none { it.template.openEnded || it.template.isDistanceBased })
     }
+
+    @Test
+    fun theDurationRangesShowEveryGroupWorkoutOnceAndAnEmptyRangeIsJustEmpty() {
+        val all = GroupLibrary.offers(context).map { it.template.id }
+        val perRange = DurationFilter.RANGES.map { f -> GroupLibrary.offers(context, f).map { it.template.id } }
+        assertEquals(all.sorted(), perRange.flatten().sorted())
+        // a range that happens to be empty gives an empty list: the screens then show their "niets gevonden" card, not a broken list
+        assertTrue(perRange.all { it.size <= all.size })
+    }
 }

@@ -96,7 +96,7 @@ class LibraryExpansionScreenshotTest {
         app("bibliotheek") { it.open(NavItem.WORKOUTS) }
         app("bibliotheek-gescrold", scroll = 6) { it.open(NavItem.WORKOUTS) }
         app("bibliotheek-afstand-45") {
-            it.open(NavItem.WORKOUTS); it.setWorkoutFilter(WorkoutCategory.AFSTAND); it.setDurationFilter(DurationFilter.UP_TO_45)
+            it.open(NavItem.WORKOUTS); it.setWorkoutFilter(WorkoutCategory.AFSTAND); it.setDurationFilter(DurationFilter.FROM_30_TO_45)
         }
         app("bibliotheek-langer-dan-60") { it.open(NavItem.WORKOUTS); it.setDurationFilter(DurationFilter.OVER_60) }
         app("bibliotheek-leeg") {

@@ -368,8 +368,8 @@
     <string name="cat_afstand">Afstand</string>
     <string name="filter_duration_all">Alle</string>
     <string name="filter_duration_30">≤ 30 min</string>
-    <string name="filter_duration_45">≤ 45 min</string>
-    <string name="filter_duration_60">≤ 60 min</string>
+    <string name="filter_duration_30_45">30–45 min</string>
+    <string name="filter_duration_45_60">45–60 min</string>
     <string name="filter_duration_over_60">&gt; 60 min</string>
     <string name="wk_results">%1$d workouts</string>
     <string name="wk_result_one">1 workout</string>

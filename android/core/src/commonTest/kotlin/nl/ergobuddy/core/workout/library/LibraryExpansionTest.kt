@@ -89,12 +89,34 @@ class LibraryExpansionTest {
     }
 
     @Test
-    fun durationFilterIsCumulative() {
+    fun theDurationRangesDoNotOverlapAndMeetAtTheBoundaries() {
+        // the lower end is excluded, the upper end included
         assertTrue(DurationFilter.UP_TO_30.accepts(1800))
         assertFalse(DurationFilter.UP_TO_30.accepts(1801))
-        assertTrue(DurationFilter.UP_TO_45.accepts(900) && DurationFilter.UP_TO_45.accepts(2700))
-        assertTrue(DurationFilter.UP_TO_60.accepts(3600))
+        assertFalse(DurationFilter.FROM_30_TO_45.accepts(1800))
+        assertTrue(DurationFilter.FROM_30_TO_45.accepts(1801))
+        assertTrue(DurationFilter.FROM_30_TO_45.accepts(2700))
+        assertFalse(DurationFilter.FROM_30_TO_45.accepts(2701))
+        assertFalse(DurationFilter.FROM_45_TO_60.accepts(2700))
+        assertTrue(DurationFilter.FROM_45_TO_60.accepts(2701))
+        assertTrue(DurationFilter.FROM_45_TO_60.accepts(3600))
+        assertFalse(DurationFilter.FROM_45_TO_60.accepts(3601))
         assertFalse(DurationFilter.OVER_60.accepts(3600))
-        assertTrue(DurationFilter.OVER_60.accepts(3601) && DurationFilter.ALL.accepts(10_000))
+        assertTrue(DurationFilter.OVER_60.accepts(3601))
+        assertTrue(DurationFilter.ALL.accepts(0) && DurationFilter.ALL.accepts(10_000))
+        // every duration is in exactly one range, and 45 minutes is not "up to 30"
+        for (sec in 0..20_000) assertEquals(1, DurationFilter.RANGES.count { it.accepts(sec) }, "$sec s")
+        assertFalse(DurationFilter.RANGES.first { it.accepts(2000) }.accepts(1000))
+    }
+
+    @Test
+    fun everyLibraryWorkoutIsInExactlyOneRange() {
+        for (workout in WorkoutLibrary.all) {
+            val inRanges = DurationFilter.RANGES.filter { it.accepts(workout.totalDurationSec) }
+            assertEquals(1, inRanges.size, "${workout.id}: ${workout.totalDurationSec} s")
+        }
+        // together the four options show every workout once
+        val shown = DurationFilter.RANGES.flatMap { f -> WorkoutLibrary.all.filter { f.accepts(it.totalDurationSec) }.map { it.id } }
+        assertEquals(WorkoutLibrary.all.map { it.id }.sorted(), shown.sorted())
     }
 }
