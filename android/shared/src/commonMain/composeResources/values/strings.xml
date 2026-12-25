@@ -726,7 +726,9 @@
     <string name="grp_over_lost">De verbinding met de groep lukt niet meer.</string>
     <string name="grp_close_message">Sluiten</string>
     <string name="grp_err_off">Samen roeien staat nog niet aan.</string>
-    <string name="grp_err_code">Deze code klopt niet. Een code heeft 8 tekens.</string>
+    <string name="grp_code_letters">Code met letters?</string>
+    <string name="grp_code_digits">Code met cijfers?</string>
+    <string name="grp_err_code">Deze code klopt niet. Een code heeft 8 cijfers.</string>
     <string name="grp_err_closed">Deze groep bestaat niet meer: de uitnodiging is verlopen of gesloten, of de code klopt niet.</string>
     <string name="grp_err_linked">De koppeling met je account werkt niet meer. Koppel opnieuw.</string>
     <string name="grp_err_forbidden">Je account mag geen groepen maken.</string>

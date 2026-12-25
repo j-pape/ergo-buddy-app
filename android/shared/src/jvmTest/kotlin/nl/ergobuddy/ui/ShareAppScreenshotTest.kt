@@ -74,7 +74,7 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
     }
 
     private fun lobby(starter: Boolean, count: Int) = GroupUiState(
-        GroupStep.InLobby(Lobby("ABCD2345", "Pyramide 4×4", 1920, null, starter, members(count).mapIndexed { i, m -> m.copy(self = i == 0, starter = starter && i == 0) }, ConnectionState.Online)),
+        GroupStep.InLobby(Lobby("23456789", "Pyramide 4×4", 1920, null, starter, members(count).mapIndexed { i, m -> m.copy(self = i == 0, starter = starter && i == 0) }, ConnectionState.Online)),
     )
 
     @Test fun theSettingsListHasTheRowAndItOpensThePage() {
@@ -155,7 +155,7 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
                 val height = heightOf(p, landscape)
                 if (fontScale == 1f) {
                     // the code, the share button of the group and (for the starter) the start button stay in sight, and the link is not over them
-                    val code = assertNotNull(h.findText("ABCD 2345"), what).boundsInRoot
+                    val code = assertNotNull(h.findText("2345 6789"), what).boundsInRoot
                     val share = assertNotNull(h.findText("Deel de link"), what).boundsInRoot
                     assertTrue(code.bottom <= height && share.bottom <= height, "$what: $code $share")
                     assertFalse(link.boundsInRoot.overlaps(code) || link.boundsInRoot.overlaps(share), what)
@@ -182,7 +182,7 @@ class ShareAppScreenshotTest : ViewModelTestBase() {
                         h.click(h.findText("Link delen")!!)
                         val text = assertNotNull(shared)
                         assertTrue(AppLink.URL in text, text)
-                        assertFalse("ABCD" in text || "2345" in text, "never the group code: $text")
+                        assertFalse("2345" in text || "6789" in text, "never the group code: $text")
                     }
                 }
             } finally { h.close() }

@@ -1,6 +1,7 @@
 package nl.ergobuddy.ui.group
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -127,10 +128,16 @@ private fun Start(busy: Boolean, context: GroupContext, actions: GroupActions, l
     var name by rememberSaveable { mutableStateOf(context.name) }
     // above TwoPane: that builds its two cards in another layout when the phone is turned, which would empty the code
     var code by rememberSaveable { mutableStateOf("") }
+    // codes are digits; a code that is still in use from before has letters: the keyboard can be switched, and pasting works in both
+    var letters by rememberSaveable { mutableStateOf(false) }
     TwoPane(landscape, left = {
         Card(radius = 22.dp) {
             Txt(stringResource(Res.string.grp_join_title), 17, weight = FontWeight.Bold)
-            Field(stringResource(Res.string.grp_code), code, { code = it.take(MAX_INPUT) }, Modifier.padding(top = 10.dp))
+            Field(stringResource(Res.string.grp_code), code, { code = it.take(MAX_INPUT) }, Modifier.padding(top = 10.dp), keyboardType = codeKeyboard(letters))
+            Txt(
+                stringResource(if (letters) Res.string.grp_code_digits else Res.string.grp_code_letters), 13, color = Palette.mute, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                modifier = Modifier.padding(top = 2.dp).clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { letters = !letters }.heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 14.dp),
+            )
             PillButton(
                 stringResource(Res.string.grp_look), { actions.onLookup(code) }, Modifier.fillMaxWidth().padding(top = 12.dp), ButtonStyle.PRIMARY,
                 enabled = code.isNotBlank() && !busy, busy = busy,
@@ -327,4 +334,8 @@ internal fun clock(epochMs: Long, utcOffsetMinutes: Int): String {
 }
 
 private const val MAX_INPUT = 100
+
+/** The keyboard of the code field: numbers, or the normal one for a code with letters. */
+internal fun codeKeyboard(letters: Boolean): androidx.compose.ui.text.input.KeyboardType =
+    if (letters) androidx.compose.ui.text.input.KeyboardType.Text else androidx.compose.ui.text.input.KeyboardType.Number
 private const val MAX_NAME = 20

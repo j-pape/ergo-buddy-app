@@ -92,7 +92,7 @@ class WattOrSplitScreenshotTest : ViewModelTestBase() {
         )
         val members = listOf(LobbyMember("Mark", "Mark", false, true, true, false, false), LobbyMember("Sanne", "Sanne", true, false, true, false, false))
             .mapIndexed { i, m -> m.copy(letters = listOf("MA", "SA")[i], colour = i) }
-        val state = GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", preview.name, 1620, null, false, members, ConnectionState.Online, preview = preview)))
+        val state = GroupUiState(GroupStep.InLobby(Lobby("23456789", preview.name, 1620, null, false, members, ConnectionState.Online, preview = preview)))
         for (display in PowerDisplay.entries) {
             ReferencePhone.shot(ReferencePhone.dir, "eenheid-wachtruimte-${display.name.lowercase()}", landscape = true) {
                 CompositionLocalProvider(LocalPowerDisplay provides PowerDisplayControl(display)) {

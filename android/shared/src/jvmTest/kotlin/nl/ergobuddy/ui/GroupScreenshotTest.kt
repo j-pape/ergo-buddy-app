@@ -76,7 +76,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
     )
 
     private fun lobby(starter: Boolean, connection: ConnectionState = ConnectionState.Online) = GroupStep.InLobby(
-        Lobby("ABCD2345", "Pyramide 4×4", 1920, if (starter) 1_798_106_400_000 else null, starter, crowd(if (starter) "Mark" else "Sanne"), connection),
+        Lobby("23456789", "Pyramide 4×4", 1920, if (starter) 1_798_106_400_000 else null, starter, crowd(if (starter) "Mark" else "Sanne"), connection),
     )
 
     private fun render(name: String, state: GroupUiState, linked: Boolean = true) {
@@ -145,7 +145,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
             val members = people(count)
             assertEquals(count, members.map { it.letters }.toSet().size, "$count")
             val harness = UiHarness(1644, 738) {
-                ErgoTheme(1f) { GroupPage(GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", "x", 60, null, true, members, ConnectionState.Online, preview = preview))), GroupContext("x", true, choices, 0) { 0 }, GroupActions(), true) }
+                ErgoTheme(1f) { GroupPage(GroupUiState(GroupStep.InLobby(Lobby("23456789", "x", 60, null, true, members, ConnectionState.Online, preview = preview))), GroupContext("x", true, choices, 0) { 0 }, GroupActions(), true) }
             }
             try {
                 harness.frames()
@@ -164,7 +164,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
         for ((width, height) in listOf(822 to 369, 890 to 400, 851 to 393)) for (fontScale in listOf(1f, 1.3f)) for (count in listOf(2, 12, 20)) {
             for (starter in listOf(true, false)) {
                 val members = people(count).mapIndexed { i, m -> m.copy(self = i == if (starter) 0 else 1) }
-                val state = GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", preview.name, 1920, null, starter, members, ConnectionState.Online, preview = preview)))
+                val state = GroupUiState(GroupStep.InLobby(Lobby("23456789", preview.name, 1920, null, starter, members, ConnectionState.Online, preview = preview)))
                 val harness = UiHarness(width * 2, height * 2, fontScale) {
                     ErgoTheme(1f) { Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { GroupPage(state, GroupContext("x", true, choices, 0) { 0 }, GroupActions(), true) } }
                 }
@@ -173,7 +173,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
                     val what = "$width x $height, $fontScale, $count, starter $starter"
                     val main = harness.findText(if (starter) "Start" else "Wachten tot Mark start")
                     assertTrue(main != null && main.boundsInRoot.height > 0 && main.boundsInRoot.bottom <= height * 2, "$what: ${main?.boundsInRoot}")
-                    assertTrue(harness.findText("ABCD 2345") != null, what)
+                    assertTrue(harness.findText("2345 6789") != null, what)
                     // the first of the people is on screen: by name, or in a full boat as "jij"
                     val first = if (count <= 8) (if (starter) "Mark (jij)" else "Mark") else (if (starter) "jij" else "Mark")
                     assertTrue(harness.findText(first) != null, "$what: $first")
@@ -194,7 +194,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
                 val height = if (landscape) short else long
                 val members = people(count).mapIndexed { i, m -> m.copy(self = i == 0, starter = starter && i == 0) }
                 val shown = if (oneBlock) preview.copy(blocks = preview.blocks.take(1)) else preview
-                val state = GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", shown.name, 1920, null, starter, members, ConnectionState.Online, preview = shown)))
+                val state = GroupUiState(GroupStep.InLobby(Lobby("23456789", shown.name, 1920, null, starter, members, ConnectionState.Online, preview = shown)))
                 val harness = UiHarness(width * 2, height * 2, fontScale) {
                     ErgoTheme(1f) { Box(Modifier.padding(horizontal = 16.dp, vertical = 14.dp)) { GroupPage(state, GroupContext("x", true, choices, 0) { 0 }, GroupActions(), landscape) } }
                 }
@@ -206,10 +206,10 @@ class GroupScreenshotTest : ViewModelTestBase() {
                         val bounds = node.boundsInRoot
                         assertTrue(bounds.height >= node.size.height - 1 && bounds.width >= node.size.width - 1 && bounds.bottom <= height * 2, "$what: \"$text\" $bounds ${node.size}")
                     }
-                    whole("ABCD 2345")
+                    whole("2345 6789")
                     whole("Deel de link")
                     if (starter) whole("Start")
-                    val code = harness.findText("ABCD 2345")!!
+                    val code = harness.findText("2345 6789")!!
                     // at least the size of the workout's name (22 sp)
                     assertTrue(code.size.height >= 22 * 2 * fontScale, "$what: ${code.size}")
                 } finally {
@@ -228,7 +228,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
         try {
             harness.frames()
             assertNotNull(harness.findText("Tik om te kopiëren"))
-            harness.click(harness.findText("ABCD 2345")!!)
+            harness.click(harness.findText("2345 6789")!!)
             assertNotNull(harness.findText("Code gekopieerd"))
         } finally {
             harness.close()
@@ -239,7 +239,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
     private fun questionOnStart(plannedAtMs: Long?, now: Long): Pair<Boolean, String?> {
         var started = false
         val members = people(2).map { it.copy(rowerConnected = true, away = false) }
-        val state = GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", "x", 60, plannedAtMs, true, members, ConnectionState.Online)))
+        val state = GroupUiState(GroupStep.InLobby(Lobby("23456789", "x", 60, plannedAtMs, true, members, ConnectionState.Online)))
         val harness = UiHarness(1644, 738) {
             ErgoTheme(1f) { GroupPage(state, GroupContext("x", true, choices, now) { 0 }, GroupActions(onStart = { started = true }), true) }
         }
@@ -269,7 +269,7 @@ class GroupScreenshotTest : ViewModelTestBase() {
         render("start-guest", GroupUiState(trouble = GroupTrouble.CLOSED), linked = false)
         render(
             "invited",
-            GroupUiState(GroupStep.Invited("ABCD2345", GroupInvitation("Mark", GroupWorkoutRef.Library("x"), "Pyramide 4×4", 1920, 1_798_106_400_000, 1_798_120_000_000))),
+            GroupUiState(GroupStep.Invited("23456789", GroupInvitation("Mark", GroupWorkoutRef.Library("x"), "Pyramide 4×4", 1920, 1_798_106_400_000, 1_798_120_000_000))),
         )
         render("lobby-starter", GroupUiState(lobby(starter = true)))
         render("lobby-member-offline", GroupUiState(lobby(starter = false, ConnectionState.Reconnecting)))
@@ -278,13 +278,13 @@ class GroupScreenshotTest : ViewModelTestBase() {
             val members = people(count).mapIndexed { i, m -> m.copy(self = i == if (starter) 0 else 1) }
             render(
                 "wachtruimte-${if (starter) "starter" else "gast"}-$count",
-                GroupUiState(GroupStep.InLobby(Lobby("ABCD2345", "Pyramide 4×4", 1920, null, starter, members, ConnectionState.Online, preview = preview))),
+                GroupUiState(GroupStep.InLobby(Lobby("23456789", "Pyramide 4×4", 1920, null, starter, members, ConnectionState.Online, preview = preview))),
             )
         }
-        render("uitnodiging-onbekende-workout", GroupUiState(GroupStep.Invited("ABCD2345", GroupInvitation("Mark", GroupWorkoutRef.Library("x"), preview.name, 1620, null, 0), preview)))
-        val own = Lobby("ABCD2345", preview.name, 1620, null, false, people(4).mapIndexed { i, m -> m.copy(self = i == 1) }, ConnectionState.Online, preview = preview)
+        render("uitnodiging-onbekende-workout", GroupUiState(GroupStep.Invited("23456789", GroupInvitation("Mark", GroupWorkoutRef.Library("x"), preview.name, 1620, null, 0), preview)))
+        val own = Lobby("23456789", preview.name, 1620, null, false, people(4).mapIndexed { i, m -> m.copy(self = i == 1) }, ConnectionState.Online, preview = preview)
         render("wachtruimte-onbekende-workout", GroupUiState(GroupStep.InLobby(own)))
-        val counting = Lobby("ABCD2345", "Pyramide 4×4", 1920, null, true, people(3), ConnectionState.Online, startsInSec = 3)
+        val counting = Lobby("23456789", "Pyramide 4×4", 1920, null, true, people(3), ConnectionState.Online, startsInSec = 3)
         render("aftellen", GroupUiState(GroupStep.InLobby(counting)))
     }
 }
