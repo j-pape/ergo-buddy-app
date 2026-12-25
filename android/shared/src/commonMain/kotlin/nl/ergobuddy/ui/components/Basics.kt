@@ -227,6 +227,8 @@ fun Field(
     leading: Glyph? = null,
     /** Selects the whole text when the field gets focus, so typing replaces the old value (number fields in the edit dialogs). */
     selectAllOnFocus: Boolean = false,
+    /** The keyboard; null = a number keyboard for [numeric], else the normal one. */
+    keyboardType: KeyboardType? = null,
 ) {
     var tfv by remember { mutableStateOf(TextFieldValue(value)) }
     // the tap that gives the field focus also places the cursor (press and release): those first selection-only changes must not undo the select-all
@@ -251,7 +253,11 @@ fun Field(
                 modifier = Modifier.weight(1f).onFocusChanged { if (selectAllOnFocus && it.isFocused) { keepSelection = 2; tfv = tfv.copy(selection = TextRange(0, tfv.text.length)) } },
                 textStyle = TextStyle(fontFamily = LocalFont.current, fontSize = 17.sp, color = Palette.ink),
                 cursorBrush = SolidColor(Palette.ink),
-                keyboardOptions = if (numeric) KeyboardOptions(keyboardType = KeyboardType.Number) else KeyboardOptions.Default,
+                keyboardOptions = when {
+                    keyboardType != null -> KeyboardOptions(keyboardType = keyboardType)
+                    numeric -> KeyboardOptions(keyboardType = KeyboardType.Number)
+                    else -> KeyboardOptions.Default
+                },
             )
             if (unit != null) Txt(unit, 13, color = Palette.mute)
         }

@@ -86,6 +86,7 @@ fun SettingsPage.glyph() = when (this) {
     SettingsPage.DEVICES -> Glyph.BLUETOOTH
     SettingsPage.ACCOUNT -> Glyph.REFRESH
     SettingsPage.PRIVACY -> Glyph.SHIELD
+    SettingsPage.SHARE -> Glyph.EXTERNAL
     SettingsPage.ABOUT -> Glyph.INFO
 }
 
@@ -96,6 +97,7 @@ fun SettingsPage.label(): StringResource = when (this) {
     SettingsPage.DEVICES -> Res.string.set_devices
     SettingsPage.ACCOUNT -> Res.string.set_account
     SettingsPage.PRIVACY -> Res.string.set_privacy
+    SettingsPage.SHARE -> Res.string.set_share
     SettingsPage.ABOUT -> Res.string.set_about
 }
 

@@ -21,4 +21,13 @@ class GroupCodeTest {
             "https://ergo-buddy.nl.example.com/groep#ABCD2345",
         ).forEach { assertNull(GroupCode.parse(it), it) }
     }
+
+    @Test
+    fun aCodeOfDigitsIsReadAndSpacedLikeTheOldOnes() {
+        listOf("23456789", "2345 6789", " 2345-6789 ", "https://ergo-buddy.nl/groep#23456789").forEach { assertEquals("23456789", GroupCode.parse(it), it) }
+        assertEquals("2345 6789", GroupCode.spaced("23456789"))
+        // a digit code with a digit that is not in the alphabet (0 and 1) is no code
+        assertNull(GroupCode.parse("23456781"))
+        assertNull(GroupCode.parse("2345 678"))
+    }
 }

@@ -360,6 +360,7 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
                 onImport = vm::openImport, onStatement = { host.openUrl(PRIVACY_URL) },
             )
         }
+        SettingsPage.SHARE -> nl.ergobuddy.ui.share.ShareAppPage(landscape, host::shareText, back)
         SettingsPage.ABOUT -> if (detail == LICENCES_DETAIL) {
             LicencesPage(landscape, { vm.openSettings(SettingsPage.ABOUT) }, librariesFile = host.librariesFile, loadText = { Res.readBytes(it).decodeToString() })
         } else {
