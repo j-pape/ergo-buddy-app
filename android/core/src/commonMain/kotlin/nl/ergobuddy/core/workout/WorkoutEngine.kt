@@ -25,6 +25,11 @@ data class EngineConfig(
      * so that every phone is in the same block at the same moment.
      */
     val paced: Boolean = false,
+    /**
+     * A heart rate block gets a power range from the user's FTP (the block's [Block.heartRateStandIn]) when there is no heart rate, so that there is
+     * something to aim at. Decided on real data per block, see [WorkoutEngine]. Off only where that would be wrong.
+     */
+    val heartRateStandIn: Boolean = true,
 )
 
 /**
@@ -83,6 +88,14 @@ class WorkoutEngine(
     private val missedMs = LongArray(workout.blocks.size)
     private var missing = false
 
+    // ---- the power that stands in for a heart rate target
+    private enum class Source { PLANNED, STAND_IN_EARLY, STAND_IN_LOCKED }
+
+    private var source = Source.PLANNED
+    private var lastHrAt = Long.MIN_VALUE
+    private var hrStreakSince = Long.MIN_VALUE
+    private val underStandInMs = LongArray(workout.blocks.size)
+
     /** Starts the engine at [nowMs]. Without [EngineConfig.waitForFirstStroke] the clock runs immediately. */
     fun start(nowMs: Long): WorkoutState {
         if (!started) {
@@ -123,6 +136,10 @@ class WorkoutEngine(
         s.powerW?.let { power.add(s.timeMs, it) }
         s.spm?.let { spm.add(s.timeMs, it) }
         s.heartRate?.let { hr.add(s.timeMs, it) }
+        s.heartRate?.takeIf { it > 0 }?.let {
+            if (lastHrAt == Long.MIN_VALUE || s.timeMs - lastHrAt > HR_GAP_MS) hrStreakSince = s.timeMs
+            lastHrAt = s.timeMs
+        }
         s.powerW?.let { meter.hold(s.timeMs, it) }
         // 3. Activity: resume or start.
         if (isActivity(s)) {
@@ -213,6 +230,7 @@ class WorkoutEngine(
             measuredMs[i] += part
             // without a status for this block yet the time counts as measured, not in range
             if (i == statusBlock && targetStatus == TargetStatus.IN_RANGE) inRangeMs[i] += part
+            if (i == statusBlock && source != Source.PLANNED && standInOf(workout.blocks[i]) != null) underStandInMs[i] += part
         }
         val m = meter.metres(from, to, fresh.freshUntilMs)
         metres[i] += m
@@ -230,8 +248,12 @@ class WorkoutEngine(
             statusBlock = i
             targetStatus = TargetStatus.NO_DATA
             spmStatus = TargetStatus.NO_DATA
+            // each heart rate block decides again: no heart rate in the last 15 s at its start is a stand-in until heart rate is there for good
+            source = if (standInOf(block) != null && !heartRateSeen(nowMs, START_LOOKBACK_MS)) Source.STAND_IN_EARLY else Source.PLANNED
+        } else {
+            decideSource(block, nowMs)
         }
-        val target = block.target
+        val target = effectiveTarget(block)
         if (target != null) {
             val (lo, hi, h) = targetParams(target)
             targetStatus = decide(targetStatus, smoothed(target.metric, nowMs), lo, hi, h, target.metric == TargetMetric.SPLIT)
@@ -243,6 +265,30 @@ class WorkoutEngine(
             spmStatus = decide(spmStatus, smoothed(null, nowMs), range.first.toDouble(), range.last.toDouble(), config.spmHysteresis, false)
         }
     }
+
+    /** The stand-in power of a heart rate block when the switch is on; null for any other block. */
+    private fun standInOf(block: Block): Target.Power? = if (config.heartRateStandIn && block.target is Target.HeartRate) block.heartRateStandIn else null
+
+    private fun heartRateSeen(now: Long, withinMs: Long): Boolean = lastHrAt != Long.MIN_VALUE && now - lastHrAt < withinMs
+
+    /**
+     * During a heart rate block: heart rate that drops out for 15 s switches to the stand-in for the rest of the block. A stand-in chosen because there was
+     * no heart rate yet may go back to heart rate once it has been there for 5 s, but only in the first minute of the block.
+     */
+    private fun decideSource(block: Block, now: Long) {
+        if (standInOf(block) == null) return
+        when (source) {
+            Source.PLANNED -> if (!heartRateSeen(now, DROPOUT_MS)) source = Source.STAND_IN_LOCKED
+            Source.STAND_IN_EARLY -> when {
+                blockElapsedMs > EARLY_WINDOW_MS -> source = Source.STAND_IN_LOCKED
+                heartRateSeen(now, HR_GAP_MS) && now - hrStreakSince >= HR_PRESENT_MS -> source = Source.PLANNED
+            }
+            Source.STAND_IN_LOCKED -> Unit
+        }
+    }
+
+    /** What the block is held against now: the stand-in when that is what it came to, else its own target. */
+    private fun effectiveTarget(block: Block): Target? = if (source != Source.PLANNED) standInOf(block) ?: block.target else block.target
 
     private data class Params(val lo: Double, val hi: Double, val hysteresis: Double)
 
@@ -330,7 +376,7 @@ class WorkoutEngine(
             heartRate = hr.mean(now, config.smoothingMs),
             distanceM = if (meter.hasData) metres.sum() else null,
         )
-        val t = block.target
+        val t = if (i == statusBlock) effectiveTarget(block) else block.target
         val targetState = t?.let {
             val p = targetParams(it)
             targetState(it.metric, smoothed(it.metric, now), p.lo, p.hi, if (i == statusBlock) targetStatus else TargetStatus.NO_DATA, it.metric == TargetMetric.SPLIT)
@@ -341,8 +387,12 @@ class WorkoutEngine(
         return WorkoutState(
             status = status,
             blockIndex = i,
-            block = block,
-            nextBlock = workout.blocks.getOrNull(i + 1),
+            block = if (t != block.target) block.copy(target = t) else block,
+            nextBlock = workout.blocks.getOrNull(i + 1)?.let { next ->
+                // not known yet which target will apply: what the state is at this moment
+                val standIn = standInOf(next)
+                if (standIn != null && !heartRateSeen(now, START_LOOKBACK_MS)) next.copy(target = standIn) else next
+            },
             blockElapsedMs = blockElapsedMs,
             blockRemainingMs = blockRemaining,
             totalElapsedMs = elapsedMs,
@@ -352,10 +402,11 @@ class WorkoutEngine(
             target = targetState,
             spm = spmState,
             hrZone = live.heartRate?.let { config.zones.zoneOf(it) },
-            blockResults = workout.blocks.indices.map { BlockResult(it, measuredMs[it], inRangeMs[it], spentMs[it], metres[it], missedMs[it]) },
+            blockResults = workout.blocks.indices.map { BlockResult(it, measuredMs[it], inRangeMs[it], spentMs[it], metres[it], missedMs[it], underStandInMs[it], standInOf(workout.blocks[it]).takeIf { _ -> underStandInMs[it] > 0 }) },
             blockDistanceM = block.distanceM?.let { blockMetres },
             blockTargetM = block.distanceM,
             totalEstimated = !finished && (i until workout.blocks.size).any { workout.blocks[it].distanceM != null },
+            onStandIn = i == statusBlock && source != Source.PLANNED && standInOf(block) != null,
         )
     }
 
@@ -365,6 +416,19 @@ class WorkoutEngine(
 
         /** After this long in a distance block the estimate of the time left uses the rower's own average speed. */
         const val ESTIMATE_AFTER_MS = 20_000L
+
+        /** Heart rate seen within this long before a block starts: the block starts on heart rate. */
+        const val START_LOOKBACK_MS = 15_000L
+
+        /** Heart rate gone for this long inside a block: the stand-in for the rest of the block. */
+        const val DROPOUT_MS = 15_000L
+
+        /** A stand-in chosen at the start may go back to heart rate during this part of the block (block clock)... */
+        const val EARLY_WINDOW_MS = 60_000L
+
+        /** ...once heart rate has been there for this long without a gap longer than [HR_GAP_MS]. */
+        const val HR_PRESENT_MS = 5_000L
+        const val HR_GAP_MS = 3_000L
     }
 
     /** Samples of one metric within the smoothing window. */

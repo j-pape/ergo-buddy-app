@@ -7,6 +7,7 @@ import nl.ergobuddy.core.profile.roundToMultiple
 import nl.ergobuddy.core.workout.Block
 import nl.ergobuddy.core.workout.BlockDuration
 import nl.ergobuddy.core.workout.BlockKind
+import nl.ergobuddy.core.workout.HeartRateStandIn
 import nl.ergobuddy.core.workout.HeartRateZones
 import nl.ergobuddy.core.workout.Target
 import nl.ergobuddy.core.workout.TargetMetric
@@ -184,7 +185,7 @@ fun BlockTemplate.resolve(ctx: ResolveContext): Block {
     val resolved = target?.resolve(ctx)
     val duration = if (distanceM == null) BlockDuration.Time(durationSec)
     else BlockDuration.Distance(distanceM, estimatePctFtp?.let { roundHalfUpInt(ctx.ftp.value * it / 100.0).coerceAtLeast(1) })
-    return Block(name, kind, duration, resolved, spmRange, shortCues)
+    return Block(name, kind, duration, resolved, spmRange, shortCues, HeartRateStandIn.power(target, ctx.ftp.value))
 }
 
 /** The absolute workout for this user, ready for the engine. */
