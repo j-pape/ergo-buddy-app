@@ -2,6 +2,13 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.5.1
+
+- Roei je zonder hartslagmeter? Dan krijg je bij een hartslagblok een doel in split of watt dat bij je FTP past, alleen en in een groep.
+- Valt je hartslag tijdens een blok weg, dan schakelt de app na 15 seconden over op dat doel.
+- Deel de app: laat iemand een QR-code scannen of stuur de link. Je vindt het bij Instellingen en in de wachtruimte van een groep.
+- De code van een groep bestaat voortaan uit cijfers: makkelijker om voor te lezen en in te typen.
+
 ## 0.5.0
 
 - Schema’s van de website: maak er een op ergo-buddy.nl, ook met je eigen AI, en gebruik het in de app bij Schema.
