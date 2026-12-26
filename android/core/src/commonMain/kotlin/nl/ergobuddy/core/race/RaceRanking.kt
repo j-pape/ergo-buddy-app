@@ -1,0 +1,46 @@
+package nl.ergobuddy.core.race
+
+/**
+ * One rower as the ranking needs them. [order] settles ties and must be the same on every phone (the moment they joined, then the id as [id]).
+ * [out]: stopped, left or lost for good, so that nothing more is expected of them.
+ */
+class RaceEntry(val id: String, val order: Long, val track: RaceTrack, val out: Boolean = false)
+
+data class RankedRower(
+    val id: String,
+    val place: Int,
+    val finished: Boolean,
+    /** The time that counts (hard legs added up), for who finished. */
+    val scoredMs: Long?,
+    /** The whole time of who finished, easy legs included. */
+    val finishMs: Long?,
+    val courseMetres: Double,
+    val hardMetres: Double,
+    val out: Boolean,
+)
+
+data class RaceRanking(val rows: List<RankedRower>, /** False while somebody may still finish. */ val final: Boolean) {
+    companion object {
+        /**
+         * Finishers by the time that counts, then the others by hard metres covered, and then, whatever the order of [entries], by [RaceEntry.order] and
+         * id: every phone with the same data gets the same list. Places are 1, 2, 3 ...; the same displayed time can have different places (the
+         * order of the exact milliseconds).
+         */
+        fun rank(entries: List<RaceEntry>): RaceRanking {
+            val rows = entries.map { e ->
+                val t = e.track
+                val scored = t.scoredMs
+                Triple(e, scored, RankedRower(e.id, 0, scored != null, scored, t.finishMs, t.lastCourseMetres, t.course.hardMetresAt(t.lastCourseMetres), e.out))
+            }
+            val sorted = rows.sortedWith(
+                compareBy<Triple<RaceEntry, Long?, RankedRower>> { it.second == null }
+                    .thenBy { it.second ?: 0L }
+                    .thenByDescending { if (it.second == null) it.third.hardMetres else 0.0 }
+                    .thenBy { it.first.order }
+                    .thenBy { it.first.id },
+            )
+            val ranked = sorted.mapIndexed { i, r -> r.third.copy(place = i + 1) }
+            return RaceRanking(ranked, entries.all { it.track.isFinished || it.out })
+        }
+    }
+}
