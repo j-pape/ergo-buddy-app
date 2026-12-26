@@ -156,7 +156,7 @@ class SessionRepository(
     }
 }
 
-/** The paired devices (the pairing itself comes with the Bluetooth phase). */
+/** The paired devices (remembered, so that a workout finds them again). */
 class DeviceRepository(private val dao: DeviceDao) {
     fun observeAll(): Flow<List<DeviceEntity>> = dao.observeAll()
 

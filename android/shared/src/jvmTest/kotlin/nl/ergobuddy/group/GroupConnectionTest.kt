@@ -12,7 +12,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-/** The close codes and reconnecting of contracts/group/README.md, on virtual time. The real relay is in `RealRelayTest`. */
+/** The close codes and reconnecting of the group contract, on virtual time. */
 @OptIn(ExperimentalCoroutinesApi::class)
 class GroupConnectionTest {
     private class FakeLink : RelayLink {

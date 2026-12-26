@@ -26,8 +26,8 @@ enum class MotivationType {
 enum class MotivationPriority { LOW, NORMAL, CRITICAL }
 
 /**
- * A moment to say something. [key] identifies the line to speak (type plus variant, e.g. `went_out_of_range_low_2`); the Dutch texts and the speech come in
- * a later phase. [params] carries numbers for the text: `block` (index), `next_block` (index), `seconds`.
+ * A moment to say something. [key] identifies the line to speak (type plus variant, e.g. `went_out_of_range_low_2`); the Dutch texts are in
+ * `VoiceTemplates`. [params] carries numbers for the text: `block` (index), `next_block` (index), `seconds`.
  */
 data class MotivationEvent(
     val type: MotivationType,

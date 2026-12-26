@@ -23,7 +23,7 @@ data class BlockRecord(
  * A finished or stopped workout, ready to store.
  *
  * @property ftpUsedW the FTP the targets were resolved with ([ftpEstimated] = it was an estimate), so a result can be re-interpreted later
- * @property ftpCandidateW FTP derived from a valid FTP test in this session (average of the test block x 0.95); null otherwise
+ * @property ftpCandidateW FTP derived from a valid FTP test in this session (20 minute test: average x 0.95; ramp test: its result); null otherwise
  */
 data class SessionRecord(
     val workoutId: String?,

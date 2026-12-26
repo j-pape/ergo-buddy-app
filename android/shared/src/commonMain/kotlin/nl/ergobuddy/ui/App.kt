@@ -89,7 +89,7 @@ import nl.ergobuddy.ui.workout.WorkoutRoute
 import nl.ergobuddy.ui.workout.WorkoutViewModel
 import org.jetbrains.compose.resources.stringResource
 
-/** Root composable of the app, hosted by the Android activity (and later by iOS). */
+/** Root composable of the app, hosted by the Android activity or the iOS view controller. */
 @Composable
 fun App(host: AppHost) {
     ErgoTheme(scale = 1f) {

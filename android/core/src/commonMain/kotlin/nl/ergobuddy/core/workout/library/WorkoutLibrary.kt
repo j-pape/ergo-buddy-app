@@ -227,7 +227,7 @@ object WorkoutLibrary {
 
     // ---- Test
     /**
-     * The 20 minute test (protocol A, PLAN.md 5.2), the second option: easy warm-up with a few short efforts and an easy cool-down **without watt targets**
+     * The 20 minute test (protocol A), the second option: easy warm-up with a few short efforts and an easy cool-down **without watt targets**
      * (the rower finds the effort), 20 minutes all-out in a block without target ([BlockKind.TEST], so no "too hard" status), FTP = average power x 0.95 ([FtpTest]).
      */
     val ftpTest20 = workout(

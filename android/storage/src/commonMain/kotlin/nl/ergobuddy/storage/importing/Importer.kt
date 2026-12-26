@@ -49,7 +49,7 @@ sealed interface ImportReport {
 }
 
 /**
- * Restores an export (format 1 or 2). The whole file is checked before anything is written, and everything is stored in one transaction: all or
+ * Restores an export (format 1 to 4). The whole file is checked before anything is written, and everything is stored in one transaction: all or
  * nothing. Importing twice gives no duplicates. Local data is never overwritten, except a workout by a newer version of it and the profile when
  * [import] is told to. The link with an account is not restored: link again afterwards.
  */

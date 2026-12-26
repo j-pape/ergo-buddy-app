@@ -1,4 +1,4 @@
-// The server side of contracts/sync/openapi.yaml as the sync engine sees it: typed values, no HTTP or JSON. The HTTP implementation maps these to the
+// The server side of the sync contract (examples in contracts/sync/examples) as the sync engine sees it: typed values, no HTTP or JSON. The HTTP implementation maps these to the
 // contract (dates as RFC 3339, the session body gzip compressed).
 package nl.ergobuddy.storage.sync
 

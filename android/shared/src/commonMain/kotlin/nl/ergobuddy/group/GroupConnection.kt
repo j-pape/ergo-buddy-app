@@ -38,7 +38,7 @@ sealed interface ConnectionState {
 }
 
 /**
- * The connection of one phone to the relay, with the close codes and reconnecting of contracts/group/README.md. Nothing is sent or opened before
+ * The connection of one phone to the relay, with the close codes and reconnecting of the group contract (contracts/group/fixtures). Nothing is sent or opened before
  * [start], and nothing any more after it ended.
  *
  * Everything runs on [scope], which must use one thread at a time: the callbacks, and whoever calls [send] and [leave], so that the group session

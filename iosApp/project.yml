@@ -1,6 +1,6 @@
 # Xcode project of the iPhone app. The .xcodeproj is not in git: `xcodegen generate` (on a Mac, or in CI) makes it from this file.
 # Same approach as roei-coach. iPhone only, iOS 17.0, bundle id nl.ergobuddy (the Android applicationId).
-# NOT BUILT YET: written without a Mac, see docs/ios.md for what is unproven.
+# Built in CI, without a Mac at hand; docs/ios.md says what was tried on a real phone.
 name: ErgoBuddy
 options:
   bundleIdPrefix: nl.ergobuddy

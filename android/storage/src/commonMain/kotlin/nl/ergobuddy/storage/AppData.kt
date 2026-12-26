@@ -96,7 +96,7 @@ class AppData(
     }
 
     /**
-     * A copy of everything as JSON text, in export format 2: profile, devices, sessions with block results and the 1 Hz samples, favourites,
+     * A copy of everything as JSON text (export format 2; 3 without a height, 4 with an uploaded schedule): profile, devices, sessions with block results and the 1 Hz samples, favourites,
      * custom and shared workouts, fitness measurements, plans, the test suggestion state and the sync state (never the token). Nothing leaves the device by itself.
      */
     suspend fun exportJson(exportedAtMs: Long, appVersion: String): String = ExportJson.build(
@@ -107,7 +107,7 @@ class AppData(
     suspend fun previewImport(json: String, replaceProfile: Boolean = false): ImportReport =
         Importer(db, fileSystem, root).import(json, replaceProfile, dryRun = true)
 
-    /** Restores an export (format 1 or 2), all or nothing. See [Importer]. */
+    /** Restores an export (format 1 to 4), all or nothing. See [Importer]. */
     suspend fun importJson(json: String, replaceProfile: Boolean = false): ImportReport =
         Importer(db, fileSystem, root).import(json, replaceProfile)
 

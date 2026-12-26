@@ -6,7 +6,7 @@ import Shared
 // CoreBluetooth for the ergometer and the heart rate strap: scanning, connecting, discovering and the operations on the characteristics of a Concept2 PM5, an FTMS rower
 // (WaterRower) or a strap (Heart Rate Service). Kotlin (shared/src/iosMain/.../ios/IosBle.kt) asks through `IosBleBackend` and hears back through `IosBleCallbacks`;
 // the logic (which characteristics, in which order, reconnecting, the parsers) is common Kotlin code. This file does no ergometer logic: it only delivers raw bytes.
-// Adapted from roei-coach. NOT RUN YET: written without a Mac.
+// Adapted from roei-coach.
 //
 // Threads: CoreBluetooth runs on its own serial queue. The phone time of a message is taken as the first thing in the CoreBluetooth callback, then the result goes to the
 // main thread, where Kotlin runs (like Android, where the time is taken in the binder callback and the work moves to the main thread).

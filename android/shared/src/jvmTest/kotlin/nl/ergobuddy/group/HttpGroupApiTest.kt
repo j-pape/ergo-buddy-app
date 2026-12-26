@@ -12,7 +12,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertIs
 
-/** The HTTP client against a server that answers as contracts/group/openapi.yaml says; above all: what leaves the phone. */
+/** The HTTP client against a server that answers as the group contract says; above all: what leaves the phone. */
 class HttpGroupApiTest {
     private val server = TestServer()
     private val api = HttpGroupApi(server.url)

@@ -14,9 +14,8 @@ data class ScheduleJudgement(val errors: List<ScheduleIssue>, val warnings: List
 }
 
 /**
- * Judges a read schedule the way the website does: errors make it unusable, warnings do not. The website judged it before it was sent here, so for a
- * schedule from the account this should find nothing; it is the defence against a schedule the server should not have let through, and the reference
- * for the examples of the contract (`ScheduleExamplesTest`).
+ * Judges a read schedule the way the website does: errors make it unusable, warnings do not. The app does not run it at present: it relies on the
+ * website having judged a schedule before sending it. It is the reference for the examples of the contract (`ScheduleContractTest`).
  */
 object ScheduleJudge {
     fun judge(doc: ScheduleDocument): ScheduleJudgement {

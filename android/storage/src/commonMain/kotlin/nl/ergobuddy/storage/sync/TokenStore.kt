@@ -2,7 +2,7 @@ package nl.ergobuddy.storage.sync
 
 /**
  * Where the device token lives. Never the database or a preference in plain text: on Android a file encrypted with a key in the Android Keystore,
- * on iOS the Keychain (both come with the HTTP client).
+ * on iOS the Keychain.
  */
 interface TokenStore {
     /** Null when there is no token, or it can no longer be decrypted. */

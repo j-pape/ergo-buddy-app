@@ -16,8 +16,10 @@ Nodig: Docker (of `ERGO_BUILD_CMD`), node, ffprobe en python3. De eerste keer ha
 Het script:
 - controleert dat de clips bij de zinnenlijst horen, zet ze alleen voor de bouw in de app en haalt ze daarna weg (Azure is niet nodig);
 - bouwt de APK en de app bundle (AAB) met dezelfde versie;
-- controleert van beide: pakketnaam, versie, certificaat, niet debugbaar, alleen de verwachte rechten, groepen en het aantal clips; van de bundle ook dat een telefoon alles krijgt en de 16 KB-uitlijning;
+- controleert van beide: pakketnaam, versie, certificaat, niet debugbaar, alleen de verwachte rechten, groepen, schema's en het aantal clips; van de bundle ook dat een telefoon alles krijgt en de 16 KB-uitlijning;
 - zet beide in `release-out/` en toont het certificaat. Elke volgende versie moet hetzelfde certificaat hebben.
+
+R8 (krimpen en versluieren) staat standaard uit. `--minify` zet het aan, maar het is nog niet bewezen dat de app dat overleeft.
 
 Zijn de zinnen veranderd, dan moeten eerst de nieuwe clips gemaakt worden ([voice.md](voice.md)).
 

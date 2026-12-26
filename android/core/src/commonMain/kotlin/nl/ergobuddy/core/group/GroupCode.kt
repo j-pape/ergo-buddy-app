@@ -1,6 +1,9 @@
 package nl.ergobuddy.core.group
 
-/** The join code of a group (contracts/group/README.md): 8 characters without look-alikes, shared as `https://ergo-buddy.nl/groep#<code>`. */
+/**
+ * The join code of a group, shared as `https://ergo-buddy.nl/groep#<code>`: 8 characters. New codes are digits 2-9; older codes with letters (without
+ * look-alikes) are still accepted.
+ */
 object GroupCode {
     private val code = Regex("[ABCDEFGHJKMNPQRSTUVWXYZ23456789]{8}")
     private val link = Regex("(?:https://)?(?:www\\.)?ergo-buddy\\.nl/groep/?#(.*)", RegexOption.IGNORE_CASE)

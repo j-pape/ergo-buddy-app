@@ -3,7 +3,7 @@ import org.gradle.api.artifacts.component.ModuleComponentIdentifier
 import org.gradle.maven.MavenModule
 import org.gradle.maven.MavenPomArtifact
 
-// :shared = the shared app layer (Compose Multiplatform): screens, theme and texts for Android (and later iOS).
+// :shared = the shared app layer (Compose Multiplatform): screens, theme and texts for Android and iOS.
 //
 // Android target: the AGP 9 plugin `com.android.kotlin.multiplatform.library` (with AGP 9, `com.android.library` no longer combines with the
 // Kotlin Multiplatform plugin).
@@ -27,7 +27,7 @@ kotlin {
     // JVM target: only for tests and screenshots of the screens (Compose Desktop renders headless in Docker/CI); the app uses the android and iOS targets.
     jvm()
 
-    // iOS framework for a later Xcode app. On Linux/Docker, Gradle skips the iOS targets (kotlin.native.ignoreDisabledTargets).
+    // iOS framework for the Xcode app (iosApp/). On Linux/Docker, Gradle skips the iOS targets (kotlin.native.ignoreDisabledTargets).
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
         target.binaries.framework {
             baseName = "Shared"

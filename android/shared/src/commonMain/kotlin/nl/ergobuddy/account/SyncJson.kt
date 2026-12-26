@@ -1,4 +1,4 @@
-// The JSON of contracts/sync/openapi.yaml, written and read by hand. Values that are null are left out; unknown members are ignored.
+// The JSON of the sync contract (examples in contracts/sync/examples), written and read by hand. Values that are null are left out; unknown members are ignored.
 package nl.ergobuddy.account
 
 import kotlinx.serialization.json.Json
