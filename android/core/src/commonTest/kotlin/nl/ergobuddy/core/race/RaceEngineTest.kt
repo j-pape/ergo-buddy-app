@@ -214,4 +214,24 @@ class RaceEngineTest {
         assertFalse(s.dataGap)
         assertNull(s.projectedFinishMs)
     }
+
+    /** Easy paddling at 14 strokes a minute (4.3 s between strokes) with a WaterRower that reports every 2 s: the boat must not stutter. */
+    @Test fun theEasyLegIsNotCutByTheShortHoldOfTheHardLegs() {
+        val engine = RaceEngine(RaceCourse.BROKEN_2000)
+        engine.start(go)
+        var t = go
+        var state = engine.tick(t)
+        while (state.status == RaceStatus.RUNNING && t < go + 2_000_000) {
+            t += 2000
+            val watts = if (state.leg == 1) 70.0 else 260.0
+            // hard: a stroke every 2 s; easy: every 4.3 s
+            val strokes = if (state.leg == 1) ((t - go) / 4300).toInt() + 1000 else ((t - go) / 2000).toInt()
+            state = engine.onSample(WorkoutSample(t, watts, if (state.leg == 1) 14.0 else 30.0, null, null, strokes))
+            state = engine.tick(t)
+        }
+        assertEquals(RaceStatus.FINISHED, state.status)
+        val ideal = 500 / speed(70.0) * 1000
+        // within one sample of the ideal (the power is changed a sample late); a hold of 4 s would add many seconds of standing still
+        assertTrue(abs(state.legTimesMs[1] - ideal) < 4000, "easy leg ${state.legTimesMs[1]} against $ideal")
+    }
 }

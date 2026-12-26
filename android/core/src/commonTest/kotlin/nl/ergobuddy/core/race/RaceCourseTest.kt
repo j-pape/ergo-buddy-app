@@ -54,10 +54,12 @@ class RaceCourseTest {
     }
 
     @Test fun timesAreShownInTenthsCutOff() {
-        assertEquals("7:41.3", RaceTime.format(461_399))
-        assertEquals("0:09.9", RaceTime.format(9_999))
-        assertEquals("1:02:03.4", RaceTime.format(3_723_456))
-        assertEquals("+1.4", RaceTime.signedSeconds(1_450))
-        assertEquals("-0.3", RaceTime.signedSeconds(-300))
+        assertEquals("7:41,3", RaceTime.format(461_399))
+        assertEquals("0:09,9", RaceTime.format(9_999))
+        assertEquals("1:02:03,4", RaceTime.format(3_723_456))
+        assertEquals("+1,4 s", RaceTime.signedSeconds(1_450))
+        assertEquals("-0,3 s", RaceTime.signedSeconds(-300))
+        // no decimal point anywhere, Dutch readers do not use one
+        for (ms in listOf(0L, 100, 59_999, 461_300, 3_599_900, 7_200_100)) assertTrue('.' !in RaceTime.format(ms) && '.' !in RaceTime.signedSeconds(ms), "$ms")
     }
 }

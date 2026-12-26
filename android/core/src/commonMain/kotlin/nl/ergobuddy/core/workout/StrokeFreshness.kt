@@ -8,7 +8,7 @@ package nl.ergobuddy.core.workout
  * once it has not moved for [staleMs] (6.5 s: at 16 spm and one packet per 1.0-1.3 s the counter can legitimately stand still for almost 5 s), power and stroke rate are "no data" (a dash on screen, kept out of averages).
  * Without a stroke counter nothing is ever stale (there is nothing to compare with).
  */
-class StrokeFreshness(private val staleMs: Long = DEFAULT_STALE_MS) {
+class StrokeFreshness(var staleMs: Long = DEFAULT_STALE_MS) {
     private var lastCount: Int? = null
     private var lastChangeMs = 0L
 
