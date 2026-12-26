@@ -205,8 +205,8 @@ class GroupSession(
                 scores.keys.removeAll { it.first == message.target }
             }
             is GroupMessage.End -> if (message.seq > (endMessage?.seq ?: 0)) endMessage = message
-            // a race keeps the places itself
-            is GroupMessage.Progress, is GroupMessage.Ping, is GroupMessage.Pong -> Unit
+            // a game keeps the places and points itself
+            is GroupMessage.Progress, is GroupMessage.Round, is GroupMessage.Ping, is GroupMessage.Pong -> Unit
         }
         return emptyList()
     }

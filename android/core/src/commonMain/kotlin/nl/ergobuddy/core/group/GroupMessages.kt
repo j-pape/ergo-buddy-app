@@ -27,11 +27,11 @@ data class ReadyChecks(
 }
 
 /**
- * Everything that ever leaves a phone during a group workout or race. Only a name, the connection state, the score or the place in a race and what
- * is needed to keep in step:
- * **no heart rate, weight, FTP or watts**, and no free text besides the name. A test fails when a field is added.
+ * Everything that ever leaves a phone during a group workout or game. Only a name, the connection state, the score, the place in a race or the
+ * points of a round, and what is needed to keep in step: **no heart rate, weight or FTP, no watts of a stroke and no split or rate**, and no free
+ * text besides the name. The one figure made of watts is the total of a finished Slingshot round ([Round]). A test fails when a field is added.
  *
- * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (per block for scores, per leg for places in a race) wins.
+ * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (per block for scores, per leg for places in a race, per round for points) wins.
  */
 sealed interface GroupMessage {
     /** A member says who and how they are. [joinedAtMs] and [leftAtMs] are shared time; [ackStartSeq] = the start this phone knows (0 = none). */
@@ -66,6 +66,17 @@ sealed interface GroupMessage {
      * heart rate**.
      */
     data class Progress(val seq: Long, val leg: Int, val distanceDm: Int, val elapsedMs: Long, val final: Boolean) : GroupMessage
+
+    /**
+     * A member's result in one [round] of a game played in rounds (the group says which game): [points] so far in the round, [streak] = how many in a
+     * row right now, [final] = the round is over and these are its figures.
+     *
+     * What [points] means belongs to the game. **Slingshot**: the watts of all own strokes of the round added up, sent **only when the round is
+     * over** (always [final], [streak] 0): no live totals and no single strokes. A shot is
+     * [points] / 10 metres in whole metres; the overall distance is the sum of the points of all rounds / 10, not the sum of the shots. **Bingo**: the points of the round and the run of bingos, also
+     * while the round goes on. No split, rate or heart rate.
+     */
+    data class Round(val seq: Long, val round: Int, val points: Int, val streak: Int, val final: Boolean) : GroupMessage
 
     /** Starter only: [target] is removed for good. */
     data class Remove(val seq: Long, val target: MemberId) : GroupMessage
