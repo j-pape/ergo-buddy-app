@@ -1,6 +1,6 @@
 # Project instructions
 
-Ergo-Buddy is a training app for indoor rowing (ergometer), "Zwift without the 3D world". This repository holds the apps (Android, iPhone in the making); the website and server are elsewhere. Plan: `PLAN.md` (Dutch).
+Ergo-Buddy is a training app for indoor rowing (ergometer), "Zwift without the 3D world". This repository holds the apps (Android and iPhone, both in testing); the website and server are elsewhere. Plan: `PLAN.md` (Dutch).
 
 ## Language
 - **English:** all code, identifiers, comments, test names, log messages, CI names, scripts, commit messages, pull requests.

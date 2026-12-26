@@ -2,7 +2,7 @@
 
 Een trainingsapp voor de roeiergometer: workouts met doelzones, een grote meter op het scherm en een Nederlandse coachstem. "Zwift zonder de 3D-wereld". Werkt met ergometers en hartslagbanden via Bluetooth, of eerst met de ingebouwde demo.
 
-_A training app for indoor rowing, in Dutch. Android now, iPhone in the making._
+_A training app for indoor rowing, in Dutch. For Android and iPhone, both in testing._
 
 De app kan gekoppeld worden aan een account op [ergo-buddy.nl](https://ergo-buddy.nl) (alleen op uitnodiging). Zonder account blijft alles op de telefoon. De website en de server staan niet in deze repository.
 

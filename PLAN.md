@@ -2,10 +2,10 @@
 
 ## Waar we staan
 - **Android:** werkt en is bij testers. Workouts, trainingsschema's, FTP-test, conditie volgen, delen als afbeelding, groepsworkouts, optioneel account.
-- **iPhone:** de gedeelde logica en schermen en de iPhone-specifieke delen zijn geschreven, maar nog nooit op een Mac of iPhone gebouwd ([docs/ios.md](docs/ios.md)).
+- **iPhone:** werkt op een echte iPhone en is via TestFlight bij testers. Bouwen gaat in GitHub Actions. Wat al op een toestel is geprobeerd en wat nog niet, staat in [docs/ios.md](docs/ios.md).
 
 ## iPhone
-Alleen iPhone, vanaf iOS 17, app-id `nl.ergobuddy`, naam Ergo-Buddy. Volgorde:
+Alleen iPhone, vanaf iOS 17, app-id `nl.ergobuddy`, naam Ergo-Buddy. Stap 1 tot en met 5 zijn gebouwd; stap 6 loopt: de app wordt getest via TestFlight en staat nog niet in de App Store.
 
 1. De gedeelde code bouwt voor iOS (in CI op een Mac-runner).
 2. Een iOS-project (`iosApp/`) dat de gedeelde schermen toont, met de demo.

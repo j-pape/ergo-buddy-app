@@ -1,6 +1,10 @@
 # The iPhone app
 
-iPhone only, iOS 17.0, bundle id `nl.ergobuddy`. **Status: the Kotlin code compiles for iOS; the app has not yet been linked, run in a simulator or tried on a phone.**
+iPhone only, iOS 17.0, bundle id `nl.ergobuddy`. **Status (26 December 2026): in testing through TestFlight, not in the App Store yet.**
+
+- Every change is built and tested in the iOS simulator by the `ios` workflow.
+- Tried on a real iPhone: installing through TestFlight, turning the screen, the coach voice, finding a heart rate strap, and a group workout together with an Android phone.
+- Not confirmed yet: a whole workout with the screen off, and join links that open the app (see below).
 
 ## Where things are
 - `android/shared` holds screens and logic for both platforms; `src/iosMain/kotlin/nl/ergobuddy/ios/` is what iOS adds (host, Bluetooth, voice, Keychain, sharing, orientation).
@@ -20,4 +24,4 @@ iOS reads Opus from CAF, not from Ogg. After adding the clips ([voice.md](voice.
 `bluetooth-central` keeps the data of the rowing machine and the strap coming while the screen is off; `audio` lets the coach speak then, with the audio session active only while a sentence sounds. No silent audio and no other trick. Whether iOS keeps the app running through a whole workout still has to be tried on a phone.
 
 ## Join links
-`https://ergo-buddy.nl/groep` opens the app through a universal link (`ErgoBuddy.entitlements`); that needs a signed build and the website's `apple-app-site-association` file.
+`https://ergo-buddy.nl/groep` opens the app through a universal link (`ErgoBuddy.entitlements`); that also needs the website's `apple-app-site-association` file with the Apple team id. Without it the link opens the website; typing the code always works.
