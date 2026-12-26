@@ -5,6 +5,7 @@ import nl.ergobuddy.core.profile.HrZoneMethod
 import nl.ergobuddy.core.profile.Sex
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.session.BlockRecord
+import nl.ergobuddy.core.session.GameRecord
 import nl.ergobuddy.core.session.RecordingSource
 import nl.ergobuddy.core.session.SamplePoint
 import nl.ergobuddy.core.session.SessionRecord
@@ -61,7 +62,7 @@ internal object ExportParser {
         val root = Obj(element, "file")
         root.oneOf("app", "ergo-buddy")
         val format = root.int("format")
-        if (format !in 1..4) throw InvalidExport("file.format: $format is not supported by this version of the app")
+        if (format !in 1..5) throw InvalidExport("file.format: $format is not supported by this version of the app")
         root.str("appVersion")
         root.long("exportedAt")
         val profile = if (root.isNull("profile")) null else root.obj("profile").let { p -> profile(p, format).also { p.done() } }
@@ -186,6 +187,8 @@ internal object ExportParser {
             avgSpm = s.intOrNull("avgSpm"), timeInTargetPct = s.intOrNull("timeInTargetPct", 0..100), ftpUsedW = s.intOrNull("ftpUsedW"),
             ftpEstimated = s.bool("ftpEstimated"), completed = s.bool("completed"), ftpCandidateW = s.intOrNull("ftpCandidateW"),
             blocks = blocks.sortedBy { it.index }, samples = samples, source = source,
+            // a game of any type is kept as it is, also one this version does not know
+            game = if (format >= 5 && s.has("game")) GameRecord.parse(s.rawObject("game", GameRecord.MAX_CHARS)) ?: s.fail("game", "not a game record") else null,
         )
         return ImportedSession(uuid, record, sourceId)
     }

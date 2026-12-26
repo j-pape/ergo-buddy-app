@@ -79,6 +79,8 @@ data class SessionEntity(
     val heartRateSource: String? = null,
     /** The workout was an FTP test: it never counts for fitness tracking. */
     @ColumnInfo(defaultValue = "0") val ftpTest: Boolean = false,
+    /** What a game left on the session (type, version and its own fields, as JSON); null for every other session. Not sent to the server. */
+    val game: String? = null,
 )
 
 /** Result of one block of a session. */

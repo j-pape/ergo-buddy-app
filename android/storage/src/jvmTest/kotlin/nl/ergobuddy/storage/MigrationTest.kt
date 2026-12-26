@@ -60,7 +60,7 @@ class MigrationTest {
         val old = helper.createDatabase(1)
         old.fill()
         old.close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -96,7 +96,7 @@ class MigrationTest {
 
     @Test fun anEmptyDatabaseMigratesToo() = runTest {
         helper.createDatabase(1).close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
     }
 
     /** What a backup does not hold: favourites, own and shared workouts, and changes still waiting to be sent to a linked account. */
@@ -139,7 +139,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -161,7 +161,7 @@ class MigrationTest {
                 "'[55,75,90,105,120]', '[111,130,148,167]', 6, 1)",
         )
         old.close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -210,7 +210,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -264,7 +264,7 @@ class MigrationTest {
                 "1, 'c-1', 1, 2, NULL, 0, 0, NULL)",
         )
         old.close()
-        helper.runMigrationsAndValidate(5, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -293,6 +293,53 @@ class MigrationTest {
             val account = db.sync().account()!!
             assertEquals("a-1", account.accountId)
             assertTrue(!account.schedulesConsent, "nothing goes to the account until the owner says so")
+        } finally { db.close() }
+    }
+
+    /** What an installed 0.5.x app has: sessions with blocks and a sample file, a profile and a device, all in schema 5. */
+    @Test fun versionFiveDataSurvivesTheGameColumnAndTakesARaceAfterwards() = runTest {
+        val old = helper.createDatabase(5)
+        old.execSQL(
+            "INSERT INTO profile (id, name, birthYear, sex, weightKg, heightCm, maxHr, restHr, ftpW, ftpTestedAt, hrZoneMethod, powerZoneBounds, " +
+                "hrZoneBounds, createdAt, onboardingDone) VALUES (1, 'Sanne', 1986, 'VROUW', 78.5, 172, 185, 52, 200, 5, 'KARVONEN', NULL, '[111,130,148,167]', 5, 1)",
+        )
+        old.execSQL("INSERT INTO devices (address, name, kind, lastSeen) VALUES ('AA:01', 'PM5', 'PM5', 9)")
+        for (i in 1..3) {
+            old.execSQL(
+                "INSERT INTO sessions (id, workoutId, workoutName, startedAt, durationS, distanceM, avgPowerW, avgHr, avgSplitS, avgSpm, timeInTargetPct, " +
+                    "ftpUsedW, ftpEstimated, completed, ftpCandidateW, samplesPath, uuid, demo, machineKind, machineId, heartRateSource, ftpTest) " +
+                    "VALUES ($i, 'duur-45', 'Duur 45 min', ${startedAt + i}, 2700, 9000, 122, 120, 151, 21, 80, 200, 0, 1, NULL, 's-uuid-$i.ebs', 'uuid-$i', 0, 'PM5', NULL, 'STRAP', 0)",
+            )
+            old.execSQL(
+                "INSERT INTO session_blocks (sessionId, idx, name, kind, targetText, durationS, inTargetPct, avgPowerW, avgHr) " +
+                    "VALUES ($i, 0, 'Warming-up', 'WARMUP', '100-130 W', 600, 70, 115, 110)",
+            )
+            FileSystem.SYSTEM.sink(folder.toOkioPath() / "s-uuid-$i.ebs").buffer().use { SampleFile.write(it, samples) }
+        }
+        old.close()
+        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+
+        val db = openErgoDatabase(dbPath.toOkioPath())
+        try {
+            val data = AppData(db, FileSystem.SYSTEM, folder.toOkioPath())
+            assertEquals("Sanne", data.profile.get()?.name)
+            val all = db.sessions().allEntities().sortedBy { it.id }
+            assertEquals(listOf("uuid-1", "uuid-2", "uuid-3"), all.map { it.uuid })
+            for (e in all) {
+                assertNull(e.game, "an existing session is no game")
+                assertEquals(9000, e.distanceM)
+                assertEquals(80, e.timeInTargetPct)
+                assertEquals("PM5", e.machineKind)
+                assertEquals(samples, data.sessions.loadSamples(e.id))
+                val record = data.sessions.get(e.id)!!.record
+                assertNull(record.game)
+                assertEquals(listOf("Warming-up"), record.blocks.map { it.name })
+            }
+            // and a race can be stored next to them
+            val game = nl.ergobuddy.core.session.GameRecord.parse("""{"type":"race","v":1,"course":"500"}""")!!
+            val id = data.sessions.save(all.first().let { data.sessions.get(it.id)!!.record }.copy(workoutId = "race-500", workoutName = "Race 500 m", game = game))
+            assertEquals(game, data.sessions.get(id)!!.record.game)
+            assertEquals(4, db.sessions().allEntities().size)
         } finally { db.close() }
     }
 }

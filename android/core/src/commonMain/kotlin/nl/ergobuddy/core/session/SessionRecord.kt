@@ -44,6 +44,8 @@ data class SessionRecord(
     val samples: List<SamplePoint>,
     /** What recorded the session; null = not known (sessions from before this was stored). */
     val source: RecordingSource? = null,
+    /** Set when the session was a game (a race): its type, version and fields; null for every other session. See [GameRecord]. */
+    val game: GameRecord? = null,
 )
 
 /** Where a finished session goes; implemented by the storage module. Kept as an interface so the UI layer does not depend on the database. */
