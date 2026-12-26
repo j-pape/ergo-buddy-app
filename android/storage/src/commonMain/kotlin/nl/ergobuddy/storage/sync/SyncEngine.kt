@@ -73,7 +73,7 @@ sealed interface SyncResult {
 }
 
 /**
- * Synchronises the database with the account, following `contracts/sync/openapi.yaml`. Everything it needs to continue is in the database (the
+ * Synchronises the database with the account, following the sync contract (examples in `contracts/sync/examples`). Everything it needs to continue is in the database (the
  * cursor and the [SyncItemEntity] queue), so it can be stopped at any point, also by the death of the process. One sync at a time. Scheduling (when
  * to call [sync]) belongs to the app.
  */

@@ -12,7 +12,7 @@ import kotlin.test.assertTrue
 
 /**
  * The Kotlin side of the Bluetooth bridge, with a fake backend instead of CoreBluetooth. They compile on Linux (`:shared:compileTestKotlinIosSimulatorArm64`) and run in a
- * simulator on a Mac (`:shared:iosSimulatorArm64Test`); they have not been run yet.
+ * simulator on a Mac (`:shared:iosSimulatorArm64Test`, in the `ios` workflow).
  */
 class IosBleTest {
     private val backend = FakeBleBackend()

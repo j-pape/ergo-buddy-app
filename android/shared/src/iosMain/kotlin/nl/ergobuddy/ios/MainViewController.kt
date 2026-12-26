@@ -26,7 +26,7 @@ import platform.UIKit.UIViewController
 internal object IosGraph {
     private var host: IosAppHost? = null
 
-    /** Switch for the group workouts, as `-PgroupsEnabled` on Android (off there until they are finished). */
+    /** Switch for the group workouts, as `-PgroupsEnabled` on Android (on by default there too). */
     const val GROUPS_ENABLED = true
 
     /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */

@@ -16,7 +16,7 @@ docker compose --profile tools run --rm gradle :shared:jvmTest                  
 docker compose --profile tools run --rm gradle :app:assembleDebug :app:testDebugUnitTest
 ```
 
-Met een eigen JDK 21 en Android SDK werkt `./gradlew` met dezelfde taken. iPhone: zie [PLAN.md](PLAN.md); de iOS-build draait op een Mac of in GitHub Actions.
+Met een eigen JDK 21 en Android SDK werkt `./gradlew` met dezelfde taken. iPhone: zie [docs/ios.md](docs/ios.md); de iOS-build draait op een Mac of in GitHub Actions.
 
 ## De coachstem
 

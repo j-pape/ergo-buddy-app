@@ -34,7 +34,7 @@ data class ProfileEntity(
     }
 }
 
-/** A paired ergometer or heart rate strap (pairing screens come later). */
+/** A paired ergometer or heart rate strap (remembered after pairing). */
 @Entity(tableName = "devices")
 data class DeviceEntity(
     @PrimaryKey val address: String,
@@ -64,7 +64,7 @@ data class SessionEntity(
     val ftpUsedW: Int?,
     val ftpEstimated: Boolean,
     val completed: Boolean,
-    /** FTP derived from a valid FTP test in this session; null otherwise. The UI that offers it comes later. */
+    /** FTP derived from a valid FTP test in this session; null otherwise. The app offers it as the new FTP. */
     val ftpCandidateW: Int?,
     val samplesPath: String?,
     /** Stable id across devices and the server (UUIDv7 layout); [id] is only the local key. */

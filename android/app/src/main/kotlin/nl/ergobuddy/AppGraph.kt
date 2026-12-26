@@ -29,7 +29,7 @@ class AppGraph private constructor(context: Context) {
     /** Null in a build without the account feature: then nothing that could synchronise even exists. */
     val account: AccountController? = if (BuildConfig.ACCOUNT_ENABLED) accountController(context) else null
 
-    /** Null unless group workouts are built in (off by default): then nothing that could make or join a group even exists. */
+    /** Null unless group workouts are built in (they are by default): then nothing that could make or join a group even exists. */
     val groups: GroupController? = if (BuildConfig.GROUPS_ENABLED) groupController(context) else null
 
     @OptIn(ExperimentalCoroutinesApi::class)

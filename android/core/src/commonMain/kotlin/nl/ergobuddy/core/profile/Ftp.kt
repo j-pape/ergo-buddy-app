@@ -47,7 +47,7 @@ object FtpTest {
 
     fun isTest(workoutId: String?): Boolean = workoutId == RAMP_ID || workoutId == TWENTY_MIN_ID
 
-    /** Factor of protocol A (PLAN.md 5.2): FTP = average power of the 20 minutes x 0.95. */
+    /** Factor of protocol A: FTP = average power of the 20 minutes x 0.95. */
     const val FACTOR = 0.95
     private const val FACTOR_PERCENT = 95 // computed as x * 95 / 100 so that 210 W gives exactly 199.5, not 199.49999
 

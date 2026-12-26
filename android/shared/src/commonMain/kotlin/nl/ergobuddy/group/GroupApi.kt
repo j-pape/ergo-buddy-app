@@ -64,7 +64,7 @@ sealed interface GroupResult<out T> {
 }
 
 /**
- * The HTTP side of group workouts (contracts/group/openapi.yaml). Creating and closing use the device token of the linked app; looking up and joining
+ * The HTTP side of group workouts. Creating and closing use the device token of the linked app; looking up and joining
  * send only the code, the chosen name and, when coming back, the ticket: no account, no token and nothing that identifies the phone.
  */
 interface GroupApi {

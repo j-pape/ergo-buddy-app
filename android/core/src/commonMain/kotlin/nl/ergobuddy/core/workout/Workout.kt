@@ -4,7 +4,7 @@ import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.sim.RowingPhysics
 
 /**
- * What a block is for; drives wording and (later) screen styling, not the engine's timing.
+ * What a block is for; drives wording and screen styling, not the engine's timing.
  * [TEST] is an all-out test block (FTP test): it has no target, so there is no "too hard" status; the result is the average power.
  */
 enum class BlockKind { WARMUP, INTERVAL, REST, COOLDOWN, FREE, TEST }

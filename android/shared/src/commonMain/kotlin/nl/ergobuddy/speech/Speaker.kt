@@ -2,7 +2,7 @@ package nl.ergobuddy.speech
 
 import nl.ergobuddy.core.voice.Utterance
 
-/** Speaks coach lines. Android: recorded clips with the device voice (TextToSpeech) as fallback; iOS: a stub for now. */
+/** Speaks coach lines. Android and iOS: recorded clips with the device voice as fallback. */
 interface Speaker {
     /** Says [utterance]. With [interrupt] a message in progress is cut off (used for urgent messages such as the countdown). */
     fun speak(utterance: Utterance, interrupt: Boolean)
@@ -20,7 +20,7 @@ interface Speaker {
     fun release()
 }
 
-/** Speaker that says nothing (tests, iOS stub). */
+/** Speaker that says nothing (tests, screenshots). */
 object SilentSpeaker : Speaker {
     override fun speak(utterance: Utterance, interrupt: Boolean) = Unit
     override fun stop() = Unit

@@ -20,7 +20,7 @@ import platform.UIKit.UIApplication
 
 /**
  * What the shared screens need from the iPhone: the counterpart of `MainActivity` on Android. Built once per process by [IosGraph]. Everything here runs on the main thread.
- * Not done yet (see docs/ios.md): background audio and Bluetooth, the notification of a running workout, the group workouts.
+ * Unlike Android there is no notification for a running workout; background audio and Bluetooth are declared in Info.plist (docs/ios.md).
  */
 internal class IosAppHost(
     override val appVersion: String,

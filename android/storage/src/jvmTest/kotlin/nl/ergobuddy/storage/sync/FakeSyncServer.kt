@@ -15,7 +15,7 @@ sealed interface Fault {
     data class Death(override val applied: Boolean) : Fault
 }
 
-/** An in-memory server that follows `contracts/sync/openapi.yaml`, with faults that can be planned per operation. */
+/** An in-memory server that follows the sync contract, with faults that can be planned per operation. */
 class FakeSyncServer : SyncApi {
     class Account(val id: String) {
         var consent = true

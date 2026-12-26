@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 /**
- * The numbers with which the website (and later the app) judge a schedule that somebody else made, written into `contracts/schedule-limits.json`:
+ * The numbers with which the website (and [nl.ergobuddy.core.plan.schedule.ScheduleJudge] here) judge a schedule that somebody else made, written into `contracts/schedule-limits.json`:
  *
  *  - the rules of [PlanRules] that apply to every schedule (the same constants, so they cannot drift);
  *  - thresholds for the load, the time per week and the time per session, **measured on the schedules this app generates** (a few thousand, over every

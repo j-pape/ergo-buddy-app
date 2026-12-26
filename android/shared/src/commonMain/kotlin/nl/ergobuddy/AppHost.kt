@@ -6,7 +6,7 @@ import nl.ergobuddy.speech.SilentSpeaker
 import nl.ergobuddy.speech.Speaker
 import nl.ergobuddy.storage.AppData
 
-/** What the shared UI needs from the platform (Android activity, later iOS). */
+/** What the shared UI needs from the platform (Android activity or iOS host). */
 interface AppHost {
     val speaker: Speaker
 
@@ -43,7 +43,7 @@ interface AppHost {
     /** The optional account at ergo-buddy.nl; null where the platform has none (tests, screenshots). */
     val account: nl.ergobuddy.account.AccountController? get() = null
 
-    /** Group workouts; null when they are not built in (the default) or the platform has none. */
+    /** Group workouts; null when they are not built in (they are by default) or the platform has none. */
     val groups: nl.ergobuddy.group.GroupController? get() = null
 
     /** Keeps the screen on while people wait in a group lobby; the workout screen has its own ([onWorkoutActive]). */

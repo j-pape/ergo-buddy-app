@@ -379,7 +379,7 @@ class PelotonPresenter(private val session: GroupSession) {
         return PelotonFrame(PelotonMode.BLOCK_RESULT, gone = goneRowers(context), blockOutcome = outcome)
     }
 
-    /** Once per work block of 60 s or longer, as soon as the others' results are in (or after 2 s). */
+    /** Once per work block of 60 s or longer, as soon as the others' results are in (or after 2 s). The apps do not say it yet: no spoken group lines. */
     private fun coachLine(context: Context, currentIndex: Int?, position: Long): CoachLine? {
         val data = context.data
         val ended = if (currentIndex == null) data.workout.blocks.lastIndex else currentIndex - 1

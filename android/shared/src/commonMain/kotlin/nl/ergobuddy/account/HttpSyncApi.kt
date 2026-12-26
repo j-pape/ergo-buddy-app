@@ -31,7 +31,7 @@ import nl.ergobuddy.storage.sync.SyncApi
 data class HttpLimits(val connectMs: Long = 10_000, val socketMs: Long = 30_000, val requestMs: Long = 90_000)
 
 /**
- * [SyncApi] over HTTP, as in `contracts/sync/openapi.yaml`. Redirects are not followed, so the token never goes to another address. Nothing is
+ * [SyncApi] over HTTP, as in the sync contract (examples in `contracts/sync/examples`). Redirects are not followed, so the token never goes to another address. Nothing is
  * logged: no logging plugin, and no token or body ends up in a message. A request is only made when one of the functions is called.
  */
 class HttpSyncApi(

@@ -23,5 +23,8 @@ iOS reads Opus from CAF, not from Ogg. After adding the clips ([voice.md](voice.
 ## In the background
 `bluetooth-central` keeps the data of the rowing machine and the strap coming while the screen is off; `audio` lets the coach speak then, with the audio session active only while a sentence sounds. No silent audio and no other trick. Whether iOS keeps the app running through a whole workout still has to be tried on a phone.
 
+## Bluetooth logs
+Unlike the Android app, the iPhone app writes no raw Bluetooth log.
+
 ## Join links
 `https://ergo-buddy.nl/groep` opens the app through a universal link (`ErgoBuddy.entitlements`); that also needs the website's `apple-app-site-association` file with the Apple team id. Without it the link opens the website; typing the code always works.
