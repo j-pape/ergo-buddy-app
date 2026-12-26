@@ -36,7 +36,7 @@
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Ergo-Buddy gebruikt Bluetooth om te verbinden met je roeimachine (WaterRower of Concept2) en je hartslagband. De app verbindt alleen met apparaten die jij kiest.</string>
     <key>NSPhotoLibraryAddUsageDescription</key>
-    <string>Ergo-Buddy bewaart de afbeeldingen van je workout in Foto's als jij kiest voor "Opslaan in galerij". De app leest je foto's niet.</string>
+    <string>Ergo-Buddy bewaart de afbeeldingen van je workout in Foto's als jij kiest voor "Opslaan in Foto's". De app leest je foto's niet.</string>
     <key>CADisableMinimumFrameDurationOnPhone</key><true/> <!-- Compose Multiplatform needs this for smooth drawing on 120 Hz iPhones -->
     <key>ITSAppUsesNonExemptEncryption</key><false/> <!-- only HTTPS of the system, no own encryption -->
 </dict>
