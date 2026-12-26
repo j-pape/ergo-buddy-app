@@ -45,6 +45,9 @@ class GroupContractTest {
                 "type" to text("letters"), "seq" to m.seq, "target" to text(m.target.value), "letters" to text(m.letters), "slot" to m.slot,
             )
             is GroupMessage.End -> listOf("type" to text("end"), "seq" to m.seq, "endAtMs" to m.endAtMs)
+            is GroupMessage.Progress -> listOf(
+                "type" to text("progress"), "seq" to m.seq, "leg" to m.leg, "distanceDm" to m.distanceDm, "elapsedMs" to m.elapsedMs, "final" to m.final,
+            )
             is GroupMessage.Ping -> listOf("type" to text("ping"), "id" to m.id, "t0" to m.t0)
             is GroupMessage.Pong -> listOf("type" to text("pong"), "id" to m.id, "t0" to m.t0, "t1" to m.t1, "t2" to m.t2)
         }
@@ -64,6 +67,8 @@ class GroupContractTest {
         "letters" to GroupMessage.Letters(9, MemberId("a1_B-2"), "JP", 0),
         "letters with a digit and the last colour" to GroupMessage.Letters(10, MemberId("a1_B-2"), "Z9", 59),
         "pong" to GroupMessage.Pong(1, 123_456, 1_798_000_000_123, 1_798_000_000_124),
+        "place in a race" to GroupMessage.Progress(11, 0, 12_345, 250_100, false),
+        "finished leg, the furthest and latest there is" to GroupMessage.Progress(12, 7, 100_000, 14_400_000, true),
     )
 
     private fun invalid(): List<Pair<String, ByteArray>> {
@@ -90,6 +95,10 @@ class GroupContractTest {
             "letters that are not capitals" to of(GroupMessage.Letters(1, MemberId("a"), "jp", 0)),
             "letters that are a picture" to of(GroupMessage.Letters(1, MemberId("a"), "\uD83D\uDEA3", 0)),
             "a colour too many" to of(GroupMessage.Letters(1, MemberId("a"), "JP", 60)),
+            "a leg too many" to of(GroupMessage.Progress(1, 8, 0, 0, false)),
+            "further than any course" to of(GroupMessage.Progress(1, 0, 100_001, 0, false)),
+            "later than any race" to of(GroupMessage.Progress(1, 0, 0, 14_400_001, false)),
+            "a final that is neither yes nor no" to byteArrayOf(1, 9, 1, 0, 0, 0, 2),
             "number without an end" to byteArrayOf(1, 6) + ByteArray(12) { 0x80.toByte() },
         )
     }
@@ -192,6 +201,29 @@ class GroupContractTest {
             for (i in 1..19) join("m$i")
             join("one-too-many")
             join("m1")
+        },
+        scenario("places in a race: the newest of each leg, a finished leg stays finished") {
+            fun place(seq: Long, leg: Int, dm: Int, final: Boolean = false) = GroupMessage.Progress(seq, leg, dm, 1_000, final)
+            join("starter"); join("b")
+            send("b", place(1, 0, 40), now = 1_000)
+            send("b", place(3, 0, 80), now = 2_000)
+            send("b", place(2, 0, 60), now = 2_100)
+            send("b", place(4, 0, 10_000, final = true), now = 3_000)
+            send("b", place(5, 0, 9_990), now = 3_100)
+            send("b", place(6, 1, 10_040), now = 4_000)
+            join("c")
+            // with a heartbeat only what is finished is repeated, not a place that a newer one follows
+            send("c", presence(1), now = 4_500)
+            send("starter", GroupMessage.Remove(1, MemberId("b")), now = 5_000)
+            join("starter")
+        },
+        scenario("a racer who sends too many places is slowed, a finished leg always arrives") {
+            fun place(seq: Long, final: Boolean = false) = GroupMessage.Progress(seq, 0, seq.toInt(), 1_000, final)
+            join("starter"); join("b")
+            for (i in 1L..7L) send("b", place(i), now = 1_000)
+            send("b", place(8), now = 1_399)
+            send("b", place(9), now = 1_800)
+            send("b", place(10, final = true), now = 1_800)
         },
         scenario("repeats take turns") {
             join("starter"); join("b")

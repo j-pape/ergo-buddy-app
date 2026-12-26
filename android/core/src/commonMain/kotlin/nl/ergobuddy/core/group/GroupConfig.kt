@@ -9,6 +9,14 @@ object GroupConfig {
     const val MAX_LETTERS = MAX_MEMBERS + MAX_REMOVALS
     const val MAX_BLOCKS = 200
 
+    // ---- race
+    /** Legs of a course, and the longest course, that a progress message can say. */
+    const val MAX_LEGS = 8
+    const val MAX_COURSE_DM = 100_000
+    /** The relay passes on this many places of one racer at once, and then one per so many milliseconds; a finished leg always gets through. */
+    const val PROGRESS_BURST = 5
+    const val PROGRESS_EVERY_MS = 400L
+
     // ---- clock
     const val PINGS_PER_BURST = 8
     const val PING_SPACING_MS = 250L

@@ -236,6 +236,34 @@
       {"join": "one-too-many", "expect": null},
       {"join": "m1", "expect": []}
     ]},
+    {"name": "places in a race: the newest of each leg, a finished leg stays finished", "steps": [
+      {"join": "starter", "expect": []},
+      {"join": "b", "expect": []},
+      {"from": "b", "now": 1000, "hex": "0109010028e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109010028e80700"}]},
+      {"from": "b", "now": 2000, "hex": "0109030050e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109030050e80700"}]},
+      {"from": "b", "now": 2100, "hex": "010902003ce80700", "expect": []},
+      {"from": "b", "now": 3000, "hex": "01090400904ee80701", "expect": [{"to": "starter", "from": "b", "hex": "01090400904ee80701"}]},
+      {"from": "b", "now": 3100, "hex": "01090500864ee80700", "expect": []},
+      {"from": "b", "now": 4000, "hex": "01090601b84ee80700", "expect": [{"to": "starter", "from": "b", "hex": "01090601b84ee80700"}]},
+      {"join": "c", "expect": [{"to": "c", "from": "b", "hex": "01090400904ee80701"}, {"to": "c", "from": "b", "hex": "01090601b84ee80700"}]},
+      {"from": "c", "now": 4500, "hex": "010101016e00000000", "expect": [{"to": "starter", "from": "c", "hex": "010101016e00000000"}, {"to": "b", "from": "c", "hex": "010101016e00000000"}, {"to": "c", "from": "b", "hex": "01090400904ee80701"}]},
+      {"from": "starter", "now": 5000, "hex": "0104010162", "expect": [{"to": "b", "from": "starter", "hex": "0104010162"}, {"to": "c", "from": "starter", "hex": "0104010162"}]},
+      {"join": "starter", "expect": [{"to": "starter", "from": "c", "hex": "010101016e00000000"}]}
+    ]},
+    {"name": "a racer who sends too many places is slowed, a finished leg always arrives", "steps": [
+      {"join": "starter", "expect": []},
+      {"join": "b", "expect": []},
+      {"from": "b", "now": 1000, "hex": "0109010001e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109010001e80700"}]},
+      {"from": "b", "now": 1000, "hex": "0109020002e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109020002e80700"}]},
+      {"from": "b", "now": 1000, "hex": "0109030003e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109030003e80700"}]},
+      {"from": "b", "now": 1000, "hex": "0109040004e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109040004e80700"}]},
+      {"from": "b", "now": 1000, "hex": "0109050005e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109050005e80700"}]},
+      {"from": "b", "now": 1000, "hex": "0109060006e80700", "expect": []},
+      {"from": "b", "now": 1000, "hex": "0109070007e80700", "expect": []},
+      {"from": "b", "now": 1399, "hex": "0109080008e80700", "expect": []},
+      {"from": "b", "now": 1800, "hex": "0109090009e80700", "expect": [{"to": "starter", "from": "b", "hex": "0109090009e80700"}]},
+      {"from": "b", "now": 1800, "hex": "01090a000ae80701", "expect": [{"to": "starter", "from": "b", "hex": "01090a000ae80701"}]}
+    ]},
     {"name": "repeats take turns", "steps": [
       {"join": "starter", "expect": []},
       {"join": "b", "expect": []},

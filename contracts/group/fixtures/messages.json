@@ -11,7 +11,9 @@
     {"name": "ping", "hex": "010601c0c407", "message": {"type": "ping", "id": 1, "t0": 123456}},
     {"name": "letters", "hex": "0108090661315f422d32024a5000", "message": {"type": "letters", "seq": 9, "target": "a1_B-2", "letters": "JP", "slot": 0}},
     {"name": "letters with a digit and the last colour", "hex": "01080a0661315f422d32025a393b", "message": {"type": "letters", "seq": 10, "target": "a1_B-2", "letters": "Z9", "slot": 59}},
-    {"name": "pong", "hex": "010701c0c407fbf89a89aa34fcf89a89aa34", "message": {"type": "pong", "id": 1, "t0": 123456, "t1": 1798000000123, "t2": 1798000000124}}
+    {"name": "pong", "hex": "010701c0c407fbf89a89aa34fcf89a89aa34", "message": {"type": "pong", "id": 1, "t0": 123456, "t1": 1798000000123, "t2": 1798000000124}},
+    {"name": "place in a race", "hex": "01090b00b960f4a10f00", "message": {"type": "progress", "seq": 11, "leg": 0, "distanceDm": 12345, "elapsedMs": 250100, "final": false}},
+    {"name": "finished leg, the furthest and latest there is", "hex": "01090c07a08d0680f4ee0601", "message": {"type": "progress", "seq": 12, "leg": 7, "distanceDm": 100000, "elapsedMs": 14400000, "final": true}}
   ],
   "invalid": [
     {"name": "empty", "hex": ""},
@@ -34,6 +36,10 @@
     {"name": "letters that are not capitals", "hex": "0108010161026a7000"},
     {"name": "letters that are a picture", "hex": "010801016104f09f9aa300"},
     {"name": "a colour too many", "hex": "0108010161024a503c"},
+    {"name": "a leg too many", "hex": "01090108000000"},
+    {"name": "further than any course", "hex": "01090100a18d060000"},
+    {"name": "later than any race", "hex": "010901000081f4ee0600"},
+    {"name": "a final that is neither yes nor no", "hex": "01090100000002"},
     {"name": "number without an end", "hex": "0106808080808080808080808080"}
   ]
 }

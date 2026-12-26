@@ -18,6 +18,7 @@ object GroupCodec {
     private const val PING = 6
     private const val PONG = 7
     private const val LETTERS = 8
+    private const val PROGRESS = 9
 
     private const val MAX_TIME = 1L shl 52
     private const val MAX_BLOCK_MS = GroupWorkout.MAX_TOTAL_MS
@@ -62,6 +63,14 @@ object GroupCodec {
                 w.number(message.elapsedMs)
                 w.number(message.usableMs)
                 w.number(message.inTargetMs)
+                w.byte(if (message.final) 1 else 0)
+            }
+            is GroupMessage.Progress -> {
+                w.byte(PROGRESS)
+                w.number(message.seq)
+                w.number(message.leg.toLong())
+                w.number(message.distanceDm.toLong())
+                w.number(message.elapsedMs)
                 w.byte(if (message.final) 1 else 0)
             }
             is GroupMessage.Remove -> {
@@ -116,6 +125,7 @@ object GroupCodec {
                 if (target != null && MemberId.isValid(target)) GroupMessage.Remove(seq, MemberId(target)) else null
             }
             LETTERS -> letters(r)
+            PROGRESS -> progress(r)
             END -> GroupMessage.End(r.time(), r.time())
             PING -> GroupMessage.Ping(r.time(), r.time())
             PONG -> GroupMessage.Pong(r.time(), r.time(), r.time(), r.time())
@@ -158,6 +168,15 @@ object GroupCodec {
         val final = r.byte()
         if (inTarget > usable || usable > elapsed || final !in 0..1) return null
         return GroupMessage.Score(seq, block, elapsed, usable, inTarget, final == 1)
+    }
+
+    private fun progress(r: Reader): GroupMessage? {
+        val seq = r.time()
+        val leg = r.number(GroupConfig.MAX_LEGS - 1L).toInt()
+        val distance = r.number(GroupConfig.MAX_COURSE_DM.toLong()).toInt()
+        val elapsed = r.number(MAX_BLOCK_MS)
+        val final = r.byte()
+        return if (final in 0..1) GroupMessage.Progress(seq, leg, distance, elapsed, final == 1) else null
     }
 
     private fun bit(set: Boolean, index: Int): Int = if (set) 1 shl index else 0
