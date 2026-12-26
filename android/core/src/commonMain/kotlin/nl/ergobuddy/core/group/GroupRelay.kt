@@ -3,7 +3,7 @@ package nl.ergobuddy.core.group
 /**
  * What whoever relays has to do (the reference for the server, and usable as is when the starter's phone relays over Bluetooth): check the sender,
  * forward, keep the newest of each kind, give that to whoever (re)joins, and repeat a few of them with every heartbeat, so that also a lost message
- * of someone who has stopped sending arrives in the end. It never computes anything.
+ * of someone who has stopped sending arrives in the end. In a race it also slows a phone that sends too many places. It never computes anything.
  */
 class GroupRelay(private val starter: MemberId) {
     /** One delivery: [bytes] from [from] to [to]. */
@@ -15,6 +15,13 @@ class GroupRelay(private val starter: MemberId) {
     private val members = LinkedHashSet<MemberId>()
     private val removed = HashSet<MemberId>()
     private val repeatCursor = HashMap<MemberId, Int>()
+
+    /** What a racer may still send of places at [atMs]; see [GroupConfig.PROGRESS_BURST]. */
+    private class Allowance(var left: Double, var atMs: Long)
+
+    private val allowances = HashMap<MemberId, Allowance>()
+    /** The kept places that are not the end of a leg: never repeated, a newer one follows within a second. */
+    private val passing = HashSet<Key>()
 
     /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
     fun join(id: MemberId): List<Delivery>? {
@@ -48,6 +55,15 @@ class GroupRelay(private val starter: MemberId) {
                 key = Key(from, "score", message.blockIndex.toString())
                 seq = message.seq
             }
+            is GroupMessage.Progress -> {
+                key = Key(from, "progress", message.leg.toString())
+                seq = message.seq
+                if (!message.final) {
+                    // a leg that is finished stays finished
+                    if (key in retained && key !in passing) return emptyList()
+                    if (!allow(from, nowMs)) return emptyList()
+                }
+            }
             is GroupMessage.Start -> {
                 if (from != starter) return emptyList()
                 key = Key(from, "start", "")
@@ -77,12 +93,14 @@ class GroupRelay(private val starter: MemberId) {
         val known = retained[key]
         if (known != null && seq <= known.first) return emptyList()
         retained[key] = seq to bytes
+        if (message is GroupMessage.Progress && !message.final) passing += key else passing -= key
         val out = members.filter { it != from }.map { Delivery(it, from, bytes) }.toMutableList()
         if (message is GroupMessage.Remove) {
             // the removed one still gets this message, and nothing after it
             removed += message.target
             members -= message.target
             retained.keys.removeAll { it.from == message.target }
+            passing.removeAll { it.from == message.target }
         }
         if (message is GroupMessage.Presence) {
             val start = retained[Key(starter, "start", "")]
@@ -94,7 +112,7 @@ class GroupRelay(private val starter: MemberId) {
 
     /** The next few of what the others sent, in turn. */
     private fun repeats(to: MemberId): List<Delivery> {
-        val others = retained.entries.filter { it.key.from != to }
+        val others = retained.entries.filter { it.key.from != to && it.key !in passing }
         if (others.isEmpty()) return emptyList()
         val cursor = repeatCursor[to] ?: 0
         val count = minOf(REPEATS_PER_HEARTBEAT, others.size)
@@ -103,6 +121,15 @@ class GroupRelay(private val starter: MemberId) {
             val entry = others[(cursor + i) % others.size]
             Delivery(to, entry.key.from, entry.value.second)
         }
+    }
+
+    private fun allow(from: MemberId, nowMs: Long): Boolean {
+        val a = allowances.getOrPut(from) { Allowance(GroupConfig.PROGRESS_BURST.toDouble(), nowMs) }
+        a.left = minOf(GroupConfig.PROGRESS_BURST.toDouble(), a.left + (nowMs - a.atMs).toDouble() / GroupConfig.PROGRESS_EVERY_MS)
+        a.atMs = nowMs
+        if (a.left < 1) return false
+        a.left -= 1
+        return true
     }
 
     private companion object {

@@ -27,10 +27,11 @@ data class ReadyChecks(
 }
 
 /**
- * Everything that ever leaves a phone during a group workout. Only a name, the connection state, the score and what is needed to keep in step:
+ * Everything that ever leaves a phone during a group workout or race. Only a name, the connection state, the score or the place in a race and what
+ * is needed to keep in step:
  * **no heart rate, weight, FTP or watts**, and no free text besides the name. A test fails when a field is added.
  *
- * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (and per block for scores) wins.
+ * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (per block for scores, per leg for places in a race) wins.
  */
 sealed interface GroupMessage {
     /** A member says who and how they are. [joinedAtMs] and [leftAtMs] are shared time; [ackStartSeq] = the start this phone knows (0 = none). */
@@ -58,6 +59,13 @@ sealed interface GroupMessage {
         val inTargetMs: Long,
         val final: Boolean,
     ) : GroupMessage
+
+    /**
+     * A racer's place on the course: [distanceDm] decimetres of the course done, [elapsedMs] after the common start, in the course's [leg] (0 for a
+     * course of one piece). [final] = this leg is finished, and these are the figures it was finished with. Metres and time only: **no watts, no
+     * heart rate**.
+     */
+    data class Progress(val seq: Long, val leg: Int, val distanceDm: Int, val elapsedMs: Long, val final: Boolean) : GroupMessage
 
     /** Starter only: [target] is removed for good. */
     data class Remove(val seq: Long, val target: MemberId) : GroupMessage

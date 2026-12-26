@@ -18,6 +18,8 @@ class GroupPrivacyTest {
         is GroupMessage.Score -> mapOf(
             "seq" to "long", "blockIndex" to "int", "elapsedMs" to "long", "usableMs" to "long", "inTargetMs" to "long", "final" to "boolean",
         )
+        // metres and time on the course, nothing of the body and no watts
+        is GroupMessage.Progress -> mapOf("seq" to "long", "leg" to "int", "distanceDm" to "int", "elapsedMs" to "long", "final" to "boolean")
         // MemberId is a value of at most 32 characters
         is GroupMessage.Remove -> mapOf("seq" to "long", "target" to "MemberId")
         // two letters made of the name, which the others have already, and a colour number
@@ -36,6 +38,7 @@ class GroupPrivacyTest {
         GroupMessage.End(1, 1),
         GroupMessage.Ping(1, 1),
         GroupMessage.Pong(1, 1, 1, 1),
+        GroupMessage.Progress(1, 0, 1, 1, false),
     )
 
     @Test
