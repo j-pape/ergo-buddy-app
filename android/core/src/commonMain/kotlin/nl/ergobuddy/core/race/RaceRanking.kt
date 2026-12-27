@@ -22,7 +22,7 @@ data class RankedRower(
 data class RaceRanking(val rows: List<RankedRower>, /** False while somebody may still finish. */ val final: Boolean) {
     companion object {
         /**
-         * Finishers by the time that counts, then the others by hard metres covered, and then, whatever the order of [entries], by [RaceEntry.order] and
+         * Finishers by the time that counts, then the others by hard metres covered (rounded to whole decimetres, as [RaceWire] does), and then, whatever the order of [entries], by [RaceEntry.order] and
          * id: every phone with the same data gets the same list. Places are 1, 2, 3 ...; the same displayed time can have different places (the
          * order of the exact milliseconds).
          */
@@ -30,12 +30,15 @@ data class RaceRanking(val rows: List<RankedRower>, /** False while somebody may
             val rows = entries.map { e ->
                 val t = e.track
                 val scored = t.scoredMs
-                Triple(e, scored, RankedRower(e.id, 0, scored != null, scored, t.finishMs, t.lastCourseMetres, t.course.hardMetresAt(t.lastCourseMetres), e.out))
+                // on the whole decimetres a group message carries, for everybody, the own track included
+                val courseDm = RaceWire.dm(t.lastCourseMetres)
+                val hardDm = RaceWire.hardDm(t.course, courseDm)
+                Triple(e, scored, RankedRower(e.id, 0, scored != null, scored, t.finishMs, courseDm / 10.0, hardDm / 10.0, e.out))
             }
             val sorted = rows.sortedWith(
                 compareBy<Triple<RaceEntry, Long?, RankedRower>> { it.second == null }
                     .thenBy { it.second ?: 0L }
-                    .thenByDescending { if (it.second == null) it.third.hardMetres else 0.0 }
+                    .thenByDescending { if (it.second == null) RaceWire.dm(it.third.hardMetres) else 0 }
                     .thenBy { it.first.order }
                     .thenBy { it.first.id },
             )

@@ -18,7 +18,7 @@ internal object ExportJson {
     ): String {
         val sb = StringBuilder()
         sb.append("{\n")
-        sb.append("  \"app\": \"ergo-buddy\",\n  \"format\": ${format(profile, extras)},\n  \"appVersion\": ${str(appVersion)},\n  \"exportedAt\": $exportedAtMs,\n")
+        sb.append("  \"app\": \"ergo-buddy\",\n  \"format\": ${format(profile, extras, sessions)},\n  \"appVersion\": ${str(appVersion)},\n  \"exportedAt\": $exportedAtMs,\n")
         sb.append("  \"profile\": ").append(profile?.let { profileJson(it) } ?: "null").append(",\n")
         sb.append("  \"devices\": [").append(devices.joinToString(",") { "\n    {\"address\": ${str(it.address)}, \"name\": ${str(it.name)}, \"kind\": ${str(it.kind)}, \"lastSeen\": ${it.lastSeen}}" })
         sb.append(if (devices.isEmpty()) "],\n" else "\n  ],\n")
@@ -36,9 +36,11 @@ internal object ExportJson {
     /**
      * 3 only when the profile has no height, which versions that know formats 1 and 2 cannot read: they then say that the file is from a newer
      * version. With a height the file stays format 2, so those versions can still import it. 4 when a schedule that somebody else made is in it:
-     * an older version would take it for a plan of its own planner.
+     * an older version would take it for a plan of its own planner. 5 when a session has a game (a race) on it: an older version would refuse the
+     * member. Every file without those stays in the lowest format that fits, so an export without races can still be imported by an older app.
      */
-    private fun format(profile: UserProfile?, extras: ExportExtras) = when {
+    private fun format(profile: UserProfile?, extras: ExportExtras, sessions: List<StoredSession>) = when {
+        sessions.any { it.record.game != null } -> 5
         extras.plans.any { it.plan.source == PlanEntity.UPLOADED || it.plan.doneElsewhere != null } -> 4
         profile != null && profile.heightCm == null -> 3
         else -> 2
@@ -68,7 +70,9 @@ internal object ExportJson {
             "samples" to "{\"t\": ${col(samples) { it.tSec }}, \"powerW\": ${col(samples) { it.powerW }}, \"hr\": ${col(samples) { it.heartRate }}, " +
                 "\"spm\": ${col(samples) { it.spm }}, \"splitS\": ${col(samples) { it.displaySplitSec }}}",
         )
-        return "{" + fields.joinToString(", ") { (k, v) -> "\"$k\": $v" } + "}"
+        // only when there is one: the member does not exist in the formats before 5
+        val all = r.game?.let { fields + ("game" to it.json) } ?: fields
+        return "{" + all.joinToString(", ") { (k, v) -> "\"$k\": $v" } + "}"
     }
 
     private fun col(samples: List<SamplePoint>, f: (SamplePoint) -> Int?): String = samples.joinToString(",", "[", "]") { f(it)?.toString() ?: "null" }

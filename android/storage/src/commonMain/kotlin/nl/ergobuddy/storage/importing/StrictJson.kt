@@ -75,6 +75,12 @@ internal class Obj(element: JsonElement, val path: String) {
         f(item).also { item.done() }
     }
 
+    /** A member that is a JSON object, as its text; the caller decides what it means. */
+    fun rawObject(name: String, maxChars: Int): String {
+        val o = element(name) as? JsonObject ?: fail(name, "not an object")
+        return o.toString().also { if (it.length > maxChars) fail(name, "too long") }
+    }
+
     fun obj(name: String): Obj = Obj(element(name), "$path.$name")
 
     /** A list of whole numbers, with null allowed per entry. */
