@@ -127,6 +127,7 @@ class RaceEngine(val course: RaceCourse, private val ghost: RaceTrack? = null) {
     private var dataGap = false
     private var stopped = false
     private var legsRecorded = 0
+    private val feed = nl.ergobuddy.core.workout.StrokeFeed()
     private var machineBase: Double? = null
     private var machineMetres: Double? = null
     private var last: WorkoutState? = null
@@ -150,7 +151,10 @@ class RaceEngine(val course: RaceCourse, private val ghost: RaceTrack? = null) {
             if (machineBase == null) machineBase = d
             machineMetres = d - machineBase!!
         }
-        last = engine.onSample(sample)
+        // a WaterRower says 0 W for its first strokes: until the real power comes the speed of the machine's own distance, brought to our formula, moves the boat
+        feed.onSample(sample)
+        val held = feed.heldPower(sample)
+        last = engine.onSample(if (held != sample.powerW) sample.copy(powerW = held) else sample)
         record()
         return state(sample.timeMs)
     }

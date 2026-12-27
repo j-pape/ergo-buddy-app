@@ -1,6 +1,7 @@
 package nl.ergobuddy.core.slingshot
 
 import nl.ergobuddy.core.group.Game
+import nl.ergobuddy.core.workout.StrokeFeed
 import nl.ergobuddy.core.workout.WorkoutSample
 import kotlin.math.floor
 import kotlin.math.min
@@ -17,6 +18,9 @@ object SlingshotConfig {
     /** A packet credits at most this many strokes: a bigger jump of the counter is a glitch, not rowing. */
     const val MAX_STROKES_PER_PACKET = 3
 
+    /** The jerk of a pull whose power is not known yet (the first strokes of a WaterRower): felt, but it adds nothing until there is a number. */
+    const val NOMINAL_JERK_W = 100
+
     /** No sample for this long inside a round: the round counts in the game, but is never a record. */
     const val SILENCE_MS = 5_000L
 
@@ -30,7 +34,10 @@ object SlingshotConfig {
 enum class SlingshotPhase { WAITING, PULLING, REST, FINISHED }
 
 /** One stroke that earned points, for the animation of the pull and for the watts of the last stroke on the screen. */
-data class StrokeCredit(val timeMs: Long, val watts: Int)
+data class StrokeCredit(val timeMs: Long, val watts: Int, val counted: Boolean = true)
+
+/** A stroke of the round that is worth another number of watts than first thought (see [StrokeFeed]): [delta] is what the round total changed by. */
+data class StrokeCorrection(val timeMs: Long, val watts: Int, val delta: Int)
 
 /** The score of one finished round: the watts of every stroke added up. */
 data class RoundScore(val round: Int, val total: Int, val strokes: Int, val interrupted: Boolean) {
@@ -96,7 +103,7 @@ data class SlingshotState(
 )
 
 /** What one sample or tick did: the strokes it credited and the rounds that ended on the way. */
-data class SlingshotUpdate(val state: SlingshotState, val credits: List<StrokeCredit>, val roundsEnded: List<RoundScore>)
+data class SlingshotUpdate(val state: SlingshotState, val credits: List<StrokeCredit>, val roundsEnded: List<RoundScore>, val corrections: List<StrokeCorrection> = emptyList())
 
 /**
  * The round engine of Slingshot: 10 rounds of 30 s with 20 s rest after each (the last one is followed by the end). Scoring is by the stroke COUNTER of the
@@ -124,8 +131,11 @@ class SlingshotEngine(
     private var curve = ArrayList<Int>()
 
     // the device
-    private var lastCount: Int? = null
+    private val feed = StrokeFeed(SlingshotConfig.MAX_STROKES_PER_PACKET)
     private var lastPower: Int? = null
+
+    private class RoundStroke(val id: Int, val timeMs: Long, var watts: Int)
+    private val roundStrokes = ArrayList<RoundStroke>()
     private var spm: Int? = null
     private var heartRate: Int? = null
 
@@ -169,6 +179,7 @@ class SlingshotEngine(
         lastSampleInRound = roundStart(index)
         lastStrokeW = null
         curve = ArrayList()
+        roundStrokes.clear()
     }
 
     private fun finishRound(): RoundScore {
@@ -197,23 +208,43 @@ class SlingshotEngine(
             if (sample.timeMs - lastSampleInRound >= SlingshotConfig.SILENCE_MS) interrupted = true
             lastSampleInRound = sample.timeMs
         }
-        val count = sample.strokeCount
-        if (count != null) {
-            val previous = lastCount
-            lastCount = count
-            // a counter that goes back started over (a new row on the device): no credit, the new value is the base
-            if (previous != null && count > previous && current >= 0 && !stopped && power != null) {
-                val d = min(count - previous, SlingshotConfig.MAX_STROKES_PER_PACKET)
-                val each = if (d == 1) power else mean(lastPower ?: power, power)
-                repeat(d) { credits += StrokeCredit(sample.timeMs, each) }
-                total += d * each
-                strokes += d
-                lastStrokeW = each
-                report?.invoke(current, total, 0, false)
+        // the strokes come from the one place that knows the first strokes of a WaterRower have no power yet (see StrokeFeed); outside a round they are only followed
+        val step = feed.onSample(sample)
+        val corrected = ArrayList<StrokeCorrection>(1)
+        val inRound = current >= 0 && !stopped
+        for (st in step.strokes) {
+            if (!inRound) continue
+            val w = st.watts
+            if (w == null) {
+                // nothing known yet: the pull is felt (a nominal one) but nothing counts until there is a number
+                credits += StrokeCredit(st.timeMs, NOMINAL_JERK_W, counted = false)
+                roundStrokes += RoundStroke(st.id, st.timeMs, 0)
+                strokes++
+            } else {
+                credits += StrokeCredit(st.timeMs, w)
+                roundStrokes += RoundStroke(st.id, st.timeMs, w)
+                total += w
+                strokes++
+                lastStrokeW = w
             }
+            report?.invoke(current, total, 0, false)
+        }
+        for (c in step.corrections) {
+            if (!inRound) continue
+            val rs = roundStrokes.firstOrNull { it.id == c.id } ?: continue
+            val delta = c.watts - rs.watts
+            if (delta == 0) continue
+            rs.watts = c.watts
+            total += delta
+            lastStrokeW = c.watts
+            // the seconds since that stroke had the old total
+            val from = ((c.timeMs - roundStart(current)) / 1000).toInt().coerceIn(0, curve.size)
+            for (i in from until curve.size) curve[i] += delta
+            corrected += StrokeCorrection(c.timeMs, c.watts, delta)
+            report?.invoke(current, total, 0, false)
         }
         if (power != null) lastPower = power
-        return SlingshotUpdate(state(sample.timeMs), credits, roundsEnded)
+        return SlingshotUpdate(state(sample.timeMs), credits, roundsEnded, corrected)
     }
 
     /** Time passes without a sample (the screen asks every frame). */

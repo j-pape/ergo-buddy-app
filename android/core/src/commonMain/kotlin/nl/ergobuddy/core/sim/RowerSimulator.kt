@@ -20,6 +20,9 @@ object RowingPhysics {
     fun powerFromSplit(splitSec: Double): Double = 2.80 / (splitSec / 500.0).pow(3.0)
 
     /** Boat speed in metres per second for a power in watts. */
+    /** The power at which the Concept2 formula gives [mps] metres a second (the inverse of [speedFromPower]). */
+    fun powerFromSpeed(mps: Double): Double = if (mps <= 0.0) 0.0 else 2.80 * mps * mps * mps
+
     fun speedFromPower(watts: Double): Double = if (watts <= 0.0) 0.0 else (watts / 2.80).pow(1.0 / 3.0)
 }
 
