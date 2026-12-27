@@ -20,6 +20,9 @@ object GroupCodec {
     private const val LETTERS = 8
     private const val PROGRESS = 9
     private const val ROUND = 10
+    private const val LIVE = 11
+    private const val VERDICT = 12
+    private const val TEAM = 13
 
     private const val MAX_TIME = 1L shl 52
     private const val MAX_BLOCK_MS = GroupWorkout.MAX_TOTAL_MS
@@ -82,6 +85,26 @@ object GroupCodec {
                 w.number(message.streak.toLong())
                 w.byte(if (message.final) 1 else 0)
             }
+            is GroupMessage.Live -> {
+                w.byte(LIVE)
+                w.number(message.seq)
+                w.number(message.value.toLong())
+                w.number(message.score.toLong())
+                w.byte(bit(message.out, 0) or bit(message.final, 1))
+            }
+            is GroupMessage.Verdict -> {
+                w.byte(VERDICT)
+                w.number(message.seq)
+                w.number(message.step.toLong())
+                w.number(message.value.toLong())
+                w.text(message.target?.value.orEmpty())
+            }
+            is GroupMessage.Team -> {
+                w.byte(TEAM)
+                w.number(message.seq)
+                w.text(message.target.value)
+                w.byte(message.team)
+            }
             is GroupMessage.Remove -> {
                 w.byte(REMOVE)
                 w.number(message.seq)
@@ -136,6 +159,9 @@ object GroupCodec {
             LETTERS -> letters(r)
             PROGRESS -> progress(r)
             ROUND -> round(r)
+            LIVE -> live(r)
+            VERDICT -> verdict(r)
+            TEAM -> team(r)
             END -> GroupMessage.End(r.time(), r.time())
             PING -> GroupMessage.Ping(r.time(), r.time())
             PONG -> GroupMessage.Pong(r.time(), r.time(), r.time(), r.time())
@@ -196,6 +222,30 @@ object GroupCodec {
         val streak = r.number(GroupConfig.MAX_STREAK.toLong()).toInt()
         val final = r.byte()
         return if (final in 0..1) GroupMessage.Round(seq, round, points, streak, final == 1) else null
+    }
+
+    private fun live(r: Reader): GroupMessage? {
+        val seq = r.time()
+        val value = r.number(GroupConfig.MAX_VALUE.toLong()).toInt()
+        val score = r.number(GroupConfig.MAX_POINTS.toLong()).toInt()
+        val flags = r.byte()
+        return if (flags in 0..3) GroupMessage.Live(seq, value, score, flags and 1 != 0, flags and 2 != 0) else null
+    }
+
+    private fun verdict(r: Reader): GroupMessage? {
+        val seq = r.time()
+        val step = r.number(GroupConfig.MAX_STEPS - 1L).toInt()
+        val value = r.number(GroupConfig.MAX_VERDICT_VALUE.toLong()).toInt()
+        val target = r.text(MemberId.MAX_LENGTH) ?: return null
+        if (target.isNotEmpty() && !MemberId.isValid(target)) return null
+        return GroupMessage.Verdict(seq, step, value, target.takeIf { it.isNotEmpty() }?.let(::MemberId))
+    }
+
+    private fun team(r: Reader): GroupMessage? {
+        val seq = r.time()
+        val target = r.text(MemberId.MAX_LENGTH) ?: return null
+        val team = r.byte()
+        return if (MemberId.isValid(target) && team in 0..1) GroupMessage.Team(seq, MemberId(target), team) else null
     }
 
     private fun bit(set: Boolean, index: Int): Int = if (set) 1 shl index else 0

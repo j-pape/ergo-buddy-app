@@ -271,7 +271,7 @@ private fun Invited(step: GroupStep.Invited, busy: Boolean, context: GroupContex
             step.preview?.let { WorkoutPreview(it, Modifier.padding(top = 10.dp).height(130.dp)) }
         } else {
             val texts = gameTexts(game)
-            Txt(texts.winner, 15, color = Palette.good)
+            if (texts.winner.isNotEmpty()) Txt(texts.winner, 15, color = Palette.good)
             Txt(texts.rules, 14)
         }
         Muted(beginText(invitation.plannedAtMs, invitation.starterName, context), Modifier.padding(top = 4.dp), size = 13)

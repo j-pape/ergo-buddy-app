@@ -51,6 +51,13 @@ class GroupContractTest {
             is GroupMessage.Progress -> listOf(
                 "type" to text("progress"), "seq" to m.seq, "leg" to m.leg, "distanceDm" to m.distanceDm, "elapsedMs" to m.elapsedMs, "final" to m.final,
             )
+            is GroupMessage.Live -> listOf(
+                "type" to text("live"), "seq" to m.seq, "value" to m.value, "score" to m.score, "out" to m.out, "final" to m.final,
+            )
+            is GroupMessage.Verdict -> listOf(
+                "type" to text("verdict"), "seq" to m.seq, "step" to m.step, "value" to m.value, "target" to m.target?.let { text(it.value) },
+            )
+            is GroupMessage.Team -> listOf("type" to text("team"), "seq" to m.seq, "target" to text(m.target.value), "team" to m.team)
             is GroupMessage.Ping -> listOf("type" to text("ping"), "id" to m.id, "t0" to m.t0)
             is GroupMessage.Pong -> listOf("type" to text("pong"), "id" to m.id, "t0" to m.t0, "t1" to m.t1, "t2" to m.t2)
         }
@@ -74,6 +81,11 @@ class GroupContractTest {
         "finished leg, the furthest and latest there is" to GroupMessage.Progress(12, 7, 100_000, 14_400_000, true),
         "running points of a bingo round" to GroupMessage.Round(13, 0, 6, 3, false),
         "finished round, the highest there is" to GroupMessage.Round(14, 15, 1_000_000, 1_000, true),
+        "a live figure" to GroupMessage.Live(15, 87, 120, false, false),
+        "the last live figure of someone who is out, the highest there is" to GroupMessage.Live(16, 100_000, 1_000_000, true, true),
+        "a decision about a team" to GroupMessage.Verdict(17, 0, 1, null),
+        "a decision about a player, the highest there is" to GroupMessage.Verdict(18, 99, 1_000, MemberId("a1_B-2")),
+        "team" to GroupMessage.Team(19, MemberId("a1_B-2"), 1),
     )
 
     private fun invalid(): List<Pair<String, ByteArray>> {
@@ -108,6 +120,13 @@ class GroupContractTest {
             "more points than there are" to of(GroupMessage.Round(1, 0, 1_000_001, 0, true)),
             "a longer run than there is" to of(GroupMessage.Round(1, 0, 0, 1_001, true)),
             "a round that is neither over nor not" to byteArrayOf(1, 10, 1, 0, 0, 0, 2),
+            "a live figure too high" to of(GroupMessage.Live(1, 100_001, 0, false, false)),
+            "a live score too high" to of(GroupMessage.Live(1, 0, 1_000_001, false, false)),
+            "live flags that do not exist" to byteArrayOf(1, 11, 1, 0, 0, 4),
+            "a step too many" to of(GroupMessage.Verdict(1, 100, 0, null)),
+            "a verdict value too high" to of(GroupMessage.Verdict(1, 0, 1_001, null)),
+            "a verdict about no member id" to byteArrayOf(1, 12, 1, 0, 0, 1, 0x2F),
+            "a third team" to of(GroupMessage.Team(1, MemberId("a"), 2)),
             "number without an end" to byteArrayOf(1, 6) + ByteArray(12) { 0x80.toByte() },
         )
     }
@@ -249,6 +268,50 @@ class GroupContractTest {
             send("c", presence(1), now = 5_500)
             send("c", presence(2), now = 10_000)
             for (i in 6L..12L) send("b", points(i, 2, i.toInt()), now = 11_000)
+        },
+        scenario("live figures: the newest of each player, the last one stays, a flood is slowed") {
+            fun live(seq: Long, value: Int, final: Boolean = false) = GroupMessage.Live(seq, value, 0, false, final)
+            join("starter"); join("b")
+            for (i in 1L..7L) send("b", live(i, i.toInt()), now = 1_000)
+            send("b", live(3, 99), now = 5_000)
+            send("b", live(10, 50, final = true), now = 5_000)
+            send("b", live(11, 60), now = 6_000)
+            join("c")
+        },
+        scenario("the first decision of a step stands, whoever sends it") {
+            join("starter"); join("b"); join("c")
+            send("b", GroupMessage.Verdict(5, 0, 1, null))
+            send("starter", GroupMessage.Verdict(9, 0, 0, null))
+            send("c", GroupMessage.Verdict(10, 0, 0, null))
+            send("starter", GroupMessage.Verdict(11, 1, 4, MemberId("c")))
+            join("d")
+            join("starter")
+        },
+        scenario("only the starter makes teams") {
+            join("starter"); join("b")
+            send("b", GroupMessage.Team(1, MemberId("b"), 1))
+            send("starter", GroupMessage.Team(2, MemberId("b"), 0))
+            send("starter", GroupMessage.Team(3, MemberId("b"), 1))
+            send("starter", GroupMessage.Team(1, MemberId("b"), 0))
+            join("c")
+            join("starter")
+        },
+        scenario("once more: a new start forgets what belonged to the game before, the teams stay") {
+            join("starter"); join("b")
+            send("starter", GroupMessage.Team(10, MemberId("b"), 1))
+            send("starter", GroupMessage.Start(100, 9_000, 42))
+            send("b", GroupMessage.Live(200, 10, 0, false, true))
+            send("b", GroupMessage.Verdict(201, 0, 1, null))
+            send("b", GroupMessage.Round(202, 0, 5, 0, true))
+            send("b", GroupMessage.Progress(203, 0, 100, 1_000, true))
+            send("starter", GroupMessage.End(204, 20_000))
+            send("starter", GroupMessage.Start(1_000, 90_000, 42))
+            // late ones of the game before are dropped, those of the new one are not
+            send("b", GroupMessage.Live(300, 10, 0, false, true), now = 2_000)
+            send("b", GroupMessage.Verdict(301, 0, 1, null), now = 2_000)
+            send("b", GroupMessage.Live(1_100, 20, 0, false, false), now = 2_000)
+            send("b", GroupMessage.Verdict(1_101, 0, 0, null), now = 2_000)
+            join("c")
         },
         scenario("repeats take turns") {
             join("starter"); join("b")
