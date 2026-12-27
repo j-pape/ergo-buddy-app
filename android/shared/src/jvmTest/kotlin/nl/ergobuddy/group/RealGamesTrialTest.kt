@@ -142,20 +142,23 @@ class RealGamesTrialTest {
         }
     }
 
-    /** What the phone of a rower says during the first orders of a game from this start text, as the game on the phone works it out. */
+    /** What the phone of a rower says during the first three orders of a game from this start text, with the demo rower (which does those three right). */
     private fun firstOrders(seedText: String): List<String> {
         val run = CommandRun(seedOf(seedText), 200)
         val lines = ArrayList<String>()
         var t = 0L
         var strokes = 0
         var lastAt = 0L
+        var nextStroke = 2000L
+        var percent = 75.0
         run.update(0, Effort(75.0, 150.0, 75.0, 0, false, null))
-        while (lines.size < 7 && t < 30 * 60_000L) {
+        while (lines.size < 3 && t < 30 * 60_000L && !run.over) {
             t += 100
-            if (t % 2500L == 0L) { strokes++; lastAt = t }
-            run.update(t, Effort(75.0, 150.0, 75.0, strokes, false, if (strokes == 0) null else t - lastAt))
-            run.spoken().forEach { if (it.text != "We meten je normale tempo. Roei rustig door.") lines += it.text }
-            if (run.over) break
+            val want = run.demoEffortPercent(t)
+            if (want > 0.0 && t >= nextStroke) { percent = want; strokes++; lastAt = t; nextStroke = t + (60_000.0 / run.demoSpm(t)).toLong() }
+            if (want <= 0.0 && t >= nextStroke) nextStroke = t + 100
+            run.update(t, Effort(percent, percent * 2, percent, strokes, false, if (strokes == 0) null else t - lastAt))
+            run.spoken().forEach { if (it.text.endsWith("!") && it.text !in setOf("Goed zo!", "Goed gehoord!", "Gefopt!", "Je bent af!")) lines += it.text }
         }
         return lines
     }
@@ -170,9 +173,9 @@ class RealGamesTrialTest {
             assertTrue(seed != null && seed == guest.board.value?.seed, "the same start text on both")
             // the orders each phone works out from it: the same, and the seed is a hash of the text only
             val a = firstOrders(seed!!)
-            val b = firstOrders(guest.board.value!!.seed!!)
+            val b = firstOrders(guest.board.value!!.seed.orEmpty())
             assertEquals(a, b)
-            assertTrue(a.size >= 3, "orders: $a")
+            assertEquals(3, a.size, "orders: $a")
             println("RealGamesTrialTest command orders: $a; the series: ${(1..8).map { CommandSeries(seedOf(seed)).call(it).order }}")
             starter.live(3, 0)
             guest.live(3, 0)
