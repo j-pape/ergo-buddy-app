@@ -13,7 +13,7 @@ import nl.ergobuddy.ui.game.GamePicture
 import org.jetbrains.compose.resources.StringResource
 
 /** What a game is made from when it starts: the FTP its effort is measured against and what the rower did before. */
-class GameStart(val ftp: FtpBasis, val history: GameHistory, val option: String? = null)
+class GameStart(val ftp: FtpBasis, val history: GameHistory, val option: String? = null, val seed: Long? = null)
 
 /** One choice on the start page of a game that has them (the route of Schatduiken): [id] is stored with the game as `option`, the texts are shown on its card. */
 class GameOption(val id: String, val title: StringResource, val subtitle: StringResource)

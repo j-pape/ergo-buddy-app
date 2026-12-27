@@ -42,6 +42,7 @@ val TugGame = SoloGameDef(
 val CommandGame = SoloGameDef(
     GameSpec("command", "Commando", durationSec = 240), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
     groupChoice = "command", minutes = 4, formatScore = { it.toString() },
+    build = nl.ergobuddy.ui.game.command.CommandBuild,
 )
 
 /** Afvalrace: a choice within Race, not a card of its own; the score is the minutes lasted. */

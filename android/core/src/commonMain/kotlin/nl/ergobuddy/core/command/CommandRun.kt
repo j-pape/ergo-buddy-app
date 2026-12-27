@@ -20,6 +20,9 @@ import nl.ergobuddy.core.workout.WorkoutSample
  * soon as the engine says the normal level is right again.
  */
 class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
+    /** The FTP the effort is measured against, for showing power in watts. */
+    val ftpW: Int get() = ftpWatts
+
     val engine = CommandEngine(CommandSeries(seed))
     override val durationMs: Long = 30 * 60_000L
     override var over: Boolean = false; private set
