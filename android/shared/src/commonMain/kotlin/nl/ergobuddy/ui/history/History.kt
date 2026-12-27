@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.history
 
+import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceTime
 import nl.ergobuddy.ui.app.LocalAccountLinked
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.heightIn
@@ -106,7 +108,11 @@ fun HistoryScreen(
                         Txt(formatClock(r.durationSec) + if (r.completed) "" else "*", 14, Modifier.weight(0.7f))
                         Txt(r.avgPowerW?.toString() ?: "–", 14, Modifier.weight(0.6f))
                         Txt(r.avgHeartRate?.toString() ?: "–", 14, Modifier.weight(0.8f))
-                        Box(Modifier.weight(1.0f)) { InTargetBar(r.timeInTargetPct) }
+                        Box(Modifier.weight(1.0f)) {
+                            // a race has no target: its time instead of the bar
+                            val race = RaceGame.from(r.game)
+                            if (race != null) Txt(race.scoredMs?.let { RaceTime.format(it) } ?: "–", 14, weight = FontWeight.Bold, maxLines = 1) else InTargetBar(r.timeInTargetPct)
+                        }
                         GlyphIcon(Glyph.CHEVRON_RIGHT, 14.dp, Palette.mute)
                     }
                 }
@@ -189,7 +195,10 @@ fun ResultScreen(
             Triple(stringResource(Res.string.res_avg_power), r.avgPowerW?.toString() ?: "–", "W"),
             Triple(stringResource(Res.string.res_avg_hr), r.avgHeartRate?.toString() ?: "–", "bpm"),
             Triple(stringResource(Res.string.res_avg_split), r.displayAvgSplitSec?.let { formatClock(it) } ?: "–", null),
-            Triple(stringResource(Res.string.res_in_target), r.timeInTargetPct?.toString() ?: "–", "%"),
+            RaceGame.from(r.game).let { race ->
+                if (race != null) Triple(stringResource(Res.string.res_race_time), race.scoredMs?.let { RaceTime.format(it) } ?: "–", null)
+                else Triple(stringResource(Res.string.res_in_target), r.timeInTargetPct?.toString() ?: "–", "%")
+            },
         )
         // three tiles per row on a landscape phone (five do not fit next to each other), two in portrait
         for (row in tiles.chunked(if (landscape) 3 else 2)) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -203,7 +212,7 @@ fun ResultScreen(
         val bands = r.blocks.map { HistoryStats.powerBand(it.targetText) }
         Card(radius = 22.dp) {
             Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                Legend(Palette.ink, stringResource(Res.string.res_power)); Legend(Palette.high, stringResource(Res.string.res_hr)); Legend(Color(0xFFB8E3CD), stringResource(Res.string.res_band))
+                Legend(Palette.ink, stringResource(Res.string.res_power)); Legend(Palette.high, stringResource(Res.string.res_hr)); if (r.game == null) Legend(Color(0xFFB8E3CD), stringResource(Res.string.res_band))
             }
             if (samples.size < 2) Muted(stringResource(Res.string.res_no_samples), Modifier.padding(vertical = 20.dp), size = 13)
             else SessionChart(samples, r.durationSec, ends, bands, Modifier.padding(top = 8.dp), height = if (landscape) 150.dp else 190.dp)
