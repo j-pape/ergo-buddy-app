@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Commando: the texts of the design (README of designs/nieuwe-games/commando) and a few new ones, marked in the report -->
+    <string name="cmd_how_1">De coach roept bevelen: “Commando: sneller!” Dat moet je doen. Roept hij alleen “Sneller!”, dan moet je het juist niet doen. Je hoeft het niet precies te doen: een duidelijk iets sneller, langzamer, krachtiger of minder krachtig is genoeg. De app kijkt naar je slagtempo en je kracht per haal.</string>
+    <string name="cmd_how_2">Het gaat steeds sneller en je krijgt steeds minder halen om te reageren. Wie fout zit, is af.</string>
+    <string name="cmd_heading">BEVEL</string>
+    <string name="cmd_strokes">JOUW HALEN</string>
+    <string name="cmd_rate">TEMPO</string>
+    <string name="cmd_power">KRACHT</string>
+    <string name="cmd_unit_rate">/min</string>
+    <string name="cmd_unit_power">W</string>
+    <string name="cmd_measure_words">Roei rustig door</string>
+    <string name="cmd_measure_note">We meten je normale tempo</string>
+    <string name="cmd_done">Goed zo!</string>
+    <string name="cmd_heard">Goed gehoord!</string>
+    <string name="cmd_fooled">Gefopt!</string>
+    <string name="cmd_out">Je bent af!</string>
+    <string name="cmd_fooled_sub">Geen commando, maar jij voerde het uit. Je bent af.</string>
+    <string name="cmd_missed_sub">Het bevel was met commando, maar je deed het niet.</string>
+    <string name="cmd_footer_group">Nog %1$s van %2$s over · wie af is zit in het water bij het badeendje</string>
+    <string name="cmd_held">Je hield het %1$s bevelen vol.</string>
+    <string name="cmd_held_one">Je hield het één bevel vol.</string>
+    <string name="cmd_fell_at">Je viel af bij bevel %1$s.</string>
+    <string name="cmd_board_in">nog erin</string>
+    <string name="cmd_board_out">af bij %1$s</string>
+    <string name="cmd_board_title">Klaar! Wie het langst bleef, wint.</string>
+</resources>
