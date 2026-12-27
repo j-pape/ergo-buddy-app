@@ -4,6 +4,7 @@ import kotlinx.coroutines.test.runTest
 import nl.ergobuddy.core.profile.Sex
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceMachine
 import nl.ergobuddy.core.race.RaceGroupResult
 import nl.ergobuddy.core.race.RaceGroupRow
 import nl.ergobuddy.core.session.RecordingSource
@@ -41,6 +42,7 @@ class RaceSyncTest {
     private suspend fun sync() = assertIs<SyncResult.Done>(engine().sync())
 
     private fun race(course: RaceCourse = RaceCourse.M2000, complete: Boolean = true, gap: Boolean = false) = RaceGame(
+        machine = "PM5",
         course = course.id, complete = complete, dataGap = gap, finishMs = if (complete) 460_000 else null, scoredMs = if (complete) 443_100 else null,
         legMs = if (course.isBroken) listOf(230_000, 130_000, 100_000) else emptyList(), checkpointsMs = listOf(1, 2, 3),
         group = RaceGroupResult(1, 2, listOf(RaceGroupRow("Sanne", 1, true, 443_100, 2000.0), RaceGroupRow("Noor", 2, true, 450_000, 2000.0))),
@@ -81,12 +83,22 @@ class RaceSyncTest {
         assertNull(gameUpload(testRecord().copy(game = nl.ergobuddy.core.session.GameRecord("slingshot", 1, "{}")), mapOf("race" to 1)))
     }
 
-    @Test fun theMachineIsToldApartAndAGapIsSaid() {
-        fun machine(kind: String?) = gameUpload(testRecord().copy(game = race(gap = true).toRecord(), source = RecordingSource(false, kind, RecordingSource.NONE)), mapOf("race" to 1))!!
-        assertEquals("WATERROWER", machine("FTMS_ROWER").machine)
+    @Test fun theMachineKeptWithTheRaceIsSentAndAnOlderRaceIsOther() {
+        fun machine(m: String?) = gameUpload(testRecord().copy(game = race(gap = true).copy(machine = m).toRecord()), mapOf("race" to 1))!!
+        assertEquals("WATERROWER", machine("WATERROWER").machine)
         assertEquals("PM5", machine("PM5").machine)
         assertEquals("OTHER", machine(null).machine)
         assertTrue(machine("PM5").gap)
+    }
+
+    @Test fun onlyADeviceThatIsRecognisablyAWaterRowerIsOne() {
+        val ftms = nl.ergobuddy.core.erg.ErgDeviceKind.FTMS_ROWER
+        assertEquals("WATERROWER", RaceMachine.of(ftms, "S4 Comms"))
+        assertEquals("WATERROWER", RaceMachine.of(ftms, "WaterRower Club"))
+        assertEquals("OTHER", RaceMachine.of(ftms, "RP3 Dynamic"))
+        assertEquals("OTHER", RaceMachine.of(ftms, null))
+        assertEquals("PM5", RaceMachine.of(nl.ergobuddy.core.erg.ErgDeviceKind.PM5, "PM5 430012345"))
+        assertEquals("OTHER", RaceMachine.of(nl.ergobuddy.core.erg.ErgDeviceKind.DEMO_PM5, null))
     }
 
     @Test fun racesThatWentWithoutTheGameGoAgainWhenItIsAnnouncedOnceAndNotAgainAfterwards() = runTest {

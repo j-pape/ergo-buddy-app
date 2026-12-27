@@ -5,6 +5,7 @@ import nl.ergobuddy.core.profile.Pace
 import nl.ergobuddy.core.profile.Sex
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceMachine
 import nl.ergobuddy.core.profile.PowerZones
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.civilDateOf
@@ -79,11 +80,8 @@ fun gameUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
     } else null
     return GameUpload(
         type = "race", v = 1, course = course.id, timeMs = time, legs = legs, completed = true, gap = race.dataGap,
-        machine = when (record.source?.machineKind) {
-            "PM5" -> "PM5"
-            "FTMS_ROWER" -> "WATERROWER"
-            else -> "OTHER"
-        },
+        // kept with the race when it was rowed; a race from before that has no name to tell a WaterRower by, so it is OTHER
+        machine = race.machine ?: RaceMachine.OTHER,
     )
 }
 
