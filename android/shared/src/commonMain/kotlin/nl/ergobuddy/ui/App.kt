@@ -217,7 +217,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     host.groups?.let { groups ->
         val state by groups.state.collectAsState()
         // never away from a running workout: the screen follows once that is over
-        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace
         LaunchedEffect(state.linkOpened, rowing) {
             if (state.linkOpened && !rowing) {
                 groups.linkShown()
@@ -267,9 +267,14 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         Screen.Race -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val setup by vm.raceSetup.collectAsState()
             val bests by vm.raceBests.collectAsState()
+            // with a group only when the server has the race on; asked only of a linked app, which talks to it already
+            val groups = host.groups
+            val games = groups?.games?.collectAsState()?.value.orEmpty()
+            LaunchedEffect(groups) { groups?.askGames() }
             Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
                 nl.ergobuddy.ui.race.RacePage(
                     setup, bests, profile.ftpW, landscape, vm::utcOffsetMinutes, vm::setRaceSetup, onStart = vm::startRace, onBack = { vm.open(NavItem.WORKOUTS) },
+                    onGroup = if ("race" in games) vm::openGroup else null,
                 )
             }
         }
@@ -304,6 +309,11 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val controller = host.groups
             if (controller == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupWorkoutRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupRace -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupRaceRoute(vm, host, controller, profile, s.run)
         }
         Screen.Group -> {
             val controller = host.groups

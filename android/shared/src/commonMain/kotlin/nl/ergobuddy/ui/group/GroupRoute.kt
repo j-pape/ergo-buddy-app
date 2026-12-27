@@ -22,6 +22,8 @@ import nl.ergobuddy.storage.AccountStatus
 import nl.ergobuddy.ui.app.AppViewModel
 import nl.ergobuddy.ui.app.NavItem
 import nl.ergobuddy.ui.app.SettingsPage
+import nl.ergobuddy.shared.resources.*
+import org.jetbrains.compose.resources.stringResource
 
 /** The group screens wired to the controller. */
 @Composable
@@ -33,14 +35,23 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
     val account = host.account?.state?.collectAsState()
     LaunchedEffect(host.account) { host.account?.refresh() }
     val year = vm.currentYear
-    val choices = remember(profile, year) {
+    val linked = account?.value?.status?.state == AccountStatus.State.LINKED
+    // only a linked app can make a group, and it talks to the server already
+    LaunchedEffect(controller, linked) { if (linked) controller.askGames() }
+    val games by controller.games.collectAsState()
+    val races = if ("race" in games && host.raceEnabled) {
+        nl.ergobuddy.core.race.RaceCourse.ALL.map {
+            GroupChoice("race-${it.id}", "Race ${stringResource(nl.ergobuddy.ui.race.raceNameRes(it))}".replace("Race Broken", "Broken"), 0, GroupWorkoutRef.Game("race", course = it.id))
+        }
+    } else emptyList()
+    val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
     }
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
-        linked = account?.value?.status?.state == AccountStatus.State.LINKED,
-        choices = choices,
+        linked = linked,
+        choices = races + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
@@ -63,7 +74,9 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
     val lobby = (state.step as? GroupStep.InLobby)?.lobby
     val display = nl.ergobuddy.ui.components.LocalPowerDisplay.current.display
     val firstLines = remember(lobby?.preview, display) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0, display) }.orEmpty() }
-    CountdownVoice(lobby != null, controller.countdown, firstLines) { host.speaker }
+    // a game's own screen counts down itself
+    val game = lobby?.preview?.game
+    CountdownVoice(lobby != null && game == null, controller.countdown, firstLines) { host.speaker }
     // the workout is in landscape: the phone turns (at the latest) when the countdown begins, not after it
     val counting = lobby?.startsInSec != null
     DisposableEffect(counting) {
@@ -71,8 +84,11 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
         onDispose { if (counting) host.lockLandscape(false) }
     }
     KeepScreenOn(host, lobby, vm.nowMs)
-    val begun = lobby?.startsInSec == 0 && lobby.preview != null
+    val begun = lobby?.startsInSec == 0 && lobby.preview != null && game == null
     LaunchedEffect(begun) { if (begun) vm.openGroupWorkout() }
+    // a race: to its screen as soon as the countdown begins, so that the rower is connected and counted down there
+    val racing = game is nl.ergobuddy.core.group.Game.Race && lobby?.startsInSec != null
+    LaunchedEffect(racing) { if (racing) vm.openGroupRace() }
     GroupPage(state, context, actions, landscape)
 }
 

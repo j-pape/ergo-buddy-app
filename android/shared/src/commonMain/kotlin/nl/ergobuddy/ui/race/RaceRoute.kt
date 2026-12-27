@@ -33,7 +33,14 @@ private const val FINISH_SHOWN_MS = 3_000L
 /** The race from the countdown to the result: landscape and awake while it is on, the same for every way of leaving it. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun RaceRoute(vm: RaceViewModel, host: AppHost, utcOffsetMinutes: (Long) -> Int, onExit: () -> Unit) {
+fun RaceRoute(
+    vm: RaceViewModel,
+    host: AppHost,
+    utcOffsetMinutes: (Long) -> Int,
+    onExit: () -> Unit,
+    /** A group race: the other boats and the own place among them. */
+    group: GroupRaceView? = null,
+) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }
@@ -58,24 +65,38 @@ fun RaceRoute(vm: RaceViewModel, host: AppHost, utcOffsetMinutes: (Long) -> Int,
     }
     DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
     // back: before the go it leaves, during the race only the held Stop button stops, on the result it keeps a completed race and leaves
-    BackHandler(enabled = ui.phase == RacePhase.WAITING || ui.phase == RacePhase.COUNTDOWN) { vm.discard() }
+    BackHandler(enabled = ui.phase == RacePhase.WAITING || ui.phase == RacePhase.COUNTDOWN) { group?.onStop?.invoke(); vm.discard() }
     BackHandler(enabled = showResult) { if (result?.game?.complete == true) vm.save(); onExit() }
 
     if (showResult && result != null) {
         AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
             Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                RaceResultScreen(
-                    vm.course, result, landscape, utcOffsetMinutes(result.startedAtMs),
-                    onSave = { vm.save(); onExit() }, onDiscard = vm::discard,
-                )
+                val save = { vm.save(); onExit() }
+                if (group != null) group.result(result, landscape, save, vm::discard)
+                else RaceResultScreen(vm.course, result, landscape, utcOffsetMinutes(result.startedAtMs), onSave = save, onDiscard = vm::discard)
             }
         }
     } else {
         Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
-            RaceScreen(ui, soloLanes(ui), onToggleVoice = vm::toggleVoice, onStop = vm::stop, onUseDemo = vm::useDemo, onRetry = vm::retrySearch)
+            RaceScreen(
+                ui, group?.lanes?.invoke(ui) ?: soloLanes(ui), onToggleVoice = vm::toggleVoice, onStop = { vm.stop(); group?.onStop?.invoke() },
+                onUseDemo = vm::useDemo, onRetry = vm::retrySearch, group = group?.line,
+            )
         }
     }
 }
+
+/** What makes a race screen one of a group. */
+class GroupRaceView(
+    val lanes: @Composable (RaceUiState) -> List<RaceLane>,
+    val line: GroupRaceLine?,
+    /** The own rower stops before the end. */
+    val onStop: () -> Unit,
+    val result: @Composable (RaceResultUi, Boolean, () -> Unit, () -> Unit) -> Unit,
+)
+
+/** The own place in a group race: [metres] ahead of [rival] (negative = behind), the rower next to this one in the standing. */
+data class GroupRaceLine(val place: Int, val of: Int, val rival: String?, val metres: Double?)
 
 /** The own boat and, with a ghost, the ghost. */
 @Composable

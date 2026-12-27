@@ -14,6 +14,7 @@ import io.ktor.http.HttpMethod
 import io.ktor.http.content.ByteArrayContent
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -28,7 +29,7 @@ import nl.ergobuddy.storage.sync.SYNC_CONTRACT
 import kotlin.time.Instant
 
 /** What this app understands of a group (contracts/group); an older server ignores it, an app that sends less is told to update. */
-internal const val GROUP_CONTRACT = 2
+internal const val GROUP_CONTRACT = 3
 
 /** Sent instead of the platform's own, which names the phone and its system version. */
 internal const val GROUP_USER_AGENT = "Ergo-Buddy"
@@ -71,6 +72,11 @@ class HttpGroupApi(
         if (!groupId.all { it.isLetterOrDigit() || it == '-' || it == '_' }) return GroupResult.Failed(GroupProblem.NOT_FOUND)
         return send(HttpMethod.Delete, "/sync/groups/$groupId", token, null, success = 204) {}
     }
+
+    override suspend fun games(): GroupResult<List<String>> =
+        send(HttpMethod.Get, "/features", null, null, success = 200) { answer ->
+            (answer.getValue("data").jsonObject["games"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+        }
 
     override suspend fun lookup(code: String): GroupResult<GroupInvitation> =
         send(HttpMethod.Post, "/groups/lookup", null, buildJsonObject { put("code", code) }, success = 200) {
@@ -148,11 +154,21 @@ class HttpGroupApi(
         when (workout) {
             is GroupWorkoutRef.Library -> put("libraryId", workout.id)
             is GroupWorkoutRef.Document -> put("document", Json.parseToJsonElement(workout.json))
+            is GroupWorkoutRef.Game -> put("game", buildJsonObject {
+                put("type", workout.type)
+                workout.course?.let { put("course", it) }
+                workout.level?.let { put("level", it) }
+            })
         }
     }
 
     private fun workout(response: JsonObject): GroupWorkoutRef {
         val workout = response.getValue("workout").jsonObject
+        (workout["game"] as? JsonObject)?.let { game ->
+            return GroupWorkoutRef.Game(
+                game.text("type"), (game["course"] as? JsonPrimitive)?.contentOrNull, (game["level"] as? JsonPrimitive)?.contentOrNull,
+            )
+        }
         val id = (workout["libraryId"] as? JsonPrimitive)?.contentOrNull
         val document = workout["document"] as? JsonObject
         // the document is what everybody rows; the id alone only from an older server
