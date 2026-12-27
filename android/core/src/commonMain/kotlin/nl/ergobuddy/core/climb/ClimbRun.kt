@@ -5,6 +5,10 @@ import kotlinx.serialization.json.JsonPrimitive
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.voice.ClimbCue
+import nl.ergobuddy.core.voice.ClimbPeak
+import nl.ergobuddy.core.voice.Utterance
+import nl.ergobuddy.core.voice.VoiceTemplates
 import kotlin.math.exp
 import kotlin.math.min
 
@@ -65,6 +69,24 @@ class ClimbRun : GameRun {
     private var simMs = 0L
     private var effortSum = 0.0
 
+    // the coach: what is to be said, taken by [spoken]
+    private val said = ArrayList<Utterance>(4)
+    private var pushSaid = false
+    private var lastPushMs = Long.MIN_VALUE / 2
+    private var lastRollBackMs = Long.MIN_VALUE / 2
+    private var wasRollingBack = false
+    private var minuteSaid = false
+    private var doneSaid = false
+
+    private fun say(cue: ClimbCue) { said += VoiceTemplates.climb(cue) }
+
+    override fun spoken(): List<Utterance> {
+        if (said.isEmpty()) return emptyList()
+        val out = said.toList()
+        said.clear()
+        return out
+    }
+
     private fun scaleFor(m: Double) = if (m > 0.5) STRIDE * (1 - exp(-m / 22)) / m else 1.6
 
     override fun update(elapsedMs: Long, effort: Effort) {
@@ -79,8 +101,28 @@ class ClimbRun : GameRun {
             val step = min(MAX_STEP_MS, target - simMs)
             step(step / 1000.0)
             simMs += step
+            coach()
         }
     }
+
+    /**
+     * The lines of the coach, in the order the owner gave: "Duwen maar!" at the start and again when the rock climbs after having rolled back (not within
+     * 30 s of the last time), a line per top (said before "De rots rolt terug!" when both come in the same step), "De rots rolt terug!" at most once in 20 s,
+     * "Nog één minuut." and "Klaar, wat een klim!".
+     */
+    private fun coach() {
+        if (!pushSaid && simMs >= 1_000) { pushSaid = true; lastPushMs = simMs; say(ClimbCue.Push) }
+        if (topSpoken < topsReached) {
+            while (topSpoken < topsReached) { say(ClimbCue.Top(ClimbPeak.entries[topSpoken])); topSpoken++ }
+        }
+        if (rollingBack && !wasRollingBack && simMs - lastRollBackMs >= ROLLBACK_GAP_MS) { lastRollBackMs = simMs; say(ClimbCue.RollBack) }
+        if (!rollingBack && wasRollingBack && pushSaid && simMs - lastPushMs >= PUSH_GAP_MS && effort >= .5) { lastPushMs = simMs; say(ClimbCue.Push) }
+        wasRollingBack = rollingBack
+        if (!minuteSaid && simMs >= durationMs - 60_000) { minuteSaid = true; say(ClimbCue.OneMinute) }
+        if (!doneSaid && simMs >= durationMs) { doneSaid = true; say(ClimbCue.Done) }
+    }
+
+    private var topSpoken = 0
 
     private fun step(dt: Double) {
         val before = stroke / ClimbModel.CYCLE_S
@@ -136,5 +178,7 @@ class ClimbRun : GameRun {
         /** The longest stride of ground, in drawing units, that one stroke rolls. */
         const val STRIDE = 34.0
         private const val MAX_STEP_MS = 50L
+        private const val ROLLBACK_GAP_MS = 20_000L
+        private const val PUSH_GAP_MS = 30_000L
     }
 }

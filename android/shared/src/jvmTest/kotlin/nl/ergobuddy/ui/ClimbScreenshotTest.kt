@@ -89,7 +89,7 @@ class ClimbScreenshotTest {
     }
 
     @Test fun startAndResult() {
-        val best = GameOutcome(3730, true, 1)
+        val best = GameOutcome(3730, true, 1, JsonObject(mapOf("tops" to JsonPrimitive(6), "avgEffort" to JsonPrimitive(101))))
         shot("start-700x330", 700, 330) { Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { SoloGamePage(ClimbGame, build, best, true, {}, {}, {}) } }
         shot("start-360x740", 360, 740) { Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { SoloGamePage(ClimbGame, build, null, false, {}, {}, {}) } }
         val o = GameOutcome(

@@ -44,8 +44,8 @@ class GroupClimbScreenshotTest {
 
     private fun board(count: Int): GameBoard {
         val rowers = ArrayList<BoardRower>()
-        rowers += BoardRower("me", "Jos", "JO", 2, true, 1740, 0, false, false, false, null)
-        for (i in 0 until count - 1) rowers += BoardRower("r$i", names[i % names.size], names[i % names.size].take(2).uppercase(), i % 8, false, 2210 - i * 60, 0, false, false, false, null)
+        rowers += BoardRower("me", "Jos", "JO", 2, true, 1740, 0, false, true, false, null)
+        for (i in 0 until count - 1) rowers += BoardRower("r$i", names[i % names.size], names[i % names.size].take(2).uppercase(), i % 8, false, 2210 - i * 60, 0, false, true, false, null)
         return GameBoard(Game.Climb, 1, null, true, rowers, emptyList())
     }
 
@@ -64,6 +64,7 @@ class GroupClimbScreenshotTest {
         val run = ClimbRun().also { r -> var t = 0L; while (t < 321_000) { t += 40; r.update(t, Effort(95.0, 190.0, 95.0, 20, false)) } }
         val b = board(20)
         val others = ClimbPainter.OtherRocks(19)
+        for (i in 0 until 19) others.letters[i] = names[i % names.size].take(2).uppercase()
         for ((i, r) in b.rowers.filter { !it.you }.withIndex()) { others.metres[i] = 1740.0 + (i - 9) * 60.0; others.color[i] = androidx.compose.ui.graphics.Color(0xFFFF9A4A).toArgb() }
         val ui = FrameUi(
             FramePhase.PLAYING, null, 321_000, 279_000, Effort(95.0, 190.0, 95.0, 20, false), spm = 24, heartRate = 166, heartRateZone = 4, splitSec = 122, watts = 196,
@@ -78,7 +79,11 @@ class GroupClimbScreenshotTest {
         }
         val res = FrameResult(GameOutcome(1740, true, 1), 0, false, null, null, saved = false, saveFailed = false)
         shot("groep-uitslag-700x330", 700, 330) {
-            SoloGameResultScreen(ClimbGame, res, ClimbBuild.build, {}, {}, onAgain = {}, after = { Standings(b, expanded = true) })
+            SoloGameResultScreen(
+                ClimbGame, res,
+                GameBuild(create = { ClimbRun() }, intro = {}, scene = build.scene, resultExtra = { info -> Standings(b, expanded = true, result = true); ClimbBuild.build.resultExtra(info) }),
+                {}, {}, onAgain = {},
+            )
         }
         shot("groep-4-700x330", 700, 330) {
             Box(Modifier.fillMaxSize()) {

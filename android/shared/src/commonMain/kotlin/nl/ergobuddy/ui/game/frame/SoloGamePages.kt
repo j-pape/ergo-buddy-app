@@ -73,7 +73,10 @@ fun SoloGamePage(
             }
         }, right = {
             Card(radius = 22.dp) {
-                Muted(if (best != null) stringResource(Res.string.gframe_best_line, def.formatScore(best.score)) else stringResource(Res.string.gframe_best_none), size = 14)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Muted(if (best != null) stringResource(Res.string.gframe_best_line, def.formatScore(best.score)) else stringResource(Res.string.gframe_best_none), size = 14)
+                    build.side?.invoke(best)
+                }
             }
         })
         nl.ergobuddy.ui.components.GroupLockHint(onGroup, groupLinked, landscape)

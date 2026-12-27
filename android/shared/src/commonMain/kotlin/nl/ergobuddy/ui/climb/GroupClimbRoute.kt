@@ -98,10 +98,14 @@ fun GroupClimbRoute(vm: AppViewModel, host: AppHost, controller: GroupController
     LaunchedEffect(board) {
         val b = board ?: return@LaunchedEffect
         var i = 0
-        for (r in b.rowers) if (!r.you && i < others.count) { others.metres[i] = r.value.toDouble(); others.color[i] = colourOf(r).toArgb(); i++ }
+        for (r in b.rowers) if (!r.you && i < others.count) { others.metres[i] = r.value.toDouble(); others.color[i] = colourOf(r).toArgb(); others.letters[i] = r.letters.orEmpty(); i++ }
     }
     val build = remember(others) {
-        GameBuild(create = { ClimbRun() }, intro = {}, scene = { input -> ClimbScene(input, others) }, resultExtra = { info -> ClimbBuild.build.resultExtra(info) })
+        GameBuild(
+            create = { ClimbRun() }, intro = {}, scene = { input -> ClimbScene(input, others) },
+            // the standing of everybody comes first on the result, with the winner; then what Bergop shows of the own game
+            resultExtra = { info -> Standings(board, expanded = true, result = true); ClimbBuild.build.resultExtra(info) },
+        )
     }
     val scope = rememberCoroutineScope()
     SoloGameRoute(
@@ -119,7 +123,6 @@ fun GroupClimbRoute(vm: AppViewModel, host: AppHost, controller: GroupController
                 nl.ergobuddy.ui.game.frame.SoloGameResultScreen(
                     ClimbGame, res, build, onSave = save, onDiscard = discard,
                     onAgain = if (board?.starter == true) ({ scope.launch { gvm.saveNow(); controller.again() } }) else null,
-                    after = { Standings(board, expanded = true) },
                 )
             },
         ),
@@ -179,10 +182,22 @@ private fun Small(label: String, value: String, s: Float) {
 
 /** The standing by height. [expanded] on the result: everybody. */
 @Composable
-internal fun Standings(board: GameBoard?, expanded: Boolean, s: Float = 1f) {
+internal fun Standings(board: GameBoard?, expanded: Boolean, s: Float = 1f, result: Boolean = false) {
     if (board == null) return
     val sorted = remember(board.rowers.map { it.id to it.value }) { board.rowers.sortedByDescending { it.value } }
     GameText(stringResource(Res.string.gclimb_standing, sorted.size), 11f, s, weight = FontWeight.Bold, color = Color(0xFF5F5A7E))
+    if (result) {
+        val done = board.rowers.all { it.final || it.gone }
+        val top = sorted.firstOrNull()
+        GameText(
+            when {
+                !done || top == null -> stringResource(Res.string.gclimb_waiting)
+                top.you -> stringResource(Res.string.gclimb_you_won, thousands(top.value))
+                else -> stringResource(Res.string.gclimb_winner, top.name, thousands(top.value))
+            },
+            16f, s, weight = FontWeight.Bold, color = Color(0xFF0E7C45),
+        )
+    }
     val shown = if (expanded) sorted.mapIndexed { i, r -> Line(i + 1, r) } else lines(sorted)
     Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
         for (l in shown) {

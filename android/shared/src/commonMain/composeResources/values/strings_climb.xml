@@ -22,4 +22,9 @@
     <string name="gclimb_you">JIJ</string>
     <string name="gframe_hr_short">HART</string>
     <string name="gframe_split_short">SPLIT</string>
+    <string name="climb_last_top">laatste top: %1$s · %2$s van 11 tops</string>
+    <string name="climb_no_top_yet">nog geen top gehaald</string>
+    <string name="gclimb_winner">Winnaar: %1$s met %2$s m</string>
+    <string name="gclimb_you_won">Jij wint met %1$s m!</string>
+    <string name="gclimb_waiting">Even wachten op de anderen…</string>
 </resources>

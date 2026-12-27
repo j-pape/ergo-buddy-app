@@ -52,6 +52,8 @@ class GameBuild(
     val intro: @Composable () -> Unit,
     /** The scene: everything left of the three tiles, drawn full bleed. */
     val scene: @Composable (SceneInput) -> Unit,
+    /** What the right card of the start page shows under the own best (for instance the mountains of Bergop); gets the own best, null when there is none. */
+    val side: (@Composable (GameOutcome?) -> Unit)? = null,
     /** What the result shows beside the score (for instance the tops that were climbed); nothing by default. */
     val resultExtra: @Composable (ResultInfo) -> Unit = {},
 )

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -34,6 +35,7 @@ object ClimbBuild {
     val build = GameBuild(
         create = { ClimbRun() },
         intro = { Intro() },
+        side = { best -> Mountains(best) },
         scene = { input -> ClimbScene(input) },
         resultExtra = { info -> Result(info) },
     )
@@ -44,10 +46,29 @@ private fun Intro() {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Txt(stringResource(Res.string.climb_rules), 15)
         Muted(stringResource(Res.string.climb_effort_note), size = 13)
-        Muted(stringResource(Res.string.climb_mountains), Modifier.padding(top = 4.dp), size = 12)
-        @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
-        androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            for (t in ClimbModel.TOPS) Txt("${t.name} ${thousands(t.metres)} m", 13, color = Color(0xFF5F5A7E))
+    }
+}
+
+/** "DE BERGEN OP JE WEG": the eleven tops in two columns, as drawn, with a tick for each one the own best has climbed. */
+@Composable
+private fun Mountains(best: nl.ergobuddy.core.game.GameOutcome?) {
+    val climbed = (best?.detail?.get(ClimbDetail.TOPS) as? JsonPrimitive)?.intOrNull ?: 0
+    if (best != null) Muted(
+        if (climbed > 0) stringResource(Res.string.climb_last_top, ClimbModel.TOPS[climbed - 1].name, climbed.toString()) else stringResource(Res.string.climb_no_top_yet), size = 13,
+    )
+    Muted(stringResource(Res.string.climb_mountains), size = 12)
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        for (column in 0..1) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            for (i in ClimbModel.TOPS.indices) {
+                if (i % 2 != column) continue
+                val t = ClimbModel.TOPS[i]
+                val done = i < climbed
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (done) GameMarkIcon(GameMark.CHECK, 12.dp, Color(0xFF0E7C45)) else Txt((i + 1).toString(), 11, Modifier.width(12.dp), FontWeight.Bold, Color(0xFF5F5A7E))
+                    Txt(t.name, 12, Modifier.weight(1f), FontWeight.Bold, maxLines = 1)
+                    Txt(thousands(t.metres), 11, color = Color(0xFF5F5A7E))
+                }
+            }
         }
     }
 }

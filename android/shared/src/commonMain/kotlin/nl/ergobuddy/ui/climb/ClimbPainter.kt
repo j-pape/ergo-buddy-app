@@ -35,7 +35,7 @@ import kotlin.math.sin
  * design (`duwer.js`, `teken.js`). Drawn in design units (the screens are 822 x 369); the paths are made once and reused, the texts are measured once, so a
  * frame allocates nothing. Main thread only.
  */
-class ClimbPainter(measurer: TextMeasurer, private val font: FontFamily?, private val density: Float) {
+class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFamily?, private val density: Float) {
     private val ink = Color(0xFF1F1B3A)
     private val stone = Color(0xFFF4EFE6)
     private val edge = Color(0xFFCFC6B5)
@@ -78,12 +78,14 @@ class ClimbPainter(measurer: TextMeasurer, private val font: FontFamily?, privat
                     drawLine(Color(0xFF6FA055), Offset(xx, 13f), Offset(xx + 4, 6f), 3f, StrokeCap.Round)
                     k++
                 }
-                flags(run, h, run.slope.toFloat())
+                flags(run, h, run.slope.toFloat(), labels = false)
                 others?.let { drawOthers(it, run) }
                 boulder(run)
                 run.updatePose()
                 pusher(run)
                 badge(run)
+                // the names of the tops are drawn last: no label disappears behind the rock or a figure
+                flags(run, h, run.slope.toFloat(), labels = true)
             } }
             if (run.rollingBack) arrow()
         } }
@@ -146,20 +148,23 @@ class ClimbPainter(measurer: TextMeasurer, private val font: FontFamily?, privat
 
     // ---- flags, boulder, figure
 
-    private fun DrawScope.flags(run: ClimbRun, h: Double, angDeg: Float) {
+    private fun DrawScope.flags(run: ClimbRun, h: Double, angDeg: Float, labels: Boolean) {
         val tops = ClimbModel.TOPS
         for (i in tops.indices) {
             val fx = ((tops[i].metres - h) * run.k + 44).toFloat()
             if (fx < -420 || fx > 600) continue
             val done = i < run.topsReached
             translate(fx, 0f) { rotate(angDeg, Offset.Zero) {
-                drawRect(ink, Offset(-2f, -66f), Size(4f, 68f))
-                p.reset(); p.moveTo(2f, -66f); p.lineTo(26f, -66f); p.lineTo(20f, -54f); p.lineTo(26f, -42f); p.lineTo(2f, -42f); p.close()
-                drawPath(p, if (done) Color(0xFF11A05A) else Color(0xFFFFC84A)); drawPath(p, ink, style = Stroke(2.5f))
-                val wd = max(names[i].size.width, heights[i].size.width) + 12f
-                drawRoundRect(Color.White, Offset(30f, -70f), Size(wd, 30f), CornerRadius(7f))
-                drawText(names[i], topLeft = Offset(35f, -69f))
-                drawText(heights[i], topLeft = Offset(35f, -55f))
+                if (!labels) {
+                    drawRect(ink, Offset(-2f, -66f), Size(4f, 68f))
+                    p.reset(); p.moveTo(2f, -66f); p.lineTo(26f, -66f); p.lineTo(20f, -54f); p.lineTo(26f, -42f); p.lineTo(2f, -42f); p.close()
+                    drawPath(p, if (done) Color(0xFF11A05A) else Color(0xFFFFC84A)); drawPath(p, ink, style = Stroke(2.5f))
+                } else {
+                    val wd = max(names[i].size.width, heights[i].size.width) + 12f
+                    drawRoundRect(Color.White, Offset(30f, -70f), Size(wd, 30f), CornerRadius(7f))
+                    drawText(names[i], topLeft = Offset(35f, -69f))
+                    drawText(heights[i], topLeft = Offset(35f, -55f))
+                }
             } }
         }
     }
@@ -242,19 +247,57 @@ class ClimbPainter(measurer: TextMeasurer, private val font: FontFamily?, privat
 
     // ---- the others of a group
 
-    /** The others of a group as rocks: [metres] their height, [color] their colour (ARGB). The scene fills it. */
+    /** The others of a group as rocks: [metres] their height, [color] their colour (ARGB), [letters] their initials. The scene fills it. */
     class OtherRocks(val count: Int) {
         val metres = DoubleArray(count)
         val color = IntArray(count)
+        val letters = Array(count) { "" }
     }
+
+    private val letterCache = HashMap<String, TextLayoutResult>()
+    private fun lettersOf(text: String): TextLayoutResult = letterCache.getOrPut(text) { measurer.measure(text, style(8f)) }
 
     private fun DrawScope.drawOthers(o: OtherRocks, run: ClimbRun) {
         for (i in 0 until o.count) {
             val x = ((o.metres[i] - run.height) * run.k).toFloat()
-            if (x < -300f || x > 700f) continue
-            val c = Color(o.color[i])
-            drawCircle(c.copy(alpha = .75f), 15f, Offset(x, -15f)); drawCircle(ink.copy(alpha = .75f), 15f, Offset(x, -15f), style = Stroke(2f))
+            if (x < -200f || x > 700f) continue
+            translate(x, 0f) {
+                smallPusher(o.metres[i] * run.k, i, Color(o.color[i]))
+                // the rock: the light one of the group, with the colour of the rower on its edge
+                drawCircle(Color(0xFFA9A8BF), 15f, Offset(0f, -15f))
+                drawCircle(ink, 15f, Offset(0f, -15f), style = Stroke(2.5f))
+                val t = lettersOf(o.letters[i])
+                val bx = -30f
+                drawRoundRect(Color.White, Offset(bx - t.size.width / 2f - 5f, 7f), Size(t.size.width + 10f, 13f), CornerRadius(6.5f))
+                drawRoundRect(ink, Offset(bx - t.size.width / 2f - 5f, 7f), Size(t.size.width + 10f, 13f), CornerRadius(6.5f), style = Stroke(1.5f))
+                drawText(t, topLeft = Offset(bx - t.size.width / 2f, 8f))
+            }
         }
+    }
+
+    /** The small figures of the group: two legs that walk with the distance, nothing else moves ([dist] the distance, [slot] sets them out of step). */
+    private fun DrawScope.smallPusher(dist: Double, slot: Int, color: Color) = scale(.44f, .44f, Offset.Zero) {
+        val ph = ((dist / 22 + slot * 0.37) % 2 + 2) % 2
+        val k = if (ph < 1) ph else ph - 1
+        val first = ph < 1
+        val far = Color(0xFF5F5A7E); val skin = Color(0xFFFFD9B8)
+        for (leg in 0..1) {
+            val moving = if (leg == 0) first else !first
+            val fx = if (moving) (-88 + 22 * k).toFloat() else (-66 - 22 * k).toFloat()
+            val fy = if (moving) (-4 - 7 * sin(PI * k)).toFloat() else -4f
+            val kx = (-72f + fx) / 2 + 8; val ky = (-37f + fy) / 2
+            val c = if (leg == 1) ink else far
+            drawLine(c, Offset(-72f, -37f), Offset(kx, ky), 8f, StrokeCap.Round)
+            drawLine(c, Offset(kx, ky), Offset(fx, fy), 8f, StrokeCap.Round)
+            drawLine(c, Offset(fx, fy), Offset(fx + 9, fy + 1), 8f, StrokeCap.Round)
+        }
+        drawLine(ink, Offset(-72f, -37f), Offset(-52f, -55f), 21f, StrokeCap.Round)
+        drawLine(color, Offset(-72f, -37f), Offset(-52f, -55f), 15f, StrokeCap.Round)
+        drawLine(ink, Offset(-52f, -55f), Offset(-42f, -46f), 9f, StrokeCap.Round); drawLine(ink, Offset(-42f, -46f), Offset(-32f, -45f), 9f, StrokeCap.Round)
+        drawLine(skin, Offset(-52f, -55f), Offset(-42f, -46f), 4f, StrokeCap.Round); drawLine(skin, Offset(-42f, -46f), Offset(-32f, -45f), 4f, StrokeCap.Round)
+        drawCircle(skin, 11f, Offset(-45f, -69f)); drawCircle(ink, 11f, Offset(-45f, -69f), style = Stroke(3f))
+        p.reset(); p.moveTo(-55f, -73f); p.quadraticTo(-45f, -85f, -35f, -73f); p.close()
+        drawPath(p, Color(0xFF4A2A0C)); drawPath(p, ink, style = Stroke(2f, join = StrokeJoin.Round))
     }
 
     private companion object {

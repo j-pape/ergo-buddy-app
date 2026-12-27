@@ -84,4 +84,37 @@ class ClimbRunTest {
             assertEquals(-33.0, p.hand[0][0]); assertEquals(-53.0, p.hand[1][1])
         }
     }
+
+    private fun said(run: ClimbRun) = run.spoken().map { it.text }
+
+    @Test fun theCoachSaysPushAtTheStartAndTheTopBeforeTheRollBack() {
+        val run = ClimbRun()
+        val all = ArrayList<String>()
+        var t = 0L
+        while (t < 400_000) {
+            t += 100
+            // 100 % until the first top, then nothing: the rock rolls back after the top
+            val pct = if (run.topsReached == 0) 100.0 else 20.0
+            run.update(t, effort(pct))
+            all += said(run)
+        }
+        assertEquals("Duwen maar!", all.first())
+        val top = all.indexOfFirst { it.startsWith("Je bent op") }
+        val back = all.indexOf("De rots rolt terug!")
+        assertTrue(top >= 0 && back > top, "the top line first: $all")
+        assertEquals("Je bent op de Vaalserberg!", all[top])
+    }
+
+    @Test fun theRollBackLineComesAtMostOnceInTwentySecondsAndTheEndLinesOnce() {
+        val run = ClimbRun()
+        val all = ArrayList<String>()
+        var t = 0L
+        // calm and not calm in turns of 5 s: the rock rolls back again and again once it is above the foot
+        while (t < 600_000) { t += 100; run.update(t, effort(if ((t / 5_000) % 2 == 0L) 110.0 else 10.0)); all += said(run) }
+        val times = all.count { it == "De rots rolt terug!" }
+        assertTrue(times in 1..30, "$times roll back lines")
+        assertEquals(1, all.count { it == "Nog één minuut." })
+        assertEquals(1, all.count { it == "Klaar, wat een klim!" })
+        assertEquals("Klaar, wat een klim!", all.last())
+    }
 }
