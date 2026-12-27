@@ -44,6 +44,9 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
             GroupChoice("race-${it.id}", "Race ${stringResource(nl.ergobuddy.ui.race.raceNameRes(it))}".replace("Race Broken", "Broken"), 0, GroupWorkoutRef.Game("race", course = it.id))
         }
     } else emptyList()
+    val slingshot = if ("slingshot" in games && host.raceEnabled) {
+        listOf(GroupChoice("slingshot", stringResource(Res.string.slingshot_title), 0, GroupWorkoutRef.Game("slingshot")))
+    } else emptyList()
     val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
@@ -51,7 +54,7 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + workouts,
+        choices = races + slingshot + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
@@ -89,6 +92,8 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
     // a race: to its screen as soon as the countdown begins, so that the rower is connected and counted down there
     val racing = game is nl.ergobuddy.core.group.Game.Race && lobby?.startsInSec != null
     LaunchedEffect(racing) { if (racing) vm.openGroupRace() }
+    val slinging = game == nl.ergobuddy.core.group.Game.Slingshot && lobby?.startsInSec != null
+    LaunchedEffect(slinging) { if (slinging) vm.openGroupSlingshot() }
     GroupPage(state, context, actions, landscape)
 }
 

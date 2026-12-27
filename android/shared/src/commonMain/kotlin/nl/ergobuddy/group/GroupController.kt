@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import nl.ergobuddy.core.group.Connection
 import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.group.GroupRace
+import nl.ergobuddy.core.group.GroupRounds
 import nl.ergobuddy.core.race.RaceRanking
 import nl.ergobuddy.core.race.RaceTrack
 import nl.ergobuddy.core.group.GroupClient
@@ -94,6 +95,12 @@ data class RaceRower(
     val you: Boolean,
     val metres: Double,
 )
+
+/** A row of a standing of a game in rounds; [points] null = no score in that round. */
+data class RoundsRow(val name: String, val place: Int, val you: Boolean, val points: Int?)
+
+/** A game in rounds while it is rowed and after it: the round that is rowed or just was ([round], from 1), and everybody's totals. */
+data class GroupRoundsUi(val round: Int, val ofRound: List<RoundsRow>, val totals: List<RoundsRow>, val final: Boolean)
 
 /** A group race while it is rowed and after it. */
 data class GroupRaceUi(val rowers: List<RaceRower>, val ranking: RaceRanking)
@@ -191,6 +198,15 @@ class GroupController(
         scope.launch { group?.race?.rowing(track) }
     }
 
+    private val _rounds = MutableStateFlow<GroupRoundsUi?>(null)
+    /** The standings of a game in rounds, from its start; stays after leaving, for the result. */
+    val rounds: StateFlow<GroupRoundsUi?> = _rounds.asStateFlow()
+
+    /** The own figures of a round, from the round engine. */
+    fun report(round: Int, points: Int, streak: Int, over: Boolean) {
+        scope.launch { group?.played?.report(round, points, streak, over) }
+    }
+
     private var group: Running? = null
     /** Writes and removals of the saved place happen one after another, in the order they were asked for. */
     private val storing = Mutex()
@@ -235,6 +251,8 @@ class GroupController(
         val presenter = PelotonPresenter(session)
         /** Set for a group race. */
         var race: GroupRace? = null
+        /** Set for a game in rounds. */
+        var played: GroupRounds? = null
         /** The workout has started and this phone is no longer connected to the others: it goes on alone. */
         var alone = false
         var keptAtMs: Long? = null
@@ -548,7 +566,9 @@ class GroupController(
         val running = Running(seat, name, { ticket }, session, connection, client, job, lobby)
         group = running
         running.race = (lobby.preview?.game as? Game.Race)?.let { GroupRace(session, it) }
+        running.played = (lobby.preview?.game as? Game.InRounds)?.let { GroupRounds(session, it) }
         _race.value = null
+        _rounds.value = null
         startLocalMs = null
         plannedStartLocalMs = null
         rowing = RowingStatus.NO_DATA
@@ -585,10 +605,11 @@ class GroupController(
                 startLocalMs = running.client.clock.localAt(started)
                 session.observe(now, rowing)
                 val race = running.race
-                if (race == null) {
-                    if (!running.alone) _peloton.value = running.presenter.frame(now)
-                } else {
-                    _race.value = raceOf(running, race, now, started)
+                val played = running.played
+                when {
+                    race != null -> _race.value = raceOf(running, race, now, started)
+                    played != null -> _rounds.value = roundsOf(running, played, now)
+                    !running.alone -> _peloton.value = running.presenter.frame(now)
                 }
             }
             if (started != null && !running.alone && over(running, now) != null) {
@@ -638,6 +659,18 @@ class GroupController(
         return GroupRaceUi(rowers, ranking)
     }
 
+    private fun roundsOf(running: Running, played: GroupRounds, now: Long): GroupRoundsUi {
+        val names = members(running, now).associateBy { it.id }
+        fun row(id: MemberId, place: Int, points: Int?) = RoundsRow(names[id.value]?.name.orEmpty(), place, id == running.session.self, points)
+        val round = played.currentRound(now) ?: 0
+        return GroupRoundsUi(
+            round + 1,
+            played.roundStanding(round, now).map { row(it.id, it.place, it.points) },
+            played.totalStanding(now).map { row(it.id, it.place, it.points) },
+            played.isFinal(now),
+        )
+    }
+
     private fun over(running: Running, now: Long): GroupOver? {
         when (running.session.phase(now)) {
             GroupPhase.REMOVED -> return GroupOver.REMOVED
@@ -673,7 +706,7 @@ class GroupController(
     private companion object {
         const val TICK_MS = 100L
         /** The games this version of the app has screens for. */
-        val PLAYABLE = setOf("race")
+        val PLAYABLE = setOf("race", "slingshot")
         /** How often the place is written down during a group, and how long one is worth going back to. */
         const val KEEP_EVERY_MS = 3_000L
         const val KEEP_MS = 6 * 3_600_000L

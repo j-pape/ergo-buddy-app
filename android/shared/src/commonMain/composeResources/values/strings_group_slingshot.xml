@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slingshot with a group. All proposals: the owner has not approved these yet. -->
+    <string name="gsl_winner">De verste totaalafstand wint</string>
+    <string name="gsl_rules">10 rondes van 30 seconden. Alle watts van een ronde samen bepalen hoe ver je schiet.</string>
+    <string name="gsl_name_note">Anderen zien je roepnaam en na elke ronde de watts van al je halen in die ronde bij elkaar opgeteld. Geen hartslag of gewicht.</string>
+    <string name="gsl_round">Ronde %1$d</string>
+    <string name="gsl_total">Totaal</string>
+    <string name="gsl_metres">%1$s m</string>
+    <string name="gsl_no_score">geen score</string>
+    <string name="gsl_result">Uitslag</string>
+    <string name="gsl_result_sub">Slingshot · %1$d roeiers</string>
+    <string name="gsl_provisional">Nog niet alle scores zijn binnen.</string>
+</resources>
