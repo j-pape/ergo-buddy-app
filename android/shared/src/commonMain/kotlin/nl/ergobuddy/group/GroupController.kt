@@ -24,6 +24,7 @@ import nl.ergobuddy.core.group.Connection
 import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.group.GroupRace
 import nl.ergobuddy.core.group.GroupRounds
+import nl.ergobuddy.core.race.RaceGap
 import nl.ergobuddy.core.race.RaceRanking
 import nl.ergobuddy.core.race.RaceTrack
 import nl.ergobuddy.core.group.GroupClient
@@ -94,6 +95,10 @@ data class RaceRower(
     val colour: Int?,
     val you: Boolean,
     val metres: Double,
+    /** Seconds behind the fastest over the same hard metres; 0 for the fastest. */
+    val behindS: Double = 0.0,
+    /** The durations of the finished parts of the course. */
+    val legsMs: List<Long> = emptyList(),
 )
 
 /** A row of a standing of a game in rounds; [points] null = no score in that round. */
@@ -651,10 +656,18 @@ class GroupController(
     private fun raceOf(running: Running, race: GroupRace, now: Long, startAt: Long): GroupRaceUi {
         val ranking = race.ranking(now)
         val names = members(running, now).associateBy { it.id }
+        val leader = ranking.rows.firstOrNull()?.let { race.track(MemberId(it.id)) }
+        val behind = ranking.rows.associate { row ->
+            val track = race.track(MemberId(row.id))
+            val seconds = if (track == null || leader == null) null else RaceGap.between(track, track.lastElapsedMs, leader, RaceTrack.MAX_EXTRAPOLATE_MS).seconds
+            row.id to -(seconds ?: 0.0)
+        }
+        val fastest = behind.values.minOrNull() ?: 0.0
         val rowers = ranking.rows.mapNotNull { row ->
             val member = names[row.id] ?: return@mapNotNull null
-            val metres = race.track(MemberId(row.id))?.courseMetresAt(now - startAt, RaceTrack.MAX_EXTRAPOLATE_MS) ?: 0.0
-            RaceRower(row.id, member.name, member.letters, member.colour, member.self, metres)
+            val track = race.track(MemberId(row.id))
+            val metres = track?.courseMetresAt(now - startAt, RaceTrack.MAX_EXTRAPOLATE_MS) ?: 0.0
+            RaceRower(row.id, member.name, member.letters, member.colour, member.self, metres, (behind[row.id] ?: 0.0) - fastest, track?.legTimesMs().orEmpty())
         }
         return GroupRaceUi(rowers, ranking)
     }
