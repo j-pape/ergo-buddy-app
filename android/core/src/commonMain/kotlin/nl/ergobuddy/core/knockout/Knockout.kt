@@ -96,6 +96,11 @@ class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, 
     private var saidBottom = -1
     private var saidStay = 0
 
+    private var sum = 0.0
+    private var summed = 0L
+    private var finalSum = 0.0
+    private var finalSummed = 0L
+
     var view = KnockoutView(1, 1, KnockoutRules.MINUTE_MS, false, false, null, emptyList(), emptyList(), null, 0)
         private set
 
@@ -109,7 +114,14 @@ class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, 
     override fun update(elapsedMs: Long, effort: Effort) {
         val step = (elapsedMs - lastMs).coerceIn(0, 1_000)
         lastMs = elapsedMs
-        rolling.add(elapsedMs, step, if (watts) effort.watts ?: 0.0 else effort.percentOrZero)
+        val now = if (watts) effort.watts ?: 0.0 else effort.percentOrZero
+        rolling.add(elapsedMs, step, now)
+        // for the result: the whole race while this rower was in it, and the final
+        if (view.place == null && !view.over) {
+            sum += now * step
+            summed += step
+            if (view.finale) { finalSum += now * step; finalSummed += step }
+        }
         val mine = rolling.average.roundToInt()
         val racers = field.racers(elapsedMs, mine)
         val players = racers.size
@@ -183,6 +195,8 @@ class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, 
                 put("minutes", lasted)
                 put("watts", watts)
                 put("solo", solo)
+                put("effort", if (summed == 0L) 0 else (sum / summed).roundToInt())
+                put("finale", if (finalSummed == 0L) 0 else (finalSum / finalSummed).roundToInt())
             },
         )
     }

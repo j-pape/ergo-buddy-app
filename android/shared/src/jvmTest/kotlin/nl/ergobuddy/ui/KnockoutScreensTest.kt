@@ -7,6 +7,7 @@ import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.group.Game
@@ -69,13 +70,13 @@ class KnockoutScreensTest : ViewModelTestBase() {
                 }
             }
             val who = { id: String -> val r = board().rowers.first { it.id == id }; LaneWho(if (r.you) "JIJ" else r.name, if (r.you) "JIJ" else r.letters!!, r.colour!!, r.you) }
-            for ((tag, end, percent) in listOf(Triple("veilig", 40_000L, 118.0), Triple("gevaar", 172_000L, 74.0), Triple("uit", 250_000L, 40.0))) {
+            for ((tag, end, percent) in listOf(Triple("veilig", 40_000L, 118.0), Triple("zinken", 65_000L, 118.0), Triple("gevaar", 172_000L, 74.0), Triple("uit", 250_000L, 40.0))) {
                 until(end, percent)
                 val ui = FrameUi(phase = FramePhase.PLAYING, elapsedMs = t, spm = 23, heartRate = 168, heartRateZone = 5, heartRateBar = 0.9f, splitSec = 131, watts = 168)
                 for ((size, w, h) in listOf(Triple("700x330", 700, 330), Triple("iphone", 844, 390))) {
                     shot("$tag-$count-$size", w, h) {
                         GameFrameScreen(
-                            ui, run, { input -> KnockoutScene(input, false, who) }, now = { t }, startMs = { 0L }, effort = { Effort(percent, 168.0, percent, 12, false) },
+                            ui, run, { input -> KnockoutScene(input, false, who) }, tile = { nl.ergobuddy.ui.knockout.KnockoutTile(it, false) }, now = { t }, startMs = { 0L }, effort = { Effort(percent, 168.0, percent, 12, false) },
                             onStop = {}, onUseDemo = {}, onRetry = {}, onToggleVoice = {}, insets = PaddingValues(0.dp),
                         )
                     }
@@ -83,9 +84,9 @@ class KnockoutScreensTest : ViewModelTestBase() {
             }
             assertTrue(verdicts.size >= 4, "$count: ${verdicts.size} fell")
             assertEquals(verdicts.map { it.target }.distinct().size, verdicts.size)
-            val result = FrameResult(GameOutcome(4, true, 1, buildJsonObject {}), 0, false, null, null, false, false)
-            shot("einde-$count", 822, 369) { GroupKnockoutResult(board(), result, true, {}, {}, {}) }
-            shot("einde-$count-staand", 411, 820) { GroupKnockoutResult(board(), result, false, {}, {}, {}) }
+            val result = FrameResult(GameOutcome(4, true, 1, buildJsonObject { put("effort", 98); put("finale", 104) }), 0, false, null, null, false, false)
+            shot("einde-$count", 822, 369) { GroupKnockoutResult(board(), false, result, true, {}, {}, {}) }
+            shot("einde-$count-staand", 411, 820) { GroupKnockoutResult(board(), false, result, false, {}, {}, {}) }
         }
         shot("keuze", 700, 360) { KnockoutSetup() }
     }

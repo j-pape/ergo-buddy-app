@@ -1,15 +1,18 @@
 package nl.ergobuddy.ui.group
 
 import androidx.compose.foundation.background
+import nl.ergobuddy.ui.race.RaceBoatColours
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -112,6 +115,7 @@ fun GroupKnockoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControl
     val play by controller.run.collectAsState()
     val build = remember(play) {
         GameBuild(
+            tile = { nl.ergobuddy.ui.knockout.KnockoutTile(it, watts) },
             create = { KnockoutRun(BoardKnockoutField({ controller.board.value }, { step, minute, id -> controller.decide(step, minute, id) }), watts, solo = false) },
             intro = {},
             scene = { input -> KnockoutScene(input, watts) { who(controller.board.value, it) } },
@@ -151,7 +155,7 @@ fun GroupKnockoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControl
             },
             result = { result, save, discard ->
                 GroupKnockoutResult(
-                    board, result, starter = board?.starter == true,
+                    board, watts, result, starter = board?.starter == true,
                     onAgain = { scope.launch { gvm.saveNow(); controller.again() } }, onSave = save, onDiscard = discard,
                 )
             },
@@ -159,9 +163,9 @@ fun GroupKnockoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControl
     )
 }
 
-/** The end of the race: the list, the winner on top, and how long you lasted. */
+/** The end of the race as drawn: who won, the list on the left and your effort on the right (under each other in portrait). */
 @Composable
-internal fun GroupKnockoutResult(board: GameBoard?, result: FrameResult, starter: Boolean, onAgain: () -> Unit, onSave: () -> Unit, onDiscard: () -> Unit) {
+internal fun GroupKnockoutResult(board: GameBoard?, watts: Boolean, result: FrameResult, starter: Boolean, onAgain: () -> Unit, onSave: () -> Unit, onDiscard: () -> Unit) {
     val falls = board?.verdicts.orEmpty().sortedBy { it.step }
     val rowers = board?.rowers.orEmpty()
     val fallen = falls.mapNotNull { it.target?.value }
@@ -169,43 +173,78 @@ internal fun GroupKnockoutResult(board: GameBoard?, result: FrameResult, starter
     val order = rowers.filter { it.id !in fallen }.sortedByDescending { it.value }.map { it.id } + fallen.asReversed()
     val place = order.indexOfFirst { id -> rowers.firstOrNull { it.id == id }?.you == true } + 1
     val minutes = falls.maxOfOrNull { it.value } ?: 0
-    Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.TopCenter) {
-        Column(Modifier.widthIn(max = 560.dp).fillMaxSize().padding(horizontal = 20.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Txt(if (place == 1) stringResource(Res.string.ko_won) else stringResource(Res.string.ko_done, place), 26, weight = FontWeight.Bold)
-                Muted(stringResource(Res.string.ko_summary, minutes, rowers.size), size = 14)
-                Card(radius = 18.dp) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Muted(stringResource(Res.string.ko_result), size = 12)
-                        for ((i, id) in order.withIndex()) {
-                            val rower = rowers.firstOrNull { it.id == id } ?: continue
-                            val fall = falls.firstOrNull { it.target?.value == id }
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(if (rower.you) Palette.accent else Color.Transparent).padding(horizontal = 10.dp, vertical = 2.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                            ) {
-                                Txt("${i + 1}", 15, Modifier.width(24.dp), weight = FontWeight.Bold)
-                                Txt(if (rower.you) "JIJ" else rower.name, 15, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
-                                Muted(
-                                    when (i) {
-                                        0 -> stringResource(Res.string.ko_winner)
-                                        1 -> stringResource(Res.string.ko_finalist)
-                                        else -> fall?.let { stringResource(Res.string.ko_fell_in, it.value) }.orEmpty()
-                                    },
-                                    size = 12,
-                                )
-                            }
+    fun number(name: String) = (result.outcome.detail[name] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
+    val word = stringResource(if (watts) Res.string.ko_watt_word else Res.string.ko_percent_word)
+    // the figures at the end are the averages of the final minute
+    val winner = order.getOrNull(0)?.let { id -> rowers.firstOrNull { it.id == id }?.value } ?: 0
+    val second = order.getOrNull(1)?.let { id -> rowers.firstOrNull { it.id == id }?.value } ?: 0
+    val list: @Composable () -> Unit = {
+        Card(radius = 18.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Muted(stringResource(Res.string.ko_result), size = 12)
+                for ((i, id) in order.withIndex()) {
+                    val rower = rowers.firstOrNull { it.id == id } ?: continue
+                    val fall = falls.firstOrNull { it.target?.value == id }
+                    Row(
+                        Modifier.fillMaxWidth().clip(RoundedCornerShape(50)).background(if (rower.you) Palette.accent else Color.Transparent).padding(horizontal = 10.dp, vertical = 1.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Txt("${i + 1}", 15, Modifier.width(24.dp), weight = FontWeight.Bold)
+                        Box(
+                            Modifier.size(18.dp).clip(CircleShape).background(if (rower.you) Palette.ink else RaceBoatColours[(rower.colour ?: 0).mod(RaceBoatColours.size)]),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Txt(if (rower.you) "JIJ" else rower.letters ?: rower.name.take(2).uppercase(), 7, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
                         }
+                        Txt(if (rower.you) "JIJ" else rower.name, 15, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
+                        Muted(
+                            when (i) {
+                                0 -> stringResource(Res.string.ko_winner)
+                                1 -> stringResource(Res.string.ko_finalist)
+                                else -> fall?.let { stringResource(Res.string.ko_fell_in, it.value) }.orEmpty()
+                            },
+                            size = 12,
+                        )
                     }
                 }
-                Txt(stringResource(Res.string.ko_lasted, result.outcome.score), 16, weight = FontWeight.Bold)
+            }
+        }
+    }
+    val effort: @Composable () -> Unit = {
+        Card(radius = 18.dp) {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Muted(stringResource(Res.string.ko_your_effort), size = 12)
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Txt("${number("effort")}", 56, weight = FontWeight.Bold)
+                    Txt(stringResource(if (watts) Res.string.ko_unit_watt else Res.string.ko_unit_ftp), 18, weight = FontWeight.Bold, modifier = Modifier.padding(bottom = 10.dp))
+                }
+                Muted(if (number("finale") > 0) stringResource(Res.string.ko_average_final, number("finale"), word) else stringResource(Res.string.ko_average_race), size = 13)
                 Muted(stringResource(Res.string.ko_no_best), size = 12)
             }
-            if (starter) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY)
-            else Muted(stringResource(Res.string.tug_wait_starter), size = 13)
+        }
+    }
+    BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg)) {
+        val wide = maxWidth > maxHeight
+        Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Txt(if (place == 1) stringResource(Res.string.ko_won) else stringResource(Res.string.ko_done, place), 26, weight = FontWeight.Bold)
+                Muted(
+                    if (place == 1 && second > 0) stringResource(Res.string.ko_won_with, minutes, rowers.size, winner, second, word) else stringResource(Res.string.ko_summary, minutes, rowers.size),
+                    size = 14,
+                )
+                if (wide) Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                    Box(Modifier.weight(1.4f)) { list() }
+                    Box(Modifier.weight(1f)) { effort() }
+                } else {
+                    list()
+                    effort()
+                }
+            }
+            if (!starter) Muted(stringResource(Res.string.tug_wait_starter), size = 13)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(Res.string.bingo_save), onSave, Modifier.weight(1f), ButtonStyle.OUTLINE, enabled = !result.saved)
-                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE)
+                if (starter) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.weight(1.2f), ButtonStyle.PRIMARY, height = 44.dp)
+                PillButton(stringResource(Res.string.bingo_save), onSave, Modifier.weight(1f), ButtonStyle.OUTLINE, enabled = !result.saved, height = 44.dp)
+                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 44.dp)
             }
         }
     }

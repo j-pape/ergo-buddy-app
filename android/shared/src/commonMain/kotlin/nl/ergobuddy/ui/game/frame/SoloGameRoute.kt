@@ -71,7 +71,7 @@ fun SoloGameRoute(
             GameFrameScreen(
                 ui, vm.run, build.scene, now = vm::sourceNow, startMs = vm::startMs, effort = vm::effortNow,
                 onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo, onRetry = vm::retrySearch, onToggleVoice = vm::toggleVoice,
-                insets = appInsets().safeDrawing.asPaddingValues(),
+                insets = appInsets().safeDrawing.asPaddingValues(), tile = build.tile,
             )
             Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) { group?.overlay?.invoke() }
         }

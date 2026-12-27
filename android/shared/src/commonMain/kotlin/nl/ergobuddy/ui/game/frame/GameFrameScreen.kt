@@ -69,6 +69,7 @@ fun GameFrameScreen(
     modifier: Modifier = Modifier,
     onToggleVoice: () -> Unit = {},
     insets: PaddingValues = PaddingValues(0.dp),
+    tile: (@Composable (SceneInput) -> Unit)? = null,
 ) {
     val reduced = !LocalAnimationsEnabled.current
     // the screen is read at a glance: the size of the text of the system does not change the layout
@@ -94,7 +95,7 @@ fun GameFrameScreen(
                             GameText(stringResource(Res.string.slingshot_stop_hold), 12f, s, color = Mute)
                         }
                     }
-                    Tiles(ui, s)
+                    Tiles(ui, s, tile?.let { { it(input) } })
                 }
             }
             if (ui.phase == FramePhase.COUNTDOWN || ui.phase == FramePhase.WAITING) {
@@ -112,7 +113,7 @@ private fun StatCard(h: Float, s: Float, content: @Composable androidx.compose.f
 
 /** SPM, heart rate and split, as on the designs: three white tiles under each other. */
 @Composable
-private fun Tiles(ui: FrameUi, s: Float) {
+private fun Tiles(ui: FrameUi, s: Float, third: (@Composable () -> Unit)? = null) {
     Column(verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
         StatCard(94f, s) {
             GameText(stringResource(Res.string.slingshot_spm), 13f, s, weight = FontWeight.Bold, color = Mute)
@@ -140,6 +141,10 @@ private fun Tiles(ui: FrameUi, s: Float) {
             }
         }
         StatCard(94f, s) {
+            if (third != null) {
+                third()
+                return@StatCard
+            }
             GameText(stringResource(Res.string.gframe_split), 13f, s, weight = FontWeight.Bold, color = Mute)
             Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 GameText(ui.splitSec?.let(::splitText) ?: "–", 44f, s, weight = FontWeight.Bold)
