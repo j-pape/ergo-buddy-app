@@ -56,7 +56,6 @@ class RealWaterRowerStartTest {
         val at = HashMap<Int, Double>()
         var machineAt10 = 0.0
         for (s in samples) if (s.timeMs >= go) {
-            var t = go
             engine.tick(s.timeMs - 1)
             val st = engine.onSample(s)
             assertTrue(st.courseMetres >= before - 1e-9, "backwards at ${sec(s.timeMs)}: ${st.courseMetres} after $before")
@@ -64,7 +63,7 @@ class RealWaterRowerStartTest {
             at[sec(s.timeMs).toInt()] = st.courseMetres
             if (sec(s.timeMs).toInt() == 10) machineAt10 = st.machineMetres ?: 0.0
         }
-        println("RACE metres " + at.toSortedMap().filterKeys { it in 0..40 }.map { "${it.key}s:${"%.0f".format(it.value)}" } + " machine at 10 s: $machineAt10")
+        println("RACE metres " + at.toSortedMap().filterKeys { it in 0..40 }.map { "${it.key}s:${kotlin.math.round(it.value).toInt()}" } + " machine at 10 s: $machineAt10")
         assertTrue((at[10] ?: 0.0) > 15.0, "metres at 10 s: ${at[10]} (before: 4.6)")
         assertTrue((at[30] ?: 0.0) < 140.0)
     }
