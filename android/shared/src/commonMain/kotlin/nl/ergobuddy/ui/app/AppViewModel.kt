@@ -92,14 +92,14 @@ sealed interface Screen {
     data object RacePair : Screen
 
     /** A race being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
-    data class RaceRun(val run: Int, val demo: Boolean) : Screen
+    data class RaceRun(val run: Int, val demo: Boolean, val settled: SettledSessions? = null) : Screen
 
     /** The Bingo game: its start page, with the level. */
     data object Bingo : Screen
 
     data object BingoPair : Screen
 
-    data class BingoRun(val run: Int, val demo: Boolean, val level: nl.ergobuddy.core.group.BingoLevel) : Screen
+    data class BingoRun(val run: Int, val demo: Boolean, val level: nl.ergobuddy.core.group.BingoLevel, val settled: SettledSessions? = null) : Screen
 
     /** The Slingshot game: its start page. Only where the games are built in. */
     data object Slingshot : Screen
@@ -108,7 +108,7 @@ sealed interface Screen {
     data object SlingshotPair : Screen
 
     /** A game of Slingshot being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
-    data class SlingshotRun(val run: Int, val demo: Boolean) : Screen
+    data class SlingshotRun(val run: Int, val demo: Boolean, val settled: SettledSessions? = null) : Screen
 
     /** The training plan wizard, also used to change a plan; its answers and steps live in the plan view model. */
     data class Wizard(val changing: Boolean = false) : Screen
@@ -297,11 +297,7 @@ class AppViewModel(
     fun setRaceSetup(change: (RaceSetup) -> RaceSetup) { _raceSetup.update(change) }
 
     /** The ghost of the own best time on [course], or null when there is none (or it was stored without checkpoints). */
-    fun bestTrack(course: RaceCourse): RaceTrack? {
-        val key = raceBests.value[course.id]?.key ?: return null
-        val game = sessions.value.firstOrNull { it.uuid == key }?.let { RaceGame.from(it.record.game) } ?: return null
-        return RaceTrack.fromCheckpoints(course, game.checkpointsMs)
-    }
+    fun bestTrack(course: RaceCourse): RaceTrack? = bestTrackOf(sessions.value, course)
 
     /** "Start race": a connected rower goes straight to the race, without one the pairing screen comes first. */
     fun startRace() {
@@ -322,20 +318,20 @@ class AppViewModel(
      * settings. The screen stays the same kind, so the phone is not turned in between, and the connected machine stays connected. The next game looks at the
      * stored games when it is made, so it waits (briefly) until the one that was just stored is among them: a new best is the opponent at once.
      */
-    private fun again(save: suspend () -> Boolean, next: () -> Unit) {
+    private fun again(save: suspend () -> Long?, next: (SettledSessions) -> Unit) {
         if (againBusy) return
         againBusy = true
         viewModelScope.launch {
             try {
-                val before = sessions.value.size
-                if (save()) kotlinx.coroutines.withTimeoutOrNull(3_000) { sessions.first { it.size > before } }
-                next()
+                // the id of the stored game, then the list of stored games that holds it: the next game is made from that list, not from what is derived from it
+                val id = save()
+                next(SettledSessions(awaitStored(sessions, id)))
             } finally { againBusy = false }
         }
     }
     private var againBusy = false
 
-    fun againRace(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.RaceRun(runs, demo) }
+    fun againRace(demo: Boolean, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.RaceRun(runs, demo, settled) }
 
     // ---- Bingo
     private val _bingoLevel = MutableStateFlow(nl.ergobuddy.core.group.BingoLevel.MEDIUM)
@@ -343,8 +339,7 @@ class AppViewModel(
     fun setBingoLevel(level: nl.ergobuddy.core.group.BingoLevel) { _bingoLevel.value = level }
 
     /** The previous attempt and the best on a level, from the stored games. */
-    fun bingoHistory(level: nl.ergobuddy.core.group.BingoLevel): nl.ergobuddy.core.bingo.BingoHistory =
-        nl.ergobuddy.core.bingo.BingoHistory.of(sessions.value.map { it.record }, level)
+    fun bingoHistory(level: nl.ergobuddy.core.group.BingoLevel): nl.ergobuddy.core.bingo.BingoHistory = bingoHistoryOf(sessions.value, level)
 
     val bingoSessions: StateFlow<Int> = sessions.map { it.size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
@@ -363,7 +358,7 @@ class AppViewModel(
     fun leaveBingo() { _screen.value = Screen.Bingo }
 
     /** A new game of Bingo at the same level: the draw is new. */
-    fun againBingo(demo: Boolean, level: nl.ergobuddy.core.group.BingoLevel, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.BingoRun(runs, demo, level) }
+    fun againBingo(demo: Boolean, level: nl.ergobuddy.core.group.BingoLevel, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.BingoRun(runs, demo, level, settled) }
 
     // ---- Slingshot
     /** The previous attempt and the best of the rower, from the stored games. */
@@ -387,7 +382,7 @@ class AppViewModel(
     /** After a game: back to its start page. */
     fun leaveSlingshot() { _screen.value = Screen.Slingshot }
 
-    fun againSlingshot(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo) }
+    fun againSlingshot(demo: Boolean, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.SlingshotRun(runs, demo, settled) }
 
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }

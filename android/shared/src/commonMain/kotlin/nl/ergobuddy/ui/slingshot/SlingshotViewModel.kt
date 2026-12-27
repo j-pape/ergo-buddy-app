@@ -326,24 +326,31 @@ class SlingshotViewModel(
         if (ui.saved) return
         if (r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return }
         _ui.update { s -> s.copy(result = ui.copy(saved = true)) }
-        viewModelScope.launch {
+        savingJob = viewModelScope.launch {
             withContext(NonCancellable) {
-                if (runCatching { sink.save(r) }.isFailure) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
+                storedId = runCatching { sink.save(r) }.getOrNull()
+                if (storedId == null) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
             }
         }
     }
 
-    /** Saves and waits until it is stored (for "Nog een keer!", which starts the next game with this one in the history); true when something was stored. */
-    suspend fun saveNow(): Boolean {
+    private var storedId: Long? = null
+    private var savingJob: kotlinx.coroutines.Job? = null
+
+    /** Saves and waits until it is stored (for "Nog een keer!", which starts the next game with this one in the history); the id of the stored game, null when nothing was stored. */
+    suspend fun saveNow(): Long? {
         val r = record
         val sink = sessionSink
-        val ui = _ui.value.result ?: return false
-        if (ui.saved || r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return false }
+        val ui = _ui.value.result ?: return null
+        // saved already (the "Opslaan" button, or by an earlier press): wait for that save to finish and give its id
+        if (ui.saved) { savingJob?.join(); return storedId }
+        if (r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return null }
         _ui.update { s -> s.copy(result = ui.copy(saved = true)) }
         return withContext(NonCancellable) {
-            val ok = runCatching { sink.save(r) }.isSuccess
-            if (!ok) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
-            ok
+            val id = runCatching { sink.save(r) }.getOrNull()
+            storedId = id
+            if (id == null) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
+            id
         }
     }
 
