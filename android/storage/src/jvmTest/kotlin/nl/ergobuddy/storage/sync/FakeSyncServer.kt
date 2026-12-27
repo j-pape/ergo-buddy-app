@@ -19,6 +19,11 @@ sealed interface Fault {
 class FakeSyncServer : SyncApi {
     class Account(val id: String) {
         var consent = true
+
+        /** What the changes page says since contract 1.2. */
+        var profileFields: Set<String> = emptySet()
+        var profileFieldsSince: String? = null
+        var games: Map<String, Int> = emptyMap()
         val sessions = LinkedHashMap<String, SessionUpload>()
         val deleted = mutableSetOf<String>()
         var profile: ProfileSnapshot? = null
@@ -202,7 +207,7 @@ class FakeSyncServer : SyncApi {
             val after = if (cursor == null) 0L else cursor.toLongOrNull() ?: return@authorized ApiResult.Failure(400, "invalid_cursor")
             val newer = a.rows.values.filter { it.first > after }.sortedBy { it.first }
             val page = newer.take(minOf(limit, pageLimit))
-            ApiResult.Success(ChangesPage(page.map { it.second }, "${page.lastOrNull()?.first ?: after}", newer.size > page.size, a.consent))
+            ApiResult.Success(ChangesPage(page.map { it.second }, "${page.lastOrNull()?.first ?: after}", newer.size > page.size, a.consent, a.profileFields, a.profileFieldsSince, a.games))
         }
     }
 }
