@@ -1,6 +1,13 @@
 package nl.ergobuddy.ui.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import nl.ergobuddy.shared.resources.Res
+import nl.ergobuddy.shared.resources.wk_btn_voice_off
+import nl.ergobuddy.shared.resources.wk_btn_voice_on
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +43,25 @@ import nl.ergobuddy.ui.theme.Palette
 @Composable
 fun GameText(text: String, size: Float, s: Float, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal, color: Color = Palette.ink, maxLines: Int = 1) {
     nl.ergobuddy.ui.components.Txt(text, modifier = modifier, weight = weight, color = color, maxLines = maxLines, lineHeight = 1.05f, sizeSp = size * s)
+}
+
+/**
+ * The round speaker button of a game, as on the workout screen and in Race: green with the sound waves while the coach speaks, red and crossed out when it is
+ * silenced. The owner of the game switches the voice and silences the speaker at once; the label is the one of the workout screen.
+ */
+@Composable
+fun GameVoiceButton(on: Boolean, s: Float, onToggle: () -> Unit) {
+    val label = stringResource(if (on) Res.string.wk_btn_voice_on else Res.string.wk_btn_voice_off)
+    Box(
+        Modifier.size((34 * s).dp).clip(CircleShape).background(if (on) Palette.softIn else Palette.softHigh).clickable(role = Role.Button, onClick = onToggle)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) {
+        // the speaker icon of the workout screen is drawn in design units: 34 of them are 18 dp here
+        androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.theme.LocalDesignScale provides 0.53f * s) {
+            nl.ergobuddy.ui.workout.PillIcon.Speaker(on, if (on) Palette.good else Palette.high)
+        }
+    }
 }
 
 /** The Stop button of a game: it only stops when it is held for two seconds, so that a rower with sweaty hands does not end the game by accident. */

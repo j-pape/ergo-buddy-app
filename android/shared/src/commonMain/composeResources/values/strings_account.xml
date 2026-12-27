@@ -15,8 +15,8 @@
     <!-- With schedules switched on (SCHEDULES_ENABLED): the lists above and below say that schedules may go to the account, after a Ja. -->
     <string name="acc_sent_schedules">Schema’s, alleen als je daar Ja voor kiest</string>
     <string name="acc_received_schedules">Je eigen en gedeelde workouts, je schema’s, en favorieten</string>
-    <string name="acc_never_schedules">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
-    <string name="acc_never">Nooit naar je account: je naam, geboortejaar, geslacht en lengte uit je profiel, schema’s, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
+    <string name="acc_never_schedules">Nooit naar je account: je naam, geboortejaar, geslacht (tenzij je meedoet aan het scorebord) en lengte uit je profiel, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
+    <string name="acc_never">Nooit naar je account: je naam, geboortejaar, geslacht (tenzij je meedoet aan het scorebord) en lengte uit je profiel, schema’s, conditiemetingen, demo-trainingen en Bluetooth-logboeken.</string>
     <string name="acc_link_title">Vul de code in</string>
     <string name="acc_link_help">Ga op ergo-buddy.nl naar Account, Gekoppelde app. Daar staat een code van 8 cijfers die 10 minuten geldig is.</string>
     <string name="acc_code_label">Code</string>
@@ -65,7 +65,7 @@
     <string name="prof_local_linked">Profiel op dit toestel, deels ook op ergo-buddy.nl</string>
     <string name="priv_profile_sub_linked">FTP, zones, gewicht; hartslag alleen met toestemming</string>
     <string name="priv_person">Naam en persoonsgegevens</string>
-    <string name="priv_person_sub">Naam, geboortejaar, geslacht en lengte</string>
+    <string name="priv_person_sub">Naam, geboortejaar, geslacht (tenzij je meedoet aan het scorebord) en lengte</string>
     <string name="priv_workouts_linked">Trainingen en favorieten</string>
     <string name="priv_workouts_sub_linked">Met het verloop per seconde; demo’s niet</string>
     <string name="priv_plans">Schema’s en conditie</string>

@@ -83,6 +83,7 @@ fun SlingshotScreen(
     onUseDemo: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    onToggleVoice: () -> Unit = {},
     /** In a group: the place of the shot, shown at the landing instead of the own running total. */
     groupPlace: String? = null,
     /** The safe area of the device: the sky and the ground run to the edges of the screen, the texts and tiles stay inside this. */
@@ -116,7 +117,7 @@ fun SlingshotScreen(
                 inset(left.toPx(), top.toPx(), right.toPx(), bottom.toPx()) { with(painter) { paint(frame) } }
             }
             Box(Modifier.fillMaxSize().padding(insets)) {
-                Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
+                Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace, onToggleVoice) }
             }
         }
     }
@@ -154,7 +155,7 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
 }
 
 @Composable
-private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit, groupPlace: String?) {
+private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit, groupPlace: String?, onToggleVoice: () -> Unit) {
     val st = ui.state
     Box(Modifier.fillMaxSize()) {
         when {
@@ -163,7 +164,8 @@ private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: F
             else -> AfterShot(ui, visual, now, s, groupPlace)
         }
         // the Stop button and the connections: top right on every screen
-        Row(Modifier.offset((738 * s).dp, (8 * s).dp), verticalAlignment = Alignment.Top) {
+        Row(Modifier.offset((692 * s).dp, (8 * s).dp), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+            nl.ergobuddy.ui.game.GameVoiceButton(ui.voiceOn, s, onToggleVoice)
             Column(horizontalAlignment = Alignment.End) {
                 GameHoldButton(stringResource(Res.string.slingshot_stop), s, onStop)
                 GameText(stringResource(Res.string.slingshot_stop_hold), 12f, s, color = Mute)

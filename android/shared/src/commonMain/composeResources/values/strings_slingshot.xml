@@ -11,7 +11,7 @@
     <string name="slingshot_start">Start Slingshot</string>
     <string name="slingshot_back">Workouts</string>
     <!-- (proposal) the line about the record on the start page -->
-    <string name="slingshot_best_line">Je beste: %1$s m in 10 rondes</string>
+    <string name="slingshot_best_line">Je verste: %1$s m in 10 rondes</string>
     <string name="slingshot_best_none">Nog geen record: roei een heel spel uit.</string>
 
     <!-- in the game -->

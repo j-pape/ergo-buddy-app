@@ -72,6 +72,8 @@ data class BingoUi(
     val result: BingoResultUi?,
     /** The three pictures "Zo werkt Bingo" in the first countdown: for who has not played Bingo before. */
     val explain: Boolean = false,
+    /** The coach and the countdown are spoken; the round speaker button switches it for this game. */
+    val voiceOn: Boolean = true,
 )
 
 /**
@@ -99,6 +101,7 @@ class BingoViewModel(
     var targets = groupTargets?.invoke() ?: BingoEngine.soloTargets(level, wallClockMs())
         private set
     private var engine = newEngine()
+    private val coach = nl.ergobuddy.core.bingo.BingoCoach()
     private fun newEngine() = BingoEngine(level, targets, if (groupTargets == null) history.previous else null, report)
     private val recorder = BingoRecorder()
     private val freshness = StrokeFreshness()
@@ -136,6 +139,17 @@ class BingoViewModel(
 
     fun sourceNow(): Long? = devices.sourceNow()
     fun startMs(): Long? = goMs
+    private var voiceOn = true
+
+    /** The round speaker button: the coach and the countdown are silenced (or spoken again) for this game, and what is being said stops at once. */
+    fun toggleVoice() {
+        voiceOn = !voiceOn
+        if (!voiceOn) speaker.stop()
+        _ui.update { it.copy(voiceOn = voiceOn) }
+    }
+
+    private fun say(utterance: nl.ergobuddy.core.voice.Utterance, interrupt: Boolean) { if (voiceOn) speaker.speak(utterance, interrupt) }
+
     fun retrySearch() = devices.retrySearch()
     fun useDemo() = devices.useDemo()
     fun setInForeground(shown: Boolean) = devices.setInForeground(shown)
@@ -147,7 +161,10 @@ class BingoViewModel(
             startEngine(go)
             val update = engine.onSample(ws)
             recorder.onSample(ws, ws.timeMs - go, update.state.phase == BingoPhase.ROUND)
+            // a line of the clock that is due goes before "Bingo!"
+            for (cue in coach.onState(update.state, ws.timeMs)) say(VoiceTemplates.bingo(cue), interrupt = false)
             for (j in update.judged) {
+                if (j.hit) for (cue in coach.onHit(update.state.streak, 0, ws.timeMs)) say(VoiceTemplates.bingo(cue), interrupt = false)
                 if (j.hit) { flashSeq++; flash = BingoFlash(flashSeq, true, update.state.streak, update.state.streak, 0, ws.timeMs) }
                 else if (lastStreak >= 2) { flashSeq++; flash = BingoFlash(flashSeq, false, 0, 0, lastStreak, ws.timeMs) }
                 lastStreak = update.state.streak
@@ -178,10 +195,12 @@ class BingoViewModel(
             phase = BingoUiPhase.COUNTDOWN
             val left = ((go - now + 999) / 1000).toInt()
             countdown = left
-            if (left in 1..3 && left != spoken) { spoken = left; speaker.speak(VoiceTemplates.countdown(left), interrupt = true) }
+            if (left in 1..3 && left != spoken) { spoken = left; say(VoiceTemplates.countdown(left), interrupt = true) }
         } else startEngine(go)
         val update = if (engineStarted) engine.tick(now) else null
         val state = update?.state ?: engine.state(0)
+        // the coach's clock lines: one at a time, late ones skipped; the countdown above is not touched
+        if (update != null) for (cue in coach.onState(state, now)) say(VoiceTemplates.bingo(cue), interrupt = false)
         // the demo rower rows the target of the moment, so that the screens show hits
         val aim = state.target ?: targets.last()
         // the demo rower hits for eight seconds and misses for four, so that the arrow and the words can be seen as well
@@ -220,7 +239,8 @@ class BingoViewModel(
         if (done) return
         done = true
         val now = devices.sourceNow() ?: devices.lastSampleMs
-        speaker.stop()
+        // the closing line of a complete game is not cut off; a stopped game is silent
+        if (!completed) speaker.stop()
         devices.stop()
         val demo = devices.demo != null
         val a = engine.attempt(demo)
