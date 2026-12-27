@@ -127,7 +127,9 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                     GameText(stringResource(Res.string.tug_rounds), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
                     GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 28f, s, weight = FontWeight.Bold)
                 }
-                Column(Modifier.align(Alignment.TopCenter).padding(top = (8 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // between the rounds and in the first seconds of one the card takes the middle; the words on the top are for the rope itself
+                TugBetween(view, ownTeam, solo, s, Modifier.align(Alignment.Center))
+                if (state.pulling && view.warmLeftMs == 0L) Column(Modifier.align(Alignment.TopCenter).padding(top = (8 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val words = when {
                         !state.pulling -> {
                             val winner = if (view.advantage > 0) ownTeam else 1 - ownTeam
@@ -145,7 +147,6 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                     Box(Modifier.clip(CircleShape).background(Color.White).border((3 * s).dp, border, CircleShape).padding(horizontal = (18 * s).dp, vertical = (4 * s).dp)) {
                         GameText(words, 22f, s, weight = FontWeight.Bold)
                     }
-                    if (!state.pulling && !state.over) GameText(stringResource(Res.string.tug_next_round, ((state.leftMs + 999) / 1000).toInt()), 15f, s, color = Palette.mute, modifier = Modifier.padding(top = (4 * s).dp))
                 }
             }
         }

@@ -12,8 +12,23 @@ object TugRules {
     const val PAUSE_MS = 20_000L
     const val WINS = 2
     const val MAX_ROUNDS = 3
-    /** Rope per second per percent of difference between the two teams' effort: 10 percent decides a round in about 20 s. */
-    const val SPEED = 0.005
+    /**
+     * Rope per second per percent of difference between the two teams' effort, for a small difference: 10 percent is a rope speed of 0.03, a round of about
+     * 35 s. A large difference counts less and less: the speed levels off to [MAX_SPEED], so that a round takes at least about 25 s of pulling even at full power.
+     */
+    const val SLOPE = 0.003
+    const val MAX_SPEED = 0.04
+
+    /** Past this share of the rope (from the middle) the pull towards the nearer end gets heavier, down to (1 - [COUNTER]) of the speed at the line: a comeback is possible. */
+    const val COUNTER_FROM = 0.7
+    const val COUNTER = 0.6
+
+    /** The rope speed (per second, positive = towards team 0) for [diff] percent more effort of team 0, at rope [position]. */
+    fun speed(diff: Double, position: Double): Double {
+        var v = MAX_SPEED * kotlin.math.tanh(SLOPE * diff / MAX_SPEED)
+        if (v * position > 0 && abs(position) > COUNTER_FROM) v *= 1 - COUNTER * (abs(position) - COUNTER_FROM) / (1 - COUNTER_FROM)
+        return v
+    }
 
     /** A round is never recorded as longer than this, so that it fits a decision on the wire. */
     const val MAX_SECONDS = 450
@@ -72,7 +87,7 @@ class TugRope {
     fun reset() { position = 0.0 }
 
     fun advance(ms: Long, effort0: Double, effort1: Double) {
-        position = (position + TugRules.SPEED * (effort0 - effort1) * ms / 1000.0).coerceIn(-1.0, 1.0)
+        position = (position + TugRules.speed(effort0 - effort1, position) * ms / 1000.0).coerceIn(-1.0, 1.0)
     }
 
     /** The decision after [roundMs] of pulling; null while the round goes on. */
@@ -126,11 +141,17 @@ class TugLead {
 }
 
 /** The three levels of the team of the app when somebody plays alone. */
-enum class TugLevel(val id: String, val percent: Int) {
-    EASY("easy", 85),
-    NORMAL("normal", 100),
-    HARD("hard", 110);
+enum class TugLevel(val id: String, val percent: Int, val boost: Int) {
+    EASY("easy", 85, 0),
+    NORMAL("normal", 100, 8),
+    HARD("hard", 110, 8);
 
-    /** The effort of the app's team at [elapsedMs]: a small wave of 5 percent every 15 s. */
-    fun effortAt(elapsedMs: Long): Double = percent + 5.0 * kotlin.math.sin(2 * kotlin.math.PI * elapsedMs / 15_000.0)
+    /**
+     * The effort of the app's team at [elapsedMs]: a small wave of 5 percent every 15 s. When the app is behind it pulls a bit harder, up to [boost] percent more
+     * when the rower is [advantage] 0.6 of the rope ahead or more (Normaal and Zwaar; Makkelijk does not), so a round stays exciting.
+     */
+    fun effortAt(elapsedMs: Long, advantage: Double = 0.0): Double =
+        percent + 5.0 * kotlin.math.sin(2 * kotlin.math.PI * elapsedMs / 15_000.0) + boost * (advantage / BOOST_FULL_AT).coerceIn(0.0, 1.0)
+
+    private companion object { const val BOOST_FULL_AT = 0.6 }
 }

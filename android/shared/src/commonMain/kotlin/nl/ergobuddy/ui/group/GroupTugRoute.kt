@@ -79,7 +79,7 @@ internal class BoardTugTeams(
             return generateSequence(0) { it + 1 }.map { decided[it]?.let { v -> TugRules.decode(v.value) } }.takeWhile { it != null }.filterNotNull().toList()
         }
 
-    override fun efforts(elapsedMs: Long, mine: Double): Pair<Double, Double> {
+    override fun efforts(elapsedMs: Long, mine: Double, advantage: Double): Pair<Double, Double> {
         val rowers = board()?.rowers.orEmpty().filter { !it.out && (it.you || !it.gone) }
         fun of(team: Int) = rowers.filter { it.team == team }.map { if (it.you) mine else it.value.toDouble() }.let { if (it.isEmpty()) 0.0 else it.average() }
         return of(0) to of(1)

@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.game.StopRule
 import nl.ergobuddy.core.voice.ClimbCue
 import nl.ergobuddy.core.voice.ClimbPeak
 import nl.ergobuddy.core.voice.Utterance
@@ -68,6 +69,7 @@ class ClimbRun : GameRun {
     private var rate = 1.0
     private var simMs = 0L
     private var effortSum = 0.0
+    private val stop = StopRule()
 
     // the coach: what is to be said, taken by [spoken]
     private val said = ArrayList<Utterance>(4)
@@ -90,7 +92,9 @@ class ClimbRun : GameRun {
     private fun scaleFor(m: Double) = if (m > 0.5) STRIDE * (1 - exp(-m / 22)) / m else 1.6
 
     override fun update(elapsedMs: Long, effort: Effort) {
-        this.effort = effort.percentOrZero / 100.0
+        stop.follow(elapsedMs, effort)
+        // a rower who stops: the effort fades ([StopRule]) and the rock rolls back
+        this.effort = stop.percent(elapsedMs, effort) / 100.0
         advanceTo(elapsedMs)
     }
 

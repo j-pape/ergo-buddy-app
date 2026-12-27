@@ -5,6 +5,7 @@ import kotlinx.serialization.json.put
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.game.StopRule
 import nl.ergobuddy.core.voice.TugCue
 import nl.ergobuddy.core.voice.Utterance
 import nl.ergobuddy.core.voice.VoiceTemplates
@@ -17,8 +18,8 @@ interface TugTeams {
     /** The rounds decided so far, in order. */
     val results: List<TugResult>
 
-    /** The effort of team 0 and team 1 now, each the average of its rowers in percent of their own FTP; [mine] is this rower's. */
-    fun efforts(elapsedMs: Long, mine: Double): Pair<Double, Double>
+    /** The effort of team 0 and team 1 now, each the average of its rowers in percent of their own FTP; [mine] is this rower's; [advantage] is how far this rower's team is ahead on the rope, -1 to 1. */
+    fun efforts(elapsedMs: Long, mine: Double, advantage: Double): Pair<Double, Double>
 
     /** This phone's rope says [round] is decided. */
     fun propose(round: Int, result: TugResult)
@@ -29,7 +30,7 @@ class SoloTugTeams(val level: () -> TugLevel) : TugTeams {
     override val own = 0
     private val decided = ArrayList<TugResult>()
     override val results: List<TugResult> get() = decided
-    override fun efforts(elapsedMs: Long, mine: Double) = mine to level().effortAt(elapsedMs)
+    override fun efforts(elapsedMs: Long, mine: Double, advantage: Double) = mine to level().effortAt(elapsedMs, advantage)
     override fun propose(round: Int, result: TugResult) {
         if (round == decided.size) decided += result
     }
@@ -50,6 +51,7 @@ data class TugView(
 /** The engine of a match of Touwtrekken for the shared game frame, alone and in a group. */
 class TugRun(private val teams: TugTeams) : GameRun {
     private val rope = TugRope()
+    private val stop = StopRule()
     private val lead = TugLead()
     private var lastMs = 0L
     private var round = -1
@@ -109,7 +111,9 @@ class TugRun(private val teams: TugTeams) : GameRun {
         val step = (elapsedMs - lastMs).coerceIn(0, 1_000)
         lastMs = elapsedMs
         val state = TugMatch.state(teams.results, elapsedMs)
-        val mine = effort.percentOrZero
+        stop.follow(elapsedMs, effort)
+        // a rower who stops counts less and less ([StopRule]) and in the end 0 for his part of the team
+        val mine = stop.percent(elapsedMs, effort)
         // a new round, or the first tick of it: the rope starts in the middle
         if (state.pulling && state.round != round) {
             round = state.round
@@ -117,7 +121,8 @@ class TugRun(private val teams: TugTeams) : GameRun {
             lead.reset()
         }
         if (state.pulling) {
-            val (first, second) = teams.efforts(elapsedMs, mine)
+            val ahead = if (teams.own == 0) rope.position else -rope.position
+            val (first, second) = teams.efforts(elapsedMs, mine, ahead)
             // the effort of a rower still has to build up from the rest of the pause (it is smoothed over the strokes): for the first [TugRules.WARM_MS] of a
             // round the rope stands still. It is the same time on every phone, counted from the start of the round that all phones derive from the decisions.
             val ms = minOf(step, state.sinceMs, (state.sinceMs - TugRules.WARM_MS).coerceAtLeast(0))

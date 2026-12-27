@@ -50,7 +50,7 @@ class TugWarmupTest {
     /** The decisions of a group are shared; each phone has its own rower and its own strokes. */
     private class SharedTeams(override val own: Int, private val shared: MutableList<TugResult>, private val other: Double) : TugTeams {
         override val results: List<TugResult> get() = shared
-        override fun efforts(elapsedMs: Long, mine: Double) = if (own == 0) mine to other else other to mine
+        override fun efforts(elapsedMs: Long, mine: Double, advantage: Double) = if (own == 0) mine to other else other to mine
         override fun propose(round: Int, result: TugResult) { if (round == shared.size) shared += result }
     }
 

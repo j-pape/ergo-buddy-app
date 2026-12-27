@@ -6,6 +6,7 @@ import kotlinx.serialization.json.put
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.game.StopRule
 import nl.ergobuddy.core.voice.DiveCue
 import nl.ergobuddy.core.voice.Utterance
 import nl.ergobuddy.core.voice.VoiceTemplates
@@ -66,7 +67,6 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     fun distance(elapsedMs: Long): Float = elapsedMs / 1000f * DiveCourse.SPEED
 
     override fun update(elapsedMs: Long, effort: Effort) {
-        followStrokes(elapsedMs, effort)
         target = depthFor(effort, elapsedMs)
         while (lastMs < elapsedMs) {
             val stepMs = min(STEP_MS, elapsedMs - lastMs)
@@ -78,36 +78,15 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     // ---- the steering: the effort of the last stroke(s), held against small differences, and what is left of it when the rower stops
 
     private var heldEffort: Double? = null
-    private var lastCount = -1
-    private var lastStrokeMs = -1L
-    private var strokeMs = 2_700.0
-
-    /** Notes when strokes come, and from that how long a stroke of this rower takes (about two thirds old, one third new). */
-    private fun followStrokes(elapsedMs: Long, effort: Effort) {
-        val count = effort.strokes
-        if (lastCount < 0) {
-            lastCount = count
-            effort.lastStrokeAgoMs?.let { lastStrokeMs = elapsedMs - it }
-            return
-        }
-        if (count > lastCount) {
-            val at = elapsedMs - (effort.lastStrokeAgoMs ?: 0L)
-            if (lastStrokeMs >= 0 && count - lastCount == 1) {
-                val interval = at - lastStrokeMs
-                if (interval in 800L..8_000L) strokeMs = strokeMs * 0.6 + interval * 0.4
-            }
-            lastStrokeMs = at
-            lastCount = count
-        }
-    }
+    private val stop = StopRule(requireStart = true)
 
     /**
      * The depth to go to. The effort follows the last stroke (the frame smooths it lightly) and only moves when it differs by more than [DEAD_PERCENT] from what is
-     * held, so a spread of a few percent between strokes hardly moves the boat. Without a stroke for 1,4 times a stroke of the rower (at least 3,5 s) the effort
-     * falls away in [FALL_MS] to nothing and the boat sinks to the bed; the next stroke steers it again at once. Before the first stroke of the run nothing is
-     * known and the boat stays where it is (for [NO_START_MS]).
+     * held, so a spread of a few percent between strokes hardly moves the boat. When the rower stops ([StopRule]) the effort fades and the boat sinks to the bed;
+     * the next stroke steers it again at once. Before the first stroke nothing is known and the boat stays where it is (for 15 s).
      */
     private fun depthFor(effort: Effort, elapsedMs: Long): Float {
+        stop.follow(elapsedMs, effort)
         effort.percent?.let { e ->
             val held = heldEffort
             heldEffort = when {
@@ -117,11 +96,9 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
                 else -> held
             }
         }
-        val allowed = maxOf(QUIET_MIN_MS.toDouble(), QUIET_FACTOR * strokeMs)
-        val quiet = if (lastStrokeMs >= 0) (elapsedMs - lastStrokeMs).toDouble() else elapsedMs - (NO_START_MS - allowed)
-        val fall = ((quiet - allowed) / FALL_MS).coerceIn(0.0, 1.0)
-        val held = heldEffort ?: if (fall > 0.0) MIDDLE_EFFORT else return target
-        return ((105.0 - held * (1.0 - fall)) / 60.0 * 100.0).toFloat().coerceIn(MIN_DEPTH, MAX_DEPTH)
+        val fade = stop.remaining(elapsedMs)
+        val held = heldEffort ?: if (fade < 1.0) MIDDLE_EFFORT else return target
+        return ((105.0 - held * fade) / 60.0 * 100.0).toFloat().coerceIn(MIN_DEPTH, MAX_DEPTH)
     }
 
     private fun step(t: Long, dt: Float) {
@@ -217,13 +194,6 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
         /** An effort that differs less than this from the one held (percent of the FTP) does not move the boat. */
         const val DEAD_PERCENT = 2.0
 
-        /** No stroke for this many strokes of the rower (and at least [QUIET_MIN_MS]) is stopping; then the effort fades in [FALL_MS]. */
-        const val QUIET_FACTOR = 1.4
-        const val QUIET_MIN_MS = 3_500L
-        const val FALL_MS = 2_500.0
-
-        /** A rower who has not made one stroke in the first 15 s has not started; then the boat sinks too. */
-        const val NO_START_MS = 15_000.0
         private const val MIDDLE_EFFORT = 75.0
         const val MIN_DEPTH = 6f
         const val MAX_DEPTH = 94f
