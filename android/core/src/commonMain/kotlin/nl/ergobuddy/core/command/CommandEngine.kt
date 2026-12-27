@@ -10,15 +10,17 @@ data class CommandBaseline(val rate: Double, val powerW: Double, val rateSpread:
  * narrower than what the rower's own spread asks ([CommandEngine.K_DO] and [CommandEngine.K_FOOL] times it): a child rows with a spread of 15 to 20 % from stroke to stroke.
  * Power is a share of the normal power, the rate is in strokes per minute.
  */
-class CommandBands(base: CommandBaseline) {
-    val doRate = maxOf(CommandEngine.DO_RATE, CommandEngine.K_DO * base.rateSpread)
-    val doPower = maxOf(CommandEngine.DO_POWER, CommandEngine.K_DO * base.powerSpread)
-    val doFull = maxOf(CommandEngine.DO_FULL, CommandEngine.K_DO * base.powerSpread)
-    val foolRate = maxOf(CommandEngine.FOOL_RATE, CommandEngine.K_FOOL * base.rateSpread)
-    val foolPower = maxOf(CommandEngine.FOOL_POWER, CommandEngine.K_FOOL * base.powerSpread)
-    val foolFull = maxOf(CommandEngine.FOOL_FULL, CommandEngine.K_FOOL * base.powerSpread)
-    val holdRate = maxOf(CommandEngine.HOLD_RATE, CommandEngine.K_FOOL * base.rateSpread)
-    val holdPower = maxOf(CommandEngine.HOLD_POWER, CommandEngine.K_FOOL * base.powerSpread)
+class CommandBands(base: CommandBaseline, strokes: Int = 1) {
+    // the mean of [strokes] strokes spreads 1/sqrt(strokes) of the spread of one; the normal level it is compared with is itself the median of a few strokes and has an error
+    private val k = kotlin.math.sqrt(1.0 / strokes.coerceAtLeast(1) + 1.0 / CommandEngine.BASELINE_STROKES)
+    val doRate = maxOf(CommandEngine.DO_RATE, CommandEngine.K_DO * base.rateSpread * k)
+    val doPower = maxOf(CommandEngine.DO_POWER, CommandEngine.K_DO * base.powerSpread * k)
+    val doFull = maxOf(CommandEngine.DO_FULL, CommandEngine.K_DO * base.powerSpread * k)
+    val foolRate = maxOf(CommandEngine.FOOL_RATE, CommandEngine.K_FOOL * base.rateSpread * k)
+    val foolPower = maxOf(CommandEngine.FOOL_POWER, CommandEngine.K_FOOL * base.powerSpread * k)
+    val foolFull = maxOf(CommandEngine.FOOL_FULL, CommandEngine.K_FOOL * base.powerSpread * k)
+    val holdRate = maxOf(CommandEngine.HOLD_RATE, CommandEngine.K_FOOL * base.rateSpread * k)
+    val holdPower = maxOf(CommandEngine.HOLD_POWER, CommandEngine.K_FOOL * base.powerSpread * k)
 }
 
 /** One stroke as the game sees it. [rate] comes from the time between strokes (see [CommandEngine.RATE_SPAN]); null while there are not enough strokes in a row. */
@@ -231,22 +233,31 @@ class CommandEngine(private val series: CommandSeriesSource) {
         val ok = meets(call.order, stroke, r.baseline, fooled = !call.withCommand)
         r.ok += ok
         val twoInARow = r.ok.size >= 2 && r.ok[r.ok.size - 1] && r.ok[r.ok.size - 2]
-        val lastOnly = r.window <= 2
-        val windowDone = r.ok.size >= r.window
+        val k = r.judged.size
+        val windowDone = k >= r.window
+        // one stroke of a child or a WaterRower says little (the spread from stroke to stroke is 15 to 20 %): the mean of the strokes of the order says more
+        val mean = meanOf(r.judged)
         return if (call.withCommand) {
+            val meanOk = k >= 2 && meets(call.order, mean, r.baseline, fooled = false, strokes = k)
             when {
-                lastOnly -> if (windowDone) finish(r, if (r.ok.last()) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs) else null
-                twoInARow -> finish(r, CommandOutcome.FOLLOWED, stroke.timeMs)
-                windowDone -> finish(r, CommandOutcome.MISSED, stroke.timeMs)
+                twoInARow || meanOk -> finish(r, CommandOutcome.FOLLOWED, stroke.timeMs)
+                // with a window of two the last stroke counts (a good stroke is enough)
+                windowDone -> finish(r, if (r.window <= 2 && r.ok.last()) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs)
                 else -> null
             }
         } else {
             when {
                 twoInARow -> finish(r, CommandOutcome.FOOLED, stroke.timeMs)
-                windowDone -> finish(r, CommandOutcome.IGNORED, stroke.timeMs)
+                windowDone -> finish(r, if (k >= 2 && meets(call.order, mean, r.baseline, fooled = true, strokes = k)) CommandOutcome.FOOLED else CommandOutcome.IGNORED, stroke.timeMs)
                 else -> null
             }
         }
+    }
+
+    private fun meanOf(list: List<CommandStroke>): CommandStroke {
+        val powers = list.mapNotNull { it.powerW }
+        val rates = list.mapNotNull { it.rate }
+        return CommandStroke(list.last().timeMs, if (powers.isEmpty()) null else powers.average(), if (rates.isEmpty()) null else rates.average())
     }
 
     /** The clock decides what strokes cannot: a stop that was long enough, a window that does not end, a rower who stopped when they should not. */
@@ -291,8 +302,8 @@ class CommandEngine(private val series: CommandSeriesSource) {
     companion object {
         /** The stroke rate is the mean of the last this many intervals (a machine that reports every second gives a stroke a second's uncertainty, which one interval cannot average out). */
         const val RATE_SPAN = 2
-        const val BASELINE_STROKES = 6
-        const val MIN_BASELINE_STROKES = 4
+        const val BASELINE_STROKES = 10
+        const val MIN_BASELINE_STROKES = 5
         const val FIRST_ORDER_AFTER_STROKES = 8
         const val STOP_QUIET_MS = 3_000L
         const val NO_STROKES_MS = 8_000L
@@ -321,13 +332,13 @@ class CommandEngine(private val series: CommandSeriesSource) {
 
         /** The bands are never narrower than this many times the own spread of the rower (the median absolute deviation of the normal strokes, scaled). */
         const val K_DO = 0.5
-        const val K_FOOL = 1.6
+        const val K_FOOL = 2.2
 
         /** Whether [stroke] meets what [order] asks against [base]: with the margins of doing it, or (for [fooled]) of being fooled by it. */
-        fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline, fooled: Boolean = false): Boolean {
+        fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline, fooled: Boolean = false, strokes: Int = 1): Boolean {
             val rate = stroke.rate
             val power = stroke.powerW
-            val b = CommandBands(base)
+            val b = CommandBands(base, strokes)
             val dr = if (fooled) b.foolRate else b.doRate
             val dp = if (fooled) b.foolPower else b.doPower
             val df = if (fooled) b.foolFull else b.doFull
@@ -341,7 +352,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
                 // doing: both go the right way and one of them clearly; being fooled: both clearly
                 CommandOrder.FASTER_AND_STRONGER ->
                     if (fooled) rateUp && powerUp
-                    else rate != null && power != null && rate >= base.rate + 0.5 && power >= base.powerW * 1.02 && (rateUp || powerUp)
+                    else rate != null && power != null && rate >= base.rate && power >= base.powerW && (rateUp || powerUp)
                 CommandOrder.FULL_POWER -> power != null && power >= base.powerW * (1 + df)
                 CommandOrder.STOP -> false
                 CommandOrder.HOLD -> false
