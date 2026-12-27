@@ -87,7 +87,12 @@ fun RacePage(
 ) {
     val best = bests[setup.course.id]
     val choice = setup.effectiveChoice(best)
-    PageBody {
+    val target = setup.target(ftpW)
+    val ready = choice != RaceOpponentChoice.TARGET || target != null
+    PageBody(bottom = {
+        PillButton(stringResource(Res.string.race_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, enabled = ready, height = 52.dp)
+        onGroup?.let { PillButton(stringResource(Res.string.grace_with_group), it, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 48.dp) }
+    }) {
         PageHeader(stringResource(Res.string.race_title), stringResource(Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
         TwoPane(landscape, 1f, 1.1f, left = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -115,10 +120,6 @@ fun RacePage(
                 BestTimes(bests)
             }
         })
-        val target = setup.target(ftpW)
-        val ready = choice != RaceOpponentChoice.TARGET || target != null
-        PillButton(stringResource(Res.string.race_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, enabled = ready, height = 52.dp)
-        onGroup?.let { PillButton(stringResource(Res.string.grace_with_group), it, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 48.dp) }
     }
 }
 
@@ -167,11 +168,13 @@ private fun TargetTime(setup: RaceSetup, ftpW: Int?, onChange: ((RaceSetup) -> R
     var text by remember(course, setup.targetMs, ftpW) { mutableStateOf(target?.let { formatShort(it) } ?: "") }
     val parsed = ProfileInput.splitSeconds(text)?.let { it * 1000L }
     val step = if (course.hardMetres >= 3000) 5_000L else 1_000L
+    // an empty field gets a sensible start value at the first tap: 2:30 per 500 m
+    val startMs = (course.hardMetres * 150_000.0 / 500).toLong() / 1000 * 1000
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card).border(2.dp, Palette.ink, RoundedCornerShape(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−", stringResource(Res.string.race_target_less), enabled = (parsed ?: target ?: 0L) > step) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: 0L) - step)) } }
+            StepButton("−", stringResource(Res.string.race_target_less), enabled = (parsed ?: target ?: startMs) > step) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: startMs) - step)) } }
             Field(stringResource(Res.string.race_target_time), text, { t -> text = t; ProfileInput.splitSeconds(t)?.let { sec -> onChange { s -> s.copy(targetMs = sec * 1000L) } } }, Modifier.weight(1f), error = text.isNotBlank() && parsed == null)
-            StepButton("+", stringResource(Res.string.race_target_more), enabled = true) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: 0L) + step)) } }
+            StepButton("+", stringResource(Res.string.race_target_more), enabled = true) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: startMs) + step)) } }
         }
         if (text.isNotBlank() && parsed == null) Txt(stringResource(Res.string.race_target_invalid), 12, color = Palette.high)
         val shown = parsed ?: target

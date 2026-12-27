@@ -179,7 +179,7 @@ internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?,
                     GameText(stringResource(Res.string.gsl_rest_title, rounds.round + 1, seconds), 24f, s, weight = FontWeight.Bold)
                     GameText(stringResource(Res.string.gsl_rest_sub, rounds.round, SlingshotConfig.ROUNDS, rounds.totals.size), 13f, s, color = Palette.mute)
                 }
-                heartRate?.let { GameText("♥ $it", 22f, s, weight = FontWeight.Bold) }
+                heartRate?.let { nl.ergobuddy.ui.game.GameMarked(nl.ergobuddy.ui.game.GameMark.HEART, "$it", 22f, s, Palette.high) }
                 Column(horizontalAlignment = Alignment.End) {
                     GameHoldButton(stringResource(Res.string.slingshot_stop), s, onStop)
                     GameText(stringResource(Res.string.slingshot_stop_hold), 11f, s, color = Palette.mute)

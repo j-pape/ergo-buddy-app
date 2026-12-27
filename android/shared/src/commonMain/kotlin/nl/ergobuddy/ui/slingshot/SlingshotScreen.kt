@@ -270,7 +270,7 @@ private fun Pulling(ui: SlingshotUi, s: Float) {
         At(318f, 8f, s) { GameText(stringResource(Res.string.slingshot_last_stroke), 13f, s, weight = FontWeight.Bold, color = Mute) }
         Big(st.lastStrokeWatts?.toString() ?: "–", stringResource(Res.string.slingshot_watt_unit), 20f, 78f, 30f, s, x = 318f)
         when (st.ahead) {
-            true -> At(56f, 140f, s) { GameText("↑ " + stringResource(Res.string.slingshot_ahead), 22f, s, weight = FontWeight.Bold, color = Ahead) }
+            true -> At(56f, 140f, s) { nl.ergobuddy.ui.game.GameMarked(nl.ergobuddy.ui.game.GameMark.UP, stringResource(Res.string.slingshot_ahead), 22f, s, Ahead) }
             false -> At(56f, 140f, s) { GameText(stringResource(Res.string.slingshot_behind), 22f, s, weight = FontWeight.Bold, color = Behind) }
             null -> Unit
         }
@@ -311,7 +311,7 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
         if (prev != null) At(385f, 12f, s) {
             val diff = metres - prev
             Column {
-                GameText((if (diff >= 0) "↑ +" else "↓ −") + kotlin.math.abs(diff) + " " + stringResource(Res.string.slingshot_metre_unit), 52f, s, weight = FontWeight.Bold, color = if (diff >= 0) Ahead else Behind)
+                nl.ergobuddy.ui.game.GameMarked(if (diff >= 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, (if (diff >= 0) "+" else "−") + kotlin.math.abs(diff) + " " + stringResource(Res.string.slingshot_metre_unit), 52f, s, if (diff >= 0) Ahead else Behind)
                 GameText(stringResource(if (diff >= 0) Res.string.slingshot_further_than else Res.string.slingshot_less_far_than, prev.toString()), 26f, s, color = Mute)
             }
         }

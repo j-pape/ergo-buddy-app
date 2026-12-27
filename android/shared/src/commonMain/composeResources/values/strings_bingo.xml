@@ -47,10 +47,10 @@
     <string name="bingo_rate_faster_much">Veel sneller halen</string>
     <string name="bingo_rate_calmer_little">Iets rustiger halen</string>
     <string name="bingo_rate_calmer_much">Veel rustiger halen</string>
-    <string name="bingo_end_less">◀ minder kracht</string>
-    <string name="bingo_end_more">meer kracht ▶</string>
-    <string name="bingo_end_faster">▲ sneller halen</string>
-    <string name="bingo_end_calmer">▼ rustiger halen</string>
+    <string name="bingo_end_less">minder kracht</string>
+    <string name="bingo_end_more">meer kracht</string>
+    <string name="bingo_end_faster">sneller halen</string>
+    <string name="bingo_end_calmer">rustiger halen</string>
     <string name="bingo_wait_stroke">Haal om te beginnen</string>
     <string name="bingo_bingo_1">BINGO! +%1$d</string>
     <string name="bingo_bingo_n">BINGO! %1$d op rij · +%1$d</string>

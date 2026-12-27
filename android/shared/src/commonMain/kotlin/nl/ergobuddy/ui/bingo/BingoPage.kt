@@ -45,7 +45,7 @@ private fun BingoLevel.noteText(): String = stringResource(
 /** The start page of Bingo (solo): what the game is, the level, the own best on that level, and the button that starts it. */
 @Composable
 fun BingoPage(level: BingoLevel, best: BingoAttempt?, landscape: Boolean, onLevel: (BingoLevel) -> Unit, onStart: () -> Unit, onBack: () -> Unit) {
-    PageBody {
+    PageBody(bottom = { PillButton(stringResource(Res.string.bingo_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY) }) {
         PageHeader(stringResource(Res.string.bingo_title), stringResource(Res.string.bingo_sub), landscape, stringResource(Res.string.bingo_back), onBack)
         TwoPane(landscape, 1.2f, 1f, left = {
             Card(radius = 22.dp) {
@@ -64,7 +64,6 @@ fun BingoPage(level: BingoLevel, best: BingoAttempt?, landscape: Boolean, onLeve
             Card(radius = 22.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Muted(if (best != null) stringResource(Res.string.bingo_best_line, best.points) else stringResource(Res.string.bingo_best_none), size = 14)
-                    PillButton(stringResource(Res.string.bingo_start), onStart, Modifier.fillMaxWidth().padding(top = 4.dp), ButtonStyle.PRIMARY)
                 }
             }
         })

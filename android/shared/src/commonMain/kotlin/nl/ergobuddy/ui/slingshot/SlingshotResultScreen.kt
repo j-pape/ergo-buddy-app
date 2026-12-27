@@ -69,7 +69,10 @@ private fun Left(r: SlingshotResultUi) {
         Txt(metresText(a.metres), 56, weight = FontWeight.Bold)
         Txt(stringResource(Res.string.slingshot_metre_unit), 28, Modifier.padding(bottom = 10.dp), FontWeight.Bold)
     }
-    if (r.newRecord) Txt("↑ " + stringResource(Res.string.slingshot_new_record), 22, weight = FontWeight.Bold, color = Good)
+    if (r.newRecord) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        nl.ergobuddy.ui.game.GameMarkIcon(nl.ergobuddy.ui.game.GameMark.UP, 18.dp, Good)
+        Txt(stringResource(Res.string.slingshot_new_record), 22, weight = FontWeight.Bold, color = Good)
+    }
     if (a.interrupted) Muted(stringResource(Res.string.slingshot_interrupted_note), size = 12)
     if (!a.complete) Muted(stringResource(Res.string.slingshot_stopped_note), size = 12)
     if (a.rounds.isNotEmpty()) {

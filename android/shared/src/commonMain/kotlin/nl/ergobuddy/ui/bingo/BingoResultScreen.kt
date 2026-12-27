@@ -56,7 +56,10 @@ private fun Left(r: BingoResultUi) {
     val a = r.attempt
     Muted(stringResource(Res.string.bingo_points_total_caps), size = 13)
     Txt(a.points.toString(), 56, weight = FontWeight.Bold)
-    if (r.newRecord) Txt("↑ " + stringResource(Res.string.bingo_new_record), 22, weight = FontWeight.Bold, color = Good)
+    if (r.newRecord) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        nl.ergobuddy.ui.game.GameMarkIcon(nl.ergobuddy.ui.game.GameMark.UP, 18.dp, Good)
+        Txt(stringResource(Res.string.bingo_new_record), 22, weight = FontWeight.Bold, color = Good)
+    }
     if (a.interrupted) Muted(stringResource(Res.string.bingo_interrupted_note), size = 12)
     if (!a.complete) Muted(stringResource(Res.string.bingo_stopped_note), size = 12)
     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {

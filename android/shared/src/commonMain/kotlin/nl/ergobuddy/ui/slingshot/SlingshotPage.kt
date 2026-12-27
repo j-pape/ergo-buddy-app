@@ -23,7 +23,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The start page of Slingshot (solo): what the game is, the own best, and the button that starts it. */
 @Composable
 fun SlingshotPage(best: SlingshotAttempt?, landscape: Boolean, onStart: () -> Unit, onBack: () -> Unit) {
-    PageBody {
+    PageBody(bottom = { PillButton(stringResource(Res.string.slingshot_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY) }) {
         PageHeader(stringResource(Res.string.slingshot_title), stringResource(Res.string.slingshot_sub), landscape, stringResource(Res.string.slingshot_back), onBack)
         TwoPane(landscape, 1.2f, 1f, left = {
             Card(radius = 22.dp) {
@@ -39,7 +39,6 @@ fun SlingshotPage(best: SlingshotAttempt?, landscape: Boolean, onStart: () -> Un
                     Muted(
                         if (best != null) stringResource(Res.string.slingshot_best_line, metresText(best.metres)) else stringResource(Res.string.slingshot_best_none), size = 14,
                     )
-                    PillButton(stringResource(Res.string.slingshot_start), onStart, Modifier.fillMaxWidth().padding(top = 4.dp), ButtonStyle.PRIMARY)
                 }
             }
         })

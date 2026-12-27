@@ -232,7 +232,7 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
             ui.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
                 val tenths = (abs(t) * 10).roundToInt()
                 val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
-                T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+                nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
             }
         }
     } else if (!ui.ghostPresent && mood != Mood.FINISH) {
@@ -260,7 +260,7 @@ private fun GroupStatement(line: GroupRaceLine, s: Float) {
     else line.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
         val tenths = (abs(t) * 10).roundToInt()
         val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
-        T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+        nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
     }
 }
 

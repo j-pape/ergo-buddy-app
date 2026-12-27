@@ -50,6 +50,9 @@ import nl.ergobuddy.core.group.BingoDraw
 import nl.ergobuddy.core.group.BingoTarget
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.game.GameHoldButton
+import nl.ergobuddy.ui.game.GameMark
+import nl.ergobuddy.ui.game.GameMarkIcon
+import nl.ergobuddy.ui.game.GameMarked
 import nl.ergobuddy.ui.game.GameText
 import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.compose.resources.stringResource
@@ -272,10 +275,10 @@ private fun Round(ui: BingoUi, s: Float, now: () -> Long?) {
     }
     Words(forceWords(miss, last), 48f, 128f, miss?.forceBig == false || miss == null, s, last != null && miss == null && last.hit || (last != null && miss != null && miss.force == 0))
     Words(rateWords(miss, last), 167f, 128f, true, s, last != null && (miss == null && last.hit || miss != null && miss.rate == 0))
-    At(48f, 182f, s) { GameText(stringResource(Res.string.bingo_time_caps), 12f, s, weight = FontWeight.Bold, color = Mute) }
-    At(48f, 194f, s) { GameText(clock(st.msLeftInPhase), 46f, s, weight = FontWeight.Bold, color = if (st.msLeftInPhase <= 10_000) Palette.high else Ink) }
-    At(150f, 218f, s) { GameText(stringResource(Res.string.bingo_round_of, st.round, 5), 16f, s, weight = FontWeight.Bold, color = Mute) }
-    At(48f, 258f, s) {
+    At(48f, 206f, s) { GameText(stringResource(Res.string.bingo_time_caps), 11f, s, weight = FontWeight.Bold, color = Mute) }
+    At(48f, 216f, s) { GameText(clock(st.msLeftInPhase), 40f, s, weight = FontWeight.Bold, color = if (st.msLeftInPhase <= 10_000) Palette.high else Ink) }
+    At(150f, 232f, s) { GameText(stringResource(Res.string.bingo_round_of, st.round, 5), 15f, s, weight = FontWeight.Bold, color = Mute) }
+    At(48f, 270f, s) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFEDE6D8)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
             GameText(stringResource(Res.string.bingo_level_now, levelName(ui)), 14f, s, weight = FontWeight.Bold, color = Mute)
         }
@@ -285,13 +288,13 @@ private fun Round(ui: BingoUi, s: Float, now: () -> Long?) {
     ui.flash?.let { f ->
         val age = t - f.atMs
         if (f.bingo && st.streak == f.streak && age in 0..BURST_MS) {
-            val size = 14f + 1f * min(f.streak, 5)
+            val size = 13f + 1f * min(f.streak, 4)
             val text = if (f.streak <= 1) stringResource(Res.string.bingo_bingo_1, f.points) else stringResource(Res.string.bingo_bingo_n, f.streak)
-            Box(Modifier.offset((48 * s).dp, (190 * s).dp).width((232 * s).dp).rotate(-2f).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((48 * s).dp, (176 * s).dp).width((232 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (10 * s).dp, vertical = (2 * s).dp)) {
                 GameText(text, size, s, weight = FontWeight.Bold, color = Good)
             }
         } else if (!f.bingo && st.streak == 0 && last?.hit == false && age in 0..BROKEN_MS) {
-            Box(Modifier.offset((48 * s).dp, (190 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((48 * s).dp, (176 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
                 GameText(stringResource(Res.string.bingo_row_broken, f.brokenFrom), 18f, s, weight = FontWeight.Bold, color = Warn)
             }
         }
@@ -355,7 +358,7 @@ private fun Words(text: String?, x: Float, y: Float, unused: Boolean, s: Float, 
     ) {
         if (text != null) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp), modifier = Modifier.padding(horizontal = (6 * s).dp)) {
-                if (ok) GameText("✓", 15f, s, weight = FontWeight.Bold, color = Good)
+                if (ok) GameMarkIcon(GameMark.CHECK, (14 * s).dp, Good)
                 Box(Modifier.width(((if (ok) 74 else 94) * s).dp)) {
                     nl.ergobuddy.ui.components.Txt(
                         text, modifier = Modifier.fillMaxWidth(), weight = FontWeight.Bold, color = if (ok) Good else Warn, align = TextAlign.Center, maxLines = 2, lineHeight = 1.05f, sizeSp = 15f * s,
@@ -420,10 +423,10 @@ private fun Cross(last: BingoStroke?, target: BingoTarget, miss: nl.ergobuddy.co
             GameText(target.spm.toString(), 14f, s, weight = FontWeight.Bold, color = Good)
         }
     }
-    At(340f, 36f, s) { GameText(stringResource(Res.string.bingo_end_faster), 13f, s, weight = FontWeight.Bold) }
-    At(262f, 240f, s) { GameText(stringResource(Res.string.bingo_end_less), 13f, s, weight = FontWeight.Bold) }
-    At(406f, 240f, s) { GameText(stringResource(Res.string.bingo_end_more), 13f, s, weight = FontWeight.Bold) }
-    At(332f, 259f, s) { GameText(stringResource(Res.string.bingo_end_calmer), 13f, s, weight = FontWeight.Bold) }
+    At(338f, 36f, s) { GameMarked(GameMark.UP, stringResource(Res.string.bingo_end_faster), 13f, s) }
+    At(262f, 240f, s) { GameMarked(GameMark.LEFT, stringResource(Res.string.bingo_end_less), 13f, s) }
+    At(406f, 240f, s) { GameMarked(GameMark.RIGHT, stringResource(Res.string.bingo_end_more), 13f, s, markFirst = false) }
+    At(334f, 259f, s) { GameMarked(GameMark.DOWN, stringResource(Res.string.bingo_end_calmer), 13f, s) }
 }
 
 @Composable
