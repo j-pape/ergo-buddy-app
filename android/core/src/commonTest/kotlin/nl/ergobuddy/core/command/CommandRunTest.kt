@@ -50,21 +50,28 @@ class CommandRunTest {
         assertEquals(expected, r.said.last())
     }
 
-    @Test fun aWronglyFollowedOrderPutsTheRowerOutAndTheGameIsOver() {
+    @Test fun aWronglyFollowedOrderCostsALifeAndTheCoachSaysGefoptButNotJeBentAf() {
         // find a seed whose first order is without commando, then do the order anyway
         val seed = (1L..200L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val r = Rower(seed)
         r.tick()
         r.toOrder()
         assertEquals(1, r.run.call!!.index)
-        repeat(8) { if (!r.run.over) r.row(percent = 110.0) }
-        assertTrue(r.run.over)
+        repeat(8) { if (r.run.reaction == null) r.row(percent = 120.0) }
+        assertTrue(!r.run.over, "one mistake is no end")
+        assertEquals(2, r.run.lives)
         assertEquals(0, r.run.good)
         assertTrue("Gefopt!" in r.said)
+        assertTrue("Je bent af!" !in r.said)
+        // a rower who answers every order with a hard stroke makes three mistakes soon: only then "Je bent af!", once
+        var guard = 0
+        while (!r.run.over && guard++ < 600) r.row(percent = 130.0)
+        assertTrue(r.run.over)
+        assertEquals(0, r.run.lives)
         assertEquals("Je bent af!", r.said.last())
+        assertEquals(1, r.said.count { it == "Je bent af!" })
         val o = r.run.outcome(true)
-        assertEquals(0, o.score)
-        assertEquals(1, (o.detail["fell"] as kotlinx.serialization.json.JsonPrimitive).content.toInt())
+        assertTrue((o.detail["fell"] as kotlinx.serialization.json.JsonPrimitive).content.toInt() >= 3)
     }
 
     @Test fun anOrderWithCommandoThatIsDoneCountsAndTheNextOneComesAfterTheReaction() {
@@ -147,7 +154,7 @@ class CommandDemoTest {
         val results = (1L..40L).map { Play(it).also { p -> p.play() }.run.good }
         assertTrue(results.all { it >= 0 })
         assertTrue(results.count { it >= 4 } >= 30, "most games get past the first orders: $results")
-        assertTrue(results.count { it >= 60 } == 0, "the mistake comes in the end: $results")
+        assertTrue(results.count { it >= 120 } == 0, "the mistake comes in the end: $results")
         // it is a game: the demo is not out at the very first order
         assertTrue(results.count { it == 0 } <= 3, "too many at once: $results")
     }
