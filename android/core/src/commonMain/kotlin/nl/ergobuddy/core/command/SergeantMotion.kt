@@ -10,7 +10,7 @@ import kotlin.math.sin
 enum class CommandMood { MEASURING, ORDER, DONE, HEARD, FOOLED, MISSED }
 
 /**
- * The pose of the sergeant as numbers, in the coordinates of his drawing (150 x 160), so that a change of mood can be mixed and nothing jumps.
+ * The pose of the sergeant as numbers, in the coordinates of his drawing (150 x 250, standing), so that a change of mood can be mixed and nothing jumps.
  * Everything is written into an array of the caller.
  */
 object SergeantMotion {
@@ -48,7 +48,17 @@ object SergeantMotion {
 
     /** The lines of sound next to the megaphone or whistle: 0..1. */
     const val SOUND = 14
-    const val SIZE = 15
+
+    /** The other hand, on the far side from the megaphone. */
+    const val OFF_X = 15
+    const val OFF_Y = 16
+
+    /** Bent knees: how far the upper body is down. */
+    const val CROUCH = 17
+    const val SIZE = 18
+
+    /** How often he slaps his knee, per second, while he laughs. */
+    const val SLAPS_PER_S = 2.2f
 
     /** How long he calls an order: the same for every order. */
     const val CALL_MS = 1800L
@@ -79,8 +89,8 @@ object SergeantMotion {
                 // from calling (the megaphone up, the mouth going with the words) to waiting (lowered, watching), in one movement
                 val lowered = if (still) 0f else smooth((since - CALL_MS) / LOWER_MS.toFloat())
                 val calling = 1f - lowered
-                out[HAND_X] = 112f + 8f * lowered
-                out[HAND_Y] = 84f + 28f * lowered
+                out[HAND_X] = 112f + 16f * lowered
+                out[HAND_Y] = 84f + 66f * lowered
                 out[MOUTH] = if (still) 1f else (0.7f + 0.3f * wave(t * 4.5f)) * calling
                 out[SOUND] = calling
                 out[BROW] = 1f - 0.4f * lowered
@@ -90,20 +100,26 @@ object SergeantMotion {
                 }
             }
             CommandMood.DONE -> {
-                out[HAND_X] = 124f
-                out[HAND_Y] = 88f
+                out[HAND_X] = 132f
+                out[HAND_Y] = 94f
+                // the other hand on his hip
+                out[OFF_X] = 36f
+                out[OFF_Y] = 154f
                 out[THUMB] = 1f
                 out[SMILE] = 1f
                 if (!still && t < 1f) {
                     // the thumb pumps twice
-                    out[HAND_Y] = 88f - 9f * abs(wave(t))
+                    out[HAND_Y] = 94f - 9f * abs(wave(t))
                     out[BODY_Y] = -2f * abs(wave(t))
                 }
             }
             CommandMood.HEARD -> {
                 out[SMILE] = 1f
-                out[HAND_X] = 122f
-                out[HAND_Y] = 96f
+                // the hands calmly on the hips
+                out[HAND_X] = 108f
+                out[HAND_Y] = 156f
+                out[OFF_X] = 34f
+                out[OFF_Y] = 156f
                 if (!still && t < HEARD_NODS_S) {
                     // three calm nods with the eyes half shut
                     val nod = abs(wave(t * 0.85f))
@@ -114,9 +130,15 @@ object SergeantMotion {
             CommandMood.FOOLED -> {
                 out[LAUGH] = 1f
                 out[TEARS] = 1f
-                out[HAND_X] = 92f
-                out[HAND_Y] = 136f
+                // bent over with laughing: one hand on his belly, the other slaps his knee
+                out[HAND_X] = 104f
+                out[HAND_Y] = 200f
+                out[OFF_X] = 62f
+                out[OFF_Y] = 142f
+                out[CROUCH] = 9f
                 if (!still) {
+                    out[HAND_Y] = 200f - 22f * abs(wave(t * SLAPS_PER_S / 2f))
+                    out[HAND_X] = 104f + 14f * abs(wave(t * SLAPS_PER_S / 2f))
                     out[HEAD_Y] = 2.5f * wave(t * 3.2f)
                     out[BODY_Y] = 1.5f * wave(t * 3.2f + 0.2f)
                     out[HEAD_X] = 1.5f * wave(t * 1.1f)
@@ -125,6 +147,10 @@ object SergeantMotion {
             CommandMood.MISSED -> {
                 out[SMILE] = -1f
                 out[BROW] = 0.4f
+                out[HAND_X] = 108f
+                out[HAND_Y] = 156f
+                out[OFF_X] = 34f
+                out[OFF_Y] = 156f
                 if (!still && t < 1.6f) out[HEAD_X] = 6f * wave(t * 1.6f) * (1f - t / 1.6f)
             }
         }
@@ -136,8 +162,10 @@ object SergeantMotion {
 
     private fun rest(out: FloatArray) {
         out.fill(0f, 0, SIZE)
-        out[HAND_X] = 118f
-        out[HAND_Y] = 120f
+        out[HAND_X] = 122f
+        out[HAND_Y] = 168f
+        out[OFF_X] = 18f
+        out[OFF_Y] = 168f
     }
 
     /** Now and then he takes the whistle to his mouth and blows. */
@@ -187,6 +215,6 @@ class SergeantAnimator {
     }
 
     companion object {
-        const val BLEND_MS = 260L
+        const val BLEND_MS = 380L
     }
 }
