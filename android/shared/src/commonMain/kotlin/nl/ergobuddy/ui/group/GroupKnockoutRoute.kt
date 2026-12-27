@@ -82,7 +82,7 @@ internal class BoardKnockoutField(
             while (true) {
                 val verdict = decided[step] ?: break
                 val target = verdict.target ?: break
-                out += Fall(step++, target, verdict.value)
+                out += Fall(step++, target.value, verdict.value)
             }
             return out
         }
