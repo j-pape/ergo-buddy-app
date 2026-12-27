@@ -141,8 +141,8 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
     val painter = remember { RowerPainter() }
     BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg).padding(input.insets)) {
         val width = maxWidth.value
-        val laneH = 39f * s
-        val top = 66f * s
+        val laneH = 36f * s
+        val top = 76f * s
         val from = 130f * s
         val span = width - from - 70f * s
         Column(Modifier.offset((14 * s).dp, (6 * s).dp)) {
@@ -185,7 +185,16 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
             Canvas(Modifier.offset(x.dp, (top - 4 * s).dp).size((3 * s).dp, (lanes.size * (laneH + 3 * s)).dp)) {
                 drawLine(Color(0xFFE8472F), Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), strokeWidth = 3 * s * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(8 * s * density, 6 * s * density)))
             }
-            Box(Modifier.offset((x - 60 * s).dp, (top - 18 * s).dp)) { GameText(stringResource(Res.string.ko_under_line), 10f, s, weight = FontWeight.Bold, color = Color(0xFFB32D1A)) }
+            Box(Modifier.offset((x - 60 * s).dp, (top - 15 * s).dp)) { GameText(stringResource(Res.string.ko_under_line), 10f, s, weight = FontWeight.Bold, color = Color(0xFFB32D1A)) }
+        }
+        // who has no lane of their own stays in sight as a dot, at their place on the same scale
+        val hidden = view.racers.filter { racer -> lanes.none { it.id == racer.id } }
+        if (hidden.isNotEmpty()) Canvas(Modifier.offset(0.dp, (top + lanes.size * (laneH + 3 * s)).dp).size(maxWidth, (10 * s).dp)) {
+            for (racer in hidden) {
+                val out = racer.id in fallen
+                val x = (from + (if (out) 0f else place(racer.value)) * span) * density
+                drawCircle(if (out) Palette.mute.copy(alpha = .35f) else RaceBoatColours[who(racer.id).colour.mod(RaceBoatColours.size)], 3.5f * s * density, Offset(x, size.height / 2))
+            }
         }
         // one message at the bottom, the most urgent
         val own = view.racers.firstOrNull { who(it.id).you }

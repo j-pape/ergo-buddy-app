@@ -729,7 +729,13 @@ class GroupController(
             val startAt = session.startAtMs?.takeIf { running.client.clock.isSet }
             plannedStartLocalMs = startAt?.let { running.client.clock.localAt(it) }
             val started = startAt?.takeIf { now >= it }
-            _run.value = if (startAt != null) session.startSeq ?: 0 else 0
+            val play = if (startAt != null) session.startSeq ?: 0 else 0
+            if (play != _run.value) {
+                // once more: nothing of the play before is shown while the new one counts down
+                _race.value = null
+                _rounds.value = null
+                _run.value = play
+            }
             // Touwtrekken: whoever comes into the lobby gets a team from the starter's phone
             if (joined && startAt == null && running.live?.game == Game.Tug) teams(running, session.members(now).map { it.id }, all = false)
             running.live?.let { _board.value = boardOf(running, it, now) }

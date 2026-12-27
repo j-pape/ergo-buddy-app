@@ -89,6 +89,7 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
             report = controller::report, startsInMs = controller::startsInMs, releaseHoldMs = HOLD_MS,
         )
     }
+    OnceMore(controller, run, keep = svm::save, reopen = vm::openGroupSlingshot)
     val rounds by controller.rounds.collectAsState()
     val ui by svm.ui.collectAsState()
     // the release waits (at most 1,5 s) until most distances of the round are in, so that the stones leave together
@@ -121,7 +122,7 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
                 }
             },
             onStop = controller::leave,
-            result = { own, save, discard -> GroupSlingshotResult(rounds, own, save, discard) },
+            result = { own, save, discard -> AgainFooter(controller, keep = svm::save) { GroupSlingshotResult(rounds, own, save, discard) } },
             place = place,
         ),
     )

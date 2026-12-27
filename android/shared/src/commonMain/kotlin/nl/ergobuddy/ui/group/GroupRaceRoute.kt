@@ -81,6 +81,7 @@ fun GroupRaceRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
         )
     }
     LaunchedEffect(rvm) { controller.rowing(rvm.track) }
+    OnceMore(controller, run, keep = { if (rvm.ui.value.result?.game?.complete == true) rvm.save() }, reopen = vm::openGroupRace)
     val race by controller.race.collectAsState()
     val you = stringResource(Res.string.race_you)
     val words = LaneWords(
@@ -109,7 +110,9 @@ fun GroupRaceRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
             lanes = { own -> lanes(course, race, own.race, you, words) },
             line = race?.let { line(course, it, ui.race, trend) },
             onStop = controller::leave,
-            result = { own, landscape, save, discard -> GroupRaceResult(course, race, own, landscape, save, discard) },
+            result = { own, landscape, save, discard ->
+                AgainFooter(controller, keep = { if (own.game.complete) rvm.save() }) { GroupRaceResult(course, race, own, landscape, save, discard) }
+            },
         ),
     )
 }
