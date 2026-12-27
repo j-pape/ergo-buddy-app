@@ -55,7 +55,7 @@ private const val BOT = 330f
 private const val SUB_X = 190f
 
 /** The depth (0 to 100) on the design height. */
-private fun yOf(depth: Float) = TOP + depth / 100f * (BOT - TOP)
+internal fun yOf(depth: Float) = TOP + depth / 100f * (BOT - TOP)
 
 /** The effort the gauge goes from (bottom) to (top), as share of the FTP: the same limits as the engine. */
 private const val GAUGE_LOW = 45.0
@@ -470,15 +470,16 @@ private fun drawChest(d: DrawScope, x: Float, y: Float, u: Float) {
 }
 
 /** The submarine at ([x], [y]): the propeller is behind it (left), the window in front (right), because it sails to the right. */
-private fun drawSub(d: DrawScope, x: Float, y: Float, u: Float, body: Color) {
+internal fun drawSub(d: DrawScope, x: Float, y: Float, u: Float, body: Color, alpha: Float = 1f) {
     with(d) {
+        val Ink = Ink.copy(alpha = alpha)
         drawRect(Ink, Offset(x - 12f * u, y - 22f * u), Size(4f * u, 8f * u))
         drawRect(Ink, Offset(x - 12f * u, y - 22f * u), Size(14f * u, 3.5f * u))
-        drawOval(body, Offset(x - 38f * u, y - 15f * u), Size(76f * u, 30f * u))
+        drawOval(body.copy(alpha = alpha), Offset(x - 38f * u, y - 15f * u), Size(76f * u, 30f * u))
         drawOval(Ink, Offset(x - 38f * u, y - 15f * u), Size(76f * u, 30f * u), style = Stroke(3f * u))
-        drawCircle(Color(0xFFD9F0FF), 7f * u, Offset(x + 18f * u, y - 1f * u))
+        drawCircle(Color(0xFFD9F0FF).copy(alpha = alpha), 7f * u, Offset(x + 18f * u, y - 1f * u))
         drawCircle(Ink, 7f * u, Offset(x + 18f * u, y - 1f * u), style = Stroke(2.5f * u))
-        drawCircle(Color(0xFFD9F0FF), 4f * u, Offset(x - 2f * u, y))
+        drawCircle(Color(0xFFD9F0FF).copy(alpha = alpha), 4f * u, Offset(x - 2f * u, y))
         drawCircle(Ink, 4f * u, Offset(x - 2f * u, y), style = Stroke(2.5f * u))
         drawLine(Ink, Offset(x - 38f * u, y), Offset(x - 48f * u, y - 8f * u), 3f * u)
         drawLine(Ink, Offset(x - 38f * u, y), Offset(x - 48f * u, y + 8f * u), 3f * u)
