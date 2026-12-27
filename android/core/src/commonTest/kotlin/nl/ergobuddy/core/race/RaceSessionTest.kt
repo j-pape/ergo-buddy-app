@@ -114,4 +114,26 @@ class RaceSessionTest {
         assertEquals(RaceCamera.MAX_WIDTH_M, RaceCamera.window(listOf(500.0, 1500.0), 2000).width, 1e-9)
         assertEquals(25, RaceCamera.tickEvery(w))
     }
+
+    @Test
+    fun withOthersTheCameraFollowsTheOwnBoatWhoeverStoppedOrRanAway() {
+        for (own in listOf(60.0, 300.0, 760.0, 1400.0, 1990.0)) {
+            val others = listOf(own, 0.0, own - 700, own + 900, own - 30, own + 15).map { it.coerceIn(0.0, 2000.0) }
+            val w = RaceCamera.window(others, 2000, own = own)
+            val at = (own - w.lo) / w.width
+            assertTrue(at in 0.25 - 1e-9..0.9 + 1e-9, "own at $own shows at $at of $w")
+            assertTrue(w.width <= RaceCamera.MAX_WIDTH_M, "$w")
+        }
+        // who is far away does not widen the view
+        assertEquals(RaceCamera.WIDTH_M, RaceCamera.window(listOf(1500.0, 1490.0, 760.0), 2000, own = 1500.0).width, 1e-9)
+    }
+
+    @Test
+    fun inSecondsTheOwnBoatStaysInViewToo() {
+        for ((own, others) in listOf(0.0 to listOf(0.0, 2.0, 300.0), 12.0 to listOf(0.0, 4.0, 12.0, 400.0), 90.0 to listOf(0.0, 90.0, 91.0))) {
+            val w = RaceCamera.timeWindow(others, own)
+            val at = (-own - w.lo) / w.width
+            assertTrue(at in 0.25..0.9, "own $own s behind shows at $at of $w")
+        }
+    }
 }
