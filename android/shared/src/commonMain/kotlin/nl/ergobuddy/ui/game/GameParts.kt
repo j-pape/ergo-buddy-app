@@ -71,3 +71,41 @@ fun GameHoldButton(label: String, s: Float, onHold: () -> Unit, holdMs: Long = 2
         }
     }
 }
+
+/** The little signs of the game screens, drawn as shapes: a text character such as a triangle or a check mark can come out as a coloured emoji on a phone. */
+enum class GameMark { UP, DOWN, LEFT, RIGHT, CHECK, HEART }
+
+@Composable
+fun GameMarkIcon(mark: GameMark, size: androidx.compose.ui.unit.Dp, color: Color = Palette.ink, modifier: Modifier = Modifier) {
+    androidx.compose.foundation.Canvas(modifier.size(size)) {
+        val w = this.size.width; val h = this.size.height
+        val p = androidx.compose.ui.graphics.Path()
+        when (mark) {
+            GameMark.UP -> { p.moveTo(w / 2, h * .12f); p.lineTo(w * .92f, h * .88f); p.lineTo(w * .08f, h * .88f); p.close(); drawPath(p, color) }
+            GameMark.DOWN -> { p.moveTo(w / 2, h * .88f); p.lineTo(w * .92f, h * .12f); p.lineTo(w * .08f, h * .12f); p.close(); drawPath(p, color) }
+            GameMark.LEFT -> { p.moveTo(w * .12f, h / 2); p.lineTo(w * .88f, h * .08f); p.lineTo(w * .88f, h * .92f); p.close(); drawPath(p, color) }
+            GameMark.RIGHT -> { p.moveTo(w * .88f, h / 2); p.lineTo(w * .12f, h * .08f); p.lineTo(w * .12f, h * .92f); p.close(); drawPath(p, color) }
+            GameMark.CHECK -> {
+                val sw = w * .16f
+                drawLine(color, androidx.compose.ui.geometry.Offset(w * .14f, h * .54f), androidx.compose.ui.geometry.Offset(w * .4f, h * .8f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+                drawLine(color, androidx.compose.ui.geometry.Offset(w * .4f, h * .8f), androidx.compose.ui.geometry.Offset(w * .88f, h * .2f), sw, androidx.compose.ui.graphics.StrokeCap.Round)
+            }
+            GameMark.HEART -> {
+                p.moveTo(w / 2, h * .9f)
+                p.cubicTo(w * -.15f, h * .5f, w * .12f, h * .02f, w / 2, h * .3f)
+                p.cubicTo(w * .88f, h * .02f, w * 1.15f, h * .5f, w / 2, h * .9f)
+                p.close(); drawPath(p, color)
+            }
+        }
+    }
+}
+
+/** A sign and a text next to each other; [markFirst] false puts the sign after the text. */
+@Composable
+fun GameMarked(mark: GameMark, text: String, size: Float, s: Float, color: Color = Palette.ink, markFirst: Boolean = true, weight: FontWeight = FontWeight.Bold) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((size * .3f * s).dp)) {
+        if (markFirst) GameMarkIcon(mark, (size * .8f * s).dp, color)
+        GameText(text, size, s, weight = weight, color = color)
+        if (!markFirst) GameMarkIcon(mark, (size * .8f * s).dp, color)
+    }
+}

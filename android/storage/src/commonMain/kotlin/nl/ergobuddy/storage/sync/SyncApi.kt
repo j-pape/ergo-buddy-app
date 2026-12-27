@@ -79,6 +79,22 @@ data class SessionUpload(
     val heartRateSource: String?,
     val blocks: List<BlockUpload>,
     val series: SeriesUpload?,
+    /** What a game added; only while the server announced the game (contract 1.2), and never for a race that was not rowed to the end. */
+    val game: GameUpload? = null,
+)
+
+/** The result of a race as the contract has it (`RaceGame`): no names of others, no group rows, no checkpoints. */
+data class GameUpload(
+    val type: String,
+    val v: Int,
+    val course: String,
+    val timeMs: Long,
+    /** Only for broken-2000: the hard 1000 m and the hard 500 m. */
+    val legs: List<Long>?,
+    val completed: Boolean,
+    val gap: Boolean,
+    /** PM5, WATERROWER or OTHER. */
+    val machine: String?,
 )
 
 data class BlockUpload(
@@ -105,6 +121,8 @@ data class ProfileSnapshot(
     val maxHeartRateEstimated: Boolean?,
     val restingHeartRate: Int?,
     val heartRateZoneLowerBounds: List<Int>?,
+    /** VROUW, MAN or ONBEKEND; only while the server named `sex` in `profileFields` (contract 1.2), else null and not sent. */
+    val sex: String? = null,
 )
 
 /** A write of a schedule: [document] (JSON text) and/or [state]; at least one. [baseVersion] 0 for a schedule the server does not have yet. */
@@ -114,7 +132,18 @@ data class ScheduleSaved(val version: Int)
 
 data class FavoriteChange(val workoutId: String, val favorite: Boolean)
 
-data class ChangesPage(val changes: List<RemoteChange>, val cursor: String, val hasMore: Boolean, val heartRateConsent: Boolean)
+data class ChangesPage(
+    val changes: List<RemoteChange>,
+    val cursor: String,
+    val hasMore: Boolean,
+    val heartRateConsent: Boolean,
+    /** Profile fields the server asks for beyond the usual ones (contract 1.2); empty for an older server. */
+    val profileFields: Set<String> = emptySet(),
+    /** Since when it asks; a new value means: send the profile again. */
+    val profileFieldsSince: String? = null,
+    /** The games whose result a session may carry, with the highest version understood; empty for an older server. */
+    val games: Map<String, Int> = emptyMap(),
+)
 
 sealed interface RemoteChange {
     data class Workout(

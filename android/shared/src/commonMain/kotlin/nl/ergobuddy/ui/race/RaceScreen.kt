@@ -118,12 +118,17 @@ fun RaceScreen(
     onUseDemo: () -> Unit = {},
     onRetry: () -> Unit = {},
     group: GroupRaceLine? = null,
+    /** The safe area of the device: the background runs to the edges of the screen, the texts and tiles stay inside this. */
+    insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val mood = mood(ui)
     BoxWithConstraints(modifier.fillMaxSize().background(Palette.bg)) {
-        val s = minOf(maxWidth.value / 822f, maxHeight.value / 369f).coerceIn(0.55f, 1.8f)
+        val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
+        val inW = maxWidth - insets.calculateLeftPadding(ld) - insets.calculateRightPadding(ld)
+        val inH = maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding()
+        val s = minOf(inW.value / 822f, inH.value / 369f).coerceIn(0.55f, 1.8f)
         val bg = when (mood) { Mood.SPRINT -> Sprint; Mood.EASY -> EasyBg; Mood.FINISH -> FinishBg; Mood.PLAIN -> Palette.bg }
-        Box(Modifier.fillMaxSize().background(bg).padding(horizontal = (14 * s).dp, vertical = (10 * s).dp)) {
+        Box(Modifier.fillMaxSize().background(bg).padding(insets).padding(horizontal = (14 * s).dp, vertical = (10 * s).dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                 Column(Modifier.weight(0.69f).fillMaxHeight()) {
                     Header(ui, mood, s, group)
@@ -227,7 +232,7 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
             ui.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
                 val tenths = (abs(t) * 10).roundToInt()
                 val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
-                T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+                nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
             }
         }
     } else if (!ui.ghostPresent && mood != Mood.FINISH) {
@@ -255,7 +260,7 @@ private fun GroupStatement(line: GroupRaceLine, s: Float) {
     else line.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
         val tenths = (abs(t) * 10).roundToInt()
         val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
-        T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+        nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
     }
 }
 

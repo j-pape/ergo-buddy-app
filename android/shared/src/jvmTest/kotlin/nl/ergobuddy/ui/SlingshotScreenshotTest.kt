@@ -102,6 +102,10 @@ class SlingshotScreenshotTest : ViewModelTestBase() {
         val st5 = s5.engine.state(s5.now)
         assertTrue(kotlin.math.abs(s5.visual.pull.px - nl.ergobuddy.core.slingshot.SlingshotModel.pxOf(st5.total.toDouble())) < 12.0 * st5.strokes, "pull ${s5.visual.pull.px} total ${st5.total} strokes ${st5.strokes}")
         both("trekken-5", s5, s5.ui())
+        // an iPhone in landscape: the notch on one side, the home indicator below; the sky and the ground still run to the edges
+        shot("trekken-5-iphone-852x393", 852, 393) {
+            SlingshotScreen(s5.ui(), s5.visual, now = { s5.now }, startMs = { go }, onStop = {}, onUseDemo = {}, onRetry = {}, insets = androidx.compose.foundation.layout.PaddingValues(start = 59.dp, top = 0.dp, end = 59.dp, bottom = 21.dp))
+        }
         both("trekken-5-tekst200", s5, s5.ui(), fontScale = 2f)
         // round 1, no ghost, nearly at the end of the pull, and in the hold
         val s1 = Sim(null, go)

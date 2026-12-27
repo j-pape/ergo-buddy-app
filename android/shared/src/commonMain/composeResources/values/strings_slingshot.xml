@@ -2,7 +2,7 @@
 <resources>
     <!-- Slingshot. Texts of the approved design (designs/slingshot/definitief/README.md, "Teksten ter goedkeuring"); the ones marked (proposal) are new. -->
     <string name="slingshot_title">Slingshot</string>
-    <string name="slingshot_entry">Trek de katapult met elke haal verder terug en schiet hem zo ver mogelijk weg. 10 rondes. Hoe ver je schiet, zie je pas als hij landt.</string>
+    <string name="slingshot_entry">Zo ver mogelijk</string>
     <string name="slingshot_open">Kies Slingshot</string>
     <string name="slingshot_sub">30 seconden vol gas, dan vliegt je schot.</string>
     <string name="slingshot_rules">Roei 30 seconden zo hard je kunt: elke haal trekt de katapult verder terug. Daarna vliegt je steen. 10 rondes, de score is het totaal.</string>

@@ -2,6 +2,10 @@ package nl.ergobuddy.storage.sync
 
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.profile.Pace
+import nl.ergobuddy.core.profile.Sex
+import nl.ergobuddy.core.race.RaceCourse
+import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceMachine
 import nl.ergobuddy.core.profile.PowerZones
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.civilDateOf
@@ -21,7 +25,7 @@ private const val MAX_VALUE = 65_534
  * What is sent about a session. Without [heartRateConsent] no heart rate value goes along, neither as a number nor as the bounds in a heart rate
  * target text. The split is derived from the watts, as everywhere (decision G6).
  */
-fun sessionUpload(record: SessionRecord, samples: List<SamplePoint>, heartRateConsent: Boolean): SessionUpload {
+fun sessionUpload(record: SessionRecord, samples: List<SamplePoint>, heartRateConsent: Boolean, games: Map<String, Int> = emptyMap()): SessionUpload {
     fun hr(v: Int?) = v.takeIf { heartRateConsent }
     val points = samples.take(MAX_POINTS)
     fun column(f: (SamplePoint) -> Int?) = points.map { p -> f(p)?.coerceIn(0, MAX_VALUE) }
@@ -54,11 +58,35 @@ fun sessionUpload(record: SessionRecord, samples: List<SamplePoint>, heartRateCo
         } else {
             SeriesUpload(points.map { it.tSec }, column { it.powerW }, column { it.spm }, if (heartRateConsent) column { it.heartRate } else null)
         },
+        game = gameUpload(record, games),
+    )
+}
+
+/** The marker that says a session went out with its game: what the server announced and the app that sent it (an update sends it again once). */
+fun gameMarker(games: Map<String, Int>, appVersion: String): String? = games["race"]?.takeIf { it >= 1 }?.let { "race:$it@$appVersion" }
+
+/**
+ * The game of a session for the server, or null: when the server did not announce the game, for a race that was not rowed to the end (it has no time),
+ * or for something this version cannot map. Only the result goes: not the names of others, the group rows or the checkpoints.
+ */
+fun gameUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
+    if ((games["race"] ?: 0) < 1) return null
+    val race = RaceGame.from(record.game) ?: return null
+    val course = RaceCourse.byId(race.course) ?: return null
+    val time = race.scoredMs?.takeIf { race.complete } ?: return null
+    val legs = if (course.isBroken) {
+        // the hard parts only; the easy part in between has no place on a scoreboard
+        race.legMs.filterIndexed { i, _ -> course.legs.getOrNull(i)?.hard == true }.takeIf { it.size == 2 }
+    } else null
+    return GameUpload(
+        type = "race", v = 1, course = course.id, timeMs = time, legs = legs, completed = true, gap = race.dataGap,
+        // kept with the race when it was rowed; a race from before that has no name to tell a WaterRower by, so it is OTHER
+        machine = race.machine ?: RaceMachine.OTHER,
     )
 }
 
 /** What the site shows under "FTP en zones", and nothing else. */
-fun profileSnapshot(profile: UserProfile, heartRateConsent: Boolean, nowMs: Long): ProfileSnapshot {
+fun profileSnapshot(profile: UserProfile, heartRateConsent: Boolean, nowMs: Long, fields: Set<String> = emptySet()): ProfileSnapshot {
     val year = civilDateOf(nowMs).year
     val ftp = profile.effectiveFtp()
     val maxHr = profile.effectiveMaxHr(year)
@@ -72,5 +100,7 @@ fun profileSnapshot(profile: UserProfile, heartRateConsent: Boolean, nowMs: Long
         maxHeartRateEstimated = maxHr.estimated.takeIf { heartRateConsent },
         restingHeartRate = profile.restHr.takeIf { heartRateConsent },
         heartRateZoneLowerBounds = if (heartRateConsent) profile.heartRateZones(year).lowerBounds else null,
+        // only while the server asks for it (who takes part in the scoreboard); otherwise the sex stays on the phone
+        sex = if ("sex" in fields) (profile.sex?.name ?: Sex.ONBEKEND.name) else null,
     )
 }

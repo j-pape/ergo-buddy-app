@@ -193,6 +193,10 @@ class SyncEngine(
         var deleted = 0
         var received = 0
         var rejected = 0
+        /** What the last changes page said (contract 1.2). */
+        var profileFields: Set<String> = emptySet()
+        var profileFieldsSince: String? = null
+        var games: Map<String, Int> = emptyMap()
     }
 
     private suspend fun run(force: Boolean): SyncResult {
@@ -218,6 +222,8 @@ class SyncEngine(
             pushProfile(run, force)
             pushSchedules(run, force)
             pushDeletions(run, force)
+            // a game named for the first time (or after an update): the sessions that went without it go again
+            gameMarker(run.games, device.appVersion)?.let { dao.requeueGameSessions(accountId, it, "%\"type\":\"race\"%") }
             pushSessions(run, force)
             update { it.copy(failures = 0, notBefore = 0, lastSyncAt = clock(), lastError = null, upgradeBlockedVersion = null) }
             SyncResult.Done(run.sent, run.deleted, run.received, run.rejected)
@@ -243,6 +249,9 @@ class SyncEngine(
                 is ApiResult.Success -> {
                     val page = result.value
                     if (!apply(run, page)) throw Stop(SyncResult.NotLinked)
+                    run.profileFields = page.profileFields
+                    run.profileFieldsSince = page.profileFieldsSince
+                    run.games = page.games
                     // a server that keeps saying "more" without moving on must not keep us here
                     if (!page.hasMore || page.cursor == cursor) return
                     cursor = page.cursor
@@ -378,8 +387,9 @@ class SyncEngine(
     private suspend fun pushProfile(run: Run, force: Boolean) {
         val profile = profiles.get() ?: return
         val consent = dao.account()?.heartRateConsent ?: false
-        val snapshot = profileSnapshot(profile, consent, clock())
-        val value = snapshot.toString()
+        val snapshot = profileSnapshot(profile, consent, clock(), run.profileFields)
+        // the profile goes again whenever what the server asks for changed, also when the sex itself did not (contract 1.2)
+        val value = snapshot.toString() + "|" + run.profileFields.sorted().joinToString(",") + "|" + (run.profileFieldsSince ?: "")
         val previous = dao.item(run.accountId, SyncKind.PROFILE, SyncKind.PROFILE_ID)
         // unchanged since it was sent or refused (a refusal is tried again by a newer app: requeueRejected makes it pending)
         if (previous?.sentValue == value && previous.state != SyncState.PENDING_UPSERT) return
@@ -528,12 +538,15 @@ class SyncEngine(
             val samples = runCatching { sessions.loadSamples(entity.id) }.getOrElse { if (it is CancellationException) throw it else emptyList() }
             val account = dao.account()
             if (account?.accountId != run.accountId) throw Stop(SyncResult.NotLinked)
-            val upload = sessionUpload(stored.record, samples, account.heartRateConsent)
+            val upload = sessionUpload(stored.record, samples, account.heartRateConsent, run.games)
             // from here on the server may have it, so a deletion has to be told; 0 = it was deleted while being read
             if (dao.markSending(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT) == 0) continue
             when (val result = call { api.putSession(run.token, item.entityId, upload) }) {
                 is ApiResult.Success -> {
                     dao.finish(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT, SyncState.SENT, null, null)
+                    // remember that it went with its game, so that it is not sent again for the same announcement
+                    dao.setSentValue(run.accountId, item.kind, item.entityId, // also for a race that has no result to send (stopped): it was looked at under this announcement, so it is not queued again and again
+                    if (stored.record.game?.type == "race") gameMarker(run.games, device.appVersion) else null)
                     run.sent++
                 }
                 is ApiResult.Failure ->

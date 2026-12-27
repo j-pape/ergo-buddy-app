@@ -34,6 +34,14 @@ import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
+/** The stone of somebody else in a group: flies with the own one, [metres] far; [flag] = its landing gets a flag, else a dot. */
+class GroupStone(val id: String, val metres: Int, val colour: Color, val initials: String, val flag: Boolean) {
+    private var made: SlingshotModel.Shot? = null
+
+    /** Its flight from the same pull as the own stone. */
+    internal fun shot(px: Double): SlingshotModel.Shot = made?.takeIf { it.px == px } ?: SlingshotModel.Shot(px, maxOf(1.0, metres.toDouble())).also { made = it }
+}
+
 /** What the painter shows in one frame. [t] is the time to the release in seconds (negative while pulling), as in the model of the design. */
 class SlingshotFrameInput {
     var t = -3.0
@@ -49,6 +57,9 @@ class SlingshotFrameInput {
     /** The ghost of the previous attempt (the pull length it had at this moment), or null. */
     var ghostPx: Double? = null
     var ghostAlpha = 1f
+    /** A group: the others' stones of this shot, and who of them left together with the own one (the rest is only seen where it lands). */
+    var others: List<GroupStone> = emptyList()
+    var inFlight: Set<String> = emptySet()
 }
 
 /**
@@ -56,6 +67,7 @@ class SlingshotFrameInput {
  * canvas. One instance per screen; nothing is allocated per frame (paths, stones and the camera are reused).
  */
 class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compose.ui.text.font.FontFamily?) {
+    private val family = font
     private val cam = SlingshotModel.Camera()
     private val stone = SlingshotModel.Stone()
     private val tmp = SlingshotModel.Stone()
@@ -124,6 +136,42 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
     private fun DrawScope.stroke(c: Color, w: Float, x1: Float, y1: Float, x2: Float, y2: Float, cap: StrokeCap) =
         drawLine(c, Offset(x1, y1), Offset(x2, y2), strokeWidth = w, cap = cap)
 
+    private val initialLabels = HashMap<String, androidx.compose.ui.text.TextLayoutResult>()
+
+    private fun initials(text: String) = initialLabels.getOrPut(text) { measurer.measure(text, TextStyle(fontFamily = family, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = ink, textAlign = TextAlign.Center)) }
+
+    /** The others of a group: small stones with initials in the air; where they land a flag (the top three and the neighbours) or a dot. */
+    private fun DrawScope.others(f: SlingshotFrameInput, own: SlingshotModel.Shot, t: Double, rs: Float, gy: Float) {
+        var flags = 0
+        for (other in f.others) {
+            val shot = other.shot(own.px)
+            val landed = t >= shot.landingT
+            if (!landed && other.id !in f.inFlight) continue
+            SlingshotModel.stoneAt(shot, maxOf(0.0, t), f.reduced, tmp)
+            val x = SlingshotModel.screenX(cam, tmp.x).toFloat()
+            val y = SlingshotModel.screenY(cam, tmp.y).toFloat()
+            val r = rs * .62f
+            if (!landed) {
+                drawCircle(other.colour, r, Offset(x, y))
+                drawCircle(ink, r, Offset(x, y), style = Stroke(1.6f))
+                if (r > 6f) label(initials(other.initials), x, y - 6f, ink, 1f, center = true)
+                continue
+            }
+            val lx = SlingshotModel.screenX(cam, shot.d).toFloat()
+            if (!other.flag) {
+                drawCircle(other.colour, 4.5f, Offset(lx, gy - 5f))
+                drawCircle(ink, 4.5f, Offset(lx, gy - 5f), style = Stroke(1.2f))
+                continue
+            }
+            // flags of different heights, so that near landings stay readable
+            val h = 34f + 17f * (flags++ % 3)
+            drawLine(ink, Offset(lx, gy), Offset(lx, gy - h), 2.2f, StrokeCap.Round)
+            path.reset(); path.moveTo(lx, gy - h); path.lineTo(lx + 28, gy - h); path.lineTo(lx + 23, gy - h + 8); path.lineTo(lx + 28, gy - h + 16); path.lineTo(lx, gy - h + 16); path.close()
+            drawPath(path, other.colour); drawPath(path, ink, style = Stroke(1.6f, join = StrokeJoin.Round))
+            label(initials(other.initials), lx + 11, gy - h + 2, ink, 1f, center = true)
+        }
+    }
+
     /** Draws a frame in the area of the canvas: the scene of 822 x 369 design units is centred, sky and ground run on to the edges. */
     fun DrawScope.paint(f: SlingshotFrameInput) {
         val u = min(size.width / 822f, size.height / 369f)
@@ -135,7 +183,7 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
         if (fl != null) fl.camera(t, cam) else { cam.z = SlingshotModel.Z0; cam.cx = (SlingshotModel.SCR_CX - SlingshotModel.FORK_SX0) / SlingshotModel.Z0; cam.gy = SlingshotModel.GYS0; cam.k = 1.0; cam.rs = 22.0 }
         val z = cam.z; val k = cam.k; val sc = (z / SlingshotModel.Z0).toFloat()
         // the sky fills the whole area; the scene of 822 x 369 design units sits in the middle of it
-        drawRect(Brush.verticalGradient(listOf(Color(0xFFCFE6FF), Color(0xFFEAF3FF), Color(0xFFFFF1DE)), oy, oy + 369f * u))
+        drawRect(Brush.verticalGradient(listOf(Color(0xFFCFE6FF), Color(0xFFEAF3FF), Color(0xFFFFF1DE)), oy, oy + 369f * u), Offset(-3000f, -3000f), Size(size.width + 6000f, size.height + 6000f))
         translate(ox, oy) {
         scale(u, u, Offset.Zero) {
             val gy = cam.gy.toFloat()
@@ -204,6 +252,7 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
                     a += .07
                 }
             }
+            if (fl != null && shot != null && f.others.isNotEmpty()) others(f, shot, t, rs, gy)
             stone(sxStone, syStone, rs, false)
             // dust and the flag at the landing
             if (fl != null && shot != null) {
@@ -216,7 +265,8 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
                     val h = 86f * grow
                     drawLine(ink, Offset(lx, gy), Offset(lx, gy - h), 3.4f, StrokeCap.Round)
                     path.reset(); path.moveTo(lx, gy - h); path.lineTo(lx + 38, gy - h); path.lineTo(lx + 31, gy - h + 11); path.lineTo(lx + 38, gy - h + 22); path.lineTo(lx, gy - h + 22); path.close()
-                    drawPath(path, Color(0xFFFF9A4A)); drawPath(path, ink, style = Stroke(2.2f, join = StrokeJoin.Round))
+                    // in a group the own flag is the yellow of the own row: orange is somebody else's colour there
+                    drawPath(path, if (f.others.isEmpty()) Color(0xFFFF9A4A) else Color(0xFFFFC84A)); drawPath(path, ink, style = Stroke(2.2f, join = StrokeJoin.Round))
                     label(jijLabel, lx + 4, gy - h + 4, ink, 1f, center = false)
                 }
             }

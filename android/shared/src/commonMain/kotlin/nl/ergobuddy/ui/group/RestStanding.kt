@@ -124,12 +124,11 @@ private fun StandingRow(row: RestRow, height: Float, detail: Boolean) {
                 val now = row.rank
                 if (before != null && now != null) {
                     // an arrow and words or numbers: never a colour alone
-                    val arrow = if (now < before) "↑" else "↓"
-                    Txt(
-                        if (detail) "$arrow " + stringResource(Res.string.grp_moved, before, now) else arrow, sized(16f),
-                        Modifier.padding(end = du(12f)), weight = FontWeight.Bold,
-                        color = if (row.you) Color.White else if (now < before) Palette.good else Palette.high, maxLines = 1,
-                    )
+                    val markColor = if (row.you) Color.White else if (now < before) Palette.good else Palette.high
+                    androidx.compose.foundation.layout.Row(Modifier.padding(end = du(12f)), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(du(4f))) {
+                        nl.ergobuddy.ui.game.GameMarkIcon(if (now < before) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, du(14f), markColor)
+                        if (detail) Txt(stringResource(Res.string.grp_moved, before, now), sized(16f), weight = FontWeight.Bold, color = markColor, maxLines = 1)
+                    }
                 }
                 Txt("${row.percent}%", sized(19f), weight = FontWeight.Bold, color = ink, maxLines = 1)
             }

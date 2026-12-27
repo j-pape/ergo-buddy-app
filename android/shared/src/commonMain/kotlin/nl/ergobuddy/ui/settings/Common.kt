@@ -63,8 +63,16 @@ fun PageHeader(
 
 /** Scrollable page body. */
 @Composable
-fun PageBody(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+fun PageBody(modifier: Modifier = Modifier, bottom: (@Composable () -> Unit)? = null, content: @Composable () -> Unit) {
+    if (bottom == null) {
+        Column(modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+    } else {
+        // the main button(s) stay in view at the bottom, the page scrolls above them
+        Column(modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { bottom() }
+        }
+    }
 }
 
 /** Two cards next to each other in landscape, stacked in portrait. */

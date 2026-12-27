@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bingo with a group (designs/bingo/definitief: wachtruimte, rust-stand, stand-20, eindstand); the privacy sentence is the approved one of the /groep page. -->
+<resources>
+    <string name="gbi_winner">Niveau %1$s · de meeste punten wint</string>
+    <string name="gbi_rules">Iedereen krijgt hetzelfde doel.</string>
+    <string name="gbi_name_note">Anderen zien je roepnaam, je punten en hoeveel bingo’s je achter elkaar hebt. Geen hartslag, gewicht of watt.</string>
+    <string name="gbi_stand_after">Stand na ronde %1$d · jij %2$de van %3$d</string>
+    <string name="gbi_title_many">Rust · de stand · %1$d roeiers</string>
+    <string name="gbi_round_plus">+%1$d ronde</string>
+    <string name="gbi_your_round_caps">JOUW RONDE</string>
+    <string name="gbi_round_place">punten in ronde %1$d · %2$de van %3$d</string>
+    <string name="gbi_won">Klaar! Je won met %1$d punten</string>
+    <!-- (proposal) -->
+    <string name="gbi_placed">Klaar! Je werd %1$de met %2$d punten</string>
+    <string name="gbi_sub">5 rondes · niveau %1$s</string>
+    <!-- (proposal) -->
+    <string name="gbi_own">%1$d bingo’s · langste reeks %2$d op rij</string>
+    <!-- (proposal) -->
+    <string name="gbi_provisional">Nog niet alle scores zijn binnen.</string>
+</resources>

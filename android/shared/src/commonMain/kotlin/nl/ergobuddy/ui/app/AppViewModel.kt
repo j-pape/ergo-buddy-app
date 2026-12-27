@@ -73,6 +73,7 @@ sealed interface Screen {
 
     /** Slingshot of a group, from its countdown to the standing. */
     data class GroupSlingshot(val run: Int) : Screen
+    data class GroupBingo(val run: Int) : Screen
 
     /** The Race game: choose a distance and an opponent. Only where the game is built in. */
     data object Race : Screen
@@ -82,6 +83,13 @@ sealed interface Screen {
 
     /** A race being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
     data class RaceRun(val run: Int, val demo: Boolean) : Screen
+
+    /** The Bingo game: its start page, with the level. */
+    data object Bingo : Screen
+
+    data object BingoPair : Screen
+
+    data class BingoRun(val run: Int, val demo: Boolean, val level: nl.ergobuddy.core.group.BingoLevel) : Screen
 
     /** The Slingshot game: its start page. Only where the games are built in. */
     data object Slingshot : Screen
@@ -290,6 +298,31 @@ class AppViewModel(
     /** After a race: back to the page where it was chosen (the best times are there). */
     fun leaveRace() { _screen.value = Screen.Race }
 
+    // ---- Bingo
+    private val _bingoLevel = MutableStateFlow(nl.ergobuddy.core.group.BingoLevel.MEDIUM)
+    val bingoLevel: StateFlow<nl.ergobuddy.core.group.BingoLevel> = _bingoLevel.asStateFlow()
+    fun setBingoLevel(level: nl.ergobuddy.core.group.BingoLevel) { _bingoLevel.value = level }
+
+    /** The previous attempt and the best on a level, from the stored games. */
+    fun bingoHistory(level: nl.ergobuddy.core.group.BingoLevel): nl.ergobuddy.core.bingo.BingoHistory =
+        nl.ergobuddy.core.bingo.BingoHistory.of(sessions.value.map { it.record }, level)
+
+    val bingoSessions: StateFlow<Int> = sessions.map { it.size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    /** Whether a game of Bingo is stored: the explanation of the first countdown is for who has not played it. */
+    fun hasPlayedBingo(): Boolean = sessions.value.any { nl.ergobuddy.core.bingo.BingoNames.isBingo(it.record.workoutId) }
+
+    fun openBingo() { _screen.value = Screen.Bingo }
+    fun startBingo() {
+        if (!rowerConnected()) { _screen.value = Screen.BingoPair; return }
+        runs += 1
+        _screen.value = Screen.BingoRun(runs, demo = false, _bingoLevel.value)
+    }
+    fun startBingoPaired() { runs += 1; _screen.value = Screen.BingoRun(runs, demo = false, _bingoLevel.value) }
+    fun startBingoWithDemo() { runs += 1; _screen.value = Screen.BingoRun(runs, demo = true, _bingoLevel.value) }
+    fun leavePairBingo() { _screen.value = Screen.Bingo }
+    fun leaveBingo() { _screen.value = Screen.Bingo }
+
     // ---- Slingshot
     /** The previous attempt and the best of the rower, from the stored games. */
     val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
@@ -319,6 +352,7 @@ class AppViewModel(
     fun openGroupRace() { _screen.value = Screen.GroupRace(++runs) }
 
     fun openGroupSlingshot() { _screen.value = Screen.GroupSlingshot(++runs) }
+    fun openGroupBingo() { _screen.value = Screen.GroupBingo(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
 
@@ -491,6 +525,9 @@ data class ResolvedWorkout(val workout: Workout, val workoutId: String, val ftp:
  */
 fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.Workout -> null
+    Screen.Bingo -> Screen.Tab(NavItem.WORKOUTS)
+    Screen.BingoPair -> Screen.Bingo
+    is Screen.BingoRun -> null
     Screen.Slingshot -> Screen.Tab(NavItem.WORKOUTS)
     Screen.SlingshotPair -> Screen.Slingshot
     is Screen.SlingshotRun -> null
@@ -502,6 +539,7 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.GroupWorkout -> null
     is Screen.GroupRace -> null
     is Screen.GroupSlingshot -> null
+    is Screen.GroupBingo -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
         screen.item == NavItem.DASHBOARD -> null

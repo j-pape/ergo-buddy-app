@@ -144,7 +144,7 @@ final class ProofTests: XCTestCase {
 
     /// Opens one of the games from the Games block on the Workouts tab, starts it on the demo rower and records the first seconds. The app is started with
     /// `-ergoGames YES`, which switches the games on in a build that has them off.
-    private func game(_ name: String, open: String, start: String) {
+    private func game(_ name: String, open: String, start: String, choose: String? = nil) {
         let app = XCUIApplication()
         app.launchArguments += ["-ergoGames", "YES"]
         app.launch()
@@ -156,9 +156,17 @@ final class ProofTests: XCTestCase {
         record(app, "\(name)-workouts")
         XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' in the Games block")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
+        // a game with a choice on its page (the distance of a race): take it by its label, as a button or as text
+        if let choose = choose {
+            if !tapButton(app, [choose], wait: 3) { let t = app.staticTexts[choose]; if t.waitForExistence(timeout: 3) { t.tap() } }
+            Thread.sleep(forTimeInterval: 1)
+        }
         XCTAssertTrue(tapButton(app, [start], wait: 5), "no button '\(start)'")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-pairing")
-        XCTAssertTrue(tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 5), "no demo button")
+        // the simulator has no Bluetooth, so the pairing page offers the demo as a text link ("Doorgaan met demo"), which is not always a button for iOS
+        let demoText = app.staticTexts["Doorgaan met demo"]
+        let tapped = tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 5)
+        if !tapped { XCTAssertTrue(demoText.waitForExistence(timeout: 5), "no demo link on the pairing page"); demoText.tap() }
         Thread.sleep(forTimeInterval: 3); record(app, "\(name)-countdown")
         // the game asks for landscape itself; when the simulator does not follow, turn it
         if app.frame.width < app.frame.height { XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2) }
@@ -171,5 +179,7 @@ final class ProofTests: XCTestCase {
     }
 
     func testSlingshotOnTheDemoRower() { game("slingshot", open: "Kies Slingshot", start: "Start Slingshot") }
+    func testRaceOnTheDemoRower() { game("race", open: "Kies een race", start: "Start race", choose: "500 m") }
+    func testBingoOnTheDemoRower() { game("bingo", open: "Kies Bingo", start: "Start Bingo") }
 }
 

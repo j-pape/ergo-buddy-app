@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -82,6 +83,10 @@ fun SlingshotScreen(
     onUseDemo: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** In a group: the place of the shot, shown at the landing instead of the own running total. */
+    groupPlace: String? = null,
+    /** The safe area of the device: the sky and the ground run to the edges of the screen, the texts and tiles stay inside this. */
+    insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val reduced = !LocalAnimationsEnabled.current
     visual.reduced = reduced
@@ -99,14 +104,20 @@ fun SlingshotScreen(
         val font = nl.ergobuddy.ui.theme.LocalFont.current
         val painter = remember(measurer, font) { SlingshotPainter(measurer, font) }
         BoxWithConstraints(modifier.fillMaxSize()) {
-            val s = min(maxWidth.value / 822f, maxHeight.value / 369f)
+            val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
+            val left = insets.calculateLeftPadding(ld); val right = insets.calculateRightPadding(ld)
+            val top = insets.calculateTopPadding(); val bottom = insets.calculateBottomPadding()
+            val s = min((maxWidth - left - right).value / 822f, (maxHeight - top - bottom).value / 369f)
             Canvas(Modifier.fillMaxSize()) {
                 frameNs.let { }
                 val nowMs = now() ?: 0L
                 fill(frame, ui, visual, nowMs, startMs() ?: Long.MAX_VALUE / 2, reduced)
-                with(painter) { paint(frame) }
+                // the scene is fitted to the safe area, the sky and the ground go on to the edges of the screen
+                inset(left.toPx(), top.toPx(), right.toPx(), bottom.toPx()) { with(painter) { paint(frame) } }
             }
-            Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry) }
+            Box(Modifier.fillMaxSize().padding(insets)) {
+                Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
+            }
         }
     }
 }
@@ -116,6 +127,8 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
     val st = ui.state
     f.reduced = reduced
     f.flight = visual.flight
+    f.others = visual.others
+    f.inFlight = visual.inFlight
     val pull = visual.pull
     when (st.phase) {
         SlingshotPhase.PULLING -> {
@@ -141,13 +154,13 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
 }
 
 @Composable
-private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit) {
+private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit, groupPlace: String?) {
     val st = ui.state
     Box(Modifier.fillMaxSize()) {
         when {
             ui.phase == SlingshotUiPhase.COUNTDOWN || ui.phase == SlingshotUiPhase.WAITING -> Countdown(ui, 1, ui.countdownSec, s)
             st.phase == SlingshotPhase.PULLING -> Pulling(ui, s)
-            else -> AfterShot(ui, visual, now, s)
+            else -> AfterShot(ui, visual, now, s, groupPlace)
         }
         // the Stop button and the connections: top right on every screen
         Row(Modifier.offset((738 * s).dp, (8 * s).dp), verticalAlignment = Alignment.Top) {
@@ -257,7 +270,7 @@ private fun Pulling(ui: SlingshotUi, s: Float) {
         At(318f, 8f, s) { GameText(stringResource(Res.string.slingshot_last_stroke), 13f, s, weight = FontWeight.Bold, color = Mute) }
         Big(st.lastStrokeWatts?.toString() ?: "–", stringResource(Res.string.slingshot_watt_unit), 20f, 78f, 30f, s, x = 318f)
         when (st.ahead) {
-            true -> At(56f, 140f, s) { GameText("↑ " + stringResource(Res.string.slingshot_ahead), 22f, s, weight = FontWeight.Bold, color = Ahead) }
+            true -> At(56f, 140f, s) { nl.ergobuddy.ui.game.GameMarked(nl.ergobuddy.ui.game.GameMark.UP, stringResource(Res.string.slingshot_ahead), 22f, s, Ahead) }
             false -> At(56f, 140f, s) { GameText(stringResource(Res.string.slingshot_behind), 22f, s, weight = FontWeight.Bold, color = Behind) }
             null -> Unit
         }
@@ -266,7 +279,7 @@ private fun Pulling(ui: SlingshotUi, s: Float) {
 }
 
 @Composable
-private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float) {
+private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, groupPlace: String?) {
     val st = ui.state
     val clock = frameClock(true, now)
     val t = ((clock - visual.releaseMs) / 1000.0).coerceAtLeast(0.0)
@@ -291,18 +304,18 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
         val total = st.finished.sumOf { it.total }
         At(56f, 138f, s) {
             Box(Modifier.clip(RoundedCornerShape((14 * s).dp)).background(Color(0x88FFFFFF)).padding(horizontal = (14 * s).dp, vertical = (2 * s).dp)) {
-                GameText(stringResource(Res.string.slingshot_round_total, st.round, SlingshotConfig.ROUNDS, metresText(SlingshotConfig.metres(total))), 26f, s, weight = FontWeight.Bold, color = Mute)
+                GameText(groupPlace ?: stringResource(Res.string.slingshot_round_total, st.round, SlingshotConfig.ROUNDS, metresText(SlingshotConfig.metres(total))), 26f, s, weight = FontWeight.Bold, color = Mute)
             }
         }
         val prev = ui.previousRoundMetres
         if (prev != null) At(385f, 12f, s) {
             val diff = metres - prev
             Column {
-                GameText((if (diff >= 0) "↑ +" else "↓ −") + kotlin.math.abs(diff) + " " + stringResource(Res.string.slingshot_metre_unit), 52f, s, weight = FontWeight.Bold, color = if (diff >= 0) Ahead else Behind)
+                nl.ergobuddy.ui.game.GameMarked(if (diff >= 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, (if (diff >= 0) "+" else "−") + kotlin.math.abs(diff) + " " + stringResource(Res.string.slingshot_metre_unit), 52f, s, if (diff >= 0) Ahead else Behind)
                 GameText(stringResource(if (diff >= 0) Res.string.slingshot_further_than else Res.string.slingshot_less_far_than, prev.toString()), 26f, s, color = Mute)
             }
         }
-        if (st.phase == SlingshotPhase.REST) At(385f, 112f, s) {
+        if (st.phase == SlingshotPhase.REST && groupPlace == null) At(385f, 112f, s) {
             GameText(stringResource(Res.string.slingshot_next_in, ceil(st.msLeftInPhase / 1000.0).toInt()), 20f, s, color = Mute)
         }
     }

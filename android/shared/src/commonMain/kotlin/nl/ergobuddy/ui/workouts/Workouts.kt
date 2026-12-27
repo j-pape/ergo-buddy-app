@@ -124,10 +124,19 @@ fun WorkoutsScreen(
             }
         }
         // one compact block with a line per game, below Samen roeien; no menu item
-        if (extras.onRace != null || extras.onSlingshot != null) {
+        if (extras.onRace != null || extras.onSlingshot != null || extras.onBingo != null) {
             item(key = "games") {
                 Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                     Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
+                    extras.onRace?.let { open ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.race_entry), size = 12)
+                            }
+                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
+                        }
+                    }
                     extras.onSlingshot?.let { open ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -137,13 +146,13 @@ fun WorkoutsScreen(
                             PillButton(stringResource(Res.string.slingshot_open), open, style = ButtonStyle.DARK)
                         }
                     }
-                    extras.onRace?.let { open ->
+                    extras.onBingo?.let { open ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f)) {
-                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
-                                Muted(stringResource(Res.string.race_entry), size = 12)
+                                Txt(stringResource(Res.string.bingo_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.bingo_entry), size = 12)
                             }
-                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
+                            PillButton(stringResource(Res.string.bingo_open), open, style = ButtonStyle.DARK)
                         }
                     }
                 }
@@ -244,6 +253,8 @@ data class LibraryExtras(
     val onRace: (() -> Unit)? = null,
     /** Opens the Slingshot game; null where the games are not built in. */
     val onSlingshot: (() -> Unit)? = null,
+    /** Opens the Bingo game; null where the games are not built in. */
+    val onBingo: (() -> Unit)? = null,
     /** Own and shared workouts that this app cannot read. */
     val unusable: List<OwnWorkout> = emptyList(),
 )

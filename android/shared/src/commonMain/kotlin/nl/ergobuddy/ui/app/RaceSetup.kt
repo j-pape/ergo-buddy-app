@@ -23,10 +23,10 @@ data class RaceSetup(
 ) {
     /** What the choice comes to: a best time that is not there is no choice. */
     fun effectiveChoice(best: RaceBest?): RaceOpponentChoice = when {
-        choice == RaceOpponentChoice.BEST && best == null -> RaceOpponentChoice.TARGET
+        choice == RaceOpponentChoice.BEST && best == null -> RaceOpponentChoice.NONE
         choice != null -> choice
         best != null -> RaceOpponentChoice.BEST
-        else -> RaceOpponentChoice.TARGET
+        else -> RaceOpponentChoice.NONE
     }
 
     /** The target time shown: the one chosen, else the suggestion for the FTP; null = an empty field. */

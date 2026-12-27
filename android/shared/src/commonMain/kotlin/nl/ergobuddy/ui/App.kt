@@ -217,7 +217,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     host.groups?.let { groups ->
         val state by groups.state.collectAsState()
         // never away from a running workout: the screen follows once that is over
-        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot || screen is Screen.GroupBingo
         LaunchedEffect(state.linkOpened, rowing) {
             if (state.linkOpened && !rowing) {
                 groups.linkShown()
@@ -305,6 +305,28 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
             nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
         }
+        Screen.Bingo -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val level by vm.bingoLevel.collectAsState()
+            val sessionCount by vm.bingoSessions.collectAsState()
+            val best = remember(level, sessionCount) { vm.bingoHistory(level).best }
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.bingo.BingoPage(level, best, landscape, vm::setBingoLevel, onStart = vm::startBingo, onBack = { vm.open(NavItem.WORKOUTS) })
+            }
+        }
+        Screen.BingoPair -> nl.ergobuddy.ui.pairing.PairingScreen(
+            host, stringResource(Res.string.bingo_title), 10, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
+        )
+        is Screen.BingoRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val bvm: nl.ergobuddy.ui.bingo.BingoViewModel = viewModel(key = "bingo-${s.run}") {
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.bingo.BingoViewModel(
+                    s.level, vm.bingoHistory(s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                    explain = !vm.hasPlayedBingo(),
+                )
+            }
+            nl.ergobuddy.ui.bingo.BingoRoute(bvm, host, onExit = vm::leaveBingo)
+        }
         Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val history by vm.slingshotHistory.collectAsState()
             Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
@@ -338,6 +360,11 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val controller = host.groups
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupSlingshotRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupBingo -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupBingoRoute(vm, host, controller, profile, s.run)
         }
         Screen.Group -> {
             val controller = host.groups

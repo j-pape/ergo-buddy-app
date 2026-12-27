@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import nl.ergobuddy.core.group.Connection
 import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.group.GroupRace
+import nl.ergobuddy.core.group.BingoDraw
+import nl.ergobuddy.core.group.BingoTarget
 import nl.ergobuddy.core.group.GroupRounds
 import nl.ergobuddy.core.race.RaceGap
 import nl.ergobuddy.core.race.RaceRanking
@@ -102,10 +104,25 @@ data class RaceRower(
 )
 
 /** A row of a standing of a game in rounds; [points] null = no score in that round. */
-data class RoundsRow(val name: String, val place: Int, val you: Boolean, val points: Int?)
+data class RoundsRow(
+    val id: String,
+    val name: String,
+    val place: Int,
+    val you: Boolean,
+    val points: Int?,
+    val letters: String? = null,
+    val colour: Int? = null,
+)
 
 /** A game in rounds while it is rowed and after it: the round that is rowed or just was ([round], from 1), and everybody's totals. */
-data class GroupRoundsUi(val round: Int, val ofRound: List<RoundsRow>, val totals: List<RoundsRow>, val final: Boolean)
+data class GroupRoundsUi(
+    val round: Int,
+    val ofRound: List<RoundsRow>,
+    val totals: List<RoundsRow>,
+    /** Everybody's best single round so far. */
+    val best: List<RoundsRow>,
+    val final: Boolean,
+)
 
 /** A group race while it is rowed and after it. */
 data class GroupRaceUi(val rowers: List<RaceRower>, val ranking: RaceRanking)
@@ -206,6 +223,10 @@ class GroupController(
     private val _rounds = MutableStateFlow<GroupRoundsUi?>(null)
     /** The standings of a game in rounds, from its start; stays after leaving, for the result. */
     val rounds: StateFlow<GroupRoundsUi?> = _rounds.asStateFlow()
+
+    private val _draw = MutableStateFlow<List<BingoTarget>?>(null)
+    /** The targets of a group Bingo, the same on every phone, from the moment the start is known; null before and after a cancelled start. */
+    val draw: StateFlow<List<BingoTarget>?> = _draw.asStateFlow()
 
     /** The own figures of a round, from the round engine. */
     fun report(round: Int, points: Int, streak: Int, over: Boolean) {
@@ -574,6 +595,7 @@ class GroupController(
         running.played = (lobby.preview?.game as? Game.InRounds)?.let { GroupRounds(session, it) }
         _race.value = null
         _rounds.value = null
+        _draw.value = null
         startLocalMs = null
         plannedStartLocalMs = null
         rowing = RowingStatus.NO_DATA
@@ -610,6 +632,12 @@ class GroupController(
                 startLocalMs = running.client.clock.localAt(started)
                 session.observe(now, rowing)
                 val race = running.race
+            val bingo = running.played?.game as? Game.Bingo
+            if (bingo != null) {
+                val seq = running.session.startSeq
+                val at = running.session.startAtMs
+                _draw.value = if (seq != null && at != null) BingoDraw.targets(bingo.level, running.seat.groupId, seq, at) else null
+            }
                 val played = running.played
                 when {
                     race != null -> _race.value = raceOf(running, race, now, started)
@@ -674,12 +702,18 @@ class GroupController(
 
     private fun roundsOf(running: Running, played: GroupRounds, now: Long): GroupRoundsUi {
         val names = members(running, now).associateBy { it.id }
-        fun row(id: MemberId, place: Int, points: Int?) = RoundsRow(names[id.value]?.name.orEmpty(), place, id == running.session.self, points)
+        fun row(id: MemberId, place: Int, points: Int?) = names[id.value].let {
+            RoundsRow(id.value, it?.name.orEmpty(), place, id == running.session.self, points, it?.letters, it?.colour)
+        }
         val round = played.currentRound(now) ?: 0
+        val rounds = (0..round).map { played.roundStanding(it, now) }
+        val best = rounds.flatten().groupBy { it.id }.mapValues { (_, shots) -> shots.mapNotNull { it.points }.maxOrNull() }
+            .entries.sortedByDescending { it.value ?: -1 }
         return GroupRoundsUi(
             round + 1,
-            played.roundStanding(round, now).map { row(it.id, it.place, it.points) },
+            rounds.last().map { row(it.id, it.place, it.points) },
             played.totalStanding(now).map { row(it.id, it.place, it.points) },
+            best.map { (id, points) -> row(id, 1 + best.count { (it.value ?: -1) > (points ?: -1) }, points) },
             played.isFinal(now),
         )
     }
@@ -719,7 +753,7 @@ class GroupController(
     private companion object {
         const val TICK_MS = 100L
         /** The games this version of the app has screens for. */
-        val PLAYABLE = setOf("race", "slingshot")
+        val PLAYABLE = setOf("race", "slingshot", "bingo")
         /** How often the place is written down during a group, and how long one is worth going back to. */
         const val KEEP_EVERY_MS = 3_000L
         const val KEEP_MS = 6 * 3_600_000L
