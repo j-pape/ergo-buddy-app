@@ -10,7 +10,7 @@ import kotlin.math.min
  * [estimated] is true while the power of the machine was not known when it was counted: [watts] is then an estimate from the machine's own distance, and a
  * [StrokeCorrection] follows when the first real power has come.
  */
-class FedStroke(val id: Int, val timeMs: Long, val watts: Int?, val estimated: Boolean)
+class FedStroke(val id: Int, val timeMs: Long, val watts: Int?, val estimated: Boolean, val powerField: Boolean = true)
 
 /** A stroke that was counted earlier is worth [watts] now (an estimate that became known, or the final value once the first real power has come). */
 class StrokeCorrection(val id: Int, val timeMs: Long, val watts: Int, val final: Boolean)
@@ -40,8 +40,10 @@ class StrokeFeed(private val maxPerPacket: Int = 3, private val staleMs: Long = 
     private var nextId = 0
     private var lastChangeMs = Long.MIN_VALUE
 
-    private var prevDistance: Double? = null
-    private var prevDistanceMs = 0L
+    // the last few distances of the machine (time, metres): the speed is the distance over the last second or two, which is more than one metre of 1 m resolution
+    private val distT = LongArray(DIST_POINTS)
+    private val distM = DoubleArray(DIST_POINTS)
+    private var distN = 0
     private var machineSpeed: Double? = null
 
     /** The ratio between the speed of our formula and the speed of the machine's distance, learned from the real powers; a first value from a recording. */
@@ -81,7 +83,7 @@ class StrokeFeed(private val maxPerPacket: Int = 3, private val staleMs: Long = 
                         list += FedStroke(id, s.timeMs, each, false)
                     } else {
                         val estimate = estimate()
-                        list += FedStroke(id, s.timeMs, estimate, true)
+                        list += FedStroke(id, s.timeMs, estimate, true, sawPowerField)
                         if (pending.size >= MAX_PENDING) pending.removeAt(0)
                         pending += Pending(id, s.timeMs, estimate)
                     }
@@ -123,13 +125,17 @@ class StrokeFeed(private val maxPerPacket: Int = 3, private val staleMs: Long = 
 
     private fun updateSpeed(s: WorkoutSample) {
         val d = s.distanceM ?: return
-        val before = prevDistance
-        if (before != null && s.timeMs > prevDistanceMs && d >= before) {
-            val v = (d - before) / ((s.timeMs - prevDistanceMs) / 1000.0)
-            machineSpeed = machineSpeed?.let { 0.5 * it + 0.5 * v } ?: v
-        } else if (before != null && d < before) machineSpeed = null
-        prevDistance = d
-        prevDistanceMs = s.timeMs
+        if (distN > 0 && (d < distM[distN - 1] || s.timeMs <= distT[distN - 1])) { distN = 0; machineSpeed = null } // a new row, or the clock went back
+        if (distN == DIST_POINTS) {
+            for (i in 1 until DIST_POINTS) { distT[i - 1] = distT[i]; distM[i - 1] = distM[i] }
+            distN--
+        }
+        distT[distN] = s.timeMs; distM[distN] = d; distN++
+        // the newest earlier point that is at least about a second back (and not much further than that): the speed over the last packet or two
+        var from = -1
+        for (i in distN - 2 downTo 0) if (s.timeMs - distT[i] >= MIN_SPAN_MS) { from = i; break }
+        if (from < 0 || s.timeMs - distT[from] > SPEED_WINDOW_MS) { if (from >= 0) machineSpeed = null; return }
+        machineSpeed = (d - distM[from]) / ((s.timeMs - distT[from]) / 1000.0)
     }
 
     /** Learns the ratio of the speed of our formula to the speed of the machine's distance while the power is real. */
@@ -145,15 +151,21 @@ class StrokeFeed(private val maxPerPacket: Int = 3, private val staleMs: Long = 
         if (!sawPowerField) return null
         val v = machineSpeed ?: return null
         if (v < MIN_SPEED_MPS) return null
-        return max(MIN_ESTIMATE_W, floor(RowingPhysics.powerFromSpeed(v * calibration) + 0.5).toInt())
+        // the first strokes spin the flywheel up: the machine's distance overstates them, so an estimate is held to a modest power until the real one is known
+        val w = floor(RowingPhysics.powerFromSpeed(v * calibration) + 0.5).toInt()
+        return w.coerceIn(MIN_ESTIMATE_W, MAX_ESTIMATE_W)
     }
 
     private fun mean(a: Int, b: Int) = (a + b + 1) / 2
 
     companion object {
         /** From the recording of a WaterRower S4: our formula gives about this part of the speed that its distance shows. */
-        const val DEFAULT_CALIBRATION = 0.86
+        const val DEFAULT_CALIBRATION = 0.80
+        const val MAX_ESTIMATE_W = 150
         const val MIN_SPEED_MPS = 1.0
+        private const val DIST_POINTS = 4
+        private const val SPEED_WINDOW_MS = 2_600L
+        private const val MIN_SPAN_MS = 900L
         const val MIN_ESTIMATE_W = 20
         private const val MAX_PENDING = 4
     }

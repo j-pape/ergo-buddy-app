@@ -215,9 +215,12 @@ class SlingshotEngine(
         for (st in step.strokes) {
             if (!inRound) continue
             val w = st.watts
-            if (w == null) {
+            if (w == null && !st.powerField) {
+                // a machine without a power field earns nothing and nothing is made up (as it always was)
+                continue
+            } else if (w == null) {
                 // nothing known yet: the pull is felt (a nominal one) but nothing counts until there is a number
-                credits += StrokeCredit(st.timeMs, NOMINAL_JERK_W, counted = false)
+                credits += StrokeCredit(st.timeMs, SlingshotConfig.NOMINAL_JERK_W, counted = false)
                 roundStrokes += RoundStroke(st.id, st.timeMs, 0)
                 strokes++
             } else {

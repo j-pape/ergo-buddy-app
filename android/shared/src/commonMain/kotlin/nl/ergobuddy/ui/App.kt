@@ -544,7 +544,7 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
         SettingsPage.POWER -> nl.ergobuddy.ui.settings.PowerDisplayPage(landscape, back)
         SettingsPage.DEVICES -> {
             val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
-            DevicesPage(ds, da, landscape, back)
+            DevicesPage(ds, da, landscape, back, onShareLogs = if (host.canShareRawLogs) ({ host.shareRawLogs() }) else null)
         }
         SettingsPage.ACCOUNT -> AccountRoute(
             host.account, landscape, vm::utcOffsetMinutes, back,
