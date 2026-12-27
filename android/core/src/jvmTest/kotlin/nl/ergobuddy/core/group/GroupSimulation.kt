@@ -80,6 +80,7 @@ class GroupSimulation(
         }, if (audioDelayKnown) audioDelay else 0)
         val rows = player?.invoke(index, session)
         var connected = false
+        var reconnecting = false
         var joined = false
         var left = false
         var quality = 0.5 + random.nextDouble() * 0.5
@@ -114,7 +115,13 @@ class GroupSimulation(
     }
 
     private fun reconnect(phone: Phone) {
-        if (lossBreaksConnection) at(now + RECONNECT_MS) { if (phone.connected) connect(phone) }
+        // one at a time: what a reconnect sends can get lost as well
+        if (!lossBreaksConnection || phone.reconnecting) return
+        phone.reconnecting = true
+        at(now + RECONNECT_MS) {
+            phone.reconnecting = false
+            if (phone.connected) connect(phone)
+        }
     }
 
     private fun transmit(phone: Phone, base: Int, lost: () -> Unit = {}, deliver: () -> Unit) {
@@ -221,7 +228,7 @@ class GroupSimulation(
     companion object {
         const val REFERENCE_OFFSET = 5_000_000L
         private const val TICK_MS = 100L
-        private const val RECONNECT_MS = 500L
+        private const val RECONNECT_MS = 2_000L
         private const val LOBBY_MS = 15_000L
 
         /** 90 minutes: a warm-up, thirteen times 4 minutes work and 2 minutes rest, and a cool-down. */

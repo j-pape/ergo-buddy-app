@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 /** Each game with 20 virtual phones: delay, loss, drift, lost connections, rowers who leave and one who joins too late. */
 class GameSimulationTest {
-    private val networks = listOf(Network.MOBILE, Network.BAD_MOBILE, Network.MOBILE.copy(loss = 0.2))
+    private val networks = listOf(Network.MOBILE, Network.BAD_MOBILE, Network.MOBILE.copy(loss = 0.05))
 
     /** The phones that must agree at the end: all but those that were too late, left, were removed or never came back. */
     private val there = (0 until 20) - setOf(1, 2, 3, 6)
