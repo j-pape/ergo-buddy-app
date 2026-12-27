@@ -241,6 +241,7 @@ fun SearchHeader(state: DevicesUiState, actions: DeviceActions) {
 fun SearchHint() {
     Card(color = Palette.softLow, radius = 16.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Txt(stringResource(Res.string.dev_hint_wake), 13, weight = FontWeight.Medium, color = Palette.ink)
+        Muted(stringResource(Res.string.dev_hint_pm5), Modifier.padding(top = 4.dp), size = 12)
         Muted(stringResource(Res.string.dev_hint_strap), Modifier.padding(top = 4.dp), size = 12)
     }
 }
@@ -251,7 +252,7 @@ fun NothingFoundCard() {
     Card(radius = 20.dp, padding = androidx.compose.foundation.layout.PaddingValues(16.dp)) {
         Txt(stringResource(Res.string.dev_none_title), 16, weight = FontWeight.Bold)
         Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            for ((i, step) in listOf(Res.string.dev_step_wake, Res.string.dev_step_apps, Res.string.dev_step_near, Res.string.dev_step_again).withIndex()) {
+            for ((i, step) in listOf(Res.string.dev_step_wake, Res.string.dev_step_pm5, Res.string.dev_step_apps, Res.string.dev_step_near, Res.string.dev_step_again).withIndex()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Txt("${i + 1}.", 13, weight = FontWeight.Bold, color = Palette.low)
                     Txt(stringResource(step), 13, Modifier.weight(1f))
