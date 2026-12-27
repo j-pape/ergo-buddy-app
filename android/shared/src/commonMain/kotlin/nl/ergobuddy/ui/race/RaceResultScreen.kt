@@ -43,10 +43,12 @@ fun RaceResultScreen(
     utcOffsetMinutes: Int,
     onSave: () -> Unit,
     onDiscard: () -> Unit,
+    /** "Nog een keer!": a complete race, alone, goes on with a new one with the same settings; null = no such button. */
+    onAgain: (() -> Unit)? = null,
 ) {
     val g = result.game
     val complete = g.complete
-    PageBody {
+    PageBody(bottom = { Buttons(result, landscape, onSave, onDiscard, onAgain.takeIf { complete }) }) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Title(stringResource(if (complete) Res.string.race_done_title else Res.string.race_stopped_title), size = if (landscape) 28 else 26)
             Muted(stringResource(if (complete) Res.string.race_done_sub else Res.string.race_stopped_sub), size = 13)
@@ -62,12 +64,10 @@ fun RaceResultScreen(
                     }
                 }
                 Notes(result)
-                if (!landscape) Buttons(result, onSave, onDiscard)
             }
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 result.splitsMs?.let { Splits(course, it) }
-                if (landscape) Buttons(result, onSave, onDiscard)
             }
         })
     }
@@ -162,11 +162,14 @@ private fun Splits(course: RaceCourse, splitsMs: List<Long>) {
 }
 
 @Composable
-private fun Buttons(result: RaceResultUi, onSave: () -> Unit, onDiscard: () -> Unit) {
+private fun Buttons(result: RaceResultUi, landscape: Boolean, onSave: () -> Unit, onDiscard: () -> Unit, onAgain: (() -> Unit)?) {
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        // alone and landscape the three buttons share a row (little height), upright the big one has its own
+        if (onAgain != null && !landscape) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, height = 56.dp)
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            if (onAgain != null && landscape) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.weight(1.7f), ButtonStyle.PRIMARY, icon = Glyph.PLAY, height = 48.dp)
             PillButton(
-                stringResource(if (result.saved) Res.string.race_saved else Res.string.race_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY,
+                stringResource(if (result.saved) Res.string.race_saved else Res.string.race_save), onSave, Modifier.weight(1f), if (onAgain != null) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY,
                 icon = Glyph.CHECK, enabled = !result.saved, height = 48.dp,
             )
             PillButton(stringResource(Res.string.race_discard), onDiscard, Modifier.weight(1f), ButtonStyle.DANGER_OUTLINE, icon = Glyph.TRASH, height = 48.dp)

@@ -28,13 +28,23 @@ sealed class Game(val type: String, private val identity: String) {
         val periodMs: Long get() = roundMs + restMs
     }
 
-    data object Slingshot : InRounds("slingshot", "slingshot", rounds = 10, roundMs = 30_000, restMs = 20_000, live = false) {
-        /** A shot: the summed watts of a round, or of all rounds together, divided by ten in whole metres. */
-        fun metres(points: Int): Int = points / 10
+    /**
+     * Slingshot: [rounds] rounds of [roundMs] with [restMs] of rest, every stroke of the round counts. The one place of the rules (the owner may tune them);
+     * the identity is part of the fingerprint of a group, so that a build with other rules cannot follow a start of this one.
+     */
+    data object Slingshot : InRounds("slingshot", "slingshot:2", rounds = 5, roundMs = 30_000, restMs = 20_000, live = false) {
+        /** The summed watts of a round, or of all rounds together, divided by this in whole metres. */
+        const val pointsDivisor = 10
+
+        /** The version of these rules, kept with a stored game: version 1 was 10 rounds of 30 s (the first test builds). */
+        const val rulesVersion = 2
+
+        /** A shot: the summed watts of a round, or of all rounds together, divided by [pointsDivisor] in whole metres. */
+        fun metres(points: Int): Int = points / pointsDivisor
     }
 
     /** The rest is longer than in Slingshot: the split and then the stroke rate are drawn in it. */
-    data class Bingo(val level: BingoLevel) : InRounds("bingo", "bingo:${level.id}", BingoDraw.ROUNDS, roundMs = 120_000, restMs = BINGO_REST_MS, live = true)
+    data class Bingo(val level: BingoLevel) : InRounds("bingo", "bingo:2:${level.id}", BingoDraw.ROUNDS, roundMs = 120_000, restMs = BINGO_REST_MS, live = true)
 
     companion object {
         private const val BINGO_REST_MS = 30_000L

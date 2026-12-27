@@ -43,16 +43,16 @@ class SlingshotCoachTest {
         assertEquals(listOf(0 to SlingshotCue.ROUND_START, 20 to SlingshotCue.TEN_SECONDS, 30 to SlingshotCue.SHOT), l.take(3))
         assertEquals(SlingshotCue.REST, l[3].second)
         assertTrue(l[3].first in 33..38, "after the landing: ${l[3]}")
-        // round 9: the rest before the last round says so instead
-        val r9rest = l.filter { it.first in (8 * 50 + 30)..(8 * 50 + 49) }.map { it.second }
+        // round 4: the rest before the last round says so instead
+        val r9rest = l.filter { it.first in (3 * 50 + 30)..(3 * 50 + 49) }.map { it.second }
         assertEquals(listOf(SlingshotCue.SHOT, SlingshotCue.LAST_ROUND_NEXT), r9rest)
         // the end: the shot and the closing line, no rest line
-        val tail = l.filter { it.first >= 9 * 50 + 30 }.map { it.second }
+        val tail = l.filter { it.first >= 4 * 50 + 30 }.map { it.second }
         assertEquals(listOf(SlingshotCue.SHOT, SlingshotCue.DONE), tail)
-        assertEquals(10, l.count { it.second == SlingshotCue.ROUND_START })
-        assertEquals(10, l.count { it.second == SlingshotCue.SHOT })
-        assertEquals(10, l.count { it.second == SlingshotCue.TEN_SECONDS })
-        assertEquals(8, l.count { it.second == SlingshotCue.REST })
+        assertEquals(5, l.count { it.second == SlingshotCue.ROUND_START })
+        assertEquals(5, l.count { it.second == SlingshotCue.SHOT })
+        assertEquals(5, l.count { it.second == SlingshotCue.TEN_SECONDS })
+        assertEquals(3, l.count { it.second == SlingshotCue.REST })
         assertEquals(1, l.count { it.second == SlingshotCue.LAST_ROUND_NEXT })
         assertEquals(1, l.count { it.second == SlingshotCue.DONE })
         assertTrue(perRound.all { c -> l.any { it.second == c } })

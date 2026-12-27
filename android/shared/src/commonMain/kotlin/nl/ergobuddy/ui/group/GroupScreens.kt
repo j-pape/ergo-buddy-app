@@ -52,6 +52,15 @@ import org.jetbrains.compose.resources.stringResource
 /** A workout that can be rowed as a group; [minutes] without warm-up and cool-down. */
 data class GroupChoice(val id: String, val name: String, val minutes: Int, val ref: GroupWorkoutRef)
 
+/**
+ * Why the group page was opened: to join with a code ("Code invullen", or a link), or to make a group for what was chosen on a workout or game page
+ * ("Start groep"), which shows that choice and nothing else to pick.
+ */
+sealed interface GroupEntry {
+    data object Join : GroupEntry
+    data class Make(val choiceId: String) : GroupEntry
+}
+
 /** What the group screens need to know besides the group itself. */
 data class GroupContext(
     /** The first name from the profile, offered as nickname. */
@@ -77,6 +86,8 @@ data class GroupActions(
     /** False when nothing on the phone can share. */
     val onShare: (String) -> Boolean = { false },
     val onAccount: () -> Unit = {},
+    /** "Heb je al een code?" on the page for an app without an account: to the page to enter it. */
+    val onEnterCode: () -> Unit = {},
     val onBack: () -> Unit = {},
     val onResume: () -> Unit = {},
     val onForget: () -> Unit = {},
@@ -86,17 +97,20 @@ private const val DAY_MS = 86_400_000L
 private const val MAX_DAYS_AHEAD = 14
 
 @Composable
-fun GroupPage(state: GroupUiState, context: GroupContext, actions: GroupActions, landscape: Boolean) {
+fun GroupPage(state: GroupUiState, context: GroupContext, actions: GroupActions, landscape: Boolean, entry: GroupEntry = GroupEntry.Join) {
     val step = state.step
     // the lobby of a phone that already lies on the rowing machine fits on one screen; everything else scrolls
     if (step is GroupStep.InLobby) return LobbyScreen(step.lobby, state.trouble, context, actions, landscape)
     PageBody {
-        PageHeader(stringResource(Res.string.grp_title), null, landscape, stringResource(Res.string.nav_workouts), actions.onBack)
+        // the page of "Start groep" (make) and the page of "Code invullen" (join) are two pages, each with only its own part
+        if (step is GroupStep.Start && entry is GroupEntry.Make) PageHeader(stringResource(Res.string.grp_make_page_title), null, landscape, stringResource(Res.string.nav_workouts), actions.onBack)
+        else if (step is GroupStep.Start) PageHeader(stringResource(Res.string.grp_join_title), stringResource(Res.string.grp_join_intro), landscape, stringResource(Res.string.nav_workouts), actions.onBack)
+        else PageHeader(stringResource(Res.string.grp_title), null, landscape, stringResource(Res.string.nav_workouts), actions.onBack)
         state.trouble?.let { Trouble(it) }
         when (step) {
             GroupStep.Start -> {
                 state.resume?.let { Resume(it, state.busy, actions) }
-                Start(state.busy, context, actions, landscape)
+                Start(state.busy, context, actions, landscape, entry)
             }
             is GroupStep.Invited -> Invited(step, state.busy, context, actions)
             is GroupStep.Over -> Over(step.why, actions)
@@ -124,15 +138,32 @@ private fun Resume(workoutName: String, busy: Boolean, actions: GroupActions) {
 }
 
 @Composable
-private fun Start(busy: Boolean, context: GroupContext, actions: GroupActions, landscape: Boolean) {
+private fun Start(busy: Boolean, context: GroupContext, actions: GroupActions, landscape: Boolean, entry: GroupEntry) {
     var name by rememberSaveable { mutableStateOf(context.name) }
     // above TwoPane: that builds its two cards in another layout when the phone is turned, which would empty the code
     var code by rememberSaveable { mutableStateOf("") }
     // codes are digits; a code that is still in use from before has letters: the keyboard can be switched, and pasting works in both
     var letters by rememberSaveable { mutableStateOf(false) }
-    TwoPane(landscape, left = {
+    if (entry is GroupEntry.Make) {
         Card(radius = 22.dp) {
-            Txt(stringResource(Res.string.grp_join_title), 17, weight = FontWeight.Bold)
+            if (context.linked) {
+                Make(name, { name = it }, busy, context, actions, preset = entry.choiceId)
+            } else {
+                Muted(stringResource(Res.string.grp_make_account), Modifier.padding(bottom = 12.dp), size = 13)
+                PillButton(stringResource(Res.string.grp_to_account), actions.onAccount, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY)
+                Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Muted(stringResource(Res.string.grp_have_code), size = 13)
+                    Txt(
+                        stringResource(Res.string.enter_code), 13, weight = FontWeight.Bold, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = actions.onEnterCode).heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 14.dp),
+                    )
+                }
+            }
+        }
+        return
+    }
+    val join: @Composable () -> Unit = {
+        Card(radius = 22.dp) {
             Field(stringResource(Res.string.grp_code), code, { code = it.take(MAX_INPUT) }, Modifier.padding(top = 10.dp), keyboardType = codeKeyboard(letters))
             Txt(
                 stringResource(if (letters) Res.string.grp_code_digits else Res.string.grp_code_letters), 13, color = Palette.mute, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
@@ -142,23 +173,15 @@ private fun Start(busy: Boolean, context: GroupContext, actions: GroupActions, l
                 stringResource(Res.string.grp_look), { actions.onLookup(code) }, Modifier.fillMaxWidth().padding(top = 12.dp), ButtonStyle.PRIMARY,
                 enabled = code.isNotBlank() && !busy, busy = busy,
             )
+            Muted(stringResource(Res.string.grp_join_no_account), Modifier.padding(top = 10.dp), size = 12)
         }
-    }, right = {
-        Card(radius = 22.dp) {
-            Txt(stringResource(Res.string.grp_make_title), 17, weight = FontWeight.Bold)
-            if (context.linked) {
-                Make(name, { name = it }, busy, context, actions)
-            } else {
-                Muted(stringResource(Res.string.grp_make_account), Modifier.padding(top = 4.dp, bottom = 12.dp), size = 13)
-                PillButton(stringResource(Res.string.grp_to_account), actions.onAccount, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE)
-            }
-        }
-    })
+    }
+    join()
 }
 
 @Composable
-private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context: GroupContext, actions: GroupActions) {
-    var chosenId by rememberSaveable { mutableStateOf<String?>(null) }
+private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context: GroupContext, actions: GroupActions, preset: String? = null) {
+    var chosenId by rememberSaveable { mutableStateOf(preset) }
     val chosen = context.choices.firstOrNull { it.id == chosenId }
     var picking by remember { mutableStateOf(false) }
     var planned by rememberSaveable { mutableStateOf(false) }
@@ -170,7 +193,16 @@ private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context:
     var pickingDay by remember { mutableStateOf(false) }
 
     Muted(stringResource(Res.string.grp_workout), Modifier.padding(top = 10.dp, bottom = 4.dp))
-    PillButton(
+    if (preset != null) {
+        // chosen on the page of the workout or game: shown, not to be picked again
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Txt(chosen?.let { choiceText(it) } ?: stringResource(Res.string.grp_choice_missing), 16, Modifier.weight(1f), FontWeight.Bold)
+            Txt(
+                stringResource(Res.string.grp_other_workout), 13, weight = FontWeight.Bold, decoration = androidx.compose.ui.text.style.TextDecoration.Underline,
+                modifier = Modifier.clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button) { picking = true }.heightIn(min = 48.dp).padding(horizontal = 4.dp, vertical = 14.dp),
+            )
+        }
+    } else PillButton(
         chosen?.let { choiceText(it) } ?: stringResource(Res.string.grp_pick),
         { picking = true }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE,
     )

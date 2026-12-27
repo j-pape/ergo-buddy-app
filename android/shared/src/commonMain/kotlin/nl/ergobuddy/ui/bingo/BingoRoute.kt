@@ -28,7 +28,7 @@ class GroupBingoView(
 /** A game of Bingo from the countdown to the result: landscape and awake while it is on, as for the other games. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: GroupBingoView? = null) {
+fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: GroupBingoView? = null, onAgain: ((suspend () -> Boolean) -> Unit)? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }
@@ -39,16 +39,12 @@ fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: Gro
         host.watchForeground(vm::setInForeground)
         onDispose { host.watchForeground(null) }
     }
-    LaunchedEffect(playing) {
-        host.onWorkoutActive(playing)
-        if (playing) host.lockLandscape(true) else host.releaseLandscapeWhenUpright()
-    }
-    DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
+    nl.ergobuddy.ui.game.GameOrientation(host, playing)
     BackHandler(enabled = ui.phase == BingoUiPhase.WAITING || ui.phase == BingoUiPhase.COUNTDOWN) { vm.discard() }
     BackHandler(enabled = result != null) { if (result?.attempt?.complete == true) vm.save(); onExit() }
     if (result != null) {
         Box(Modifier.fillMaxSize().background(Palette.bg).padding(appInsets().safeDrawing.asPaddingValues())) {
-            if (group == null) BingoResultScreen(result, onSave = { vm.save(); onExit() }, onDiscard = vm::discard)
+            if (group == null) BingoResultScreen(result, onSave = { vm.save(); onExit() }, onDiscard = vm::discard, onAgain = if (onAgain != null && result.attempt.complete) ({ onAgain { vm.saveNow() } }) else null)
             else group.result(result, { vm.save(); onExit() }, vm::discard)
         }
     } else {

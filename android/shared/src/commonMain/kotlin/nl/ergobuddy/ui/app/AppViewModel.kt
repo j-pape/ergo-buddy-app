@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
@@ -47,6 +48,9 @@ import nl.ergobuddy.ui.plan.PlanController
 /** The five items of the menu; Samen roeien and Race are cards under Workouts, not menu items. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
+/** The two sides of the Workouts tab. */
+enum class WorkoutsSide { WORKOUTS, GAMES }
+
 enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
@@ -64,6 +68,12 @@ sealed interface Screen {
 
     /** Making or joining a group workout and its lobby; only where group workouts are built in. */
     data object Group : Screen
+
+    /**
+     * Making a group for one workout or game that was chosen on its own page ("Start groep"): the group page in make mode, the lobby after it.
+     * [choiceId] is a group choice id (a library workout id, `race-<course>`, `slingshot`, `bingo-<level>`); [back] is where the user came from.
+     */
+    data class GroupMake(val choiceId: String, val back: Screen) : Screen
 
     /** A group workout being rowed: the workout screen on the group's clock. [run] makes every start a fresh view model. */
     data class GroupWorkout(val run: Int) : Screen
@@ -267,6 +277,15 @@ class AppViewModel(
 
     fun openGroup() { _screen.value = Screen.Group }
 
+    /** "Start groep" on the page of a workout or game: the group page with that choice made; Back returns to [back]. */
+    fun openGroupMake(choiceId: String, back: Screen) { _screen.value = Screen.GroupMake(choiceId, back) }
+
+    private val _workoutsSide = MutableStateFlow(WorkoutsSide.WORKOUTS)
+
+    /** Which side of the Workouts tab is shown; kept when a detail or game page is left, so that Back returns to the same side. */
+    val workoutsSide: StateFlow<WorkoutsSide> = _workoutsSide.asStateFlow()
+    fun setWorkoutsSide(side: WorkoutsSide) { _workoutsSide.value = side }
+
     // ---- Race
     private val _raceSetup = MutableStateFlow(RaceSetup())
     val raceSetup: StateFlow<RaceSetup> = _raceSetup.asStateFlow()
@@ -298,6 +317,26 @@ class AppViewModel(
     /** After a race: back to the page where it was chosen (the best times are there). */
     fun leaveRace() { _screen.value = Screen.Race }
 
+    /**
+     * "Nog een keer!" after a game, alone: the finished game is stored first ([save] says whether something was stored), then a new one starts with the same
+     * settings. The screen stays the same kind, so the phone is not turned in between, and the connected machine stays connected. The next game looks at the
+     * stored games when it is made, so it waits (briefly) until the one that was just stored is among them: a new best is the opponent at once.
+     */
+    private fun again(save: suspend () -> Boolean, next: () -> Unit) {
+        if (againBusy) return
+        againBusy = true
+        viewModelScope.launch {
+            try {
+                val before = sessions.value.size
+                if (save()) kotlinx.coroutines.withTimeoutOrNull(3_000) { sessions.first { it.size > before } }
+                next()
+            } finally { againBusy = false }
+        }
+    }
+    private var againBusy = false
+
+    fun againRace(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.RaceRun(runs, demo) }
+
     // ---- Bingo
     private val _bingoLevel = MutableStateFlow(nl.ergobuddy.core.group.BingoLevel.MEDIUM)
     val bingoLevel: StateFlow<nl.ergobuddy.core.group.BingoLevel> = _bingoLevel.asStateFlow()
@@ -323,6 +362,9 @@ class AppViewModel(
     fun leavePairBingo() { _screen.value = Screen.Bingo }
     fun leaveBingo() { _screen.value = Screen.Bingo }
 
+    /** A new game of Bingo at the same level: the draw is new. */
+    fun againBingo(demo: Boolean, level: nl.ergobuddy.core.group.BingoLevel, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.BingoRun(runs, demo, level) }
+
     // ---- Slingshot
     /** The previous attempt and the best of the rower, from the stored games. */
     val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
@@ -344,6 +386,8 @@ class AppViewModel(
 
     /** After a game: back to its start page. */
     fun leaveSlingshot() { _screen.value = Screen.Slingshot }
+
+    fun againSlingshot(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo) }
 
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }
@@ -536,6 +580,7 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.RaceRun -> null
     is Screen.Pair -> Screen.Tab(NavItem.WORKOUTS, null, screen.workoutId)
     Screen.Group -> Screen.Tab(NavItem.WORKOUTS)
+    is Screen.GroupMake -> screen.back
     is Screen.GroupWorkout -> null
     is Screen.GroupRace -> null
     is Screen.GroupSlingshot -> null

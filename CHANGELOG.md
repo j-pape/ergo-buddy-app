@@ -6,7 +6,7 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 
 - Nieuw: Games. Op het tabblad Workouts vind je Race en Slingshot, voor als je zin hebt in iets anders dan een schema.
 - Race: roei een afstand zo snel mogelijk, tegen je eigen beste tijd of tegen een doeltijd.
-- Slingshot: 10 rondes van 30 seconden. Elke haal trekt de katapult verder terug; aan het eind van de ronde schiet je steen weg. Hoe meer kracht in je halen, hoe verder hij komt.
+- Slingshot: 5 rondes van 30 seconden. Elke haal trekt de katapult verder terug; aan het eind van de ronde schiet je steen weg. Hoe meer kracht in je halen, hoe verder hij komt.
 - Je spel wordt bewaard bij je andere trainingen, met je vorige keer en je beste als doel.
 
 ## 0.5.1

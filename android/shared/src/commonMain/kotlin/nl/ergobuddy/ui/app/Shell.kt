@@ -118,6 +118,8 @@ fun NavShell(
     onSelect: (NavItem) -> Unit,
     /** Reports the bounds (in the window) of the row with the bar items; for tests. */
     onBarBounds: (androidx.compose.ui.geometry.Rect) -> Unit = {},
+    /** False on a page with its own bar at the bottom (a workout page with its start buttons): the portrait menu bar makes room. */
+    showBar: Boolean = true,
     content: @Composable (landscape: Boolean) -> Unit,
 ) {
     AdaptiveBox(Modifier.fillMaxSize().background(Palette.bg)) { landscape ->
@@ -132,8 +134,8 @@ fun NavShell(
         } else {
             Column(Modifier.fillMaxSize()) {
                 // the page clears the status bar and the cutout; with the keyboard open it moves up and the bar makes room
-                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(ins.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).windowInsetsPadding(ins.ime.only(WindowInsetsSides.Bottom))) { content(false) }
-                if (!imeVisible) BottomBar(selected, onSelect, ins.bottomBar, onBarBounds)
+                Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(ins.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).windowInsetsPadding(ins.ime.only(WindowInsetsSides.Bottom)).then(if (showBar) Modifier else Modifier.windowInsetsPadding(ins.safeDrawing.only(WindowInsetsSides.Bottom)))) { content(false) }
+                if (!imeVisible && showBar) BottomBar(selected, onSelect, ins.bottomBar, onBarBounds)
             }
         }
     }

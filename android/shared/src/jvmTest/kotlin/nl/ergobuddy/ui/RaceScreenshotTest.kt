@@ -162,7 +162,7 @@ class RaceScreenshotTest : ViewModelTestBase() {
                 val scene = ImageComposeScene((size.first * 2), (size.second * 2), Density(2f)) {
                     ErgoTheme(1f) {
                         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(nl.ergobuddy.ui.theme.Palette.bg).padding(16.dp)) {
-                            nl.ergobuddy.ui.race.RaceResultScreen(course, r, landscape, 60, {}, {})
+                            nl.ergobuddy.ui.race.RaceResultScreen(course, r, landscape, 60, {}, {}, onAgain = {})
                         }
                     }
                 }

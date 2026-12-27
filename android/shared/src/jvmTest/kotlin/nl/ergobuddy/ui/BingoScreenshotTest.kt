@@ -102,7 +102,7 @@ class BingoScreenshotTest : ViewModelTestBase() {
         repeat(3) { stroke(e, go + 20_000L + it * 2000, t.splitSec, t.spm) }
         val restStart = go + 120_000
         e.tick(restStart)
-        for ((name, sec) in listOf("rust-stand" to 3.0, "tombola-split" to 10.0, "tombola-split-landt" to 13.0, "tombola-slagen" to 16.5, "nieuw-doel" to 23.0, "nieuw-doel-laatste" to 28.0)) {
+        for ((name, sec) in listOf("rust-stand" to 3.0, "tombola-split-begin" to 8.4, "tombola-split-midden" to 10.2, "tombola-split-eind" to 12.9, "tombola-slagen-begin" to 14.4, "tombola-slagen-midden" to 16.2, "tombola-slagen-eind" to 18.9, "nieuw-doel" to 23.0, "nieuw-doel-laatste" to 28.0)) {
             val at = restStart + (sec * 1000).toLong()
             e.tick(at)
             val u = ui(e, at)
@@ -114,8 +114,9 @@ class BingoScreenshotTest : ViewModelTestBase() {
         val attempt = BingoAttempt(BingoLevel.MEDIUM, targets, List(5) { BingoRound(it + 1, 8 + it * 3, 55, 6 + it, 3 + it % 3, false) })
         val prev = BingoAttempt(BingoLevel.MEDIUM, targets, List(5) { BingoRound(it + 1, 7 + it * 2, 55, 5, 2, false) })
         val result = BingoResultUi(attempt, 0, newRecord = true, previous = prev, best = prev, saved = false, saveFailed = false)
-        shot("eind-solo-700x330", 700, 330) { BingoResultScreen(result, {}, {}) }
-        shot("eind-solo-tekst200", 700, 330, 2f) { BingoResultScreen(result, {}, {}) }
+        shot("eind-solo-700x330", 700, 330) { BingoResultScreen(result, {}, {}, onAgain = {}) }
+        shot("eind-solo-iphone-852x393", 852, 393) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(start = 59.dp, end = 59.dp, bottom = 21.dp)) { BingoResultScreen(result, {}, {}, onAgain = {}) } }
+        shot("eind-solo-tekst200", 700, 330, 2f) { BingoResultScreen(result, {}, {}, onAgain = {}) }
         shot("start-700x330", 700, 330) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().padding(16.dp)) { BingoPage(BingoLevel.HARD, prev, true, {}, {}, {}) }
         }

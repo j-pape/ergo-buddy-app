@@ -23,14 +23,16 @@ data class BingoTarget(val splitSec: Int, val spm: Int)
  * from the phones anyway.
  *
  * The split is drawn first, any whole second of the level, then one of the stroke rates that go naturally with that split. No split comes up twice in
- * a game and two rounds after each other are at least [MIN_STEP_S] apart. No rate is above [MAX_SPM], so that a rowing machine that cannot be rowed
- * fast (a WaterRower) takes part in every round without anybody having to say what they row on. The vectors in contracts/group/fixtures/bingo.json
- * pin the generator and the ranges: changing either changes the game between app versions.
+ * a game and two rounds after each other are at least [MIN_STEP_S] apart. The rate is between [MIN_SPM] and [MAX_SPM] at every level (the owner chose
+ * 20 to 30; a machine that cannot be rowed that fast simply does not reach the top of the fast levels). The rate follows the split: the slowest split of a
+ * level goes with 20, the fastest with 30, so that the work per stroke stays about the same within a level (about 240, 350 and 510 J) and no fast split
+ * comes with a low rate. The vectors in contracts/group/fixtures/bingo.json pin the generator and the ranges: changing either changes the game between
+ * app versions, which is why the game's identity says `bingo:2`.
  */
 object BingoDraw {
     const val ROUNDS = 5
-    const val MIN_SPM = 18
-    const val MAX_SPM = 26
+    const val MIN_SPM = 20
+    const val MAX_SPM = 30
     const val MIN_STEP_S = 3
 
     /** The splits per 500 m, in whole seconds, a level draws from. */
@@ -41,19 +43,23 @@ object BingoDraw {
     }
 
     /**
-     * The rates that go with [split]: the natural one, which rises evenly from the slowest to the fastest split of the level, and one below and above
-     * it, within [MIN_SPM] and [MAX_SPM].
+     * The rates that go with [split]: the natural one, which rises evenly from [MIN_SPM] at the slowest split of the level to [MAX_SPM] at the fastest
+     * (rounded half up), and one below and one above it, kept within [MIN_SPM] and [MAX_SPM].
      */
     fun rates(level: BingoLevel, split: Int): List<Int> {
         val splits = splits(level)
-        val (slow, fast) = when (level) {
-            BingoLevel.EASY -> 19 to 21
-            BingoLevel.MEDIUM -> 21 to 24
-            BingoLevel.HARD -> 22 to 25
-        }
+        // the same at every level: 20 at the slowest split, 30 at the fastest, evenly in between
+        val slow = MIN_SPM
+        val fast = MAX_SPM
         val span = splits.last - splits.first
         val natural = slow + ((splits.last - split) * (fast - slow) * 2 + span) / (2 * span)
         return (natural - 1..natural + 1).filter { it in MIN_SPM..MAX_SPM }
+    }
+
+    /** The stroke rates a level can draw: from the lowest rate of its slowest split to the highest rate of its fastest, for the start page's "tempo 20–30". */
+    fun rateRange(level: BingoLevel): IntRange {
+        val all = splits(level).flatMap { rates(level, it) }
+        return all.min()..all.max()
     }
 
     /** The targets of the [ROUNDS] rounds. */

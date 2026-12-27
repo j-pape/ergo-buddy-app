@@ -85,14 +85,11 @@ final class ProofTests: XCTestCase {
         for (index, tab) in ["Workouts", "Schema", "Historie", "Instellingen"].enumerated() where tapButton(app, [tab], wait: 2) {
             Thread.sleep(forTimeInterval: 1.5); record(app, "tab-\(index)-\(tab.lowercased())")
         }
-        // groups, as far as it goes without a server: the entry is on the Workouts tab
+        // groups, as far as it goes without a server: "Code invullen" at the top of the Workouts tab opens the page to join with a code
         if tapButton(app, ["Workouts"], wait: 2) {
             Thread.sleep(forTimeInterval: 1.5)
-            if tapButton(app, ["Samen roeien"], wait: 3) {
+            if tapButton(app, ["Code invullen"], wait: 3) {
                 Thread.sleep(forTimeInterval: 2); record(app, "group-entry")
-                if tapButton(app, ["Maak een groep", "Groep maken", "Nieuwe groep", "Kies een workout", "Start een groep"], wait: 3) {
-                    Thread.sleep(forTimeInterval: 3); record(app, "group-create")
-                }
                 tapButton(app, ["Workouts", "Terug", "Sluiten"], wait: 2) // the back button of the group screen is labelled with the screen it returns to
                 Thread.sleep(forTimeInterval: 1)
             }
@@ -142,7 +139,7 @@ final class ProofTests: XCTestCase {
         XCTAssertTrue(app.buttons["Workouts"].waitForExistence(timeout: 10), "the welcome steps did not end at the home screen (no Workouts tab)")
     }
 
-    /// Opens one of the games from the Games block on the Workouts tab, starts it on the demo rower and records the first seconds. The app is started with
+    /// Opens one of the games from the Games side of the Workouts tab, starts it on the demo rower and records the first seconds. The app is started with
     /// `-ergoGames YES`, which switches the games on in a build that has them off.
     private func game(_ name: String, open: String, start: String, choose: String? = nil) {
         let app = XCUIApplication()
@@ -154,7 +151,10 @@ final class ProofTests: XCTestCase {
         XCTAssertTrue(tapButton(app, ["Workouts"], wait: 5), "no Workouts tab")
         Thread.sleep(forTimeInterval: 1.5)
         record(app, "\(name)-workouts")
-        XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' in the Games block")
+        // the games are on the second side of the Workouts tab
+        if !tapButton(app, ["Games"], wait: 5) { let t = app.staticTexts["Games"]; if t.waitForExistence(timeout: 3) { t.tap() } }
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' on the Games side")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
         // a game with a choice on its page (the distance of a race): take it by its label, as a button or as text
         if let choose = choose {
@@ -178,8 +178,8 @@ final class ProofTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
-    func testSlingshotOnTheDemoRower() { game("slingshot", open: "Kies Slingshot", start: "Start Slingshot") }
-    func testRaceOnTheDemoRower() { game("race", open: "Kies een race", start: "Start race", choose: "500 m") }
-    func testBingoOnTheDemoRower() { game("bingo", open: "Kies Bingo", start: "Start Bingo") }
+    func testSlingshotOnTheDemoRower() { game("slingshot", open: "Slingshot", start: "Start solo") }
+    func testRaceOnTheDemoRower() { game("race", open: "Race", start: "Start solo", choose: "500 m") }
+    func testBingoOnTheDemoRower() { game("bingo", open: "Bingo", start: "Start solo") }
 }
 

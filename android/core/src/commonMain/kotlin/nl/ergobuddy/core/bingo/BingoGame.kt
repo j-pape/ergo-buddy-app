@@ -23,10 +23,15 @@ import nl.ergobuddy.core.workout.BlockKind
 import nl.ergobuddy.core.workout.WorkoutSample
 import kotlin.math.floor
 
-/** What a Bingo game stores in the `game` field of its session: the level, the five targets and the round scores. */
+/**
+ * What a Bingo game stores in the `game` field of its session: the level, the five targets and the round scores.
+ *
+ * Version 2 is the draw with stroke rates from 20 to 30. A game of version 1 was another game (other targets, other rates): it is kept as a session and in
+ * exports, but it is not read back here, so it counts neither as a best nor as the previous attempt to compare with.
+ */
 object BingoGameJson {
     const val TYPE = "bingo"
-    const val VERSION = 1
+    const val VERSION = 2
 
     fun toRecord(a: BingoAttempt): GameRecord {
         val text = buildJsonObject {

@@ -180,6 +180,28 @@ class AppViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun theWorkoutsTabRemembersItsSideAndStartGroupComesBackToWhereItWasPressed() {
+        val vm = newVm()
+        assertEquals(nl.ergobuddy.ui.app.WorkoutsSide.WORKOUTS, vm.workoutsSide.value)
+        vm.setWorkoutsSide(nl.ergobuddy.ui.app.WorkoutsSide.GAMES)
+        // a game page and back: the same side
+        vm.openRace()
+        assertEquals(Screen.Tab(NavItem.WORKOUTS), backTarget(vm.screen.value, true))
+        vm.open(NavItem.WORKOUTS)
+        assertEquals(nl.ergobuddy.ui.app.WorkoutsSide.GAMES, vm.workoutsSide.value)
+        // "Start groep" on a workout: the group page with that workout, and Back returns to its detail
+        val detail = Screen.Tab(NavItem.WORKOUTS, null, "duur-45")
+        vm.openGroupMake("duur-45", detail)
+        assertEquals(Screen.GroupMake("duur-45", detail), vm.screen.value)
+        assertEquals(detail, backTarget(vm.screen.value, false))
+        // and on a game page it returns to that page; "Code invullen" has no choice and returns to the Workouts tab
+        vm.openGroupMake("race-2000", Screen.Race)
+        assertEquals(Screen.Race, backTarget(vm.screen.value, false))
+        vm.openGroup()
+        assertEquals(Screen.Tab(NavItem.WORKOUTS), backTarget(vm.screen.value, false))
+    }
+
+    @Test
     fun navigation() {
         val vm = newVm()
         assertEquals(Screen.Tab(NavItem.DASHBOARD), vm.screen.value)
@@ -265,5 +287,27 @@ class AppViewModelTest : ViewModelTestBase() {
         assertEquals(Screen.Tab(NavItem.WORKOUTS, null, "duur-45"), vm.screen.value)
         vm.openSession(7)
         assertEquals(Screen.Tab(NavItem.HISTORY, null, "7"), vm.screen.value)
+    }
+
+    @Test
+    fun againStoresTheFinishedGameFirstAndStartsTheNextOneInTheSameKindOfScreen() {
+        val host = TestHost()
+        val vm = newVm(host)
+        val attempt = nl.ergobuddy.core.slingshot.SlingshotAttempt(
+            List(5) { nl.ergobuddy.core.slingshot.RoundScore(it + 1, 3000, 14, false) }, List(5) { List(30) { s -> 100 * (s + 1) } }, demo = false,
+        )
+        val record = nl.ergobuddy.core.slingshot.SlingshotRecorder().build(attempt, 1_000_000L, 480, nl.ergobuddy.core.session.RecordingSource(demo = false))!!
+        var storedBeforeTheNextGame = false
+        vm.againSlingshot(demo = false) { host.data.sessions.save(record); true }
+        val next = awaitValue { vm.screen.value as? nl.ergobuddy.ui.app.Screen.SlingshotRun }
+        // the stored games already hold the finished one, so the next game compares with it
+        storedBeforeTheNextGame = vm.slingshotHistory.value.previous != null
+        assertTrue(storedBeforeTheNextGame, "the next game must see the game that was just stored")
+        assertEquals(false, next.demo)
+        assertEquals(15_000, vm.slingshotHistory.value.best?.total)
+        // a second press while it is busy starts nothing twice
+        val run = next.run
+        vm.againSlingshot(demo = false) { false }
+        awaitValue { (vm.screen.value as? nl.ergobuddy.ui.app.Screen.SlingshotRun)?.takeIf { it.run != run } }
     }
 }

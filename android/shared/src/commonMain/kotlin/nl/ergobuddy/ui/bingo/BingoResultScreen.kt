@@ -33,7 +33,7 @@ private val Good = Color(0xFF0E7C45)
 
 /** The end of a game of Bingo, solo: the points, the bingos and the longest row, against the previous attempt and the own best. */
 @Composable
-fun BingoResultScreen(result: BingoResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier) {
+fun BingoResultScreen(result: BingoResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
     val a = result.attempt
     BoxWithConstraints(modifier.fillMaxSize().background(Color(0xFFFFF0DC))) {
         val wide = maxWidth > 560.dp
@@ -44,8 +44,9 @@ fun BingoResultScreen(result: BingoResultUi, onSave: () -> Unit, onDiscard: () -
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { Right(result) }
             } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) { Left(result); Right(result) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(Res.string.bingo_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY, height = 40.dp)
-                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 40.dp)
+                if (onAgain != null) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.weight(1.7f), ButtonStyle.PRIMARY, height = 48.dp)
+                PillButton(stringResource(Res.string.bingo_save), onSave, Modifier.weight(1f), if (onAgain != null) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY, height = if (onAgain != null) 48.dp else 40.dp)
+                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = if (onAgain != null) 48.dp else 40.dp)
             }
         }
     }
