@@ -68,7 +68,7 @@ class RawLogShareTest {
         val code = text("src/debug/kotlin/nl/ergobuddy/explore/AndroidDeviceExplorer.kt")
         // the only writes are of the descriptor of the subscription; no characteristic is ever written
         assertFalse("writeCharacteristic" in code, "no characteristic is written")
-        assertEquals(1, Regex("writeDescriptor\\(d, value\\)").findAll(code).count() + Regex("g\\.writeDescriptor\\(d\\)").findAll(code).count().coerceAtMost(1))
+        assertEquals(2, Regex("writeDescriptor\\(").findAll(code).count(), "the one subscription, for both versions of Android")
         assertTrue("CCCD" in code)
     }
 }
