@@ -195,7 +195,12 @@ private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context:
         }
         if (plannedAt == null) Txt(stringResource(Res.string.grp_plan_invalid), 12, Modifier.padding(top = 6.dp), color = Palette.high)
     }
-    Muted(stringResource(if (chosen?.ref is GroupWorkoutRef.Game) Res.string.grace_name_note else Res.string.grp_name_note), Modifier.padding(top = 10.dp), size = 12)
+    val note = when ((chosen?.ref as? GroupWorkoutRef.Game)?.type) {
+        "race" -> Res.string.grace_name_note
+        "slingshot" -> Res.string.gsl_name_note
+        else -> Res.string.grp_name_note
+    }
+    Muted(stringResource(note), Modifier.padding(top = 10.dp), size = 12)
     Muted(stringResource(Res.string.grp_keep_starter), Modifier.padding(top = 4.dp), size = 12)
     PillButton(
         stringResource(Res.string.grp_make), { chosen?.let { actions.onCreate(name, it, plannedAt) } }, Modifier.fillMaxWidth().padding(top = 12.dp),
@@ -233,13 +238,14 @@ private fun Invited(step: GroupStep.Invited, busy: Boolean, context: GroupContex
             Txt(stringResource(Res.string.grp_minutes, (invitation.seconds + 30) / 60), 14)
             step.preview?.let { WorkoutPreview(it, Modifier.padding(top = 10.dp).height(130.dp)) }
         } else {
-            Txt(stringResource(Res.string.grace_wins), 15, color = Palette.good)
-            Txt(stringResource(Res.string.grace_same), 14)
+            val texts = gameTexts(game)
+            Txt(texts.winner, 15, color = Palette.good)
+            Txt(texts.rules, 14)
         }
         Muted(beginText(invitation.plannedAtMs, invitation.starterName, context), Modifier.padding(top = 4.dp), size = 13)
         Muted(stringResource(Res.string.grp_warm_up), size = 13)
         Field(stringResource(Res.string.grp_name), name, { name = it.take(MAX_NAME) }, Modifier.padding(top = 12.dp))
-        Muted(stringResource(if (game != null) Res.string.grace_name_note else Res.string.grp_name_note), Modifier.padding(top = 8.dp), size = 12)
+        Muted(if (game != null) gameTexts(game).shared else stringResource(Res.string.grp_name_note), Modifier.padding(top = 8.dp), size = 12)
         PillButton(
             stringResource(Res.string.grp_join), { actions.onJoin(name) }, Modifier.fillMaxWidth().padding(top = 12.dp), ButtonStyle.PRIMARY,
             enabled = name.isNotBlank() && !busy, busy = busy,

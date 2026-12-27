@@ -18,10 +18,19 @@ import nl.ergobuddy.ui.components.appInsets
 import nl.ergobuddy.ui.theme.Palette
 import nl.ergobuddy.ui.workout.ErgLabel
 
+/** What makes a Slingshot screen one of a group. */
+class GroupSlingshotView(
+    /** Drawn over the scene. */
+    val overlay: @Composable () -> Unit,
+    /** The own rower stops before the end. */
+    val onStop: () -> Unit,
+    val result: @Composable (SlingshotResultUi, () -> Unit, () -> Unit) -> Unit,
+)
+
 /** A game of Slingshot from the countdown to the result: landscape and awake while it is on, the same for every way of leaving it. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit) {
+fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, group: GroupSlingshotView? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }
@@ -38,16 +47,22 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit) {
     }
     DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
     // back: before the start it leaves, during the game only the held Stop button stops, on the result it keeps a complete game and leaves
-    BackHandler(enabled = ui.phase == SlingshotUiPhase.WAITING || ui.phase == SlingshotUiPhase.COUNTDOWN) { vm.discard() }
+    BackHandler(enabled = ui.phase == SlingshotUiPhase.WAITING || ui.phase == SlingshotUiPhase.COUNTDOWN) { group?.onStop?.invoke(); vm.discard() }
     BackHandler(enabled = result != null) { if (result?.attempt?.complete == true) vm.save(); onExit() }
 
     if (result != null) {
         Box(Modifier.fillMaxSize().background(Palette.bg).padding(appInsets().safeDrawing.asPaddingValues())) {
-            SlingshotResultScreen(result, onSave = { vm.save(); onExit() }, onDiscard = vm::discard)
+            val save = { vm.save(); onExit() }
+            if (group != null) group.result(result, save, vm::discard)
+            else SlingshotResultScreen(result, onSave = save, onDiscard = vm::discard)
         }
     } else {
         Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
-            SlingshotScreen(ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = vm::stop, onUseDemo = vm::useDemo, onRetry = vm::retrySearch)
+            SlingshotScreen(
+                ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo,
+                onRetry = vm::retrySearch,
+            )
+            group?.overlay?.invoke()
         }
     }
 }

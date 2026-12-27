@@ -120,8 +120,12 @@ class SlingshotViewModel(
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    /** In a group: the figures of each round go there. */
+    report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
+    /** In a group: how long until the shared start (negative once it has passed), null while unknown. */
+    private val startsInMs: (() -> Long?)? = null,
 ) : ViewModel() {
-    private val engine = SlingshotEngine(history.previous)
+    private val engine = SlingshotEngine(history.previous, report = report)
     private val recorder = SlingshotRecorder()
     private val freshness = StrokeFreshness()
     val visual = SlingshotVisual()
@@ -200,7 +204,7 @@ class SlingshotViewModel(
 
     private fun step(now: Long) {
         if (done) return
-        if (goMs == null) goMs = now + countdownMs
+        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
         val go = goMs!!
         var phase = SlingshotUiPhase.PLAYING
         var countdown: Int? = null

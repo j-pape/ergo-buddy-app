@@ -156,9 +156,11 @@ private fun canRemove(lobby: Lobby, member: LobbyMember) = lobby.starter && !mem
 @Composable
 private fun WorkoutHead(lobby: Lobby, context: GroupContext) {
     Txt(lobby.workoutName, 22, weight = FontWeight.Bold, maxLines = 2)
-    if (lobby.preview?.game != null) {
-        Txt(stringResource(Res.string.grace_wins), 15, color = Palette.good)
-        Txt(stringResource(Res.string.grace_same), 14, maxLines = 2)
+    val game = lobby.preview?.game
+    if (game != null) {
+        val texts = gameTexts(game)
+        Txt(texts.winner, 15, color = Palette.good)
+        Txt(texts.rules, 14, maxLines = 3)
         Muted(stringResource(Res.string.grace_machines), size = 13)
     } else {
         Txt("${stringResource(Res.string.grp_minutes, (lobby.seconds + 30) / 60)} · ${stringResource(Res.string.grp_own_target)}", 15, color = Palette.good)
