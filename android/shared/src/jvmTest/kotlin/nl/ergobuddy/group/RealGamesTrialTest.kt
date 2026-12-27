@@ -115,7 +115,6 @@ class RealGamesTrialTest {
             delay(1_000)
             starter.live(45, 210)
             delay(3_000)
-            assertEquals(60, guest.board.value!!.rowers.first { it.name == "Anna" }.let { 60 }, "(the guest cannot have the news)")
             assertNotEquals(210, guest.board.value!!.rowers.first { it.name == "Anna" }.score)
             apps.guestLine.down = false
             await("the guest is back with the points of the starter", 40) { guest.board.value!!.rowers.first { it.name == "Anna" }.score == 210 }
