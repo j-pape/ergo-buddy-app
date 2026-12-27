@@ -45,6 +45,9 @@ class GroupContractTest {
                 "type" to text("letters"), "seq" to m.seq, "target" to text(m.target.value), "letters" to text(m.letters), "slot" to m.slot,
             )
             is GroupMessage.End -> listOf("type" to text("end"), "seq" to m.seq, "endAtMs" to m.endAtMs)
+            is GroupMessage.Round -> listOf(
+                "type" to text("round"), "seq" to m.seq, "round" to m.round, "points" to m.points, "streak" to m.streak, "final" to m.final,
+            )
             is GroupMessage.Progress -> listOf(
                 "type" to text("progress"), "seq" to m.seq, "leg" to m.leg, "distanceDm" to m.distanceDm, "elapsedMs" to m.elapsedMs, "final" to m.final,
             )
@@ -69,6 +72,8 @@ class GroupContractTest {
         "pong" to GroupMessage.Pong(1, 123_456, 1_798_000_000_123, 1_798_000_000_124),
         "place in a race" to GroupMessage.Progress(11, 0, 12_345, 250_100, false),
         "finished leg, the furthest and latest there is" to GroupMessage.Progress(12, 7, 100_000, 14_400_000, true),
+        "running points of a bingo round" to GroupMessage.Round(13, 0, 6, 3, false),
+        "finished round, the highest there is" to GroupMessage.Round(14, 15, 1_000_000, 1_000, true),
     )
 
     private fun invalid(): List<Pair<String, ByteArray>> {
@@ -99,6 +104,10 @@ class GroupContractTest {
             "further than any course" to of(GroupMessage.Progress(1, 0, 100_001, 0, false)),
             "later than any race" to of(GroupMessage.Progress(1, 0, 0, 14_400_001, false)),
             "a final that is neither yes nor no" to byteArrayOf(1, 9, 1, 0, 0, 0, 2),
+            "a round too many" to of(GroupMessage.Round(1, 16, 0, 0, true)),
+            "more points than there are" to of(GroupMessage.Round(1, 0, 1_000_001, 0, true)),
+            "a longer run than there is" to of(GroupMessage.Round(1, 0, 0, 1_001, true)),
+            "a round that is neither over nor not" to byteArrayOf(1, 10, 1, 0, 0, 0, 2),
             "number without an end" to byteArrayOf(1, 6) + ByteArray(12) { 0x80.toByte() },
         )
     }
@@ -214,7 +223,10 @@ class GroupContractTest {
             join("c")
             // with a heartbeat only what is finished is repeated, not a place that a newer one follows
             send("c", presence(1), now = 4_500)
-            send("starter", GroupMessage.Remove(1, MemberId("b")), now = 5_000)
+            // b stopped in the second leg: after 5 s without anything newer that place is repeated as well
+            send("c", presence(2), now = 8_999)
+            send("c", presence(3), now = 9_000)
+            send("starter", GroupMessage.Remove(1, MemberId("b")), now = 9_500)
             join("starter")
         },
         scenario("a racer who sends too many places is slowed, a finished leg always arrives") {
@@ -224,6 +236,19 @@ class GroupContractTest {
             send("b", place(8), now = 1_399)
             send("b", place(9), now = 1_800)
             send("b", place(10, final = true), now = 1_800)
+        },
+        scenario("points of rounds: the newest of each round, a finished round stays finished and is repeated") {
+            fun points(seq: Long, round: Int, points: Int, final: Boolean = false) = GroupMessage.Round(seq, round, points, 0, final)
+            join("starter"); join("b")
+            send("b", points(1, 0, 1), now = 1_000)
+            send("b", points(2, 0, 3), now = 2_000)
+            send("b", points(3, 0, 6, final = true), now = 3_000)
+            send("b", points(4, 0, 9), now = 4_000)
+            send("b", points(5, 1, 1), now = 5_000)
+            join("c")
+            send("c", presence(1), now = 5_500)
+            send("c", presence(2), now = 10_000)
+            for (i in 6L..12L) send("b", points(i, 2, i.toInt()), now = 11_000)
         },
         scenario("repeats take turns") {
             join("starter"); join("b")
@@ -254,11 +279,31 @@ class GroupContractTest {
         appendLine("}")
     }
 
+    /** The draws of Bingo: the same on every phone and in every app version that plays it. */
+    private fun bingoFile(): String = buildString {
+        val games = listOf(
+            Triple("a1b2c3d4e5f6a7b8c9d0e1f2", 3L, 1_798_000_010_000L),
+            Triple("a1b2c3d4e5f6a7b8c9d0e1f2", 4L, 1_798_000_010_000L),
+            Triple("0", 0L, 0L),
+        )
+        val draws = BingoLevel.entries.flatMap { level ->
+            games.map { (group, seq, at) ->
+                val rounds = BingoDraw.targets(level, group, seq, at).joinToString(", ", "[", "]") { "[${it.splitSec}, ${it.spm}]" }
+                "    {\"level\": ${text(level.id)}, \"group\": ${text(group)}, \"startSeq\": $seq, \"startAtMs\": $at, \"rounds\": $rounds}"
+            }
+        }
+        appendLine("{")
+        appendLine("  \"draws\": [")
+        appendLine(draws.joinToString(",\n"))
+        appendLine("  ]")
+        appendLine("}")
+    }
+
     @Test
     fun theFixturesMatchTheCode() {
         valid.forEach { (name, m) -> assertEquals(m, GroupCodec.decode(GroupCodec.encode(m)), name) }
         invalid().forEach { (name, bytes) -> assertNull(GroupCodec.decode(bytes), name) }
-        for ((file, content) in listOf("messages.json" to messagesFile(), "relay.json" to relayFile())) {
+        for ((file, content) in listOf("messages.json" to messagesFile(), "relay.json" to relayFile(), "bingo.json" to bingoFile())) {
             if (System.getenv("ERGOBUDDY_EXPORT_CONTRACTS") == "1") {
                 File("build/group-fixtures").mkdirs()
                 File("build/group-fixtures", file).writeText(content)

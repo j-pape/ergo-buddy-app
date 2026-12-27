@@ -3,7 +3,7 @@ package nl.ergobuddy.core.group
 /**
  * What whoever relays has to do (the reference for the server, and usable as is when the starter's phone relays over Bluetooth): check the sender,
  * forward, keep the newest of each kind, give that to whoever (re)joins, and repeat a few of them with every heartbeat, so that also a lost message
- * of someone who has stopped sending arrives in the end. In a race it also slows a phone that sends too many places. It never computes anything.
+ * of someone who has stopped sending arrives in the end. In a game it also slows a phone that sends too many places or points. It never computes anything.
  */
 class GroupRelay(private val starter: MemberId) {
     /** One delivery: [bytes] from [from] to [to]. */
@@ -16,12 +16,12 @@ class GroupRelay(private val starter: MemberId) {
     private val removed = HashSet<MemberId>()
     private val repeatCursor = HashMap<MemberId, Int>()
 
-    /** What a racer may still send of places at [atMs]; see [GroupConfig.PROGRESS_BURST]. */
+    /** What a member may still send of places and running points at [atMs]; see [GroupConfig.PROGRESS_BURST]. */
     private class Allowance(var left: Double, var atMs: Long)
 
     private val allowances = HashMap<MemberId, Allowance>()
-    /** The kept places that are not the end of a leg: never repeated, a newer one follows within a second. */
-    private val passing = HashSet<Key>()
+    /** The kept places and points that are not the end of a leg or round, with when they came; repeated only once no newer one follows. */
+    private val passing = HashMap<Key, Long>()
 
     /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
     fun join(id: MemberId): List<Delivery>? {
@@ -58,11 +58,12 @@ class GroupRelay(private val starter: MemberId) {
             is GroupMessage.Progress -> {
                 key = Key(from, "progress", message.leg.toString())
                 seq = message.seq
-                if (!message.final) {
-                    // a leg that is finished stays finished
-                    if (key in retained && key !in passing) return emptyList()
-                    if (!allow(from, nowMs)) return emptyList()
-                }
+                if (!message.final && !passesOn(key, nowMs)) return emptyList()
+            }
+            is GroupMessage.Round -> {
+                key = Key(from, "round", message.round.toString())
+                seq = message.seq
+                if (!message.final && !passesOn(key, nowMs)) return emptyList()
             }
             is GroupMessage.Start -> {
                 if (from != starter) return emptyList()
@@ -93,26 +94,29 @@ class GroupRelay(private val starter: MemberId) {
         val known = retained[key]
         if (known != null && seq <= known.first) return emptyList()
         retained[key] = seq to bytes
-        if (message is GroupMessage.Progress && !message.final) passing += key else passing -= key
+        val onTheWay = message is GroupMessage.Progress && !message.final || message is GroupMessage.Round && !message.final
+        if (onTheWay) passing[key] = nowMs else passing -= key
         val out = members.filter { it != from }.map { Delivery(it, from, bytes) }.toMutableList()
         if (message is GroupMessage.Remove) {
             // the removed one still gets this message, and nothing after it
             removed += message.target
             members -= message.target
             retained.keys.removeAll { it.from == message.target }
-            passing.removeAll { it.from == message.target }
+            passing.keys.removeAll { it.from == message.target }
         }
         if (message is GroupMessage.Presence) {
             val start = retained[Key(starter, "start", "")]
             if (start != null && from != starter && message.ackStartSeq < start.first) out += Delivery(from, starter, start.second)
-            out += repeats(from)
+            out += repeats(from, nowMs)
         }
         return out
     }
 
     /** The next few of what the others sent, in turn. */
-    private fun repeats(to: MemberId): List<Delivery> {
-        val others = retained.entries.filter { it.key.from != to && it.key !in passing }
+    private fun repeats(to: MemberId, nowMs: Long): List<Delivery> {
+        val others = retained.entries.filter { entry ->
+            entry.key.from != to && passing[entry.key]?.let { nowMs - it >= GroupConfig.REPEAT_STILL_AFTER_MS } != false
+        }
         if (others.isEmpty()) return emptyList()
         val cursor = repeatCursor[to] ?: 0
         val count = minOf(REPEATS_PER_HEARTBEAT, others.size)
@@ -122,6 +126,9 @@ class GroupRelay(private val starter: MemberId) {
             Delivery(to, entry.key.from, entry.value.second)
         }
     }
+
+    /** Whether an unfinished leg or round is taken: a finished one stays finished, and nobody sends without end. */
+    private fun passesOn(key: Key, nowMs: Long): Boolean = (key !in retained || key in passing) && allow(key.from, nowMs)
 
     private fun allow(from: MemberId, nowMs: Long): Boolean {
         val a = allowances.getOrPut(from) { Allowance(GroupConfig.PROGRESS_BURST.toDouble(), nowMs) }

@@ -77,6 +77,9 @@ class GroupSession(
     private var lastSentMs: Long? = null
     private var resendIndex = 0
 
+    /** The game this group plays, if it plays one; set by the game itself. */
+    internal var layer: GameLayer? = null
+
     /** The other phone has another version of the workout. */
     var workoutMismatch = false
         private set
@@ -121,7 +124,7 @@ class GroupSession(
     fun leave(nowMs: Long): List<GroupMessage> {
         if (joinedAtMs == null || leftAtMs != null) return emptyList()
         leftAtMs = nowMs
-        return listOf(presence(nowMs)) + ownScores(nowMs)
+        return listOf(presence(nowMs)) + ownScores(nowMs) + layer?.again { nextSeq(nowMs) }.orEmpty()
     }
 
     /** Starter only: schedules the start; everyone who receives it follows it, and answers with the start they know. */
@@ -142,6 +145,7 @@ class GroupSession(
     fun remove(target: MemberId, nowMs: Long): List<GroupMessage> {
         if (self != starter || target == self) return emptyList()
         removed += target
+        layer?.forget(target)
         return listOf(GroupMessage.Remove(nextSeq(nowMs), target))
     }
 
@@ -203,10 +207,12 @@ class GroupSession(
                 removed += message.target
                 others.remove(message.target)
                 scores.keys.removeAll { it.first == message.target }
+                layer?.forget(message.target)
             }
             is GroupMessage.End -> if (message.seq > (endMessage?.seq ?: 0)) endMessage = message
-            // a race keeps the places itself
-            is GroupMessage.Progress, is GroupMessage.Ping, is GroupMessage.Pong -> Unit
+            // a game keeps the places and points itself; news of them is a sign of life as a score is
+            is GroupMessage.Progress, is GroupMessage.Round -> if (layer?.take(from, message) == true) heard[from] = nowMs
+            is GroupMessage.Ping, is GroupMessage.Pong -> Unit
         }
         return emptyList()
     }
@@ -249,11 +255,13 @@ class GroupSession(
         val phase = phase(nowMs)
         if (phase == GroupPhase.REMOVED || phase == GroupPhase.FULL) return emptyList()
         if (phase == GroupPhase.FINISHED && nowMs > endAtMs + GroupConfig.RESEND_AFTER_END_MS) return emptyList()
+        // a game has its own rhythm, next to the heartbeat
+        val played = if (phase == GroupPhase.RUNNING || phase == GroupPhase.FINISHED) layer?.due(nowMs) { nextSeq(nowMs) }.orEmpty() else emptyList()
         val every = if (phase == GroupPhase.LOBBY) GroupConfig.LOBBY_HEARTBEAT_MS else GroupConfig.REPORT_EVERY_MS
         val last = lastSentMs
-        if (last != null && nowMs - last < every) return emptyList()
+        if (last != null && nowMs - last < every) return played
         lastSentMs = nowMs
-        val out = ArrayList<GroupMessage>()
+        val out = ArrayList<GroupMessage>(played)
         out += presence(nowMs)
         val mine = ownScores(nowMs)
         // the newest block every time, plus one older one in turn, so that a lost message is repaired
@@ -274,7 +282,7 @@ class GroupSession(
             givenAgain(nowMs) + listOfNotNull(startMessage, endMessage) +
                 removed.map { GroupMessage.Remove(nextSeq(nowMs), it) }
         } else emptyList()
-        return listOf(presence(nowMs)) + ownScores(nowMs) + directing
+        return listOf(presence(nowMs)) + ownScores(nowMs) + directing + layer?.again { nextSeq(nowMs) }.orEmpty()
     }
 
     // ---- what the screens read
@@ -333,6 +341,19 @@ class GroupSession(
         val start = startMessage ?: return emptyList()
         return members(nowMs).filter { it.id != self && it.leftAtMs == null && it.ackStartSeq < start.seq }
     }
+
+    /** Joined after the start: not in a game (a workout takes late rowers, a game does not). */
+    fun isLate(member: MemberId): Boolean {
+        val start = startAtMs ?: return false
+        val joined = if (member == self) joinedAtMs else others[member]?.joinedAtMs
+        return joined != null && joined > start
+    }
+
+    /** Who plays a game: everyone in the group who was there at the start, also who left or lost the connection since. */
+    internal fun players(nowMs: Long): List<Member> = members(nowMs).filterNot { isLate(it.id) }
+
+    /** Left, or not heard from for so long that nothing is expected of them for now. */
+    internal fun isOut(member: Member, nowMs: Long): Boolean = member.leftAtMs != null || connection(member, nowMs) == Connection.GONE
 
     /** The data every ranking is computed from; null before there is a start moment. */
     fun rankingData(nowMs: Long): RankingData? {

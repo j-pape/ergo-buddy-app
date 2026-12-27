@@ -13,9 +13,20 @@ object GroupConfig {
     /** Legs of a course, and the longest course, that a progress message can say. */
     const val MAX_LEGS = 8
     const val MAX_COURSE_DM = 100_000
-    /** The relay passes on this many places of one racer at once, and then one per so many milliseconds; a finished leg always gets through. */
+
+    // ---- games in rounds
+    const val MAX_ROUNDS = 16
+    const val MAX_POINTS = 1_000_000
+    const val MAX_STREAK = 1_000
+
+    /**
+     * The relay passes on this many places or running points of one member at once, and then one per so many milliseconds; a finished leg or round
+     * always gets through.
+     */
     const val PROGRESS_BURST = 5
     const val PROGRESS_EVERY_MS = 400L
+    /** An unfinished leg or round with nothing newer for this long is repeated too: its sender stopped, and whoever missed it would never know. */
+    const val REPEAT_STILL_AFTER_MS = 5_000L
 
     // ---- clock
     const val PINGS_PER_BURST = 8
