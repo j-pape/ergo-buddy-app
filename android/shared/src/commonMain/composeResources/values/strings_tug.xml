@@ -35,4 +35,5 @@
     <string name="tug_team_average">Je team trok gemiddeld %1$d procent</string>
     <string name="tug_strongest">Je was de sterkste trekker van je team</string>
     <string name="tug_wait_starter">De starter kan nog een keer starten</string>
+    <string name="tug_fair_note">Ook ongelijke teams zijn eerlijk: het touw telt de inzet als percentage van ieders eigen FTP. Er wordt geen FTP gedeeld.</string>
 </resources>

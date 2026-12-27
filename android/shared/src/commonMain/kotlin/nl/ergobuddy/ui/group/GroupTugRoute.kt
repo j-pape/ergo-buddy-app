@@ -1,6 +1,13 @@
 package nl.ergobuddy.ui.group
 
 import androidx.compose.foundation.background
+import nl.ergobuddy.ui.race.RaceBoatColours
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -183,27 +190,51 @@ internal fun GroupTugResult(board: GameBoard?, own: Int, result: FrameResult, st
     }
 }
 
-/** The teams in the lobby: two cards; the starter draws again or taps a name to move somebody. */
+/** The teams in the lobby as drawn: a card per team with the rowers; the starter taps a name to move them, or draws again. */
 @Composable
 internal fun TugTeamsCard(board: GameBoard?, onRedraw: () -> Unit, onMove: (member: String, team: Int) -> Unit) {
     if (board == null) return
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt(stringResource(Res.string.tug_teams), 18, weight = FontWeight.Bold)
-        Muted(stringResource(Res.string.tug_teams_drawn), size = 13)
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(Modifier.weight(1f)) {
+                Txt(stringResource(Res.string.tug_teams), 22, weight = FontWeight.Bold)
+                Muted(stringResource(Res.string.tug_teams_drawn), size = 13)
+            }
+            if (board.starter) PillButton(stringResource(Res.string.tug_redraw), onRedraw, style = ButtonStyle.OUTLINE, height = 40.dp)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             for (team in 0..1) {
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    val rowers = board.rowers.filter { it.team == team }
-                    Txt(teamName(team), 15, weight = FontWeight.Bold, color = if (team == 0) nl.ergobuddy.ui.tug.TugBlue else nl.ergobuddy.ui.tug.TugOrange)
+                val colour = if (team == 0) nl.ergobuddy.ui.tug.TugBlue else nl.ergobuddy.ui.tug.TugOrange
+                val rowers = board.rowers.filter { it.team == team }
+                Column(
+                    Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(Color.White).padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Box(Modifier.size(12.dp).clip(CircleShape).background(colour))
+                        Txt(teamName(team), 15, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
+                    }
                     Muted(if (rowers.size == 1) stringResource(Res.string.tug_rower_one) else stringResource(Res.string.tug_rowers, rowers.size), size = 12)
                     for (rower in rowers) {
-                        val name = if (rower.you) "JIJ" else rower.name
-                        if (board.starter) PillButton(name, { onMove(rower.id, 1 - team) }, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 36.dp)
-                        else Txt(name, 15)
+                        val name = if (rower.you) "Jij" else rower.name
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFBF6EC))
+                                .then(if (board.starter) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onMove(rower.id, 1 - team) } else Modifier)
+                                .padding(horizontal = 6.dp, vertical = 5.dp),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Box(
+                                Modifier.size(26.dp).clip(CircleShape).background(if (rower.you) Palette.ink else RaceBoatColours[(rower.colour ?: 0).mod(RaceBoatColours.size)]),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Txt(if (rower.you) "JIJ" else rower.letters ?: rower.name.take(2).uppercase(), 9, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
+                            }
+                            Txt(name, 14, Modifier.weight(1f), maxLines = 1)
+                        }
                     }
                 }
             }
         }
-        if (board.starter) PillButton(stringResource(Res.string.tug_redraw), onRedraw, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 40.dp)
+        Muted(stringResource(Res.string.tug_fair_note), size = 12)
     }
 }

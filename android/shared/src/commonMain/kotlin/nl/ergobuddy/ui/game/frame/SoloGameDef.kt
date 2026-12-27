@@ -61,6 +61,8 @@ class GameBuild(
     val resultExtra: @Composable (ResultInfo) -> Unit = {},
     /** The choices of the start page, the first one is selected; the best and the previous game are kept per choice. Empty for a game without them. */
     val options: List<GameOption> = emptyList(),
+    /** What the third tile shows instead of the split (for a game that counts something else); gets the scene's input. */
+    val tile: (@Composable (SceneInput) -> Unit)? = null,
 )
 
 /**

@@ -16,11 +16,9 @@
     <string name="ko_final">finale: de hoogste wint</string>
     <string name="ko_under_line">ONDER DE LIJN: AF</string>
     <string name="ko_bottom">Je zit onderaan: iets harder!</string>
-    <string name="ko_sinks">%1$s zinkt en valt af. Nog %2$d roeiers.</string>
+    <string name="ko_sinks">%1$s zinkt en valt af. Jij blijft: nog %2$d roeiers.</string>
     <string name="ko_you_out">Je bent %1$de geworden. Roei rustig door en kijk mee.</string>
     <string name="ko_out_in">uit · minuut %1$d</string>
-    <string name="ko_where">Jij staat %1$de van %2$d · de onderste %3$d vallen af</string>
-    <string name="ko_where_one">Jij staat %1$de van %2$d · de onderste valt af</string>
     <string name="ko_won">Je won de afvalrace!</string>
     <string name="ko_done">Je bent %1$de geworden.</string>
     <string name="ko_summary">%1$d minuten · %2$d roeiers</string>
@@ -30,4 +28,23 @@
     <string name="ko_finalist">finale</string>
     <string name="ko_fell_in">uit in minuut %1$d</string>
     <string name="ko_no_best">Een afvalrace telt niet mee voor je beste tijden of het scorebord: er is geen tijd om te vergelijken.</string>
+    <string name="ko_new_minute">nieuwe minuut</string>
+    <string name="ko_until_two_fall">tot er twee afvallen</string>
+    <string name="ko_where_stand">Jij staat %1$de van %2$d</string>
+    <string name="ko_bottom_fall">de onderste %1$d vallen af</string>
+    <string name="ko_bottom_one_falls">de onderste valt af</string>
+    <string name="ko_others">· · · %1$d anderen</string>
+    <string name="ko_others_as_dots">de anderen als stipjes</string>
+    <string name="ko_final_note">Wie over deze minuut gemiddeld de hoogste inzet heeft, wint.</string>
+    <string name="ko_effort">INZET (60 S)</string>
+    <string name="ko_your_effort">JOUW INZET</string>
+    <string name="ko_unit_ftp">% FTP</string>
+    <string name="ko_unit_watt">W</string>
+    <string name="ko_average_race">gemiddeld over de hele race</string>
+    <string name="ko_average_final">gemiddeld over de hele race, in de finale %1$d %2$s</string>
+    <string name="ko_won_with">%1$d minuten · %2$d roeiers · finale gewonnen met %3$d tegen %4$d %5$s</string>
+    <string name="ko_percent_word">procent</string>
+    <string name="ko_watt_word">watt</string>
+    <!-- the rowers of the app, alone: buoys and ducks; to be agreed with the owner -->
+    <string name="ko_app_names">Boei,Woerd,Dobber,Kwak,Baken,Pul,Ton,Snavel,Drijver</string>
 </resources>

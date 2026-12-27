@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.race
 
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -97,14 +98,11 @@ fun RacePage(
         )
     }) {
         PageHeader(stringResource(Res.string.race_title), stringResource(if (onKnockout != null) Res.string.ko_sub else Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
-        if (onKnockout != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for (other in listOf(false, true)) {
-                nl.ergobuddy.ui.components.PillButton(
-                    stringResource(if (other) Res.string.ko_title else Res.string.ko_distance), { nl.ergobuddy.ui.knockout.KnockoutChoice.on = other },
-                    style = if (other == knockout) nl.ergobuddy.ui.components.ButtonStyle.PRIMARY else nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 40.dp,
-                )
-            }
-        }
+        // the same switch as Workouts | Games
+        if (onKnockout != null) nl.ergobuddy.ui.components.SegmentedControl(
+            listOf(stringResource(Res.string.ko_distance), stringResource(Res.string.ko_title)), if (knockout) 1 else 0,
+            { nl.ergobuddy.ui.knockout.KnockoutChoice.on = it == 1 }, Modifier.width(260.dp),
+        )
         if (knockout) nl.ergobuddy.ui.knockout.KnockoutSetup() else TwoPane(landscape, 1f, 1.1f, left = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Muted(stringResource(Res.string.race_distance_label), size = 12)
