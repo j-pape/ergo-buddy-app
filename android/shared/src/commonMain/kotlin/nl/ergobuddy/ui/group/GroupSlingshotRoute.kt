@@ -103,9 +103,7 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
     }
     // who comes in later is seen where it lands
     LaunchedEffect(rounds?.ofRound) { if (rounds != null && rounds!!.round == svm.visual.shotRound) svm.visual.others = stones(rounds, svm.visual.shotRound) }
-    val mine = rounds?.ofRound?.firstOrNull { it.you }
-    val place = if (rounds == null || mine?.points == null) null
-    else stringResource(Res.string.gsl_place, mine.place, rounds!!.ofRound.size, rounds!!.round, SlingshotConfig.ROUNDS)
+    val place = placeLine(rounds)
     SlingshotRoute(
         svm, host,
         onExit = {
@@ -127,6 +125,14 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
             place = place,
         ),
     )
+}
+
+/** "2e van 6 · ronde 4 van 10" from the same standing the stones come from; null while the own shot is not in it. */
+@Composable
+internal fun placeLine(rounds: GroupRoundsUi?): String? {
+    val mine = rounds?.ofRound?.firstOrNull { it.you }
+    return if (rounds == null || mine?.points == null) null
+    else stringResource(Res.string.gsl_place, mine.place, rounds.ofRound.size, rounds.round, SlingshotConfig.ROUNDS)
 }
 
 private fun colourOf(row: RoundsRow) = RaceBoatColours[(row.colour ?: 0).mod(RaceBoatColours.size)]

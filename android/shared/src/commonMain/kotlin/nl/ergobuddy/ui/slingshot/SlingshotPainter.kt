@@ -265,7 +265,8 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
                     val h = 86f * grow
                     drawLine(ink, Offset(lx, gy), Offset(lx, gy - h), 3.4f, StrokeCap.Round)
                     path.reset(); path.moveTo(lx, gy - h); path.lineTo(lx + 38, gy - h); path.lineTo(lx + 31, gy - h + 11); path.lineTo(lx + 38, gy - h + 22); path.lineTo(lx, gy - h + 22); path.close()
-                    drawPath(path, Color(0xFFFF9A4A)); drawPath(path, ink, style = Stroke(2.2f, join = StrokeJoin.Round))
+                    // in a group the own flag is the yellow of the own row: orange is somebody else's colour there
+                    drawPath(path, if (f.others.isEmpty()) Color(0xFFFF9A4A) else Color(0xFFFFC84A)); drawPath(path, ink, style = Stroke(2.2f, join = StrokeJoin.Round))
                     label(jijLabel, lx + 4, gy - h + 4, ink, 1f, center = false)
                 }
             }

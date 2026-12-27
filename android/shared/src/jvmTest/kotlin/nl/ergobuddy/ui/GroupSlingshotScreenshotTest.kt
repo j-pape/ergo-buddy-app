@@ -8,6 +8,7 @@ import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Density
+import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.slingshot.SlingshotAttempt
 import nl.ergobuddy.core.slingshot.SlingshotEngine
 import nl.ergobuddy.core.workout.WorkoutSample
@@ -17,6 +18,7 @@ import nl.ergobuddy.group.RoundsRow
 import nl.ergobuddy.testing.ViewModelTestBase
 import nl.ergobuddy.ui.group.GroupSlingshotResult
 import nl.ergobuddy.ui.group.RestStandings
+import nl.ergobuddy.ui.group.placeLine
 import nl.ergobuddy.ui.group.stones
 import nl.ergobuddy.ui.slingshot.SlingshotResultUi
 import nl.ergobuddy.ui.slingshot.SlingshotScreen
@@ -80,14 +82,17 @@ class GroupSlingshotScreenshotTest : ViewModelTestBase() {
         val state = engine.tick(33_000).state
         val others = GroupRoundsUi(1, rows(6, 1, 3_300, 260), emptyList(), emptyList(), false)
         for ((count, group) in listOf(6 to others, 20 to GroupRoundsUi(1, rows(20, 10, 3_400, 90), emptyList(), emptyList(), false))) {
-            visual.release(1, 30_000, group.ofRound.first { it.you }.points!! / 10)
+            val mine = group.ofRound.first { it.you }
+            visual.release(1, 30_000, Game.Slingshot.metres(mine.points!!))
             visual.others = stones(group, 1)
+            // place and landing points are one source: as many stones lie further as the place says
+            assertEquals(mine.place - 1, visual.others.count { it.metres > visual.shotMetres })
             assertEquals(count - if (count > 6) 2 else 1, visual.others.size)
             visual.launch(30_000)
             val ui = SlingshotUi(SlingshotUiPhase.PLAYING, null, state, 160, 4, false, null, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, null)
             for ((tag, after) in listOf("vlucht" to 1_200L, "landing" to 4_000L)) {
                 shot("$tag-$count", 822, 369) {
-                    SlingshotScreen(ui, visual, now = { 30_000 + after }, startMs = { 0 }, onStop = {}, onUseDemo = {}, onRetry = {}, groupPlace = "2e van $count · ronde 1 van 10")
+                    SlingshotScreen(ui, visual, now = { 30_000 + after }, startMs = { 0 }, onStop = {}, onUseDemo = {}, onRetry = {}, groupPlace = placeLine(group))
                 }
             }
         }
