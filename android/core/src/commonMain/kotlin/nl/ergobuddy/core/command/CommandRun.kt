@@ -38,6 +38,9 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
     val rate: Double? get() = engine.state().rate
     val powerW: Double? get() = engine.state().powerW?.let { it * ftpWatts / 100.0 }
 
+    /** The lives that are left (3 at the start). */
+    val lives: Int get() = engine.state().lives
+
     /** Orders done right. */
     val good: Int get() = engine.state().good
 
@@ -81,6 +84,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
 
     private fun verdict(j: CommandJudgment, at: Long) {
         reaction = j; reactionAtMs = at; call = null
+        // a mistake that costs a life only gets "Gefopt!" (a missed order nothing); "Je bent af!" only when the last life is gone
         val cue = when (j.outcome) {
             CommandOutcome.FOLLOWED -> CommandCue.Followed
             CommandOutcome.IGNORED -> CommandCue.Ignored
@@ -111,6 +115,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
                 "reached" to JsonPrimitive(f?.call?.index ?: reached),
                 "fell" to JsonPrimitive(f?.call?.index ?: 0),
                 "fooled" to JsonPrimitive(f?.outcome == CommandOutcome.FOOLED),
+                "lives" to JsonPrimitive(engine.state().lives),
             ),
         )
         return GameOutcome(good, complete, RULES, detail)
@@ -152,7 +157,8 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
     }
 
     companion object {
-        const val RULES = 1
+        /** Rules 2: three lives. Games of rules 1 are shown but never count as the best. */
+        const val RULES = 2
         const val REACTION_MS = 1_800L
         const val DEMO_PERCENT = 75.0
         const val DEMO_SPM = 24.0

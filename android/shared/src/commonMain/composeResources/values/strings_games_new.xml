@@ -8,7 +8,7 @@
     <string name="games_climb_text">Duw je rots omhoog langs echte bergen. Roei harder en hij rolt verder.</string>
     <string name="games_dive_text">Roei harder om op te stijgen, rustiger om te zakken. Pak munten en schatten.</string>
     <string name="games_tug_text">Twee teams, één touw. Hoe harder je trekt, hoe harder het touw gaat.</string>
-    <string name="games_command_text">Voer alleen de bevelen uit die met “commando” beginnen. Doe je het fout, dan ben je af.</string>
+    <string name="games_command_text">Voer alleen de bevelen uit die met “commando” beginnen. Je hebt drie levens. Doe je het drie keer fout, dan ben je af.</string>
     <string name="games_best_generic">Jouw beste: %1$s</string>
 
     <!-- The frame every new game uses: start page, screen, result -->
