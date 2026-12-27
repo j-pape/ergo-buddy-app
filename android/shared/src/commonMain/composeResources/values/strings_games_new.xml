@@ -34,4 +34,5 @@
     <string name="gframe_diff_down">−%1$s</string>
     <string name="gframe_ftp_note">De inzet is je vermogen als deel van je FTP. Je FTP is geschat: stel hem in bij Instellingen, Profiel, of doe een FTP-test.</string>
     <string name="gframe_choose_option">KIES JE ROUTE</string>
+    <string name="frame_time_left">NOG</string>
 </resources>

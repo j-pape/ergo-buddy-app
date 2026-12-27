@@ -73,7 +73,7 @@ class KnockoutScreensTest : ViewModelTestBase() {
             for ((tag, end, percent) in listOf(Triple("veilig", 40_000L, 118.0), Triple("zinken", 65_000L, 118.0), Triple("gevaar", 172_000L, 74.0), Triple("uit", 250_000L, 40.0))) {
                 until(end, percent)
                 val ui = FrameUi(phase = FramePhase.PLAYING, elapsedMs = t, spm = 23, heartRate = 168, heartRateZone = 5, heartRateBar = 0.9f, splitSec = 131, watts = 168)
-                for ((size, w, h) in listOf(Triple("700x330", 700, 330), Triple("iphone", 844, 390))) {
+                for ((size, w, h) in listOf(Triple("700x330", 700, 330), Triple("2000x900", 667, 300), Triple("iphone", 844, 390))) {
                     shot("$tag-$count-$size", w, h) {
                         GameFrameScreen(
                             ui, run, { input -> KnockoutScene(input, false, who) }, tile = { nl.ergobuddy.ui.knockout.KnockoutTile(it, false) }, now = { t }, startMs = { 0L }, effort = { Effort(percent, 168.0, percent, 12, false) },

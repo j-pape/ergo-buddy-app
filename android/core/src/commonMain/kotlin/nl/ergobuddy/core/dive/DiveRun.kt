@@ -6,6 +6,7 @@ import kotlinx.serialization.json.put
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.game.StopRule
 import nl.ergobuddy.core.voice.DiveCue
 import nl.ergobuddy.core.voice.Utterance
 import nl.ergobuddy.core.voice.VoiceTemplates
@@ -15,7 +16,7 @@ import kotlin.math.sin
 
 /**
  * One run of Schatduiken. The submarine sails at a fixed speed along a fixed [course]; the rower only decides the depth: the effort (the share of the own
- * FTP, smoothed by the frame) sets the depth to go to, 45 % at the bottom and 105 % at the surface, and the submarine goes there at most [DiveCourse.MAX_RATE]
+ * FTP, smoothed by the frame) sets the depth to go to, 45 % at the bottom and 105 % at the surface, and the submarine goes there at most [SUB_RATE]
  * depth units a second and slows down softly near it, so no single stroke can make it jump. Only rocks and walls can be touched (20 points off and half a
  * second of blinking, in which nothing is touched), coins give 10 points and chests 50. The score is never below 0.
  *
@@ -24,6 +25,7 @@ import kotlin.math.sin
  */
 class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun {
     override val durationMs: Long = course.route.durationS * 1000L
+    override fun timeLeftMs(elapsedMs: Long): Long? = (durationMs - elapsedMs).coerceAtLeast(0L)
 
     /** The depth of the submarine now (0 surface, 100 bed) and the speed it changes at, in depth units a second: a scene can go on from them between two updates. */
     var depth = 50f; private set
@@ -66,8 +68,7 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     fun distance(elapsedMs: Long): Float = elapsedMs / 1000f * DiveCourse.SPEED
 
     override fun update(elapsedMs: Long, effort: Effort) {
-        val e = effort.percent
-        if (e != null) target = ((105.0 - e) / 60.0 * 100.0).toFloat().coerceIn(MIN_DEPTH, MAX_DEPTH)
+        target = depthFor(effort, elapsedMs)
         while (lastMs < elapsedMs) {
             val stepMs = min(STEP_MS, elapsedMs - lastMs)
             lastMs += stepMs
@@ -75,11 +76,37 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
         }
     }
 
+    // ---- the steering: the effort of the last stroke(s), held against small differences, and what is left of it when the rower stops
+
+    private var heldEffort: Double? = null
+    private val stop = StopRule(requireStart = true)
+
+    /**
+     * The depth to go to. The effort follows the last stroke (the frame smooths it lightly) and only moves when it differs by more than [DEAD_PERCENT] from what is
+     * held, so a spread of a few percent between strokes hardly moves the boat. When the rower stops ([StopRule]) the effort fades and the boat sinks to the bed;
+     * the next stroke steers it again at once. Before the first stroke nothing is known and the boat stays where it is (for 15 s).
+     */
+    private fun depthFor(effort: Effort, elapsedMs: Long): Float {
+        stop.follow(elapsedMs, effort)
+        effort.percent?.let { e ->
+            val held = heldEffort
+            heldEffort = when {
+                held == null -> e
+                e - held > DEAD_PERCENT -> e - DEAD_PERCENT
+                held - e > DEAD_PERCENT -> e + DEAD_PERCENT
+                else -> held
+            }
+        }
+        val fade = stop.remaining(elapsedMs)
+        val held = heldEffort ?: if (fade < 1.0) MIDDLE_EFFORT else return target
+        return ((105.0 - held * fade) / 60.0 * 100.0).toFloat().coerceIn(MIN_DEPTH, MAX_DEPTH)
+    }
+
     private fun step(t: Long, dt: Float) {
         val d = target - depth
         var v = d * 2.5f
-        if (v > DiveCourse.MAX_RATE) v = DiveCourse.MAX_RATE
-        if (v < -DiveCourse.MAX_RATE) v = -DiveCourse.MAX_RATE
+        if (v > SUB_RATE) v = SUB_RATE
+        if (v < -SUB_RATE) v = -SUB_RATE
         depth = (depth + v * dt).coerceIn(MIN_DEPTH, MAX_DEPTH)
         depthRate = v
         steps++
@@ -162,6 +189,13 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
         const val ROCK_COST = 20
         const val BLINK_MS = 500L
         const val STEP_MS = 50L
+        /** How fast the boat rises and sinks, in depth units a second; the routes are made for [DiveCourse.MAX_RATE] and are easier for a boat that is faster. */
+        const val SUB_RATE = 24f
+
+        /** An effort that differs less than this from the one held (percent of the FTP) does not move the boat. */
+        const val DEAD_PERCENT = 2.0
+
+        private const val MIDDLE_EFFORT = 75.0
         const val MIN_DEPTH = 6f
         const val MAX_DEPTH = 94f
         private const val MIN_GAP_MS = 4_000L

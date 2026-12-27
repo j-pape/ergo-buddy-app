@@ -69,7 +69,13 @@ object FtmsRowerParser {
         val avgPace = if (has(4)) take(2)?.let { b.u16(it).takeIf { v -> v != 0 && v != 0xFFFF } } else null
         val power = if (has(5)) take(2)?.let { b.s16(it) } else null
         val avgPower = if (has(6)) take(2)?.let { b.s16(it) } else null
-        val resistance = if (has(7)) take(1)?.let { b.u8(it) } else null
+        // the resistance level is one byte in some versions of the specification and two in others: the length of the packet says which, when it says it for certain
+        // (what comes after it is known); otherwise one byte, as before
+        val resistance = if (has(7)) {
+            val after = (if (has(8)) 5 else 0) + (if (has(9)) 1 else 0) + (if (has(10)) 1 else 0) + (if (has(11)) 2 else 0) + (if (has(12)) 2 else 0)
+            val room = b.size - pos - after
+            if (room == 2) take(2)?.let { b.s16(it) } else take(1)?.let { b.u8(it) }
+        } else null
         var eTotal: Int? = null
         var ePerHour: Int? = null
         var ePerMin: Int? = null

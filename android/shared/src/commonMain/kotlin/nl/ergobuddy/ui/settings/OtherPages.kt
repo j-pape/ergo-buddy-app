@@ -86,10 +86,16 @@ fun PowerDisplayPage(landscape: Boolean, onBack: () -> Unit) {
 
 /** Devices (16): connected and remembered devices and a scan for new ones (Bluetooth); the demo ergometer stays available as the fallback. */
 @Composable
-fun DevicesPage(state: DevicesUiState, actions: DeviceActions, landscape: Boolean, onBack: () -> Unit) {
+fun DevicesPage(state: DevicesUiState, actions: DeviceActions, landscape: Boolean, onBack: () -> Unit, onShareLogs: (() -> Unit)? = null, explorer: nl.ergobuddy.explore.DeviceExplorer? = null) {
     PageBody {
         PageHeader(stringResource(Res.string.set_devices), stringResource(Res.string.set_devices_sub), landscape, stringResource(Res.string.nav_settings), onBack)
         DevicesList(state, actions, forget = true)
+        // only in a test build: an unknown device explored, and the raw logs to send to the maker
+        if (explorer != null) nl.ergobuddy.ui.settings.ExploreCard(explorer, onShareLogs)
+        if (onShareLogs != null) Card(radius = 22.dp) {
+            Muted(stringResource(Res.string.dev_share_logs_sub), size = 12)
+            nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.dev_share_logs), onShareLogs, style = nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 40.dp)
+        }
     }
 }
 

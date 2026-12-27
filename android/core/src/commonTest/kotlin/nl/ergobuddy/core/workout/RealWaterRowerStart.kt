@@ -1,0 +1,89 @@
+package nl.ergobuddy.core.workout
+
+import nl.ergobuddy.core.erg.FtmsEvent
+import nl.ergobuddy.core.erg.FtmsRowerSession
+import nl.ergobuddy.core.erg.RawErgPacket
+
+/**
+ * The first 64 seconds of a real session on a WaterRower S4 Comms (Rower Data of FTMS, recorded by the app on 2 December 2026): milliseconds since the first
+ * packet, and the bytes in hex. Only rowing figures (stroke rate, stroke count, distance, pace, power); no names, no device or account data. Its first two
+ * strokes have power 0 and stroke rate 0, the first real power comes with the third.
+ */
+object RealWaterRowerStart {
+    private val packets = listOf(
+        "0:2c0b000000000000ffff00000000000000000000",
+        "1020:2c0b000000000000ffff00000000000000000000",
+        "2044:2c0b000000000000ffff00000000000000000000",
+        "3375:2c0b000000000000ffff00000000000000000000",
+        "4384:2c0b000000000000ffff00000000000000000000",
+        "5717:2c0b000000000000ffff00000000000000000000",
+        "6735:2c0b000000000000ffff00000000000000000000",
+        "7755:2c0b000100000000ffff00000000000000000000",
+        "9077:2c0b000100050000ffff00000000000000000100",
+        "10095:2c0b000100090000ffff00000000000000000200",
+        "11416:2c0b000200100000920000000000000000000300",
+        "12436:2c0b000200140000860000000000000000000500",
+        "13454:2c0b000200160000880000000000000000000500",
+        "14775:2c0b0002001a00008c0000000000000000000700",
+        "15797:2c0b1a03001f0000940074000000000000000800",
+        "17131:2c0b1a03002300008c0074000000870720000900",
+        "18135:2c0b1c04002a0000850003010100290d38000a00",
+        "19155:2c0b1c04002f0000850003010100290d38000b00",
+        "20490:2c0b2005003500007f00f50002005d0c34000d00",
+        "21510:2c0b2005003a00007a00f50002005d0c34000d00",
+        "22831:2c0b2206003f00007a00f00002005d0c34000f00",
+        "23852:2c0b2206004500007800f00003000b0c33001000",
+        "24871:2c0b2a07004b00007600f50003000b0c33001100",
+        "26195:2c0b2a07005200007400f50003005e0c34001200",
+        "27209:2c0b2a08005600007400ff0003005e0c34001300",
+        "28530:2c0b2a08005d00007200ff000400e00c36001500",
+        "29555:2c0b3209006300007200ef000400e00c36001600",
+        "30570:2c0b3209006800007100ef000500020c33001700",
+        "31907:2c0b3209006d00007000ec000500020c33001800",
+        "32929:2c0b320a007300007000ec0006000a0c33001900",
+        "34246:2c0b320a007900006f00ec0006000a0c33001a00",
+        "35266:2c0b320b007f00006f00e2000700c60b32001b00",
+        "36289:2c0b320b008400006e00e2000700c60b32001c00",
+        "37606:2c0b300c008c00006e00e2000700230d38001e00",
+        "38627:2c0b300c008f00006d00e2000700230d38001f00",
+        "39962:2c0b300d009700006d0004010700230d38002000",
+        "40980:2c0b300d009c0000690004010800ec0c37002100",
+        "41987:2c0b300e00a10000690004010900100d37002200",
+        "43320:2c0b300e00a80000680004010900100d37002300",
+        "44341:2c0b300e00ab00006900de000900100d37002400",
+        "45665:2c0b300f00b300006700de000a00a30b31002600",
+        "47704:2c0b301000bd00006500cb000a00b20a2d002800",
+        "49020:2c0b301100c200006500cb000a00b20a2d002900",
+        "50041:2c0b301100c800006500d3000a00b20a2d002a00",
+        "51374:2c0b301100cd00006500d3000b00560b30002b00",
+        "52396:2c0b301200d200006500e3000c00760b30002c00",
+        "53415:2c0b301200d800006500e3000c00760b30002d00",
+        "54736:2c0b301200dc00006500e3000c00760b30002f00",
+        "55755:2c0b301200de00006700e3000c00760b30003000",
+        "57076:2c0b301200e100006b00e3000c00760b30003100",
+        "58095:2c0b301200e300006e00e3000c00760b30003200",
+        "59115:2c0b301200e400007000e3000c00760b30003300",
+        "60449:2c0b301200e600007400e3000c00760b30003400",
+        "61455:2c0b301200e700007700e3000c00760b30003600",
+        "62789:2c0b301200e800007b00e3000c00760b30003700",
+        "63810:2c0b301200e900007f0000000c00760b30003800",
+    )
+
+    /** The packets as the app got them, the phone clock in nanoseconds counted from [startMs] milliseconds. */
+    fun raw(startMs: Long = 0): List<RawErgPacket> = packets.map {
+        val (ms, hex) = it.split(":")
+        RawErgPacket(0x2AD1, hex.chunked(2).map { h -> h.toInt(16).toByte() }.toByteArray(), (startMs + ms.toLong()) * 1_000_000L)
+    }
+
+    /** The samples as the games get them: what [FtmsRowerSession] makes of the packets (a sample and a stroke event per packet that counted one). */
+    fun samples(startMs: Long = 0): List<WorkoutSample> {
+        val session = FtmsRowerSession()
+        val out = ArrayList<WorkoutSample>()
+        for (p in raw(startMs)) for (e in session.accept(p)) when (e) {
+            is FtmsEvent.Sample -> out += e.sample.toWorkoutSample()
+            is FtmsEvent.Stroke -> out += e.stroke.toWorkoutSample()
+            else -> Unit
+        }
+        return out
+    }
+}

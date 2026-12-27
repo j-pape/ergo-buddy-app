@@ -37,4 +37,20 @@
     <string name="tug_strongest">Je was de sterkste trekker van je team</string>
     <string name="tug_wait_starter">De starter kan nog een keer starten</string>
     <string name="tug_fair_note">Ook ongelijke teams zijn eerlijk: het touw telt de inzet als percentage van ieders eigen FTP. Er wordt geen FTP gedeeld.</string>
+    <!-- between the rounds, large and readable from the seat -->
+    <string name="tug_round_you_won">Ronde %1$d gewonnen!</string>
+    <string name="tug_round_you_lost">Ronde %1$d verloren</string>
+    <string name="tug_round_team_won">Jullie winnen ronde %1$d!</string>
+    <string name="tug_round_other_won">%1$s wint ronde %2$d</string>
+    <string name="tug_name_blue">Blauw</string>
+    <string name="tug_name_orange">Oranje</string>
+    <string name="tug_next_begins">Ronde %1$d begint over</string>
+    <string name="tug_rest">Rust even uit</string>
+    <string name="tug_warm_title">Neem de spanning op</string>
+    <string name="tug_warm_note">Het touw begint zo</string>
+    <string name="tug_pull_now">Trek!</string>
+    <string name="tug_final_you_won">Je hebt gewonnen!</string>
+    <string name="tug_final_app_won">De app heeft gewonnen</string>
+    <string name="tug_final_team_won">Jullie hebben gewonnen!</string>
+    <string name="tug_final_other_won">%1$s heeft gewonnen</string>
 </resources>

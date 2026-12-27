@@ -4,6 +4,7 @@ import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.effectiveFtp
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.isDemo
+import nl.ergobuddy.core.workout.StrokeFeed
 import nl.ergobuddy.core.workout.StrokeFreshness
 import nl.ergobuddy.core.workout.WorkoutSample
 import kotlin.math.floor
@@ -66,7 +67,7 @@ data class Effort(
 /**
  * The effort per stroke of every game that steers by effort: power divided by the own FTP, smoothed over the strokes. Works the same for a PM5, an FTMS rower
  * and a WaterRower, because it only reads the stroke counter and the power of the samples (as Slingshot does): each packet credits the strokes the counter
- * went up by (at most [MAX_STROKES_PER_PACKET]); over a gap the mean of the power before and after is used. A counter that goes back starts over without
+ * went up by (at most 3, in [StrokeFeed]); over a gap the mean of the power before and after is used. A counter that goes back starts over without
  * a credit. Smoothing: `smooth = (1 - w) * smooth + w * stroke` with [newWeight] = w (0.4 means about the mean of the last three strokes); the first
  * stroke starts the value at its own effort. Without a stroke for [staleMs] the effort is "no data" (a dash on the screen), as on the workout screen.
  * Pure: the app feeds it samples and asks the effort at a time of the same clock.
@@ -76,30 +77,40 @@ class EffortMeter(
     private val newWeight: Double = 0.4,
     private val staleMs: Long = StrokeFreshness.DEFAULT_STALE_MS,
 ) {
-    private var lastCount: Int? = null
-    private var lastPower: Int? = null
+    private val feed = StrokeFeed()
     private var smooth: Double? = null
     private var lastPercent: Double? = null
     private var lastStrokeMs = Long.MIN_VALUE
     private var strokes = 0
 
-    /** Reads [sample]; the strokes it credited (usually none or one). */
+    /** The last strokes with the smoothed value before each, so that a correction can be played again from the first stroke it touches. */
+    private class Entry(val id: Int, val timeMs: Long, var watts: Int?, var smoothBefore: Double?)
+
+    private val recent = ArrayList<Entry>(RECENT)
+
+    /** Reads [sample]; the strokes it credited (usually none or one). A stroke whose power is not known yet counts with an estimate, see [StrokeFeed]. */
     fun onSample(sample: WorkoutSample): List<StrokeEffort> {
+        val step = feed.onSample(sample)
         var out: List<StrokeEffort> = emptyList()
-        val power = sample.powerW?.let { floor(it + 0.5).toInt() }
-        val count = sample.strokeCount
-        if (count != null) {
-            val previous = lastCount
-            lastCount = count
-            if (previous != null && count > previous && power != null) {
-                val d = min(count - previous, MAX_STROKES_PER_PACKET)
-                val each = if (d == 1) power else ((lastPower ?: power) + power + 1) / 2
-                val list = ArrayList<StrokeEffort>(d)
-                repeat(d) { list += credit(sample.timeMs, each) }
-                out = list
+        if (step.strokes.isNotEmpty()) {
+            val list = ArrayList<StrokeEffort>(step.strokes.size)
+            for (st in step.strokes) {
+                val e = Entry(st.id, st.timeMs, st.watts, smooth)
+                if (recent.size >= RECENT) recent.removeAt(0)
+                recent += e
+                val w = st.watts
+                if (w != null) list += credit(st.timeMs, w)
+                else { strokes++; lastStrokeMs = st.timeMs } // counted at once (the rower has started); it gets its power a moment later
             }
+            out = list
         }
-        if (power != null) lastPower = power
+        for (c in step.corrections) {
+            val e = recent.firstOrNull { it.id == c.id } ?: continue
+            val wasKnown = e.watts != null
+            e.watts = c.watts
+            // an estimate that was not possible at the count: the stroke counts now, in its place
+            replay(e)
+        }
         return out
     }
 
@@ -112,6 +123,24 @@ class EffortMeter(
         return StrokeEffort(timeMs, watts, pct)
     }
 
+    /** Smooths the recent strokes again from [from] on (a stroke got another power): every stroke with a power counts, in its order. */
+    private fun replay(from: Entry) {
+        val start = recent.indexOf(from)
+        if (start < 0) return
+        var value = from.smoothBefore
+        var last: Double? = lastPercent
+        for (i in start until recent.size) {
+            val e = recent[i]
+            e.smoothBefore = value
+            val w = e.watts ?: continue
+            val pct = w * 100.0 / ftp.watts
+            value = value?.let { (1 - newWeight) * it + newWeight * pct } ?: pct
+            last = pct
+        }
+        smooth = value
+        lastPercent = last
+    }
+
     /** The effort at [nowMs] on the clock of the samples. */
     fun effort(nowMs: Long): Effort {
         val s = smooth
@@ -122,11 +151,11 @@ class EffortMeter(
 
     /** Forgets everything (a new game on the same meter). */
     fun reset() {
-        lastCount = null; lastPower = null; smooth = null; lastPercent = null; lastStrokeMs = Long.MIN_VALUE; strokes = 0
+        smooth = null; lastPercent = null; lastStrokeMs = Long.MIN_VALUE; strokes = 0
+        recent.clear()
     }
 
-    companion object {
-        /** A packet credits at most this many strokes: a bigger jump of the counter is a glitch, not rowing. */
-        const val MAX_STROKES_PER_PACKET = 3
+    private companion object {
+        const val RECENT = 8
     }
 }

@@ -1,6 +1,7 @@
 package nl.ergobuddy.ble
 
 import android.content.Context
+import android.os.Build
 import android.os.SystemClock
 import android.util.Log
 import kotlinx.coroutines.flow.Flow
@@ -102,6 +103,8 @@ class BleErgometerSource(
                 logFile(logDir, "erg-raw", deviceName),
                 RawLogFormat.header(deviceName, kindName, address, SystemClock.elapsedRealtimeNanos(), System.currentTimeMillis(), appVersion(appContext)),
             )
+            // what the maker needs to read a log from a phone: which phone and system; nothing of the owner (no account, no name, no heart rate device)
+            log?.note(SystemClock.elapsedRealtimeNanos(), "info phone=${Build.MANUFACTURER} ${Build.MODEL} android=${Build.VERSION.RELEASE} sdk=${Build.VERSION.SDK_INT}")
         }
         link.connect()
     }

@@ -113,7 +113,7 @@ class DiveScreenshotTest {
         val course = DiveCourse.of(DiveRoute.REEF)
         val follow = { r: DiveRun, t: Long -> course.pathDepth(r.distance(t) + 120f) }
         val reefRun = sailed(DiveRoute.REEF, 45_000, follow)
-        for ((n, w, h) in listOf(Triple("reef-700x330", 700, 330), Triple("reef-iphone", 844, 390))) shot(n, w, h, reefRun, 45_000, if (w == 844) PaddingValues(start = 47.dp, top = 0.dp, end = 47.dp, bottom = 21.dp) else PaddingValues(0.dp))
+        for ((n, w, h) in listOf(Triple("reef-700x330", 700, 330), Triple("reef-2000x900", 667, 300), Triple("reef-iphone", 844, 390))) shot(n, w, h, reefRun, 45_000, if (w == 844) PaddingValues(start = 47.dp, top = 0.dp, end = 47.dp, bottom = 21.dp) else PaddingValues(0.dp))
         // right at a rock: dive into the first one
         val rock = course.rocks.first()
         val hitMs = ((rock.x0 + 30f) / DiveCourse.SPEED * 1000).toLong() + 100

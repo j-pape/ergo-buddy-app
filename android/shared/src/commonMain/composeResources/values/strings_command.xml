@@ -15,6 +15,10 @@
     <string name="cmd_heard">Goed gehoord!</string>
     <string name="cmd_fooled">Gefopt!</string>
     <string name="cmd_out">Je bent af!</string>
+    <string name="cmd_fooled_sub_alive">Geen commando, maar jij voerde het uit.</string>
+    <string name="cmd_missed_words">Niet gedaan!</string>
+    <string name="cmd_lives_left">Nog %1$s levens.</string>
+    <string name="cmd_lives_last">Laatste leven!</string>
     <string name="cmd_fooled_sub">Geen commando, maar jij voerde het uit. Je bent af.</string>
     <string name="cmd_missed_sub">Het bevel was met commando, maar je deed het niet.</string>
     <string name="cmd_footer_group">Nog %1$s van %2$s over · wie af is zit in het water bij het badeendje</string>

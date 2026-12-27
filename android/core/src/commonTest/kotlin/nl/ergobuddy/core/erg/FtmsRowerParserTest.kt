@@ -238,4 +238,24 @@ class FtmsRowerParserTest {
         assertTrue(s.accept(pkt(0x2ACD, ByteArray(10), 1.0)).single() is FtmsEvent.Undecoded)
         assertTrue(s.accept(rp(ByteArray(1), 1.0)).single() is FtmsEvent.Undecoded)
     }
+
+    @Test fun theResistanceFieldIsOneOrTwoBytesAsTheLengthOfThePacketSaysAndNothingAfterItIsMisread() {
+        // flags: no "more data" bit (stroke rate and count first), power (5), resistance (7), energy (8), elapsed time (11)
+        val flags = (1 shl 5) or (1 shl 7) or (1 shl 8) or (1 shl 11)
+        val head = bytes(le(flags, 2), le(48, 1), le(12, 2), le(180, 2)) // 24 spm, 12 strokes, 180 W
+        val tail = bytes(le(500, 2), le(900, 2), le(15, 1), le(75, 2)) // energy 500 kcal, 900 per hour, 15 per minute, 75 s
+        val one = FtmsRowerParser.parse(bytes(head, le(7, 1), tail))!!
+        val two = FtmsRowerParser.parse(bytes(head, le(7, 2), tail))!!
+        for (f in listOf(one, two)) {
+            assertEquals(12, f.strokeCount)
+            assertEquals(180, f.powerW)
+            assertEquals(7, f.resistanceLevel)
+            assertEquals(75, f.elapsedSec)
+            assertEquals(500, f.energyTotalKcal)
+        }
+        // a packet whose length does not say (nothing after the resistance to measure against, one byte too many or too few): as before, one byte
+        val flagsLast = (1 shl 5) or (1 shl 7)
+        val noTail = FtmsRowerParser.parse(bytes(le(flagsLast, 2), le(48, 1), le(12, 2), le(180, 2), le(7, 1)))!!
+        assertEquals(7, noTail.resistanceLevel)
+    }
 }

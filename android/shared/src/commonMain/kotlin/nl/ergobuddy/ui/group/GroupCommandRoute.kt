@@ -88,10 +88,10 @@ fun GroupCommandRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
             CommandGame, build, GameHistory(null, null), FtpBasis.of(profile, records), host.speaker,
             sourcesProvider = { scope -> provider.create(scope, false) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             zones = profile.heartRateZones(vm.currentYear), startsInMs = controller::startsInMs,
-            onTick = { _, r, _ -> (r as? CommandRun)?.let { controller.live(it.reached, it.good, out = it.over) } },
+            onTick = { _, r, _ -> (r as? CommandRun)?.let { controller.live(it.reached, 0, out = it.over && !it.madeIt) } },
             onEnd = { o ->
                 val reached = (o.detail["reached"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
-                controller.live(reached, o.score, out = (o.detail["fell"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "0", final = true)
+                controller.live(reached, 0, out = (o.detail["fell"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "0", final = true)
             },
             seed = seedOf(seedText),
         )

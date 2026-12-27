@@ -46,7 +46,7 @@ class TugRunTest {
         val teams = object : TugTeams {
             override val own = 1
             override val results: List<TugResult> get() = given
-            override fun efforts(elapsedMs: Long, mine: Double) = 50.0 to mine
+            override fun efforts(elapsedMs: Long, mine: Double, advantage: Double) = 50.0 to mine
             override fun propose(round: Int, result: TugResult) = Unit
         }
         val run = TugRun(teams)

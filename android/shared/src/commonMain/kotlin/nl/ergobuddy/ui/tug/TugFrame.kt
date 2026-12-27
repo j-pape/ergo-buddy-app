@@ -120,14 +120,12 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
             if (round != TugRound.COUNTDOWN) {
                 Column(Modifier.align(Alignment.TopStart).padding(start = (14 * s).dp, top = (6 * s).dp)) {
                     GameText(stringResource(Res.string.tug_round_of, state.round + 1, TugRules.MAX_ROUNDS), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
-                    val left = ((state.leftMs + 999) / 1000).toInt()
-                    if (state.pulling) GameText("${left / 60}:${(left % 60).toString().padStart(2, '0')}", 36f, s, weight = FontWeight.Bold)
+                    // the rounds won (the time left of the round is the frame's, top right)
+                    GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 40f, s, weight = FontWeight.Bold)
                 }
-                Column(Modifier.align(Alignment.TopEnd).padding(end = (14 * s).dp, top = (10 * s).dp), horizontalAlignment = Alignment.End) {
-                    GameText(stringResource(Res.string.tug_rounds), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
-                    GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 28f, s, weight = FontWeight.Bold)
-                }
-                Column(Modifier.align(Alignment.TopCenter).padding(top = (8 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                // between the rounds and in the first seconds of one the card takes the middle; the words on the top are for the rope itself
+                TugBetween(view, ownTeam, solo, s, Modifier.align(Alignment.TopCenter).fillMaxWidth())
+                if (state.pulling && view.warmLeftMs == 0L) Column(Modifier.align(Alignment.TopCenter).padding(top = (8 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val words = when {
                         !state.pulling -> {
                             val winner = if (view.advantage > 0) ownTeam else 1 - ownTeam
@@ -145,7 +143,6 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                     Box(Modifier.clip(CircleShape).background(Color.White).border((3 * s).dp, border, CircleShape).padding(horizontal = (18 * s).dp, vertical = (4 * s).dp)) {
                         GameText(words, 22f, s, weight = FontWeight.Bold)
                     }
-                    if (!state.pulling && !state.over) GameText(stringResource(Res.string.tug_next_round, ((state.leftMs + 999) / 1000).toInt()), 15f, s, color = Palette.mute, modifier = Modifier.padding(top = (4 * s).dp))
                 }
             }
         }

@@ -50,7 +50,7 @@ class TugWarmupTest {
     /** The decisions of a group are shared; each phone has its own rower and its own strokes. */
     private class SharedTeams(override val own: Int, private val shared: MutableList<TugResult>, private val other: Double) : TugTeams {
         override val results: List<TugResult> get() = shared
-        override fun efforts(elapsedMs: Long, mine: Double) = if (own == 0) mine to other else other to mine
+        override fun efforts(elapsedMs: Long, mine: Double, advantage: Double) = if (own == 0) mine to other else other to mine
         override fun propose(round: Int, result: TugResult) { if (round == shared.size) shared += result }
     }
 
@@ -74,8 +74,6 @@ class TugWarmupTest {
             }
         }
         assertTrue(movedA > TugRules.WARM_MS && movedB > TugRules.WARM_MS, "after the wait: $movedA and $movedB")
-        // both ropes are mirror images: the same rope, from the two sides
-        assertTrue(kotlin.math.abs(a.view.advantage + b.view.advantage) < 1e-9, "${a.view.advantage} and ${b.view.advantage}")
         assertTrue(a.view.warmLeftMs == 0L && b.view.warmLeftMs == 0L)
     }
 

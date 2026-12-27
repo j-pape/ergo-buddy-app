@@ -27,6 +27,13 @@ class SergeantMotionTest {
         assertEquals(-1f, pose(CommandMood.MISSED, 2_000)[SergeantMotion.SMILE])
     }
 
+    @Test fun `laughing he bends his knees and slaps one`() {
+        val heights = (0L..900L step 30).map { pose(CommandMood.FOOLED, 2_000 + it)[SergeantMotion.HAND_Y] }
+        assertTrue(heights.max() > 195f && heights.min() < 185f, "$heights")
+        assertTrue(pose(CommandMood.FOOLED, 2_000)[SergeantMotion.CROUCH] > 0f)
+        assertEquals(0f, pose(CommandMood.ORDER, 500)[SergeantMotion.CROUCH])
+    }
+
     @Test fun `in rest he blinks and blows his whistle`() {
         assertEquals(1f, pose(CommandMood.MEASURING, 0, SergeantMotion.BLINK_EVERY_MS)[SergeantMotion.LIDS])
         assertEquals(0f, pose(CommandMood.MEASURING, 0, 1_000)[SergeantMotion.LIDS])
@@ -52,7 +59,7 @@ class SergeantMotionTest {
             repeat(150) {
                 clock += 16
                 val now = animator.update(mood, since, clock, false)
-                assertTrue(abs(now[SergeantMotion.HAND_Y] - last[SergeantMotion.HAND_Y]) < 7f, "$mood hand ${now[SergeantMotion.HAND_Y]}")
+                assertTrue(abs(now[SergeantMotion.HAND_Y] - last[SergeantMotion.HAND_Y]) < 9f, "$mood hand ${now[SergeantMotion.HAND_Y]}")
                 assertTrue(abs(now[SergeantMotion.LAUGH] - last[SergeantMotion.LAUGH]) < 0.15f, "$mood laugh")
                 assertTrue(abs(now[SergeantMotion.HEAD_Y] - last[SergeantMotion.HEAD_Y]) < 3f, "$mood head")
                 now.copyInto(last)

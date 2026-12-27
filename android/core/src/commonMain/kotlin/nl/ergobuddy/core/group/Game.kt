@@ -30,7 +30,7 @@ sealed class Game(val type: String, private val identity: String) {
     }
 
     /** Touwtrekken: the effort in percent of the own FTP, and its average. */
-    data object Tug : Live("tug", "tug:1", null, 3) {
+    data object Tug : Live("tug", "tug:2", null, 3) {
         override fun allowed(value: Int, score: Int) = value.coerceIn(0, MAX_PERCENT) to score.coerceIn(0, MAX_PERCENT)
     }
 
@@ -45,7 +45,8 @@ sealed class Game(val type: String, private val identity: String) {
     }
 
     /** Commando: the number of the order reached or fallen on, and nothing else. */
-    data object Command : Live("command", "command:1", null, 5) {
+    data object Command : Live("command", "command:2", null, 8) {
+        // only the order reached and in or out: whoever is still in after the last order wins together, so no score is shared
         override fun allowed(value: Int, score: Int) = value.coerceIn(0, 999) to 0
     }
 

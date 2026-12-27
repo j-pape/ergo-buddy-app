@@ -22,6 +22,8 @@ import nl.ergobuddy.ui.game.GamePicture
 val ClimbGame = SoloGameDef(
     GameSpec("climb", "Bergop", durationSec = 600), GamePicture.CLIMB, Color(0xFFE8F4DC), Res.string.gnew_climb_title, Res.string.games_climb_text,
     groupChoice = "climb", minutes = 10, formatScore = { thousands(it) + " m" },
+    // the climb follows the effort of the last two or three strokes (the rock rolls on, it does not jerk)
+    smoothing = 0.6,
     build = nl.ergobuddy.ui.climb.ClimbBuild.build,
 )
 
@@ -29,18 +31,22 @@ val ClimbGame = SoloGameDef(
 val DiveGame = SoloGameDef(
     GameSpec("dive", "Schatduiken", durationSec = 240), GamePicture.DIVE, Color(0xFFDDF1FA), Res.string.gnew_dive_title, Res.string.games_dive_text,
     groupChoice = "dive", minutes = 4, formatScore = { thousands(it) + " punten" },
+    // the boat follows the last stroke: 0.8 new and 0.2 old (the run holds small differences and lets the boat sink when the rower stops)
+    smoothing = 0.8,
     build = nl.ergobuddy.ui.game.dive.DiveBuild,
 )
 
 /** Touwtrekken: two teams, one rope; solo against the app, the score is the number of rounds won. */
 val TugGame = SoloGameDef(
     GameSpec("tug", "Touwtrekken", durationSec = 180), GamePicture.TUG, Color(0xFFF1E6FF), Res.string.gnew_tug_title, Res.string.games_tug_text,
-    groupChoice = "tug", minutes = 3, formatScore = { it.toString() }, build = nl.ergobuddy.ui.tug.TugBuild,
+    groupChoice = "tug", minutes = 3, formatScore = { it.toString() },
+    // the rope jerks with every stroke: the effort is the last stroke, hardly smoothed
+    smoothing = 0.9, build = nl.ergobuddy.ui.tug.TugBuild,
 )
 
 /** Commando: eight orders, only the ones with "commando" are to be done; the score is the order reached. */
 val CommandGame = SoloGameDef(
-    GameSpec("command", "Commando", durationSec = 240), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
+    GameSpec("command", "Commando", durationSec = 240, rules = nl.ergobuddy.core.command.CommandRun.RULES), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
     groupChoice = "command", minutes = 4, formatScore = { it.toString() },
     build = nl.ergobuddy.ui.game.command.CommandBuild,
 )

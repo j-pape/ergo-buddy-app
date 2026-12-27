@@ -33,7 +33,7 @@ import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
-/** The scene of Commando at 700x330 and at the size of an iPhone; PNGs go to `command/`. */
+/** The scene of Commando at 700x330, at the size of an iPhone and of a wide 20:9 phone; PNGs go to `command/`. */
 @OptIn(ExperimentalComposeUiApi::class)
 class CommandSceneScreenshotTest : ViewModelTestBase() {
     private val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "command").apply { mkdirs() }
@@ -85,7 +85,7 @@ class CommandSceneScreenshotTest : ViewModelTestBase() {
     }
 
     private fun shot(name: String, ui: CommandSceneUi, atMs: Long = 700, before: CommandSceneUi? = null, reduced: Boolean = false) {
-        for ((size, dims) in listOf("700x330" to (700 to 330), "iphone" to (844 to 390))) {
+        for ((size, dims) in listOf("700x330" to (700 to 330), "iphone" to (844 to 390), "wide" to (920 to 414))) {
             val bytes = render(ui, atMs, dims.first, dims.second, before, reduced)
             assertTrue(bytes.size > 10_000)
             File(dir, "$name-$size.png").writeBytes(bytes)
@@ -113,6 +113,19 @@ class CommandSceneScreenshotTest : ViewModelTestBase() {
         )
         shot("9b-niet-gedaan", verdict(CommandMood.MISSED, "Je bent af!", "Het bevel was met commando, maar je deed het niet.", rate(24.0, from = 27.0), power(190.0)), atMs = 1_900)
         shot("9c-gefopt-lang", verdict(CommandMood.FOOLED, "Gefopt!", "Geen commando, maar jij ging sneller en krachtiger. Je bent af.", rate(28.0, from = 27.0), power(232.0, from = 220.8)))
+    }
+
+    @Test fun lives() {
+        val two = order("Commando: sneller!", used = 0).copy(lives = 2)
+        fun gefopt(lives: Int) = CommandSceneUi(
+            CommandMood.FOOLED, 0, "BEVEL 9", "Gefopt!", rate(25.0), power(232.0, from = 220.8), "JOUW HALEN",
+            sub = "Geen commando, maar jij voerde het uit. Nog $lives levens.", lives = lives,
+        )
+        // the moment a heart breaks
+        shot("13-hartje-breekt", gefopt(2), atMs = 360, before = gefopt(3).copy(mood = CommandMood.ORDER, words = "Krachtiger!", sinceMs = 10_000, sub = ""))
+        shot("14-twee-levens", two)
+        shot("15-knie", gefopt(1), atMs = 1_000)
+        shot("16-groep-een-leven", order("Sneller!", players(6)).copy(lives = 1))
     }
 
     @Test fun group() {

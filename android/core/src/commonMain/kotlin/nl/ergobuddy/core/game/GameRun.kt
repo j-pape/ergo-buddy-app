@@ -22,6 +22,12 @@ interface GameRun {
     /** How the game ended; [complete] is false when the rower stopped it. */
     fun outcome(complete: Boolean): GameOutcome
 
+    /**
+     * The time left that the frame shows large at the top right of the scene ("NOG 7:05"): the same place and size in every game; null when the game has no
+     * clock (Commando) or none at the moment (between two rounds).
+     */
+    fun timeLeftMs(elapsedMs: Long): Long? = null
+
     /** What the coach says now, taken once; only lines that are in the table of spoken lines. */
     fun spoken(): List<Utterance> = emptyList()
 
