@@ -23,6 +23,8 @@ import kotlinx.coroutines.launch
 import nl.ergobuddy.core.group.Connection
 import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.group.GroupRace
+import nl.ergobuddy.core.group.BingoDraw
+import nl.ergobuddy.core.group.BingoTarget
 import nl.ergobuddy.core.group.GroupRounds
 import nl.ergobuddy.core.race.RaceGap
 import nl.ergobuddy.core.race.RaceRanking
@@ -221,6 +223,10 @@ class GroupController(
     private val _rounds = MutableStateFlow<GroupRoundsUi?>(null)
     /** The standings of a game in rounds, from its start; stays after leaving, for the result. */
     val rounds: StateFlow<GroupRoundsUi?> = _rounds.asStateFlow()
+
+    private val _draw = MutableStateFlow<List<BingoTarget>?>(null)
+    /** The targets of a group Bingo, the same on every phone, from the moment the start is known; null before and after a cancelled start. */
+    val draw: StateFlow<List<BingoTarget>?> = _draw.asStateFlow()
 
     /** The own figures of a round, from the round engine. */
     fun report(round: Int, points: Int, streak: Int, over: Boolean) {
@@ -589,6 +595,7 @@ class GroupController(
         running.played = (lobby.preview?.game as? Game.InRounds)?.let { GroupRounds(session, it) }
         _race.value = null
         _rounds.value = null
+        _draw.value = null
         startLocalMs = null
         plannedStartLocalMs = null
         rowing = RowingStatus.NO_DATA
@@ -625,6 +632,12 @@ class GroupController(
                 startLocalMs = running.client.clock.localAt(started)
                 session.observe(now, rowing)
                 val race = running.race
+            val bingo = running.played?.game as? Game.Bingo
+            if (bingo != null) {
+                val seq = running.session.startSeq
+                val at = running.session.startAtMs
+                _draw.value = if (seq != null && at != null) BingoDraw.targets(bingo.level, running.seat.groupId, seq, at) else null
+            }
                 val played = running.played
                 when {
                     race != null -> _race.value = raceOf(running, race, now, started)
@@ -740,7 +753,7 @@ class GroupController(
     private companion object {
         const val TICK_MS = 100L
         /** The games this version of the app has screens for. */
-        val PLAYABLE = setOf("race", "slingshot")
+        val PLAYABLE = setOf("race", "slingshot", "bingo")
         /** How often the place is written down during a group, and how long one is worth going back to. */
         const val KEEP_EVERY_MS = 3_000L
         const val KEEP_MS = 6 * 3_600_000L

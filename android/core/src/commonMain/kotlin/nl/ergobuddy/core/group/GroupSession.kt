@@ -289,6 +289,9 @@ class GroupSession(
 
     val startAtMs: Long? get() = startMessage?.startAtMs
 
+    /** Tells the starts of one group apart: a game derives what is the same on every phone from this and [startAtMs]. */
+    val startSeq: Long? get() = startMessage?.seq
+
     /** End of the schedule, or earlier when the starter ended the group. */
     val endAtMs: Long
         get() {

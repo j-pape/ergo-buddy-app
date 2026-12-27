@@ -18,10 +18,17 @@ import nl.ergobuddy.ui.components.appInsets
 import nl.ergobuddy.ui.theme.Palette
 import nl.ergobuddy.ui.workout.ErgLabel
 
+/** What a group adds: the standing in the rest, leaving the group on stop, and its own result. */
+class GroupBingoView(
+    val standing: GroupStanding,
+    val onStop: () -> Unit,
+    val result: @Composable (BingoResultUi, () -> Unit, () -> Unit) -> Unit,
+)
+
 /** A game of Bingo from the countdown to the result: landscape and awake while it is on, as for the other games. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit) {
+fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: GroupBingoView? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }
@@ -41,11 +48,15 @@ fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit) {
     BackHandler(enabled = result != null) { if (result?.attempt?.complete == true) vm.save(); onExit() }
     if (result != null) {
         Box(Modifier.fillMaxSize().background(Palette.bg).padding(appInsets().safeDrawing.asPaddingValues())) {
-            BingoResultScreen(result, onSave = { vm.save(); onExit() }, onDiscard = vm::discard)
+            if (group == null) BingoResultScreen(result, onSave = { vm.save(); onExit() }, onDiscard = vm::discard)
+            else group.result(result, { vm.save(); onExit() }, vm::discard)
         }
     } else {
         Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
-            BingoScreen(ui, now = vm::sourceNow, onStop = vm::stop, onUseDemo = vm::useDemo, onRetry = vm::retrySearch)
+            BingoScreen(
+                ui, now = vm::sourceNow, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo, onRetry = vm::retrySearch,
+                standing = group?.standing,
+            )
         }
     }
 }

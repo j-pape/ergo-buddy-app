@@ -90,6 +90,15 @@ private fun Card(x: Float, y: Float, w: Float, h: Float, s: Float, content: @Com
 }
 
 /**
+ * The standing of a group in the rest, in the design size of 700 x 330: large while it is the news (with the own round next to it), [compact] on the
+ * left while the tombola draws.
+ */
+fun interface GroupStanding {
+    @Composable
+    fun Show(compact: Boolean, round: Int, ownRoundPoints: Int, s: Float)
+}
+
+/**
  * The Bingo screen from the countdown to the end: the round (a cross with an arrow, the target and the figures of the moment) and the rest with the tombola.
  * Everything is placed in the design size 700 x 330 and scaled; the text does not follow the size of the system text (the screen is read at a glance).
  */
@@ -101,6 +110,7 @@ fun BingoScreen(
     onUseDemo: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    standing: GroupStanding? = null,
 ) {
     val density = LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
@@ -110,7 +120,7 @@ fun BingoScreen(
                 val st = ui.state
                 when {
                     ui.phase == BingoUiPhase.COUNTDOWN -> Countdown(ui, s)
-                    st.phase == BingoPhase.REST -> Rest(ui, s, now)
+                    st.phase == BingoPhase.REST -> Rest(ui, s, now, standing)
                     else -> Round(ui, s, now)
                 }
                 At(560f, 8f, s) {
@@ -471,7 +481,7 @@ private fun ZoneBar(zone: Int?, position: Float?, s: Float, w: Float) {
 // ---- the rest
 
 @Composable
-private fun Rest(ui: BingoUi, s: Float, now: () -> Long?) {
+private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStanding?) {
     val st = ui.state
     val next = st.target
     val into = st.msInPhase / 1000.0
@@ -486,6 +496,10 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?) {
     if (into < RestTimes.STAND_END) {
         At(100f, 14f, s) { GameText(stringResource(Res.string.bingo_rest_title), 26f, s, weight = FontWeight.Bold) }
         At(100f, 48f, s) { GameText(stringResource(Res.string.bingo_round_done, st.round, 5), 15f, s, color = Mute) }
+        if (standing != null) {
+            standing.Show(compact = false, st.round, ui.lastRoundPoints, s)
+            return
+        }
         At(48f, 100f, s) { GameText(stringResource(Res.string.bingo_your_round), 20f, s, weight = FontWeight.Bold, color = Mute) }
         At(48f, 130f, s) { GameText("+" + ui.lastRoundPoints, 64f, s, weight = FontWeight.Bold, color = Good) }
         At(48f, 214f, s) { GameText(stringResource(Res.string.bingo_points_in_round, st.round), 15f, s, color = Mute) }
@@ -497,22 +511,20 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?) {
         At(100f, 14f, s) { GameText(stringResource(Res.string.bingo_tombola), 22f, s, weight = FontWeight.Bold) }
         val first = into < RestTimes.DRAW1_END
         val local = if (first) into - RestTimes.STAND_END else into - RestTimes.DRAW1_END
-        TombolaView(next, ui.level, first, local, frame, s, splitFilled = !first)
-        // the two boxes at the bottom left
-        Box(
-            Modifier.offset((48 * s).dp, (190 * s).dp).size((120 * s).dp, (92 * s).dp).clip(RoundedCornerShape((14 * s).dp)).background(Color.White)
-                .border((2 * s).dp, Color(0xFFDDD0B4), RoundedCornerShape((14 * s).dp)),
-        ) {
-            GameText(stringResource(Res.string.bingo_split_box), 12f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding((8 * s).dp))
-            val shown = !first || (local >= DRAW_LAND_S)
-            if (shown) GameText(splitText(next.splitSec), 36f, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding((8 * s).dp))
-        }
-        Box(
-            Modifier.offset((178 * s).dp, (190 * s).dp).size((120 * s).dp, (92 * s).dp).clip(RoundedCornerShape((14 * s).dp)).background(Color.White)
-                .border((2 * s).dp, Color(0xFFDDD0B4), RoundedCornerShape((14 * s).dp)),
-        ) {
-            GameText(stringResource(Res.string.bingo_rate_box), 12f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding((8 * s).dp))
-            if (!first && local >= DRAW_LAND_S) GameText(next.spm.toString(), 36f, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding((8 * s).dp))
+        standing?.Show(compact = true, st.round, ui.lastRoundPoints, s)
+        TombolaView(next, ui.level, first, local, frame, s, splitFilled = !first, boxes = if (standing == null) SOLO_BOXES else GROUP_BOXES)
+        // the two boxes: bottom left, or under the drum when the standing has the left side
+        val boxes = if (standing == null) SOLO_BOXES else GROUP_BOXES
+        for (i in 0..1) {
+            val split = i == 0
+            Box(
+                Modifier.offset((boxes.x[i] * s).dp, (boxes.y * s).dp).size((boxes.width * s).dp, (boxes.height * s).dp).clip(RoundedCornerShape((14 * s).dp)).background(Color.White)
+                    .border((2 * s).dp, Color(0xFFDDD0B4), RoundedCornerShape((14 * s).dp)),
+            ) {
+                GameText(stringResource(if (split) Res.string.bingo_split_box else Res.string.bingo_rate_box), 12f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding((8 * s).dp))
+                val shown = if (split) !first || local >= DRAW_LAND_S else !first && local >= DRAW_LAND_S
+                if (shown) GameText(if (split) splitText(next.splitSec) else next.spm.toString(), boxes.digits, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = (8 * s).dp, vertical = (4 * s).dp))
+            }
         }
         return
     }
@@ -544,7 +556,7 @@ private fun Ring(seconds: Int, total: Int, s: Float) {
 
 /** The drum with the balls and the drawn ball rolling out of it into the box. One simulation per draw, moved to the time of the screen each frame. */
 @Composable
-private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.BingoLevel, split: Boolean, local: Double, frame: Long, s: Float, splitFilled: Boolean) {
+private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.BingoLevel, split: Boolean, local: Double, frame: Long, s: Float, splitFilled: Boolean, boxes: DrawBoxes) {
     val seed = remember(target, split) { (target.splitSec * 1000L + target.spm) * 2 + if (split) 0 else 1 }
     val drum = remember(seed) { BingoDrum(seed) }
     val measurer = rememberTextMeasurer()
@@ -585,11 +597,12 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
         if (exited == null) {
             fromX = cx + drum.x[t].toFloat() * u; fromY = cy + drum.y[t].toFloat() * u; rad = 14 * u
         } else {
-            // out of the gate and into the box, in 0.9 s, growing; the box is at the bottom left
+            // out of the gate and into its box, in 0.9 s, growing
             val k = ((local - exited) / 0.9).coerceIn(0.0, 1.0).toFloat()
             val e = k * k * (3 - 2 * k)
             val sx = cx + drum.exitX.toFloat() * u; val sy = cy + drum.exitY.toFloat() * u
-            val tx = (if (split) 108f else 238f) * u; val ty = 236 * u
+            val box = if (split) 0 else 1
+            val tx = (boxes.x[box] + boxes.width / 2) * u; val ty = (boxes.y + boxes.height / 2) * u
             fromX = sx + (tx - sx) * e; fromY = sy + (ty - sy) * e + kotlin.math.sin(k * 3.1416f) * -18f * u
             rad = (14 + 20 * e) * u
             if (k >= 1f) return@Canvas
@@ -600,5 +613,11 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
         drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f))
     }
 }
+
+/** The two boxes of the draw, in the design size. */
+private class DrawBoxes(val x: FloatArray, val y: Float, val width: Float, val height: Float, val digits: Float)
+
+private val SOLO_BOXES = DrawBoxes(floatArrayOf(48f, 178f), 190f, 120f, 92f, 36f)
+private val GROUP_BOXES = DrawBoxes(floatArrayOf(290f, 475f), 266f, 170f, 60f, 30f)
 
 private object Math2 { const val PI = 3.141592653589793 }

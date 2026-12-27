@@ -22,6 +22,7 @@ import nl.ergobuddy.core.bingo.BingoRecorder
 import nl.ergobuddy.core.bingo.BingoRecords
 import nl.ergobuddy.core.bingo.BingoState
 import nl.ergobuddy.core.group.BingoLevel
+import nl.ergobuddy.core.group.BingoTarget
 import nl.ergobuddy.core.session.RecordingSource
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.SessionSink
@@ -90,9 +91,15 @@ class BingoViewModel(
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
     private val explain: Boolean = false,
+    /** A group: its targets (the same on every phone), the own figures to the others, and the time to the common start. */
+    private val groupTargets: (() -> List<BingoTarget>?)? = null,
+    private val report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
+    private val startsInMs: (() -> Long?)? = null,
 ) : ViewModel() {
-    val targets = BingoEngine.soloTargets(level, wallClockMs())
-    private val engine = BingoEngine(level, targets, history.previous)
+    var targets = groupTargets?.invoke() ?: BingoEngine.soloTargets(level, wallClockMs())
+        private set
+    private var engine = newEngine()
+    private fun newEngine() = BingoEngine(level, targets, if (groupTargets == null) history.previous else null, report)
     private val recorder = BingoRecorder()
     private val freshness = StrokeFreshness()
 
@@ -158,7 +165,12 @@ class BingoViewModel(
 
     private fun step(now: Long) {
         if (done) return
-        if (goMs == null) goMs = now + countdownMs
+        if (!engineStarted && groupTargets != null) {
+            // until the group has a start there is nothing to aim for; a cancelled and new start draws again
+            val drawn = groupTargets.invoke() ?: return
+            if (drawn != targets) { targets = drawn; engine = newEngine(); goMs = null }
+        }
+        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
         val go = goMs!!
         var phase = BingoUiPhase.PLAYING
         var countdown: Int? = null
