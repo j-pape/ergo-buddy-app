@@ -19,6 +19,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
 import nl.ergobuddy.core.command.CommandBaseline
 import nl.ergobuddy.core.command.CommandBands
+import nl.ergobuddy.core.command.CommandEngine
 import nl.ergobuddy.core.command.CommandMood
 import nl.ergobuddy.core.command.CommandOrder
 import nl.ergobuddy.core.command.CommandOutcome
@@ -170,6 +171,7 @@ private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: Comm
     val left = players.count { !it.out }
     val footer = when {
         crowd != null && players.isNotEmpty() -> t.fill(t.footerGroup, left.toString(), players.size.toString())
+        run.madeIt -> t.fill(t.held, CommandEngine.MAX_ORDERS.toString())
         run.over && run.good == 1 -> t.heldOne
         run.over -> t.fill(t.held, run.good.toString())
         else -> ""

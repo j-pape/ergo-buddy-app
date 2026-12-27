@@ -21,7 +21,7 @@ data class CommandCall(val index: Int, val order: CommandOrder, val withCommand:
  * The series of orders of a game: the same on every phone of a group (and for a rower alone, from any seed), derived from [seed] with a fixed generator,
  * so the same seed gives the same series in every app version that plays it. Nothing personal is in it.
  *
- * - The share of calls without "Commando" rises from 30 % at the first call to 50 % at the [RAMP_CALLS]th, and stays there.
+ * - The share of calls without "Commando" rises from 30 % at the first call to 50 % at the [RAMP_CALLS]th (the tenth), and stays there.
  * - "Stop" and "Houd vast" only come with commando.
  * - From the [COMBINED_FROM]th call "Sneller en krachtiger" is more likely (the only combined order); no other combination exists.
  * - The same order never comes twice in a row.
@@ -67,7 +67,7 @@ class CommandSeries(private val seed: Long) : CommandSeriesSource {
     }
 
     companion object {
-        const val RAMP_CALLS = 20
+        const val RAMP_CALLS = 10
         const val COMBINED_FROM = 15
         const val MIN_REST = 3
         const val MAX_REST = 5

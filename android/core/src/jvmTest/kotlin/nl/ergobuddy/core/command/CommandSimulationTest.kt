@@ -169,20 +169,20 @@ class CommandSimulationTest {
             for ((k, tl) in fell.toSortedMap()) lines += "    $k: caught ${tl.wrong} of ${tl.n} (${"%.0f".format(100.0 * tl.wrong / tl.n)} %)"
             if (caught.toDouble() / n < (if (machine == Machine.PM5) 0.7 else 0.6)) failures += "caught ${machine.name} ${p.name}: ${"%.0f".format(100.0 * caught / n)} %"
         }
-        // how long a game lasts for a child and a good player with their mistakes
+        // how long a game lasts for a child and a good player with their mistakes: it ends at the third mistake or at the fortieth order
         for (machine in Machine.entries) for (p in listOf(child, adult, goodAdult)) {
             val times = ArrayList<Double>()
-            val orders = ArrayList<Int>()
-            val goods = ArrayList<Int>()
+            var madeIt = 0
+            var games = 0
             for (s in 1..80) {
-                val g = play(machine, 50_000L + s, p, { c, r -> if (c.withCommand) r.nextDouble() >= p.pMiss else r.nextDouble() < p.pFall }, maxCalls = 400, limitMs = 60 * 60_000L)
-                val end = g.outAtMs ?: continue
+                val g = play(machine, 50_000L + s, p, { c, r -> if (c.withCommand) r.nextDouble() >= p.pMiss else r.nextDouble() < p.pFall }, maxCalls = CommandEngine.MAX_ORDERS, limitMs = 60 * 60_000L)
+                games++
+                val end = g.outAtMs ?: g.verdicts.lastOrNull()?.atMs ?: continue
+                if (g.outAtMs == null) madeIt++
                 times += end / 60_000.0
-                orders += g.orders
-                goods += g.good
             }
             times.sort()
-            lines += "LENGTH: ${machine.name} ${p.name}: out in ${times.size} of 80 games; median ${"%.1f".format(times[times.size / 2])} min, 10th to 90th percentile ${"%.1f".format(times[times.size / 10])} to ${"%.1f".format(times[times.size * 9 / 10])} min; orders to the end ${orders.average().toInt()}, done right ${goods.average().toInt()}"
+            lines += "LENGTH: ${machine.name} ${p.name}: $games games, made it to order 40 in $madeIt; median ${"%.1f".format(times[times.size / 2])} min, 10th to 90th percentile ${"%.1f".format(times[times.size / 10])} to ${"%.1f".format(times[times.size * 9 / 10])} min"
         }
         File("build").mkdirs()
         File("build/command-simulation.txt").writeText(lines.joinToString("\n") + "\n")

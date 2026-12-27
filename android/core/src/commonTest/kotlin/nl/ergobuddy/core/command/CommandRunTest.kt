@@ -113,8 +113,8 @@ class CommandRunTest {
 class CommandDemoTest {
     private class Said(val atMs: Long, val text: String, val urgent: Boolean)
 
-    private class Play(seed: Long) {
-        val run = CommandRun(seed, 200)
+    private class Play(seed: Long, demoMistakes: Boolean = true) {
+        val run = CommandRun(seed, 200, demoMistakes)
         val said = ArrayList<Said>()
         var t = 0L
         private var strokes = 0
@@ -157,6 +157,18 @@ class CommandDemoTest {
         assertTrue(results.count { it >= 120 } == 0, "the mistake comes in the end: $results")
         // it is a game: the demo is not out at the very first order
         assertTrue(results.count { it == 0 } <= 3, "too many at once: $results")
+    }
+
+    @Test fun aRowerWhoDoesEverythingRightMakesItToTheFortiethOrderAndTheGameEndsThere() {
+        val p = Play(5, demoMistakes = false)
+        p.play(limitMs = 60 * 60_000L)
+        assertTrue(p.run.over && p.run.madeIt, "made it")
+        assertEquals(CommandEngine.MAX_ORDERS, p.run.good)
+        assertEquals(3, p.run.lives)
+        val o = p.run.outcome(true)
+        assertEquals(CommandEngine.MAX_ORDERS, o.score)
+        assertEquals("true", (o.detail["madeIt"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertTrue("Je bent af!" !in p.said.map { it.text })
     }
 
     @Test fun anOrderIsUrgentAndNeverCloseBehindAReactionOrBeforeItsOwnVerdict() {

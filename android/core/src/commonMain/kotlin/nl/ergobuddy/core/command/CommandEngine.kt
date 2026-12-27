@@ -230,13 +230,17 @@ class CommandEngine(private val series: CommandSeriesSource) {
                 power in (r.baseline.powerW * (1 - bands.holdPower))..(r.baseline.powerW * (1 + bands.holdPower))
             return finish(r, if (held) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs)
         }
-        val ok = meets(call.order, stroke, r.baseline, fooled = !call.withCommand)
+        // the rate is judged over the whole window: the strokes since the one to think about over the time they took (a machine that reports once a second averages out)
+        val k0 = r.judged.size
+        val think = r.thinkStrokeMs
+        val windowRate = if (k0 >= 2 && think != null && stroke.timeMs > think) 60_000.0 * k0 / (stroke.timeMs - think) else stroke.rate
+        val ok = meets(call.order, stroke.copy(rate = windowRate), r.baseline, fooled = !call.withCommand)
         r.ok += ok
         val twoInARow = r.ok.size >= 2 && r.ok[r.ok.size - 1] && r.ok[r.ok.size - 2]
         val k = r.judged.size
         val windowDone = k >= r.window
         // one stroke of a child or a WaterRower says little (the spread from stroke to stroke is 15 to 20 %): the mean of the strokes of the order says more
-        val mean = meanOf(r.judged)
+        val mean = meanOf(r.judged).copy(rate = windowRate)
         return if (call.withCommand) {
             val meanOk = k >= 2 && meets(call.order, mean, r.baseline, fooled = false, strokes = k)
             when {
@@ -312,6 +316,9 @@ class CommandEngine(private val series: CommandSeriesSource) {
         /** Three lives: a mistake (fooled, or an order with "Commando" not done) costs one; the game ends with the third. */
         const val LIVES = 3
 
+        /** The game ends here for whoever still has a life: they have made it. */
+        const val MAX_ORDERS = 40
+
         /** The strokes of a machine at the start (their power is not known yet) and the first one after an order do not count in the normal level. */
         const val SESSION_SKIP = 3
         const val POST_SKIP = 1
@@ -342,18 +349,20 @@ class CommandEngine(private val series: CommandSeriesSource) {
             val dr = if (fooled) b.foolRate else b.doRate
             val dp = if (fooled) b.foolPower else b.doPower
             val df = if (fooled) b.foolFull else b.doFull
-            val rateUp = rate != null && rate >= base.rate + dr
-            val powerUp = power != null && power >= base.powerW * (1 + dp)
+            // when in doubt in favour of the player: doing counts from the edge of the band, being fooled only beyond it
+            fun reaches(value: Double, edge: Double, up: Boolean) = if (up) (if (fooled) value > edge else value >= edge) else (if (fooled) value < edge else value <= edge)
+            val rateUp = rate != null && reaches(rate, base.rate + dr, true)
+            val powerUp = power != null && reaches(power, base.powerW * (1 + dp), true)
             return when (order) {
                 CommandOrder.FASTER -> rateUp
-                CommandOrder.SLOWER -> rate != null && rate <= base.rate - dr
+                CommandOrder.SLOWER -> rate != null && reaches(rate, base.rate - dr, false)
                 CommandOrder.STRONGER -> powerUp
-                CommandOrder.SOFTER -> power != null && power <= base.powerW * (1 - dp)
+                CommandOrder.SOFTER -> power != null && reaches(power, base.powerW * (1 - dp), false)
                 // doing: both go the right way and one of them clearly; being fooled: both clearly
                 CommandOrder.FASTER_AND_STRONGER ->
                     if (fooled) rateUp && powerUp
                     else rate != null && power != null && rate >= base.rate && power >= base.powerW && (rateUp || powerUp)
-                CommandOrder.FULL_POWER -> power != null && power >= base.powerW * (1 + df)
+                CommandOrder.FULL_POWER -> power != null && reaches(power, base.powerW * (1 + df), true)
                 CommandOrder.STOP -> false
                 CommandOrder.HOLD -> false
             }

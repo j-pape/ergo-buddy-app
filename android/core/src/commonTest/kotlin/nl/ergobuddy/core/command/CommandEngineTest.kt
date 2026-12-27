@@ -223,12 +223,16 @@ class CommandEngineTest {
         assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 172.5), base))
         assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 170.0), base))
         // being fooled: rate 4, power 20 %, "Vol kracht" 30 %
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 27.9), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.0), base, fooled = true))
-        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 179.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.0), base, fooled = true))
-        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 194.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.0), base, fooled = true))
+        // exactly at the edge is not being fooled (in favour of the player), and doing counts from the edge
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.1), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.5), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 22.0), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 20.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 19.9), base, fooled = true))
         // the combined order: doing needs both the right way and one of them clearly; being fooled needs both clearly
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 26.0), base))
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 166.0, 24.6), base))
