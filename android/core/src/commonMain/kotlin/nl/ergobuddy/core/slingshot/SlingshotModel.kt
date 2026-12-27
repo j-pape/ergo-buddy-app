@@ -32,10 +32,12 @@ object SlingshotModel {
     const val RW = 2.2 // stone radius in world units
 
     /** Anchors of the bands on the fork and the point where the pouch lets go (world units). */
-    const val TIPL_X = -4.0
-    const val TIPL_Y = 12.0
-    const val TIPR_X = 2.8
-    const val TIPR_Y = 9.6
+    // the centres of the two dark tips of the fork (the circles at (38, 14) and (124, 28) of the fork drawing, which is 10 dp per world unit): the prototype
+    // has (-4, 12) and (2,8, 9,6), which leaves the bands 12 dp below and 16 dp beside the tips
+    const val TIPL_X = -4.2
+    const val TIPL_Y = 13.2
+    const val TIPR_X = 4.4
+    const val TIPR_Y = 11.8
     const val AIM_X = 0.0
     const val AIM_Y = 10.8
 
@@ -68,6 +70,12 @@ object SlingshotModel {
     /** Pull length in dp (pulling view) for a total force K, and the tension 0..1. */
     fun pxOf(k: Double): Double = 58 + 300 * (1 - exp(-k / K0))
     fun tensionOf(k: Double): Double = 1 - exp(-k / K0)
+
+    /**
+     * Where the ring of the previous attempt is drawn: from the pull of the own stone, the difference with the pull of the previous attempt six times
+     * bigger (at most 120 dp), so that it is seen. Further back than the stone = the previous attempt was further along at this moment.
+     */
+    fun ghostRingPx(ownPx: Double, ghostPx: Double): Double = ownPx + max(-120.0, min(120.0, 6 * (ghostPx - ownPx)))
 
     /** One stroke = one jerk: 0 to 1+ov (0,10 s), back to 1-0,4ov (0,18 s), to 1 (0,25 s), then exactly still. [tau] in seconds. */
     fun jerk(tau: Double, ov: Double): Double {

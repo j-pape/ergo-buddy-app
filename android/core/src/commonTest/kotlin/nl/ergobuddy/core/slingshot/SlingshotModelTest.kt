@@ -193,4 +193,35 @@ class SlingshotModelTest {
         assertTrue(x in 100.0..780.0, "the stone rests at $x dp")
         assertEquals(SlingshotModel.FORK_SX1, SlingshotModel.screenX(cam, 0.0), 1.0)
     }
+
+    @Test fun theRingOfThePreviousAttemptIsFurtherBackExactlyWhenThePreviousAttemptWasFurtherAlong() {
+        val own = SlingshotModel.pxOf(1200.0)
+        // the previous attempt had 1.500 at this moment: it is ahead, so its ring lies further back than the own stone
+        assertTrue(SlingshotModel.ghostRingPx(own, SlingshotModel.pxOf(1500.0)) > own)
+        // the previous attempt had 900: the own stone is ahead and lies further back than the ring
+        assertTrue(SlingshotModel.ghostRingPx(own, SlingshotModel.pxOf(900.0)) < own)
+        assertEquals(own, SlingshotModel.ghostRingPx(own, own), 1e-9)
+        // the difference is shown six times as big, but never more than 120 dp
+        assertEquals(own + 6 * 10, SlingshotModel.ghostRingPx(own, own + 10), 1e-9)
+        assertEquals(own + 120, SlingshotModel.ghostRingPx(own, own + 100), 1e-9)
+        assertEquals(own - 120, SlingshotModel.ghostRingPx(own, own - 100), 1e-9)
+    }
+
+    @Test fun theBandsAreFixedToTheCentresOfTheTipsInEveryViewOfTheCamera() {
+        val cam = Camera()
+        // the circles of the fork drawing (38, 14) and (124, 28), the fork origin (80, 126) at the foot of the fork, drawn 2 dp below the ground line
+        for (t in listOf(-5.0, -0.5, 0.5, 1.0, 2.0, 4.0)) {
+            flight.camera(t, cam)
+            val sc = cam.z / SlingshotModel.Z0
+            val fx = SlingshotModel.screenX(cam, 0.0)
+            val leftX = SlingshotModel.screenX(cam, SlingshotModel.TIPL_X)
+            val leftY = SlingshotModel.screenY(cam, SlingshotModel.TIPL_Y) + cam.rs
+            val rightX = SlingshotModel.screenX(cam, SlingshotModel.TIPR_X)
+            val rightY = SlingshotModel.screenY(cam, SlingshotModel.TIPR_Y) + cam.rs
+            assertEquals(fx + sc * (38 - 80), leftX, 0.01, "left tip x at $t")
+            assertEquals(cam.gy + 2 * sc + sc * (14 - 126), leftY, 0.01, "left tip y at $t")
+            assertEquals(fx + sc * (124 - 80), rightX, 0.01, "right tip x at $t")
+            assertEquals(cam.gy + 2 * sc + sc * (28 - 126), rightY, 0.01, "right tip y at $t")
+        }
+    }
 }

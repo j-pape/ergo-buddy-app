@@ -68,6 +68,8 @@ data class SlingshotUi(
     val hrDot: ConnectionDot?,
     val notFound: Boolean,
     val result: SlingshotResultUi?,
+    /** Where the heart rate lies on the five zones, 0..1 over the whole bar, for the marker of the tile; null without heart rate. */
+    val heartRateBar: Float? = null,
 )
 
 /**
@@ -221,9 +223,18 @@ class SlingshotViewModel(
         _ui.update {
             it.copy(
                 phase = phase, countdownSec = countdown, state = state, heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) },
-                previousRoundMetres = prevRound,
+                previousRoundMetres = prevRound, heartRateBar = hrNow?.let(::barPosition),
             )
         }
+    }
+
+    /** The place of [bpm] on a bar of the five zones of equal width: the zone plus the share of the heart rate within it. */
+    private fun barPosition(bpm: Int): Float {
+        val zone = zones.zoneOf(bpm)
+        val upper = zones.upperBound(zone) ?: zones.maxHr
+        val lower = if (zone == 1) maxOf(0, upper - 40) else zones.lowerBound(zone)
+        val within = ((bpm - lower).toFloat() / (upper - lower).coerceAtLeast(1)).coerceIn(0f, 1f)
+        return ((zone - 1) + within) / 5f
     }
 
     /** The simulated rower rows hard in a round and paddles in the rest and the countdown. */

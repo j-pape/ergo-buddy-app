@@ -68,7 +68,7 @@ class SlingshotScreenshotTest : ViewModelTestBase() {
         fun ui(phase: SlingshotUiPhase = SlingshotUiPhase.PLAYING, countdown: Int? = null, notFound: Boolean = false): SlingshotUi {
             val st = engine.state(now)
             val prevRound = previous?.rounds?.getOrNull(visual.shotRound - 1)?.metres
-            return SlingshotUi(phase, countdown, st, 163, 4, previous != null, prevRound, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, notFound, null)
+            return SlingshotUi(phase, countdown, st, 163, 4, previous != null, prevRound, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, notFound, null, heartRateBar = 0.72f)
         }
     }
 
@@ -98,6 +98,9 @@ class SlingshotScreenshotTest : ViewModelTestBase() {
         // round 5 with 19 s left, a little behind the ghost
         val s5 = Sim(previous, go)
         s5.row(go + 4 * 50_000L + 11_000, watts = 200.0)
+        s5.visual.pull.at(s5.now)
+        val st5 = s5.engine.state(s5.now)
+        assertTrue(kotlin.math.abs(s5.visual.pull.px - nl.ergobuddy.core.slingshot.SlingshotModel.pxOf(st5.total.toDouble())) < 12.0 * st5.strokes, "pull ${s5.visual.pull.px} total ${st5.total} strokes ${st5.strokes}")
         both("trekken-5", s5, s5.ui())
         both("trekken-5-tekst200", s5, s5.ui(), fontScale = 2f)
         // round 1, no ghost, nearly at the end of the pull, and in the hold

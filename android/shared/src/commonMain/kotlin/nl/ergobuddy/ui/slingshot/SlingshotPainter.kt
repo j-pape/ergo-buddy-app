@@ -154,7 +154,7 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
             val shot = fl?.shot
             val wx: Double; val wy: Double
             if (fl != null && shot != null) { SlingshotModel.stoneAt(shot, t, f.reduced, stone); wx = stone.x; wy = stone.y }
-            else if (flight != null && t < 0) { wx = flight.shot.pX; wy = flight.shot.pY } else { wx = -f.pullPx / 10; wy = (90 - SlingshotModel.SAG * (f.pullPx - 8)) / 10 }
+            else { wx = -f.pullPx / 10; wy = (90 - SlingshotModel.SAG * (f.pullPx - 8)) / 10 }
             val sxStone = SlingshotModel.screenX(cam, wx).toFloat()
             val env = if (f.reduced) 0.0 else smoother((t + 1.3) / 1.0) * (1 - smoother((t + .12) / .12))
             val shake = if (t < 0 && !f.reduced && f.tauS < .25) (3 * sin(f.tauS * 2 * PI * 14) * (1 - f.tauS / .25)).toFloat() else if (t < 0) (.12 * env * sin(t * 70)).toFloat() * 10f else 0f
@@ -189,7 +189,7 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
             if (gp != null && t < -.4) {
                 val a = (1 - smoother((t + 1.6) / .8)).toFloat() * f.ghostAlpha
                 if (a > 0f) {
-                    val px = f.pullPx + max(-120.0, min(120.0, 6 * (gp - f.pullPx)))
+                    val px = SlingshotModel.ghostRingPx(f.pullPx, gp)
                     val gx = SlingshotModel.screenX(cam, -px / 10).toFloat(); val gyy = SlingshotModel.screenY(cam, (90 - SlingshotModel.SAG * (px - 8)) / 10).toFloat()
                     stone(gx, gyy, rs + 4, true)
                     label(ghostLabel, gx, gyy + rs + 10, mute, a, center = true)

@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -52,6 +54,9 @@ private val Mute = Color(0xFF5F5A7E)
 
 /** The seconds after the release in which the shot flies and lands; then the numbers of the landing stay. */
 private const val LANDED_S = 2.45
+
+/** The countdown to the next round takes the screen in the last three seconds of the rest. */
+internal const val COUNTDOWN_MS = 3_000L
 
 /** A clock that ticks every frame while [active], for what changes smoothly (the number that runs along with the stone). */
 @Composable
@@ -121,7 +126,10 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
             val g = visual.ghost
             f.ghostPx = g?.takeIf { it.rounds.size >= st.round }?.let { SlingshotModel.pxOf(it.totalAtSmooth(st.round, st.msInPhase)) }
         }
-        SlingshotPhase.REST, SlingshotPhase.FINISHED -> {
+        SlingshotPhase.REST, SlingshotPhase.FINISHED -> if (st.phase == SlingshotPhase.REST && st.msLeftInPhase <= COUNTDOWN_MS) {
+            // the countdown to the next round: the camera is back at the pulling view and the band hangs slack
+            f.t = -8.0; f.flight = null; pull.at(nowMs); f.pullPx = pull.px; f.tension = 0.0; f.tauS = 99.0; f.slack = true; f.ghostPx = null
+        } else {
             val release = visual.releaseMs
             f.t = maxOf(0.0, (nowMs - release) / 1000.0)
             f.pullPx = visual.flight?.shot?.px ?: 58.0; f.tension = 1.0; f.tauS = 99.0; f.slack = false; f.ghostPx = null
@@ -148,7 +156,7 @@ private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: F
                 GameText(stringResource(Res.string.slingshot_stop_hold), 12f, s, color = Mute)
             }
         }
-        if (ui.notFound) NotFound(s, onRetry, onUseDemo)
+        if (ui.notFound) NotFound(ui, s, onRetry, onUseDemo)
     }
 }
 
@@ -185,11 +193,33 @@ private fun Tiles(ui: SlingshotUi, s: Float, alpha: Float) {
                 }
                 if (ui.heartRate == null) {
                     GameText(stringResource(Res.string.slingshot_no_band), 15f, s, color = Mute, modifier = Modifier.align(Alignment.BottomStart), maxLines = 2)
-                } else Row(Modifier.align(Alignment.BottomStart), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-                    GameText(ui.heartRate.toString(), 64f, s, weight = FontWeight.Bold)
-                    GameText(stringResource(Res.string.slingshot_hr_unit), 22f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (8 * s).dp))
+                } else Column(Modifier.align(Alignment.BottomStart)) {
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((8 * s).dp)) {
+                        GameText(ui.heartRate.toString(), 56f, s, weight = FontWeight.Bold)
+                        GameText(stringResource(Res.string.slingshot_hr_unit), 22f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (6 * s).dp))
+                    }
+                    ZoneBar(ui.heartRateZone, ui.heartRateBar, s)
                 }
             }
+        }
+    }
+}
+
+/** The five zones as in the design: the zone of the moment in full colour and thicker, the others pale, and a marker where the heart rate lies. */
+@Composable
+private fun ZoneBar(zone: Int?, position: Float?, s: Float) {
+    Box(Modifier.fillMaxWidth().height((14 * s).dp).padding(top = (2 * s).dp)) {
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+            for (z in 1..5) {
+                val on = z == zone
+                Box(
+                    Modifier.weight(1f).height(((if (on) 12 else 7) * s).dp).clip(RoundedCornerShape(50))
+                        .background(Palette.zones[z - 1].copy(alpha = if (on) 1f else .45f)),
+                )
+            }
+        }
+        if (position != null) BoxWithConstraints(Modifier.fillMaxSize()) {
+            Box(Modifier.offset(x = maxWidth * position.coerceIn(0f, 1f) - (1.5f * s).dp).width((3 * s).dp).height((14 * s).dp).background(Palette.ink, RoundedCornerShape(2.dp)))
         }
     }
 }
@@ -210,8 +240,8 @@ private fun Countdown(ui: SlingshotUi, round: Int, seconds: Int?, s: Float) {
     val r = if (ui.state.phase == SlingshotPhase.REST) ui.state.round + 1 else maxOf(1, ui.state.round).coerceAtLeast(1)
     At(56f, 8f, s) { GameText(stringResource(Res.string.slingshot_round_of, r, SlingshotConfig.ROUNDS), 13f, s, weight = FontWeight.Bold, color = Mute) }
     Big("30", stringResource(Res.string.slingshot_seconds_unit), 18f, 96f, 40f, s)
-    if (seconds != null && seconds in 1..3) At(56f, 120f, s) { GameText(seconds.toString(), 150f, s, weight = FontWeight.Bold, color = Palette.high) }
-    At(56f, 262f, s) { GameText(stringResource(Res.string.slingshot_get_ready), 21f, s, weight = FontWeight.Bold, color = Mute) }
+    if (seconds != null && seconds in 1..3) At(56f, 112f, s) { GameText(seconds.toString(), 108f, s, weight = FontWeight.Bold, color = Palette.high) }
+    At(56f, 270f, s) { GameText(stringResource(Res.string.slingshot_get_ready), 21f, s, weight = FontWeight.Bold, color = Mute) }
     Tiles(ui, s, 1f)
 }
 
@@ -243,7 +273,7 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
     val metres = visual.shotMetres
     val flight = visual.flight
     // the countdown to the next round takes the screen in the last three seconds of the rest
-    if (st.phase == SlingshotPhase.REST && st.msLeftInPhase <= 3_000) {
+    if (st.phase == SlingshotPhase.REST && st.msLeftInPhase <= COUNTDOWN_MS) {
         Countdown(ui, st.round + 1, ceil(st.msLeftInPhase / 1000.0).toInt(), s)
         return
     }
@@ -281,11 +311,17 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
 private fun flightEnd(v: SlingshotVisual): Double = v.flight?.shot?.landingT ?: 0.0
 
 @Composable
-private fun NotFound(s: Float, onRetry: () -> Unit, onDemo: () -> Unit) {
-    Box(Modifier.fillMaxSize().padding(start = (56 * s).dp, top = (150 * s).dp), contentAlignment = Alignment.TopStart) {
-        Row(Modifier.clip(RoundedCornerShape((18 * s).dp)).background(Palette.dark).padding((14 * s).dp), horizontalArrangement = Arrangement.spacedBy((12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
-            nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_retry), onRetry, style = nl.ergobuddy.ui.components.ButtonStyle.ACCENT, height = 36.dp)
-            nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_use_demo), onDemo, style = nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 36.dp)
+private fun NotFound(ui: SlingshotUi, s: Float, onRetry: () -> Unit, onDemo: () -> Unit) {
+    val what = stringResource(if (ui.ergLabel == nl.ergobuddy.ui.workout.ErgLabel.PM5) Res.string.wk_device_pm5 else Res.string.wk_device_rower)
+    Box(Modifier.fillMaxSize().padding(start = (56 * s).dp, top = (118 * s).dp), contentAlignment = Alignment.TopStart) {
+        Column(
+            Modifier.clip(RoundedCornerShape((18 * s).dp)).background(Palette.dark).padding((14 * s).dp), verticalArrangement = Arrangement.spacedBy((10 * s).dp),
+        ) {
+            GameText(stringResource(Res.string.race_not_found, what), 20f, s, weight = FontWeight.Bold, color = Color.White)
+            Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+                nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_retry), onRetry, style = nl.ergobuddy.ui.components.ButtonStyle.ACCENT, height = 36.dp)
+                nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_use_demo), onDemo, style = nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 36.dp)
+            }
         }
     }
 }
