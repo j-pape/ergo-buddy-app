@@ -27,11 +27,13 @@ data class ReadyChecks(
 }
 
 /**
- * Everything that ever leaves a phone during a group workout or game. Only a name, the connection state, the score, the place in a race or the
- * points of a round, and what is needed to keep in step: **no heart rate, weight or FTP, no watts of a stroke and no split or rate**, and no free
- * text besides the name. The one figure made of watts is the total of a finished Slingshot round ([Round]). A test fails when a field is added.
+ * Everything that ever leaves a phone during a group workout or game. Only a name, the connection state, the score, the place in a race, the
+ * points of a round or the one figure of a live game, and what is needed to keep in step: **no heart rate, weight or FTP, no watts of a stroke and
+ * no split or rate**, and no free text besides the name. Figures made of watts: the total of a finished Slingshot round ([Round]), and in an
+ * Afvalrace the starter set to count in watts, the average watts of the last minute ([Live]). A test fails when a field is added.
  *
- * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (per block for scores, per leg for places in a race, per round for points) wins.
+ * Every message is a state, not an event: receiving it twice or late does no harm, the highest [seq] per sender (per block for scores, per leg for places in a race, per round for points) wins. The one exception
+ * is [Verdict], where the first one that reaches the relay stands.
  */
 sealed interface GroupMessage {
     /** A member says who and how they are. [joinedAtMs] and [leftAtMs] are shared time; [ackStartSeq] = the start this phone knows (0 = none). */
@@ -77,6 +79,25 @@ sealed interface GroupMessage {
      * while the round goes on. No split, rate or heart rate.
      */
     data class Round(val seq: Long, val round: Int, val points: Int, val streak: Int, val final: Boolean) : GroupMessage
+
+    /**
+     * A player of a game that is shown live, at most once a second. What the figures mean belongs to the game, and nothing else is sent:
+     * **Touwtrekken** [value] = effort in percent of the own FTP, [score] = the average of it; **Schatduiken** [value] = depth 0 to 100,
+     * [score] = points; **Bergop** [value] = height in metres; **Commando** [value] = the number of the order reached, or that they fell on;
+     * **Afvalrace** [value] = effort in percent of the own FTP, or in watts when the starter chose that. [out] = no longer in the game, [final] =
+     * these are their last figures of it.
+     */
+    data class Live(val seq: Long, val value: Int, val score: Int, val out: Boolean, val final: Boolean) : GroupMessage
+
+    /**
+     * A decision everybody has to share: in Touwtrekken who won round [step] ([value] = the team), in an Afvalrace who falls as number [step]
+     * ([target], [value] = the minute). The starter's phone sends them; another one only when the starter is gone or has been quiet for
+     * [GroupConfig.REFEREE_AWAY_MS] (the relay refuses it otherwise). The relay keeps the first per [step], so all phones agree.
+     */
+    data class Verdict(val seq: Long, val step: Int, val value: Int, val target: MemberId?) : GroupMessage
+
+    /** Starter only: the team (0 or 1) of [target] in Touwtrekken; the newest counts. */
+    data class Team(val seq: Long, val target: MemberId, val team: Int) : GroupMessage
 
     /** Starter only: [target] is removed for good. */
     data class Remove(val seq: Long, val target: MemberId) : GroupMessage

@@ -158,6 +158,8 @@ class HttpGroupApi(
                 put("type", workout.type)
                 workout.course?.let { put("course", it) }
                 workout.level?.let { put("level", it) }
+                workout.route?.let { put("route", it) }
+                workout.measure?.let { put("measure", it) }
             })
         }
     }
@@ -167,6 +169,7 @@ class HttpGroupApi(
         (workout["game"] as? JsonObject)?.let { game ->
             return GroupWorkoutRef.Game(
                 game.text("type"), (game["course"] as? JsonPrimitive)?.contentOrNull, (game["level"] as? JsonPrimitive)?.contentOrNull,
+                (game["route"] as? JsonPrimitive)?.contentOrNull, (game["measure"] as? JsonPrimitive)?.contentOrNull,
             )
         }
         val id = (workout["libraryId"] as? JsonPrimitive)?.contentOrNull

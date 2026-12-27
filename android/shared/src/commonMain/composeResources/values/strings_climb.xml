@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bergop: the texts of the design (designs/nieuwe-games/bergop) -->
+    <string name="climb_rules">10 minuten. Elke haal geeft je rots een duw omhoog; tussen twee halen rolt hij een stukje terug. Hoe hoger, hoe steiler. Heb je een top gehaald, dan rolt je rots nooit meer lager.</string>
+    <string name="climb_effort_note">Alleen je inzet telt, als deel van je eigen FTP. Roei je harder dan je FTP, dan kom je sneller boven.</string>
+    <string name="climb_mountains">DE BERGEN OP JE WEG</string>
+    <string name="climb_height">HOOGTE</string>
+    <string name="climb_next">nog %1$s m tot %2$s</string>
+    <string name="climb_summit">Je bent op de top van de Mount Everest!</string>
+    <string name="climb_climbed">BEKLOMMEN</string>
+    <string name="climb_climbed_none">nog geen top</string>
+    <string name="climb_too_calm">Te rustig: de rots rolt terug, maar niet lager dan %1$s</string>
+    <string name="climb_too_calm_none">Te rustig: de rots rolt terug naar de voet van de berg</string>
+    <string name="climb_top_reached">%1$s, %2$s m! Hier rolt je rots niet meer onder.</string>
+    <string name="climb_result_joke">Anders dan Sisyphus kwam jij wél boven!</string>
+    <string name="climb_result_rolled">Je rots rolde %1$s m omhoog in 10 minuten.</string>
+    <string name="climb_result_last_top">Je laatste top: %1$s · gem. %2$s % FTP</string>
+    <string name="climb_result_no_top">Nog geen top gehaald · gem. %1$s % FTP</string>
+    <string name="climb_result_list">BEKLOMMEN (%1$s VAN 11)</string>
+    <string name="gclimb_standing">STAND · %1$s ROEIERS (M)</string>
+    <string name="gclimb_others">· · · %1$s anderen</string>
+    <string name="gclimb_you">JIJ</string>
+    <string name="gframe_hr_short">HART</string>
+    <string name="gframe_split_short">SPLIT</string>
+    <string name="climb_last_top">laatste top: %1$s · %2$s van 11 tops</string>
+    <string name="climb_no_top_yet">nog geen top gehaald</string>
+    <string name="gclimb_winner">Winnaar: %1$s met %2$s m</string>
+    <string name="gclimb_you_won">Jij wint met %1$s m!</string>
+    <string name="gclimb_waiting">Even wachten op de anderen…</string>
+</resources>

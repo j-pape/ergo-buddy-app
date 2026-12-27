@@ -52,23 +52,47 @@ fun GroupRoute(
     val slingshot = if ("slingshot" in games && host.raceEnabled) {
         listOf(GroupChoice("slingshot", stringResource(Res.string.slingshot_title), 0, GroupWorkoutRef.Game("slingshot")))
     } else emptyList()
+    val climb = if ("climb" in games && host.raceEnabled) {
+        listOf(GroupChoice("climb", stringResource(Res.string.gnew_climb_title), 0, GroupWorkoutRef.Game("climb")))
+    } else emptyList()
     // the starter picks the level
     val bingo = if ("bingo" in games && host.raceEnabled) {
         nl.ergobuddy.core.group.BingoLevel.entries.map {
             GroupChoice("bingo-${it.id}", "${stringResource(Res.string.bingo_title)} ${bingoLevelName(it)}", 0, GroupWorkoutRef.Game("bingo", level = it.id))
         }
     } else emptyList()
+    val dive = if ("dive" in games && host.raceEnabled) {
+        nl.ergobuddy.core.group.DiveRoute.entries.map {
+            GroupChoice("dive-${it.id}", "${stringResource(Res.string.gnew_dive_title)} ${stringResource(if (it.id == "cave") Res.string.dive_route_cave else Res.string.dive_route_reef)}", 0, GroupWorkoutRef.Game("dive", route = it.id))
+        }
+    } else emptyList()
+    val command = if ("command" in games && host.raceEnabled) {
+        listOf(GroupChoice("command", stringResource(Res.string.gnew_command_title), 0, GroupWorkoutRef.Game("command")))
+    } else emptyList()
+    val tug = if ("tug" in games && host.raceEnabled) {
+        listOf(GroupChoice("tug", stringResource(Res.string.gnew_tug_title), 0, GroupWorkoutRef.Game("tug")))
+    } else emptyList()
+    val knockout = if ("knockout" in games && host.raceEnabled) {
+        nl.ergobuddy.core.group.KnockoutMeasure.entries.map {
+            val unit = stringResource(if (it == nl.ergobuddy.core.group.KnockoutMeasure.FTP) Res.string.ko_ftp else Res.string.ko_watt)
+            GroupChoice("knockout-${it.id}", "${stringResource(Res.string.ko_title)} $unit", 0, GroupWorkoutRef.Game("knockout", measure = it.id))
+        }
+    } else emptyList()
     val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
     }
+    val board by controller.board.collectAsState()
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + slingshot + bingo + workouts,
+        choices = races + slingshot + climb + bingo + dive + tug + command + knockout + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
+        lobbyExtra = if (board?.game == nl.ergobuddy.core.group.Game.Tug) {
+            { TugTeamsCard(board, controller::drawTeams, controller::assign) }
+        } else null,
     )
     val actions = GroupActions(
         onLookup = controller::lookup,
@@ -106,8 +130,18 @@ fun GroupRoute(
     LaunchedEffect(racing) { if (racing) vm.openGroupRace() }
     val slinging = game == nl.ergobuddy.core.group.Game.Slingshot && lobby?.startsInSec != null
     LaunchedEffect(slinging) { if (slinging) vm.openGroupSlingshot() }
+    val climbing = game == nl.ergobuddy.core.group.Game.Climb && lobby?.startsInSec != null
+    LaunchedEffect(climbing) { if (climbing) vm.openGroupClimb() }
     val drawing = game is nl.ergobuddy.core.group.Game.Bingo && lobby?.startsInSec != null
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
+    val diving = game is nl.ergobuddy.core.group.Game.Dive && lobby?.startsInSec != null
+    LaunchedEffect(diving) { if (diving) vm.openGroupDive() }
+    val commanding = game == nl.ergobuddy.core.group.Game.Command && lobby?.startsInSec != null
+    LaunchedEffect(commanding) { if (commanding) vm.openGroupCommand() }
+    val tugging = game == nl.ergobuddy.core.group.Game.Tug && lobby?.startsInSec != null
+    LaunchedEffect(tugging) { if (tugging) vm.openGroupTug() }
+    val falling = game is nl.ergobuddy.core.group.Game.Knockout && lobby?.startsInSec != null
+    LaunchedEffect(falling) { if (falling) vm.openGroupKnockout() }
     GroupPage(state, context, actions, landscape, entry)
 }
 

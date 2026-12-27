@@ -24,13 +24,9 @@
     <string name="race_best_split">split %1$s</string>
     <string name="race_target">Streeftijd</string>
     <string name="race_target_sub">Stel zelf een tijd in</string>
-    <string name="race_target_time">Tijd</string>
-    <string name="race_target_less">Kortere tijd</string>
-    <string name="race_target_more">Langere tijd</string>
     <string name="race_target_split">Split %1$s</string>
     <string name="race_target_watts">%1$d W</string>
-    <string name="race_target_ftp">%1$d%% van je FTP = %2$d W</string>
-    <string name="race_target_invalid">Vul een tijd in zoals 7:40.</string>
+    <string name="race_target_ftp">%1$d % van je FTP = %2$d W</string>
     <string name="race_nobody">Geen tegenstander</string>
     <string name="race_nobody_sub">Alleen jouw eigen tijd</string>
     <string name="race_best_times">Jouw beste tijden</string>
@@ -112,4 +108,15 @@
     <string name="race_save_failed">Opslaan is niet gelukt. De race staat nog op het scherm.</string>
     <string name="race_result_line">%1$s · %2$s</string>
     <string name="race_s">s</string>
+    <!-- the entry of a time in minutes and seconds -->
+    <string name="time_entry_minutes">minuten</string>
+    <string name="time_entry_minutes_value">Minuten, %1$d</string>
+    <string name="time_entry_seconds">seconden</string>
+    <string name="time_entry_seconds_value">Seconden, %1$d</string>
+    <string name="time_entry_minutes_up">Eén minuut erbij</string>
+    <string name="time_entry_minutes_down">Eén minuut eraf</string>
+    <string name="time_entry_seconds_up">Vijf seconden erbij</string>
+    <string name="time_entry_seconds_down">Vijf seconden eraf</string>
+    <string name="time_entry_minutes_say">Typ de minuten</string>
+    <string name="time_entry_seconds_say">Typ de seconden</string>
 </resources>

@@ -124,7 +124,7 @@ class GroupSession(
     fun leave(nowMs: Long): List<GroupMessage> {
         if (joinedAtMs == null || leftAtMs != null) return emptyList()
         leftAtMs = nowMs
-        return listOf(presence(nowMs)) + ownScores(nowMs) + layer?.again { nextSeq(nowMs) }.orEmpty()
+        return listOf(presence(nowMs)) + ownScores(nowMs) + layer?.leaving { nextSeq(nowMs) }.orEmpty()
     }
 
     /** Starter only: schedules the start; everyone who receives it follows it, and answers with the start they know. */
@@ -170,11 +170,14 @@ class GroupSession(
         // the own letters come back from the relay after the app was started again
         if (from == self) {
             if (message is GroupMessage.Letters && self == starter) keep(message)
+            // a decision is kept under the starter's name, also when the starter's own was not the first
+            if (message is GroupMessage.Verdict && isOfThisStart(message.seq)) layer?.take(from, message)
             return emptyList()
         }
         // Heard from somebody who was removed: a relay that restarted let them in before it could know. Say it again, now that it knows them.
         if (from in removed) return if (self == starter) listOf(GroupMessage.Remove(nextSeq(nowMs), from)) else emptyList()
-        val directs = message is GroupMessage.Start || message is GroupMessage.Remove || message is GroupMessage.End || message is GroupMessage.Letters
+        val directs = message is GroupMessage.Start || message is GroupMessage.Remove || message is GroupMessage.End ||
+            message is GroupMessage.Letters || message is GroupMessage.Team
         if (directs && from != starter) return emptyList()
         // only news counts as a sign of life: the relay repeats old messages, also of people who are gone
         when (message) {
@@ -199,7 +202,7 @@ class GroupSession(
                 if (message.workoutFingerprint != workout.fingerprint) {
                     workoutMismatch = true
                 } else if (message.seq > (startMessage?.seq ?: 0)) {
-                    startMessage = message
+                    follow(message)
                     return if (joinedAtMs != null) listOf(presence(nowMs)) else emptyList()
                 }
             }
@@ -211,11 +214,49 @@ class GroupSession(
             }
             is GroupMessage.End -> if (message.seq > (endMessage?.seq ?: 0)) endMessage = message
             // a game keeps the places and points itself; news of them is a sign of life as a score is
-            is GroupMessage.Progress, is GroupMessage.Round -> if (layer?.take(from, message) == true) heard[from] = nowMs
+            is GroupMessage.Progress -> if (isOfThisStart(message.seq) && layer?.take(from, message) == true) heard[from] = nowMs
+            is GroupMessage.Round -> if (isOfThisStart(message.seq) && layer?.take(from, message) == true) heard[from] = nowMs
+            is GroupMessage.Live -> if (isOfThisStart(message.seq) && layer?.take(from, message) == true) heard[from] = nowMs
+            is GroupMessage.Verdict -> if (isOfThisStart(message.seq)) layer?.take(from, message)
+            is GroupMessage.Team -> layer?.take(from, message)
             is GroupMessage.Ping, is GroupMessage.Pong -> Unit
         }
         return emptyList()
     }
+
+    /**
+     * Whether this phone is the one that decides in a live game: the starter; or, once the starter has left or has been quiet for a while, the
+     * member still there with the lowest id.
+     */
+    internal fun isReferee(nowMs: Long): Boolean {
+        if (self == starter) return true
+        val all = players(nowMs)
+        fun there(it: Member) = it.leftAtMs == null && (it.id == self || nowMs - it.lastHeardMs < GroupConfig.REFEREE_AWAY_MS)
+        if (all.any { it.id == starter && there(it) }) return false
+        return all.filter { it.id != starter && there(it) }.minByOrNull { it.id.value }?.id == self
+    }
+
+    private fun isOfThisStart(seq: Long): Boolean = startMessage?.takeIf { it.startAtMs != null }?.let { seq >= it.seq } != false
+
+    /** A start of the starter's. One that comes after another start of the game is the game once more: everything of the one before goes. */
+    private fun follow(message: GroupMessage.Start) {
+        val before = startAtMs
+        startMessage = message
+        if (before == null || message.startAtMs == null || message.startAtMs == before) return
+        endMessage = endMessage?.takeIf { it.seq > message.seq }
+        layer?.reset()
+    }
+
+    /** Starter only, a game only: once more with the same group, after it was played. */
+    fun again(nowMs: Long, leadMs: Long = GroupConfig.DEFAULT_START_LEAD_MS): List<GroupMessage> {
+        if (self != starter || layer == null || startAtMs == null || phase(nowMs) == GroupPhase.LEFT) return emptyList()
+        val message = GroupMessage.Start(nextSeq(nowMs), nowMs + maxOf(leadMs, GroupConfig.MIN_START_LEAD_MS), workout.fingerprint)
+        follow(message)
+        return listOf(message, presence(nowMs))
+    }
+
+    /** Starter only: a decision of a game about teams, before or during it. */
+    internal fun directed(nowMs: Long, make: (seq: Long) -> GroupMessage): GroupMessage? = make(nextSeq(nowMs)).takeIf { self == starter }
 
     private fun keep(message: GroupMessage.Letters) {
         // Whatever comes in, no two members ever show the same letters or colour: letters somebody else has already are not taken (that member keeps
@@ -243,7 +284,7 @@ class GroupSession(
         progress.scores.filter { it.blockIndex in workout.blocks.indices }.forEach { earlier[it.blockIndex] = it }
         if (self == starter) {
             startMessage = progress.start?.takeIf { it.workoutFingerprint == workout.fingerprint }
-            endMessage = progress.end
+            endMessage = progress.end?.takeIf { end -> startMessage?.let { end.seq > it.seq } == true }
         }
     }
 
@@ -254,7 +295,8 @@ class GroupSession(
         if (joinedAtMs == null || leftAtMs != null) return emptyList()
         val phase = phase(nowMs)
         if (phase == GroupPhase.REMOVED || phase == GroupPhase.FULL) return emptyList()
-        if (phase == GroupPhase.FINISHED && nowMs > endAtMs + GroupConfig.RESEND_AFTER_END_MS) return emptyList()
+        // after a game the group stays together: it may be played once more
+        if (layer == null && phase == GroupPhase.FINISHED && nowMs > endAtMs + GroupConfig.RESEND_AFTER_END_MS) return emptyList()
         // a game has its own rhythm, next to the heartbeat
         val played = if (phase == GroupPhase.RUNNING || phase == GroupPhase.FINISHED) layer?.due(nowMs) { nextSeq(nowMs) }.orEmpty() else emptyList()
         val every = if (phase == GroupPhase.LOBBY) GroupConfig.LOBBY_HEARTBEAT_MS else GroupConfig.REPORT_EVERY_MS
@@ -282,7 +324,7 @@ class GroupSession(
             givenAgain(nowMs) + listOfNotNull(startMessage, endMessage) +
                 removed.map { GroupMessage.Remove(nextSeq(nowMs), it) }
         } else emptyList()
-        return listOf(presence(nowMs)) + ownScores(nowMs) + directing + layer?.again { nextSeq(nowMs) }.orEmpty()
+        return listOf(presence(nowMs)) + ownScores(nowMs) + directing + layer?.again().orEmpty()
     }
 
     // ---- what the screens read

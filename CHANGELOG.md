@@ -2,12 +2,19 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
-## 0.6.0
+## 0.7.0
 
-- Nieuw: Games. Op het tabblad Workouts vind je Race en Slingshot, voor als je zin hebt in iets anders dan een schema.
-- Race: roei een afstand zo snel mogelijk, tegen je eigen beste tijd of tegen een doeltijd.
-- Slingshot: 5 rondes van 30 seconden. Elke haal trekt de katapult verder terug; aan het eind van de ronde schiet je steen weg. Hoe meer kracht in je halen, hoe verder hij komt.
-- Je spel wordt bewaard bij je andere trainingen, met je vorige keer en je beste als doel.
+- Nieuw: Games! Zeven stuks, alleen of samen met een groep.
+- Race: zo snel mogelijk een afstand, of een Afvalrace waarin elke minuut de laagste afvalt.
+- Slingshot: hoe harder je trekt, hoe verder je steen vliegt.
+- Bingo: roei precies de split en het tempo uit de tombola.
+- Touwtrekken: twee teams, één touw en een modderpoel.
+- Schatduiken: stuur je duikboot naar de schatten door harder of rustiger te roeien.
+- Bergop: duw je rots omhoog, van de Vaalserberg tot de Mount Everest.
+- Commando: doe alleen wat moet, anders word je gefopt.
+- De coach praat mee, en op ergo-buddy.nl kun je meedoen aan het scorebord.
+- Kies bij elke workout Start solo of Start groep.
+- Een opgefrist logo.
 
 ## 0.5.1
 

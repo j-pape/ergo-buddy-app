@@ -103,7 +103,7 @@ class GameTest {
         session.start(2_000)
         val start = session.startAtMs!!
         for ((id, points) in listOf("c" to 500, "b" to 500, "d" to 900)) {
-            session.receive(MemberId(id), GroupMessage.Round(2, 0, points, 0, final = true), start + 31_000)
+            session.receive(MemberId(id), GroupMessage.Round(start + 30_000, 0, points, 0, final = true), start + 31_000)
         }
         game.report(0, 100, 0, over = true)
         session.tick(start + 31_000)
@@ -168,5 +168,20 @@ class GameTest {
         game.rowing(nl.ergobuddy.core.race.RaceTrack.constantPace(RaceCourse.M500, 100_000)!!)
         assertTrue(late.tick(starter.startAtMs!! + 5_000).none { it is GroupMessage.Progress })
         assertTrue(game.ranking(starter.startAtMs!! + 5_000).rows.none { it.id == "b" })
+    }
+
+    @Test
+    fun theLengthOfAGameInMinutesFollowsItsOwnSchedule() {
+        // Slingshot: 5 x 30 s with 4 x 20 s rest = 230 s; Bingo: 5 x 2 min with 4 x 30 s rest = 12 min
+        assertEquals(230_000, Game.Slingshot.plan.totalMs)
+        assertEquals(4, Game.Slingshot.minutes)
+        for (level in BingoLevel.entries) {
+            assertEquals(720_000, Game.Bingo(level).plan.totalMs)
+            assertEquals(12, Game.Bingo(level).minutes)
+        }
+        // and it is the schedule that says it: rounded to whole minutes, at least one
+        for (g in RaceCourse.ALL.map { Game.Race(it) } + Game.Slingshot + BingoLevel.entries.map { Game.Bingo(it) }) {
+            assertEquals(maxOf(1, ((g.plan.totalMs + 30_000) / 60_000).toInt()), g.minutes)
+        }
     }
 }

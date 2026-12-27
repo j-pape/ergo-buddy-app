@@ -47,6 +47,8 @@ data class SlingshotAttempt(
     val demo: Boolean = false,
     /** The version of the rules it was rowed under: a game of the first rules (10 rounds) can be shown but never is a previous attempt or a record. */
     val rules: Int = SlingshotConfig.RULES_VERSION,
+    /** PM5, WATERROWER or OTHER (`RaceMachine`), kept with the game so that the scoreboard can tell them apart; null for a game from before it was kept. */
+    val machine: String? = null,
 ) {
     val total: Int get() = rounds.sumOf { it.total }
 

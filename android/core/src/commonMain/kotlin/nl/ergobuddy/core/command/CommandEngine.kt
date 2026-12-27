@@ -1,0 +1,303 @@
+package nl.ergobuddy.core.command
+
+import nl.ergobuddy.core.workout.WorkoutSample
+
+/** What the rower normally does: the stroke rate (per minute) and the power (watts) per stroke, the median of the last strokes before an order. */
+data class CommandBaseline(val rate: Double, val powerW: Double)
+
+/** One stroke as the game sees it. [rate] comes from the time between strokes (see [CommandEngine.RATE_SPAN]); null while there are not enough strokes in a row. */
+data class CommandStroke(val timeMs: Long, val powerW: Double?, val rate: Double?)
+
+enum class CommandPhase {
+    /** Before the first stroke. */
+    WAITING,
+
+    /** Rowing on while the normal level is measured. */
+    MEASURING,
+
+    /** The level is known; the next order may be given ([CommandEngine.issueNext]). */
+    READY,
+
+    /** An order is on: the strokes after it are watched. */
+    ORDER,
+
+    /** Out, or stopped. */
+    OVER,
+}
+
+/** How an order ended. [FOLLOWED] "Goed zo!", [IGNORED] "Goed gehoord!", [FOOLED] "Gefopt!" (done without commando), [MISSED] not done in time, or stopped when that was not the order. */
+enum class CommandOutcome(val good: Boolean) { FOLLOWED(true), IGNORED(true), FOOLED(false), MISSED(false) }
+
+/** The verdict on one call, with what it was measured against and the strokes that were judged (for the result and the picture after it). */
+data class CommandJudgment(
+    val call: CommandCall,
+    val outcome: CommandOutcome,
+    val atMs: Long,
+    val baseline: CommandBaseline,
+    val strokes: List<CommandStroke>,
+) {
+    /** The rower is out. */
+    val out: Boolean get() = !outcome.good
+}
+
+data class CommandState(
+    val phase: CommandPhase,
+    /** The call that is on, or null. */
+    val call: CommandCall?,
+    /** The strokes still to row in the window of the call (the one to think included while it is not rowed yet); 0 without a call. */
+    val strokesLeft: Int,
+    val rate: Double?,
+    val powerW: Double?,
+    /** The normal level the call is measured against; known from the moment the call is given. */
+    val baseline: CommandBaseline?,
+    /** Calls done right so far. */
+    val good: Int,
+    /** The verdict on the last call, for the reaction; null before the first. */
+    val last: CommandJudgment?,
+    val out: Boolean,
+    /** The strokes that were judged so far for the call that is on (the one to think about not included). */
+    val strokesUsed: Int = 0,
+    /** The number of strokes the call that is on allows to react in; 0 without a call. */
+    val strokesAllowed: Int = 0,
+)
+
+/** What one sample or tick did. [judgment] is set when a call ended. */
+data class CommandUpdate(val state: CommandState, val judgment: CommandJudgment?)
+
+/**
+ * The game Commando, per rower (the series is the same for a group, the judging is each phone's own and only "still in" or "out" is shared).
+ *
+ * Strokes are the unit: the stroke rate comes from the time between strokes (not from the machine's own figure, which many machines show late) and the
+ * power is the one of the stroke. After an order the first stroke is for thinking and does not count; then the window of [CommandSeries.windowStrokes]
+ * strokes follows. With commando the order has to be done: the criterion has to hold in two strokes in a row (from the sixth call: in the last stroke).
+ * Without commando it must not be done: two strokes in a row that meet the criterion put the rower out.
+ */
+class CommandEngine(private val series: CommandSeriesSource) {
+    private val strokes = ArrayList<CommandStroke>()
+    private val clean = ArrayList<CommandStroke>()
+    private var lastCount: Int? = null
+    private var lastStrokeMs: Long? = null
+    private var firstSampleMs: Long? = null
+    private var broken = 0
+    private var phase = CommandPhase.WAITING
+    private var good = 0
+    private var last: CommandJudgment? = null
+    private var restStrokes = 0
+    private var nextIndex = 1
+    private var run: Run? = null
+    private var rate: Double? = null
+    private var power: Double? = null
+
+    private class Run(val call: CommandCall, val atMs: Long, val baseline: CommandBaseline, val window: Int) {
+        var thought = false
+        var thinkStrokeMs: Long? = null
+        val judged = ArrayList<CommandStroke>()
+        val ok = ArrayList<Boolean>()
+        var strokesAfterThink = 0
+    }
+
+    /** The next call, once the level is known and enough strokes were rowed on after the last one; null otherwise. */
+    fun nextCall(): CommandCall? = if (phase == CommandPhase.READY) series.call(nextIndex) else null
+
+    /** Gives the next order at [timeMs] (the moment it is shown and spoken), if it may be given. */
+    fun issueNext(timeMs: Long): CommandCall? {
+        if (phase != CommandPhase.READY) return null
+        val base = baseline() ?: return null
+        val call = series.call(nextIndex)
+        run = Run(call, timeMs, base, CommandSeries.windowStrokes(call.index, call.order))
+        phase = CommandPhase.ORDER
+        return call
+    }
+
+    fun onSample(sample: WorkoutSample): CommandUpdate {
+        if (firstSampleMs == null) firstSampleMs = sample.timeMs
+        var judgment: CommandJudgment? = null
+        val count = sample.strokeCount
+        val previous = lastCount
+        if (count != null && previous != null && count > previous && phase != CommandPhase.OVER) {
+            if (count - previous == 1) judgment = onStroke(sample.timeMs, sample.powerW) else onBrokenStrokes(sample.timeMs)
+        }
+        if (count != null) lastCount = count
+        if (phase == CommandPhase.WAITING && count != null) phase = CommandPhase.MEASURING
+        return CommandUpdate(state(), judgment ?: checkTime(sample.timeMs))
+    }
+
+    /** Moves the clock without a sample (a tick of the screen). */
+    fun tick(timeMs: Long): CommandUpdate = CommandUpdate(state(), checkTime(timeMs))
+
+    /** Ends the game now. */
+    fun stop() { phase = CommandPhase.OVER }
+
+    private fun onBrokenStrokes(timeMs: Long) {
+        // the counter jumped by more than one: a stroke was missed (a packet got lost), so what follows has no clean interval for a while
+        broken = RATE_SPAN + 1
+        lastStrokeMs = timeMs
+        rate = null
+    }
+
+    private fun onStroke(timeMs: Long, powerW: Double?): CommandJudgment? {
+        val rateNow = if (broken > 0) null else estimateRate(timeMs)
+        if (broken > 0) broken--
+        val stroke = CommandStroke(timeMs, powerW, rateNow)
+        strokes += stroke
+        lastStrokeMs = timeMs
+        rate = rateNow
+        power = powerW
+        val r = run
+        if (r != null) return onStrokeInOrder(r, stroke)
+        if (stroke.rate != null && stroke.powerW != null) clean += stroke
+        if (phase == CommandPhase.MEASURING || phase == CommandPhase.READY) {
+            restStrokes++
+            if (clean.size >= MIN_BASELINE_STROKES && restStrokes >= requiredRest()) phase = CommandPhase.READY
+        }
+        return null
+    }
+
+    private fun requiredRest(): Int = if (nextIndex == 1) FIRST_ORDER_AFTER_STROKES else series.restStrokes(nextIndex)
+
+    /** The stroke rate at the latest stroke: strokes per minute over the last [RATE_SPAN] intervals; null without that many strokes in a row. */
+    private fun estimateRate(timeMs: Long): Double? {
+        if (strokes.size < RATE_SPAN) return null
+        val from = strokes[strokes.size - RATE_SPAN].timeMs
+        val span = timeMs - from
+        return if (span > 0) 60_000.0 * RATE_SPAN / span else null
+    }
+
+    private fun baseline(): CommandBaseline? {
+        val recent = clean.takeLast(BASELINE_STROKES)
+        if (recent.size < MIN_BASELINE_STROKES) return null
+        val rates = recent.mapNotNull { it.rate }
+        val powers = recent.mapNotNull { it.powerW }
+        if (rates.size < MIN_BASELINE_STROKES || powers.size < MIN_BASELINE_STROKES) return null
+        return CommandBaseline(median(rates), median(powers))
+    }
+
+    // ---- judging
+
+    private fun onStrokeInOrder(r: Run, stroke: CommandStroke): CommandJudgment? {
+        val call = r.call
+        if (!r.thought) {
+            r.thought = true
+            r.thinkStrokeMs = stroke.timeMs
+            return null
+        }
+        r.strokesAfterThink++
+        r.judged += stroke
+        if (call.order == CommandOrder.STOP) {
+            // a stroke after the one to think about: the rower did not stop (a stop that was long enough has been judged by the clock already)
+            return finish(r, CommandOutcome.MISSED, stroke.timeMs)
+        }
+        if (call.order == CommandOrder.HOLD) {
+            // held is judged over the whole window: its mean rate (from the time over all its strokes, so that a machine that reports once a second averages
+            // out) and its mean power; one stroke that is a little off is not holding it any less
+            if (r.judged.size < r.window) return null
+            val from = r.thinkStrokeMs ?: r.atMs
+            val rate = 60_000.0 * r.window / (stroke.timeMs - from).coerceAtLeast(1)
+            val power = r.judged.mapNotNull { it.powerW }.let { if (it.isEmpty()) null else it.average() }
+            val held = power != null && rate in (r.baseline.rate - HOLD_RATE)..(r.baseline.rate + HOLD_RATE) &&
+                power in (HOLD_POWER_LOW * r.baseline.powerW)..(HOLD_POWER_HIGH * r.baseline.powerW)
+            return finish(r, if (held) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs)
+        }
+        val ok = meets(call.order, stroke, r.baseline, if (call.withCommand) 1.0 else FOOL_FACTOR)
+        r.ok += ok
+        val twoInARow = r.ok.size >= 2 && r.ok[r.ok.size - 1] && r.ok[r.ok.size - 2]
+        val lastOnly = r.window <= 2
+        val windowDone = r.ok.size >= r.window
+        return if (call.withCommand) {
+            when {
+                lastOnly -> if (windowDone) finish(r, if (r.ok.last()) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs) else null
+                twoInARow -> finish(r, CommandOutcome.FOLLOWED, stroke.timeMs)
+                windowDone -> finish(r, CommandOutcome.MISSED, stroke.timeMs)
+                else -> null
+            }
+        } else {
+            when {
+                twoInARow -> finish(r, CommandOutcome.FOOLED, stroke.timeMs)
+                windowDone -> finish(r, CommandOutcome.IGNORED, stroke.timeMs)
+                else -> null
+            }
+        }
+    }
+
+    /** The clock decides what strokes cannot: a stop that was long enough, a window that does not end, a rower who stopped when they should not. */
+    private fun checkTime(now: Long): CommandJudgment? {
+        val r = run ?: return null
+        if (phase != CommandPhase.ORDER) return null
+        val call = r.call
+        val quietSince = maxOf(lastStrokeMs ?: r.atMs, r.atMs)
+        if (call.order == CommandOrder.STOP) {
+            // the stroke to think about is allowed; no further stroke for 3 s is a stop
+            if (r.strokesAfterThink == 0 && now - quietSince >= STOP_QUIET_MS) return finish(r, CommandOutcome.FOLLOWED, now)
+        } else if (now - quietSince >= NO_STROKES_MS) {
+            // stopped rowing when that was not the order: wrong, with or without commando
+            return finish(r, CommandOutcome.MISSED, now)
+        }
+        if (now - r.atMs >= SAFETY_NET_MS) return finish(r, if (call.withCommand) CommandOutcome.MISSED else CommandOutcome.IGNORED, now)
+        return null
+    }
+
+    private fun finish(r: Run, outcome: CommandOutcome, atMs: Long): CommandJudgment {
+        val judgment = CommandJudgment(r.call, outcome, atMs, r.baseline, r.judged.toList())
+        last = judgment
+        run = null
+        restStrokes = 0
+        nextIndex = r.call.index + 1
+        if (outcome.good) { good++; phase = CommandPhase.MEASURING } else phase = CommandPhase.OVER
+        return judgment
+    }
+
+    fun state(): CommandState {
+        val r = run
+        return CommandState(
+            phase, r?.call, r?.let { (if (it.thought) 0 else 1) + (it.window - it.strokesAfterThink).coerceAtLeast(0) } ?: 0, rate, power, r?.baseline, good, last,
+            phase == CommandPhase.OVER && last?.out == true, r?.judged?.size ?: 0, r?.window ?: 0,
+        )
+    }
+
+    companion object {
+        /** The stroke rate is the mean of the last this many intervals (a machine that reports every second gives a stroke a second's uncertainty, which one interval cannot average out). */
+        const val RATE_SPAN = 2
+        const val BASELINE_STROKES = 6
+        const val MIN_BASELINE_STROKES = 4
+        const val FIRST_ORDER_AFTER_STROKES = 8
+        const val STOP_QUIET_MS = 3_000L
+        const val NO_STROKES_MS = 8_000L
+        const val SAFETY_NET_MS = 20_000L
+
+        /** How many strokes per minute faster or slower an order asks: 3, and from a normal rate under 20 the same in proportion (15 %). */
+        fun rateStep(base: Double): Double = if (base < 20.0) 0.15 * base else 3.0
+        const val POWER_UP = 1.15
+        const val POWER_DOWN = 0.85
+        const val POWER_FULL = 1.25
+        const val HOLD_RATE = 2.5
+
+        /** Without commando the criterion is [FOOL_FACTOR] times as far from the normal level. */
+        const val FOOL_FACTOR = 1.0
+        const val HOLD_POWER_LOW = 0.92
+        const val HOLD_POWER_HIGH = 1.08
+
+        /** Whether [stroke] meets what [order] asks against [base]. */
+        fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline, factor: Double = 1.0): Boolean {
+            val rate = stroke.rate
+            val power = stroke.powerW
+            val step = rateStep(base.rate) * factor
+            val up = 1 + (POWER_UP - 1) * factor
+            val down = 1 - (1 - POWER_DOWN) * factor
+            return when (order) {
+                CommandOrder.FASTER -> rate != null && rate >= base.rate + step
+                CommandOrder.SLOWER -> rate != null && rate <= base.rate - step
+                CommandOrder.STRONGER -> power != null && power >= up * base.powerW
+                CommandOrder.SOFTER -> power != null && power <= down * base.powerW
+                CommandOrder.FASTER_AND_STRONGER -> rate != null && power != null && rate >= base.rate + step && power >= up * base.powerW
+                CommandOrder.FULL_POWER -> power != null && power >= (1 + (POWER_FULL - 1) * factor) * base.powerW
+                CommandOrder.STOP -> false
+                CommandOrder.HOLD -> false
+            }
+        }
+
+        fun median(values: List<Double>): Double {
+            val s = values.sorted()
+            return if (s.size % 2 == 1) s[s.size / 2] else (s[s.size / 2 - 1] + s[s.size / 2]) / 2
+        }
+    }
+}

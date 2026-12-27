@@ -22,6 +22,11 @@ class GroupPrivacyTest {
         is GroupMessage.Progress -> mapOf("seq" to "long", "leg" to "int", "distanceDm" to "int", "elapsedMs" to "long", "final" to "boolean")
         // points of a game: for Slingshot the watts of a finished round added up, for Bingo points and the run of bingos
         is GroupMessage.Round -> mapOf("seq" to "long", "round" to "int", "points" to "int", "streak" to "int", "final" to "boolean")
+        // one figure and a score of a live game (GroupLive keeps them within the approved sentence of each game), and whether they still play
+        is GroupMessage.Live -> mapOf("seq" to "long", "value" to "int", "score" to "int", "out" to "boolean", "final" to "boolean")
+        // a shared decision: who won a round, or who falls
+        is GroupMessage.Verdict -> mapOf("seq" to "long", "step" to "int", "value" to "int", "target" to "MemberId")
+        is GroupMessage.Team -> mapOf("seq" to "long", "target" to "MemberId", "team" to "int")
         // MemberId is a value of at most 32 characters
         is GroupMessage.Remove -> mapOf("seq" to "long", "target" to "MemberId")
         // two letters made of the name, which the others have already, and a colour number
@@ -42,6 +47,9 @@ class GroupPrivacyTest {
         GroupMessage.Pong(1, 1, 1, 1),
         GroupMessage.Progress(1, 0, 1, 1, false),
         GroupMessage.Round(1, 0, 1, 0, true),
+        GroupMessage.Live(1, 1, 0, false, false),
+        GroupMessage.Verdict(1, 0, 1, MemberId("a")),
+        GroupMessage.Team(1, MemberId("a"), 1),
     )
 
     @Test

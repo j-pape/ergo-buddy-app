@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Schatduiken: the texts of the start page and the result (from the approved design) -->
+    <string name="dive_how_1">De duikboot volgt je inzet ten opzichte van je eigen niveau (FTP). Roei je op je rustige tempo, dan blijft hij midden in het water. Harder: omhoog. Rustiger: omlaag.</string>
+    <string name="dive_how_2">Een zware en een lichte roeier hebben dus even veel werk.</string>
+    <string name="dive_how_3">Munten zijn 10 punten, een schatkist 50. Een rots raken kost 20 punten en je duikboot knippert even.</string>
+    <string name="dive_harder_word">HARDER</string>
+    <string name="dive_easier_word">RUSTIGER</string>
+    <string name="dive_points">punten</string>
+    <string name="dive_found_title">WAT JE VOND</string>
+    <string name="dive_found_coins">%1$s munten van %2$s</string>
+    <string name="dive_found_chests">%1$s schatten van %2$s</string>
+    <string name="dive_found_rocks">%1$s rotsen geraakt</string>
+    <string name="dive_middle">Je hield je duikboot %1$s procent van de tijd in het midden. Roei harder voor de schatten bovenin.</string>
+    <string name="dive_middle_all">Je hield je duikboot %1$s procent van de tijd in het midden.</string>
+    <string name="dive_hint_up">Rots in het midden: een beetje harder, dan ga je erboven langs</string>
+    <string name="dive_hint_down">Rots in het midden: een beetje rustiger, dan ga je eronder langs</string>
+    <string name="dive_hint_chest">Schatkist vlak voor je: houd dit tempo nog even vol</string>
+    <string name="dive_hint_cave">Smalle gang: blijf rustig in het midden, de wanden komen dichterbij</string>
+    <string name="dive_route_reef">Koraalrif</string>
+    <string name="dive_route_reef_sub">4 minuten · rustig begin, daarna dieper</string>
+    <string name="dive_route_cave">Diepe grot</string>
+    <string name="dive_route_cave_sub">6 minuten · smalle gangen, meer rotsen</string>
+    <string name="board_title">STAND · %1$d ROEIERS</string>
+    <string name="board_others">· · · %1$d anderen</string>
+    <string name="board_done_title">Klaar! Je schatten: %1$s punten</string>
+    <string name="board_provisional">Nog niet iedereen is klaar: de stand kan nog veranderen.</string>
+    <string name="board_wait_starter">Wacht tot de starter nog een keer begint, of sla je spel op.</string>
+    <string name="board_spm">SPM</string>
+    <string name="board_hr">HART</string>
+    <string name="board_split">SPLIT</string>
+</resources>

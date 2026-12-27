@@ -83,19 +83,30 @@ data class SessionUpload(
     val game: GameUpload? = null,
 )
 
-/** The result of a race as the contract has it (`RaceGame`): no names of others, no group rows, no checkpoints. */
+/**
+ * The result of a game as the contract has it: a race (`RaceGame`: course, time, legs, gap) or a Slingshot (rules, interrupted, total, rounds), told apart by
+ * [type]. No names of others, no group rows, no checkpoints, no curves. The fields of the other game are null and not written.
+ */
 data class GameUpload(
     val type: String,
     val v: Int,
-    val course: String,
-    val timeMs: Long,
+    val course: String? = null,
+    val timeMs: Long? = null,
     /** Only for broken-2000: the hard 1000 m and the hard 500 m. */
-    val legs: List<Long>?,
-    val completed: Boolean,
-    val gap: Boolean,
+    val legs: List<Long>? = null,
+    val completed: Boolean = true,
+    val gap: Boolean? = null,
     /** PM5, WATERROWER or OTHER. */
-    val machine: String?,
+    val machine: String? = null,
+    /** Slingshot: the rules version of the game, whether a round was interrupted, the points of the five rounds added up, and the rounds. */
+    val rules: Int? = null,
+    val interrupted: Boolean? = null,
+    val total: Int? = null,
+    val rounds: List<RoundUpload>? = null,
 )
+
+/** One round of a Slingshot as sent: the whole watts of its strokes added up, the number of strokes, and whether the rower went quiet in it. */
+data class RoundUpload(val points: Int, val strokes: Int, val interrupted: Boolean)
 
 data class BlockUpload(
     val index: Int,

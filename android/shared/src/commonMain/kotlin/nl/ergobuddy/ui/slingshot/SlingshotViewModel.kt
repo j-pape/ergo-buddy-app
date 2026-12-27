@@ -304,7 +304,7 @@ class SlingshotViewModel(
         if (!completed) speaker.stop()
         devices.stop()
         val demo = devices.demo != null
-        val a = engine.attempt(demo)
+        val a = engine.attempt(demo).copy(machine = nl.ergobuddy.core.race.RaceMachine.of(devices.ergKind, devices.ergName))
         attempt = a
         val source = RecordingSource.of(demo, devices.ergKind, devices.strapUsed, hasHeartRate = a.rounds.isNotEmpty())
         val duration = ((now - (goMs ?: now)) / 1000).toInt().coerceAtLeast(0)
