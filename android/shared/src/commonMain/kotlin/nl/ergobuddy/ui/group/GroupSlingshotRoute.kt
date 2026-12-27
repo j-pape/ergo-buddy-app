@@ -95,7 +95,7 @@ private fun top(rows: List<RoundsRow>): List<RoundsRow> {
 
 /** The shot of the round that just ended and the totals, on the right of the scene. */
 @Composable
-private fun RestStandings(rounds: GroupRoundsUi) {
+internal fun RestStandings(rounds: GroupRoundsUi) {
     Box(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 70.dp), contentAlignment = Alignment.CenterEnd) {
         Row(
             Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White.copy(alpha = 0.94f)).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -129,8 +129,8 @@ private fun StandingRow(row: RoundsRow, size: Int) {
 }
 
 @Composable
-private fun GroupSlingshotResult(rounds: GroupRoundsUi?, own: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit) {
-    PageBody {
+internal fun GroupSlingshotResult(rounds: GroupRoundsUi?, own: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit) {
+    Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) { PageBody {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Title(stringResource(Res.string.gsl_result), size = 26)
             Muted(stringResource(Res.string.gsl_result_sub, rounds?.totals?.size ?: 0), size = 13)
@@ -147,4 +147,4 @@ private fun GroupSlingshotResult(rounds: GroupRoundsUi?, own: SlingshotResultUi,
             PillButton(stringResource(Res.string.slingshot_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 48.dp)
         }
     }
-}
+} }
