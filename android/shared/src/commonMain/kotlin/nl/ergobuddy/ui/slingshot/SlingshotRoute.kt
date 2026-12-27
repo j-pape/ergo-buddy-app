@@ -25,6 +25,8 @@ class GroupSlingshotView(
     /** The own rower stops before the end. */
     val onStop: () -> Unit,
     val result: @Composable (SlingshotResultUi, () -> Unit, () -> Unit) -> Unit,
+    /** The place of the own shot in the round, once it is known. */
+    val place: String? = null,
 )
 
 /** A game of Slingshot from the countdown to the result: landscape and awake while it is on, the same for every way of leaving it. */
@@ -60,7 +62,7 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, gr
         Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
             SlingshotScreen(
                 ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo,
-                onRetry = vm::retrySearch,
+                onRetry = vm::retrySearch, groupPlace = group?.place,
             )
             group?.overlay?.invoke()
         }
