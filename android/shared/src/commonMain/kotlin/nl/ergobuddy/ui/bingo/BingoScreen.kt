@@ -518,7 +518,6 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStandin
         val first = into < RestTimes.DRAW1_END
         val local = if (first) into - RestTimes.STAND_END else into - RestTimes.DRAW1_END
         standing?.Show(compact = true, st.round, ui.lastRoundPoints, s)
-        TombolaView(next, ui.level, first, local, frame, s, splitFilled = !first, boxes = if (standing == null) SOLO_BOXES else GROUP_BOXES)
         // the two boxes: bottom left, or under the drum when the standing has the left side
         val boxes = if (standing == null) SOLO_BOXES else GROUP_BOXES
         for (i in 0..1) {
@@ -532,6 +531,8 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStandin
                 if (shown) GameText(if (split) splitText(next.splitSec) else next.spm.toString(), boxes.digits, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = (8 * s).dp, vertical = (4 * s).dp))
             }
         }
+        // over the boxes: the drawn ball is seen on its way into its box
+        TombolaView(next, ui.level, first, local, frame, s, splitFilled = !first, boxes = boxes)
         return
     }
     // the new target, large; the last seconds are the time to find the pace

@@ -120,7 +120,8 @@ internal fun BingoStanding(rounds: GroupRoundsUi, compact: Boolean, round: Int, 
         Modifier.offset((478 * s).dp, (72 * s).dp).width((200 * s).dp).clip(RoundedCornerShape((16 * s).dp)).background(Color.White).padding((14 * s).dp),
     ) {
         GameText(stringResource(Res.string.gbi_your_round_caps), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
-        GameText("+$ownRoundPoints", 56f, s, weight = FontWeight.Bold)
+        // the same figure as in the list
+        GameText("+${rounds.ofRound.firstOrNull { it.you }?.points ?: ownRoundPoints}", 56f, s, weight = FontWeight.Bold)
         val place = rounds.ofRound.firstOrNull { it.you }?.place
         GameText(
             if (many && place != null) stringResource(Res.string.gbi_round_place, round, place, count) else stringResource(Res.string.bingo_points_in_round, round),
@@ -153,7 +154,7 @@ private fun BingoRow(row: RoundsRow, height: Float, size: Float, s: Float, end: 
 @Composable
 internal fun GroupBingoResult(level: BingoLevel, rounds: GroupRoundsUi?, own: BingoResultUi, onSave: () -> Unit, onDiscard: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Color(0xFFFFF0DC))) {
-        val s = (if (maxWidth > maxHeight) maxWidth.value / 700f else maxWidth.value / 411f).coerceIn(0.85f, 1.5f)
+        val s = (if (maxWidth > maxHeight) minOf(maxWidth.value / 700f, maxHeight.value / 370f) else maxWidth.value / 411f).coerceIn(0.85f, 1.5f)
         Column(Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (8 * s).dp), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
             val mine = rounds?.totals?.firstOrNull { it.you }
             val points = mine?.points ?: own.attempt.points
@@ -166,7 +167,7 @@ internal fun GroupBingoResult(level: BingoLevel, rounds: GroupRoundsUi?, own: Bi
             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { GameText(stringResource(Res.string.bingo_points_total_caps), 11f, s, weight = FontWeight.Bold, color = Palette.mute) }
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                 for (row in rounds?.totals.orEmpty()) {
-                    BingoRow(row, 30f, 16f, s) { GameText("${row.points ?: 0}", 18f, s, weight = FontWeight.Bold) }
+                    BingoRow(row, 27f, 15f, s) { GameText("${row.points ?: 0}", 17f, s, weight = FontWeight.Bold) }
                     if (row.you) Box(Modifier.padding(start = (40 * s).dp)) {
                         val longest = own.attempt.rounds.maxOfOrNull { it.streakBest } ?: 0
                         GameText(stringResource(Res.string.gbi_own, own.attempt.hits, longest), 12f, s, color = Palette.mute)
@@ -174,8 +175,8 @@ internal fun GroupBingoResult(level: BingoLevel, rounds: GroupRoundsUi?, own: Bi
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(if (own.saved) Res.string.race_saved else Res.string.bingo_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY, enabled = !own.saved, height = 40.dp)
-                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 40.dp)
+                PillButton(stringResource(if (own.saved) Res.string.race_saved else Res.string.bingo_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY, enabled = !own.saved, height = 36.dp)
+                PillButton(stringResource(Res.string.bingo_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 36.dp)
             }
         }
     }
