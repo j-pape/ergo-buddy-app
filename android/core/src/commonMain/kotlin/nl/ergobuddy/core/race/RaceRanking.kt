@@ -23,8 +23,8 @@ data class RaceRanking(val rows: List<RankedRower>, /** False while somebody may
     companion object {
         /**
          * Finishers by the time that counts, then the others by hard metres covered (rounded to whole decimetres, as [RaceWire] does), and then, whatever the order of [entries], by [RaceEntry.order] and
-         * id: every phone with the same data gets the same list. Places are 1, 2, 3 ...; the same displayed time can have different places (the
-         * order of the exact milliseconds).
+         * id: every phone with the same data gets the same list. Who finished in the same time to the millisecond shares the place (1, 2, 2, 4);
+         * the same time on the screen (in tenths) can still be two places.
          */
         fun rank(entries: List<RaceEntry>): RaceRanking {
             val rows = entries.map { e ->
@@ -42,7 +42,10 @@ data class RaceRanking(val rows: List<RankedRower>, /** False while somebody may
                     .thenBy { it.first.order }
                     .thenBy { it.first.id },
             )
-            val ranked = sorted.mapIndexed { i, r -> r.third.copy(place = i + 1) }
+            val ranked = sorted.mapIndexed { i, r ->
+                val scored = r.second
+                r.third.copy(place = if (scored == null) i + 1 else 1 + sorted.indexOfFirst { it.second == scored })
+            }
             return RaceRanking(ranked, entries.all { it.track.isFinished || it.out })
         }
     }

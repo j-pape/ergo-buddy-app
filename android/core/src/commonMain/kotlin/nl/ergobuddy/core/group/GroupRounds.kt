@@ -13,7 +13,7 @@ data class TotalScore(val id: MemberId, val place: Int, val points: Int, val mis
  * begins it counts 0 and shows as no score, until it does arrive. Only while a round goes on do running points count (Bingo; Slingshot never sends
  * them). So every phone adds up what was sent, the own included.
  */
-class RoundsGame(private val session: GroupSession, val game: Game.InRounds) : GameLayer {
+class GroupRounds(private val session: GroupSession, val game: Game.InRounds) : GameLayer {
     init {
         require(session.workout == game.plan) { "The session is not one of this game" }
         session.layer = this
@@ -99,20 +99,26 @@ class RoundsGame(private val session: GroupSession, val game: Game.InRounds) : G
         return score.points.takeIf { score.final || !closed(round, nowMs) && round == currentRound(nowMs) }
     }
 
-    /** The standing of one round: by points, then by who joined first. */
-    fun roundStanding(round: Int, nowMs: Long): List<RoundScore> = session.players(nowMs)
-        .map { it to pointsOf(it.id, round, nowMs) }
-        .sortedWith(compareByDescending<Pair<Member, Int?>> { it.second ?: -1 }.thenBy { it.first.joinedAtMs }.thenBy { it.first.id.value })
-        .mapIndexed { i, (player, points) -> RoundScore(player.id, i + 1, points, scores[player.id]?.get(round)?.streak.takeIf { points != null } ?: 0) }
+    /** The standing of one round, by points. Equal points share the place (1, 2, 2, 4); within it, who joined first stands first. */
+    fun roundStanding(round: Int, nowMs: Long): List<RoundScore> {
+        val sorted = session.players(nowMs)
+            .map { it to pointsOf(it.id, round, nowMs) }
+            .sortedWith(compareByDescending<Pair<Member, Int?>> { it.second ?: -1 }.thenBy { it.first.joinedAtMs }.thenBy { it.first.id.value })
+        return sorted.map { (player, points) ->
+            val place = 1 + sorted.count { (it.second ?: -1) > (points ?: -1) }
+            RoundScore(player.id, place, points, scores[player.id]?.get(round)?.streak.takeIf { points != null } ?: 0)
+        }
+    }
 
-    /** The standing over all rounds so far. */
-    fun totalStanding(nowMs: Long): List<TotalScore> = session.players(nowMs)
-        .map { player ->
+    /** The standing over all rounds so far; equal totals share the place as in [roundStanding]. */
+    fun totalStanding(nowMs: Long): List<TotalScore> {
+        val sorted = session.players(nowMs).map { player ->
             val rounds = (0 until game.rounds).map { pointsOf(player.id, it, nowMs) to it }
             Triple(player, rounds.sumOf { it.first ?: 0 }, rounds.count { it.first == null && closed(it.second, nowMs) })
         }
-        .sortedWith(compareByDescending<Triple<Member, Int, Int>> { it.second }.thenBy { it.first.joinedAtMs }.thenBy { it.first.id.value })
-        .mapIndexed { i, (player, points, missed) -> TotalScore(player.id, i + 1, points, missed) }
+            .sortedWith(compareByDescending<Triple<Member, Int, Int>> { it.second }.thenBy { it.first.joinedAtMs }.thenBy { it.first.id.value })
+        return sorted.map { (player, points, missed) -> TotalScore(player.id, 1 + sorted.count { it.second > points }, points, missed) }
+    }
 
     /** The game is over and nothing more is expected: of everybody every round, or they stopped. */
     fun isFinal(nowMs: Long): Boolean {
