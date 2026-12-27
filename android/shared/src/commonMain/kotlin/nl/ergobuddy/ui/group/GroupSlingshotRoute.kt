@@ -142,19 +142,22 @@ internal fun stones(rounds: GroupRoundsUi?, shot: Int): List<GroupStone> {
     }
 }
 
-/** The rows that fit: everybody up to [ALL_ROWS], else the top three and the own neighbours; null = the line for the others left out. */
-internal fun shownRows(rows: List<RoundsRow>): List<RoundsRow?> {
-    if (rows.size <= ALL_ROWS) return rows
+/** A line of a standing: a rower, or how many are left out at this place. */
+internal class StandLine(val row: RoundsRow?, val hidden: Int = 0)
+
+/** The rows that fit: everybody up to [ALL_ROWS], else the top three and the own neighbours, with a line for every stretch left out. */
+internal fun shownRows(rows: List<RoundsRow>): List<StandLine> {
+    if (rows.size <= ALL_ROWS) return rows.map { StandLine(it) }
     val at = rows.indexOfFirst { it.you }.coerceAtLeast(0)
     val keep = ((0..2) + (at - 1..at + 1)).filter { it in rows.indices }.distinct().sorted()
-    val out = ArrayList<RoundsRow?>()
+    val out = ArrayList<StandLine>()
     var last = -1
     for (i in keep) {
-        if (i > last + 1) out += null
-        out += rows[i]
+        if (i > last + 1) out += StandLine(null, i - last - 1)
+        out += StandLine(rows[i])
         last = i
     }
-    if (last < rows.lastIndex) out += null
+    if (last < rows.lastIndex) out += StandLine(null, rows.lastIndex - last)
     return out
 }
 
@@ -179,11 +182,11 @@ internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?,
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                     GameText(stringResource(Res.string.gsl_this_round), 17f, s, weight = FontWeight.Bold)
-                    Rows(shownRows(rounds.ofRound), rounds.ofRound.size, s, gapTo = null)
+                    Rows(shownRows(rounds.ofRound), s, gapTo = null)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                     GameText(if (rounds.round == 1) stringResource(Res.string.gsl_total_after_one) else stringResource(Res.string.gsl_total_after, rounds.round), 17f, s, weight = FontWeight.Bold)
-                    Rows(shownRows(rounds.totals), rounds.totals.size, s, gapTo = rounds.totals.firstOrNull()?.points)
+                    Rows(shownRows(rounds.totals), s, gapTo = rounds.totals.firstOrNull()?.points)
                 }
             }
         }
@@ -192,20 +195,20 @@ internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?,
 
 /** Place, coloured initials, name, the difference to the first (totals) and the distance; the own row in yellow. */
 @Composable
-private fun Rows(rows: List<RoundsRow?>, count: Int, s: Float, gapTo: Int?) {
-    val hidden = count - rows.count { it != null }
-    for (row in rows) {
+private fun Rows(lines: List<StandLine>, s: Float, gapTo: Int?) {
+    for (line in lines) {
+        val row = line.row
         if (row == null) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.gsl_others, hidden), 12f, s, color = Palette.mute) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.gsl_others, line.hidden), 12f, s, color = Palette.mute) }
             continue
         }
         Row(
             Modifier.fillMaxWidth().clip(RoundedCornerShape((14 * s).dp)).background(if (row.you) Palette.accent else Color.White.copy(alpha = 0.75f))
-                .padding(horizontal = (12 * s).dp, vertical = (3 * s).dp),
+                .padding(horizontal = (12 * s).dp, vertical = (2 * s).dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((9 * s).dp),
         ) {
             Box(Modifier.width((22 * s).dp)) { GameText("${row.place}", 17f, s, weight = FontWeight.Bold) }
-            Box(Modifier.size((28 * s).dp).clip(CircleShape).background(if (row.you) Palette.ink else colourOf(row)), contentAlignment = Alignment.Center) {
+            Box(Modifier.size((24 * s).dp).clip(CircleShape).background(if (row.you) Palette.ink else colourOf(row)), contentAlignment = Alignment.Center) {
                 GameText(if (row.you) stringResource(Res.string.race_you) else row.letters.orEmpty(), 11f, s, weight = FontWeight.Bold, color = if (row.you) Color.White else Palette.ink)
             }
             Box(Modifier.weight(1f)) { GameText(if (row.you) stringResource(Res.string.race_you) else row.name, 18f, s, weight = FontWeight.Bold) }
@@ -227,7 +230,7 @@ internal fun GroupSlingshotResult(rounds: GroupRoundsUi?, own: SlingshotResultUi
         val s = (if (landscape) maxWidth.value / 822f else maxWidth.value / 411f).coerceIn(0.8f, 1.6f)
         Column(Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (10 * s).dp), verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                GameText(stringResource(Res.string.gsl_done, SlingshotConfig.ROUNDS), 26f, s, weight = FontWeight.Bold)
+                GameText(stringResource(Res.string.gsl_done, SlingshotConfig.ROUNDS), 24f, s, weight = FontWeight.Bold, maxLines = 2)
                 val winner = rounds?.totals?.firstOrNull()
                 val far = rounds?.best?.firstOrNull()
                 val farPoints = far?.points
@@ -242,13 +245,13 @@ internal fun GroupSlingshotResult(rounds: GroupRoundsUi?, own: SlingshotResultUi
                 val totals: @Composable () -> Unit = {
                     Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                         GameText(stringResource(Res.string.gsl_total_shots, SlingshotConfig.ROUNDS), 17f, s, weight = FontWeight.Bold)
-                        rounds?.let { Rows(it.totals, it.totals.size, s, gapTo = it.totals.firstOrNull()?.points) }
+                        rounds?.let { Rows(it.totals.map(::StandLine), s, gapTo = it.totals.firstOrNull()?.points) }
                     }
                 }
                 val best: @Composable () -> Unit = {
                     Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
                         GameText(stringResource(Res.string.gsl_best_shot), 17f, s, weight = FontWeight.Bold)
-                        rounds?.let { Rows(it.best, it.best.size, s, gapTo = null) }
+                        rounds?.let { Rows(it.best.map(::StandLine), s, gapTo = null) }
                     }
                 }
                 if (landscape) Row(horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
