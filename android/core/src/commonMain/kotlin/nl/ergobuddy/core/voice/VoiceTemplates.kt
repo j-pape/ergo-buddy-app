@@ -438,6 +438,125 @@ object VoiceTemplates {
     /** What the coach says for a race cue, as one clip; null for a cue without a sentence. */
     fun race(cue: nl.ergobuddy.core.race.RaceCue): Utterance? = raceText(cue)?.let { Utterance(listOf(fixed(it))) }
 
+    // ---- the games of 0.7.0
+
+    private fun commandOrderText(word: CommandWord): String = when (word) {
+        CommandWord.FASTER -> "Sneller"
+        CommandWord.SLOWER -> "Langzamer"
+        CommandWord.STRONGER -> "Krachtiger"
+        CommandWord.SOFTER -> "Minder krachtig"
+        CommandWord.FASTER_AND_STRONGER -> "Sneller en krachtiger"
+        CommandWord.FULL_POWER -> "Vol kracht"
+        CommandWord.STOP -> "Stop"
+        CommandWord.HOLD -> "Houd vast"
+    }
+
+    /** The order as said and shown: "Sneller!" or "Commando: sneller!"; "Stop" and "Houd vast" only with commando (without, null). */
+    fun commandOrderLine(word: CommandWord, withCommand: Boolean): String? {
+        val order = commandOrderText(word)
+        return when {
+            withCommand -> "Commando: " + order.replaceFirstChar { it.lowercase() } + "!"
+            word == CommandWord.STOP || word == CommandWord.HOLD -> null
+            else -> "$order!"
+        }
+    }
+
+    private const val COMMAND_MEASURING = "We meten je normale tempo. Roei rustig door."
+    private const val COMMAND_HELD_LEAD = "Je hield het"
+    private const val COMMAND_HELD_TAIL = "bevelen vol."
+    private const val COMMAND_HELD_ONE = "Je hield het één bevel vol."
+
+    /** What the coach says in Commando; null for an order that does not exist without commando. */
+    fun command(cue: CommandCue): Utterance? = when (cue) {
+        is CommandCue.Order -> commandOrderLine(cue.word, cue.withCommand)?.let { Utterance(listOf(fixed(it))) }
+        CommandCue.Measuring -> Utterance(listOf(fixed(COMMAND_MEASURING)))
+        CommandCue.Followed -> Utterance(listOf(fixed("Goed zo!")))
+        CommandCue.Ignored -> Utterance(listOf(fixed("Goed gehoord!")))
+        CommandCue.Fooled -> Utterance(listOf(fixed("Gefopt!")))
+        CommandCue.Out -> Utterance(listOf(fixed("Je bent af!")))
+        // "Je hield het" + the number + "bevelen vol."; one order is a whole sentence ("één bevel")
+        is CommandCue.Held -> if (cue.orders == 1) Utterance(listOf(fixed(COMMAND_HELD_ONE)))
+        else Utterance(listOf(fixed(COMMAND_HELD_LEAD), num(cue.orders), fixed(COMMAND_HELD_TAIL)))
+    }
+
+    private fun tugText(cue: TugCue): String = when (cue) {
+        TugCue.PULL -> "Trek!"
+        TugCue.TEAM_AHEAD -> "Jullie liggen voor!"
+        TugCue.TEAM_BEHIND -> "Jullie liggen achter, kom op!"
+        TugCue.TEN_SECONDS -> "Nog tien seconden!"
+        TugCue.ROUND_WON -> "Ronde gewonnen!"
+        TugCue.ROUND_LOST -> "Ronde verloren."
+        TugCue.TEAM_WON -> "Jullie hebben gewonnen!"
+        TugCue.TEAM_LOST -> "Volgende keer beter!"
+        TugCue.SOLO_AHEAD -> "Je ligt voor!"
+        TugCue.SOLO_BEHIND -> "Je ligt achter, kom op!"
+        TugCue.SOLO_WON -> "Je hebt gewonnen!"
+    }
+
+    /** What the coach says in Touwtrekken. */
+    fun tug(cue: TugCue): Utterance = Utterance(listOf(fixed(tugText(cue))))
+
+    private fun diveText(cue: DiveCue): String = when (cue) {
+        DiveCue.DIVE -> "Duiken maar!"
+        DiveCue.TREASURE -> "Schat gevonden!"
+        DiveCue.ROCK -> "Au, een rots!"
+        DiveCue.HALFWAY -> "Halverwege."
+        DiveCue.THIRTY_SECONDS -> "Nog dertig seconden."
+        DiveCue.DONE -> "Klaar, mooi gedoken!"
+    }
+
+    /** What the coach says in Schatduiken ("Halverwege." and "Nog dertig seconden." are the lines of Race and Bingo). */
+    fun dive(cue: DiveCue): Utterance = Utterance(listOf(fixed(diveText(cue))))
+
+    /** The name of a top as it is said after "Je bent op ". */
+    private fun peakName(peak: ClimbPeak): String = when (peak) {
+        ClimbPeak.VAALSERBERG -> "de Vaalserberg"
+        ClimbPeak.SNOWDON -> "Snowdon"
+        ClimbPeak.BEN_NEVIS -> "de Ben Nevis"
+        ClimbPeak.MONT_VENTOUX -> "de Mont Ventoux"
+        ClimbPeak.OLYMPUS -> "de Olympus"
+        ClimbPeak.TEIDE -> "de Teide"
+        ClimbPeak.MATTERHORN -> "de Matterhorn"
+        ClimbPeak.MONT_BLANC -> "de Mont Blanc"
+        ClimbPeak.KILIMANJARO -> "de Kilimanjaro"
+        ClimbPeak.DENALI -> "de Denali"
+        ClimbPeak.EVEREST -> "de Mount Everest"
+    }
+
+    private fun climbText(cue: ClimbCue): String = when (cue) {
+        ClimbCue.Push -> "Duwen maar!"
+        ClimbCue.RollBack -> "De rots rolt terug!"
+        is ClimbCue.Top -> "Je bent op ${peakName(cue.peak)}!"
+        ClimbCue.OneMinute -> "Nog één minuut."
+        ClimbCue.Done -> "Klaar, wat een klim!"
+    }
+
+    /** What the coach says in Bergop. */
+    fun climb(cue: ClimbCue): Utterance = Utterance(listOf(fixed(climbText(cue))))
+
+    private fun knockoutText(cue: KnockoutCue): String = when (cue) {
+        KnockoutCue.BOTTOM -> "Je zit onderaan, iets harder!"
+        KnockoutCue.STAY -> "Je blijft erin!"
+        KnockoutCue.OUT -> "Je bent af. Roei rustig uit."
+        KnockoutCue.FINAL -> "Finale!"
+        KnockoutCue.WON -> "Gewonnen!"
+    }
+
+    /** What the coach says in the Afvalrace. */
+    fun knockout(cue: KnockoutCue): Utterance = Utterance(listOf(fixed(knockoutText(cue))))
+
+    /** Every sentence of the games of 0.7.0: the clips to record. */
+    private fun gameTexts070(): List<String> = buildList {
+        for (w in CommandWord.entries) for (c in listOf(true, false)) commandOrderLine(w, c)?.let { add(it) }
+        add(COMMAND_MEASURING); add("Goed zo!"); add("Goed gehoord!"); add("Gefopt!"); add("Je bent af!")
+        add(COMMAND_HELD_ONE); add(COMMAND_HELD_LEAD); add(COMMAND_HELD_TAIL)
+        TugCue.entries.forEach { add(tugText(it)) }
+        DiveCue.entries.forEach { add(diveText(it)) }
+        add(climbText(ClimbCue.Push)); add(climbText(ClimbCue.RollBack)); add(climbText(ClimbCue.OneMinute)); add(climbText(ClimbCue.Done))
+        ClimbPeak.entries.forEach { add(climbText(ClimbCue.Top(it))) }
+        KnockoutCue.entries.forEach { add(knockoutText(it)) }
+    }
+
     /** Every sentence a race can say: the clips to record. */
     private fun raceTexts(): List<String> {
         val kinds = nl.ergobuddy.core.race.RaceCue.Kind.entries
@@ -502,6 +621,7 @@ object VoiceTemplates {
         for (s in 1..59) add(seconds(s))
         (spmLow + spmHigh + PREVIEW_METERS + LAST_METERS + GO).forEach { add(fixed(it)) }
         raceTexts().forEach { add(fixed(it)) }
+        gameTexts070().forEach { add(fixed(it)) }
         nl.ergobuddy.core.slingshot.SlingshotCue.entries.forEach { add(fixed(slingshotText(it))) }
         nl.ergobuddy.core.bingo.BingoCue.entries.forEach { add(fixed(bingoText(it))) }
         distanceWords.keys.forEach { add(distance(it)) }

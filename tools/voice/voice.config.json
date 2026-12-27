@@ -6,6 +6,14 @@
   "bitrate": "24k",
   "outDir": "android/shared/src/commonMain/composeResources/files/voice/nl",
   "pronunciation": {
-    "zone": "zône"
+    "zone": "zône",
+    "snowdon": "snoodon",
+    "mont": "mon",
+    "ventoux": "ventoe",
+    "blanc": "blan",
+    "teide": "tejde",
+    "denali": "denalie",
+    "mount": "maunt",
+    "kilimanjaro": "kilimandjaro"
   }
 }
