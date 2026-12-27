@@ -256,7 +256,10 @@ class SlingshotViewModel(
             for (cue in coach.onState(update.state, now)) say(VoiceTemplates.slingshot(cue), interrupt = false)
         }
         val state = update?.state ?: engine.state(0)
-        if (state.phase == SlingshotPhase.FINISHED && engineStarted && state.msInPhase >= FINISH_SHOWN_MS) { finish(completed = true); return }
+        // the result waits for the last shot to land and for the closing line to be spoken (a far shot lands later); the coach says it right after the landing
+        val lastMetres = state.finished.lastOrNull()?.metres ?: 0
+        val finishAfter = maxOf(FINISH_SHOWN_MS, SlingshotCoach.landingMs(lastMetres) + SlingshotCoach.AFTER_LANDING_MS + releaseHoldMs + DONE_SPEECH_MS)
+        if (state.phase == SlingshotPhase.FINISHED && engineStarted && state.msInPhase >= finishAfter) { finish(completed = true); return }
         val hrNow = devices.strapHeartRate() ?: state.heartRate
         val previous = history.previous
         val prevRound = previous?.rounds?.getOrNull(visual.shotRound - 1)?.metres
@@ -357,5 +360,8 @@ class SlingshotViewModel(
 
         /** The last shot flies and lands before the final result comes. */
         const val FINISH_SHOWN_MS = 6_000L
+
+        /** About how long the closing line takes to say. */
+        const val DONE_SPEECH_MS = 3_000L
     }
 }

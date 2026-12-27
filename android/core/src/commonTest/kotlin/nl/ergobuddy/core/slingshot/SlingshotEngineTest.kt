@@ -169,13 +169,13 @@ class SlingshotEngineTest {
         val pull2 = e.tick(go + 50_000).state
         assertEquals(SlingshotPhase.PULLING, pull2.phase)
         assertEquals(2, pull2.round)
-        val last = e.tick(go + 9 * 50_000 + 29_999).state
-        assertEquals(10, last.round)
+        val last = e.tick(go + 4 * 50_000 + 29_999).state
+        assertEquals(5, last.round)
         assertEquals(SlingshotPhase.PULLING, last.phase)
-        val finished = e.tick(go + 9 * 50_000 + 30_000)
+        val finished = e.tick(go + 4 * 50_000 + 30_000)
         assertEquals(SlingshotPhase.FINISHED, finished.state.phase)
-        assertEquals(10, finished.state.finished.size)
-        assertEquals(listOf(10), finished.roundsEnded.map { it.round })
+        assertEquals(5, finished.state.finished.size)
+        assertEquals(listOf(5), finished.roundsEnded.map { it.round })
     }
 
     @Test fun aLateTickClosesEveryRoundThatPassedAndReportsEachOnce() {
@@ -257,19 +257,19 @@ class SlingshotEngineTest {
         SlingshotAttempt(totals.mapIndexed { i, t -> RoundScore(i + 1, t, 10, interrupted && i == 0) }, emptyList(), demo)
 
     @Test fun recordsNeverCountTheDemoAnInterruptionOrAnUnfinishedGame() {
-        val best = attempt(List(10) { 1000 })
-        assertTrue(SlingshotRecords.isNewBest(attempt(List(10) { 1100 }), best))
-        assertFalse(SlingshotRecords.isNewBest(attempt(List(10) { 1100 }, demo = true), best))
-        assertFalse(SlingshotRecords.isNewBest(attempt(List(10) { 1100 }, interrupted = true), best))
-        assertFalse(SlingshotRecords.isNewBest(attempt(List(5) { 5000 }), best))
-        assertFalse(SlingshotRecords.isNewBest(attempt(List(10) { 900 }), best))
-        assertTrue(SlingshotRecords.isNewBest(attempt(List(10) { 900 }), null))
+        val best = attempt(List(SlingshotConfig.ROUNDS) { 1000 })
+        assertTrue(SlingshotRecords.isNewBest(attempt(List(SlingshotConfig.ROUNDS) { 1100 }), best))
+        assertFalse(SlingshotRecords.isNewBest(attempt(List(SlingshotConfig.ROUNDS) { 1100 }, demo = true), best))
+        assertFalse(SlingshotRecords.isNewBest(attempt(List(SlingshotConfig.ROUNDS) { 1100 }, interrupted = true), best))
+        assertFalse(SlingshotRecords.isNewBest(attempt(List(3) { 5000 }), best))
+        assertFalse(SlingshotRecords.isNewBest(attempt(List(SlingshotConfig.ROUNDS) { 900 }), best))
+        assertTrue(SlingshotRecords.isNewBest(attempt(List(SlingshotConfig.ROUNDS) { 900 }), null))
     }
 
     @Test fun thePreviousAttemptMayBeInterruptedButNeverTheDemo() {
-        assertTrue(SlingshotRecords.isPreviousAttempt(attempt(List(10) { 1000 }, interrupted = true)))
-        assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(10) { 1000 }, demo = true)))
-        assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(4) { 1000 })))
+        assertTrue(SlingshotRecords.isPreviousAttempt(attempt(List(SlingshotConfig.ROUNDS) { 1000 }, interrupted = true)))
+        assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(SlingshotConfig.ROUNDS) { 1000 }, demo = true)))
+        assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(2) { 1000 })))
     }
 
     @Test fun theGroupLayerGetsTheFiguresOfTheRoundAndTheFinalOnce() {
@@ -287,9 +287,29 @@ class SlingshotEngineTest {
     }
 
     @Test fun theScheduleIsTheOneOfTheGroupGame() {
-        assertEquals(10, SlingshotConfig.ROUNDS)
+        assertEquals(5, SlingshotConfig.ROUNDS)
+        assertEquals("slingshot:2", nl.ergobuddy.core.group.Game.Slingshot.plan.game)
+        assertEquals(2, SlingshotConfig.RULES_VERSION)
         assertEquals(30_000L, SlingshotConfig.ROUND_MS)
         assertEquals(20_000L, SlingshotConfig.REST_MS)
         assertEquals(343, SlingshotConfig.metres(3436))
+    }
+
+    @Test fun aGameOfTheFirstRulesIsNeverAPreviousAttemptOrARecordButStillAdds() {
+        val old = SlingshotAttempt(List(10) { RoundScore(it + 1, 3000, 14, false) }, emptyList(), rules = 1)
+        assertFalse(old.complete)
+        assertFalse(SlingshotRecords.countsAsRecord(old))
+        assertFalse(SlingshotRecords.isPreviousAttempt(old))
+        assertFalse(SlingshotRecords.isNewBest(old, null))
+        assertEquals(3000, old.metres, "it can still be shown")
+    }
+
+    @Test fun theWholeGameIsFiveRoundsWithTheSameFixedTimesForSoloAndGroup() {
+        val e = SlingshotEngine()
+        e.start(go)
+        val end = e.tick(go + 4 * SlingshotConfig.CYCLE_MS + SlingshotConfig.ROUND_MS)
+        assertEquals(SlingshotPhase.FINISHED, end.state.phase)
+        assertTrue(e.attempt().complete)
+        assertEquals(230_000L, 4 * SlingshotConfig.CYCLE_MS + SlingshotConfig.ROUND_MS)
     }
 }

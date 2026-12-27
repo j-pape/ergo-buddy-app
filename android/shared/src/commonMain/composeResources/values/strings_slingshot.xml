@@ -43,7 +43,7 @@
     <string name="slingshot_interrupted_note">De verbinding was even weg: deze ronde telt mee, maar niet voor een record.</string>
 
     <!-- the end -->
-    <string name="slingshot_done_solo">Klaar! Je totaal na %1$d ronden</string>
+    <string name="slingshot_done_solo">Klaar! Je totaal na %1$d rondes</string>
     <string name="slingshot_total_caps">TOTAAL</string>
     <string name="slingshot_new_record">nieuw record!</string>
     <string name="slingshot_your_shots">JE %1$d SCHOTEN</string>
@@ -55,7 +55,7 @@
     <string name="slingshot_save">Opslaan</string>
     <string name="slingshot_discard">Weggooien</string>
     <!-- (proposal) a game that was stopped -->
-    <string name="slingshot_stopped_title">Gestopt na %1$d ronden</string>
+    <string name="slingshot_stopped_title">Gestopt na %1$d rondes</string>
     <string name="slingshot_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
     <string name="slingshot_stop">Stop</string>
     <string name="slingshot_stop_hold">houd 2 s vast</string>

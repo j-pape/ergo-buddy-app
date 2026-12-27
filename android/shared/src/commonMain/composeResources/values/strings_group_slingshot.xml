@@ -11,11 +11,11 @@
     <string name="gsl_rest_title">Rust · ronde %1$d begint over %2$d s</string>
     <string name="gsl_rest_sub">ronde %1$d van %2$d is klaar · %3$d roeiers</string>
     <string name="gsl_this_round">Deze ronde</string>
-    <string name="gsl_total_after">Totaal na %1$d ronden</string>
+    <string name="gsl_total_after">Totaal na %1$d rondes</string>
     <!-- (proposal) -->
     <string name="gsl_total_after_one">Totaal na 1 ronde</string>
     <string name="gsl_others">· · · %1$d anderen</string>
-    <string name="gsl_done">Klaar! Eindstand na %1$d ronden</string>
+    <string name="gsl_done">Klaar! Eindstand na %1$d rondes</string>
     <string name="gsl_won_both">%1$s won met de hoogste totaalscore en het verste schot (%2$s m)</string>
     <string name="gsl_won_two">%1$s won met de hoogste totaalscore, %2$s had het verste schot (%3$s m)</string>
     <string name="gsl_total_shots">Totaal van %1$d schoten</string>

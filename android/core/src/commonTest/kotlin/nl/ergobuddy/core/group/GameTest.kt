@@ -23,6 +23,28 @@ class GameTest {
     }
 
     @Test
+    fun theSlingshotOfTheFiveRoundsHasTheFingerprintOfTheContractAndNotThatOfTheTenRoundsOfTheFirstBuilds() {
+        // contracts/group/fixtures/slingshot.json: 5 rounds of 30 s with 20 s rest, identity slingshot:2
+        assertEquals(5, Game.Slingshot.rounds)
+        assertEquals(30_000L, Game.Slingshot.roundMs)
+        assertEquals(20_000L, Game.Slingshot.restMs)
+        assertEquals(230_000, Game.Slingshot.plan.totalMs)
+        assertEquals("slingshot:2", Game.Slingshot.plan.game)
+        assertEquals(1842846666L, Game.Slingshot.plan.fingerprint)
+        // the first builds: 10 rounds, identity slingshot. A phone with that plan must not take a start of the new one (and the other way round)
+        val oldBlocks = (0 until 10).flatMap {
+            listOf(GroupBlock(nl.ergobuddy.core.workout.BlockKind.INTERVAL, 30_000, hasTarget = false), GroupBlock(nl.ergobuddy.core.workout.BlockKind.REST, 20_000, hasTarget = false))
+        }.dropLast(1)
+        val old = GroupWorkout(oldBlocks, game = "slingshot")
+        assertTrue(old.fingerprint != Game.Slingshot.plan.fingerprint)
+        // and the same number of rounds with the old identity would still differ, so the identity alone separates the two
+        val sameBlocksOldName = GroupWorkout((0 until 5).flatMap {
+            listOf(GroupBlock(nl.ergobuddy.core.workout.BlockKind.INTERVAL, 30_000, hasTarget = false), GroupBlock(nl.ergobuddy.core.workout.BlockKind.REST, 20_000, hasTarget = false))
+        }.dropLast(1), game = "slingshot")
+        assertTrue(sameBlocksOldName.fingerprint != Game.Slingshot.plan.fingerprint)
+    }
+
+    @Test
     fun theRoundsAreTheScheduleAndEveryGameHasItsOwnFingerprint() {
         assertEquals(230_000, Game.Slingshot.plan.totalMs)
         assertEquals(720_000, Game.Bingo(BingoLevel.EASY).plan.totalMs)
