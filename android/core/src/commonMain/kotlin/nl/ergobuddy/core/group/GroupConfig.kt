@@ -19,6 +19,12 @@ object GroupConfig {
     const val MAX_POINTS = 1_000_000
     const val MAX_STREAK = 1_000
 
+    /** Live games: the largest figure, the decisions of one game and what one can say; how often a figure goes out at most. */
+    const val MAX_VALUE = 100_000
+    const val MAX_STEPS = 100
+    const val MAX_VERDICT_VALUE = 1_000
+    const val LIVE_EVERY_MS = 1_000L
+
     /**
      * The relay passes on this many places or running points of one member at once, and then one per so many milliseconds; a finished leg or round
      * always gets through.

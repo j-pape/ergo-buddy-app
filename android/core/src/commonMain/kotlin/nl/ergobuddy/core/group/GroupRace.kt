@@ -78,9 +78,21 @@ class GroupRace(private val session: GroupSession, val game: Game.Race) : GameLa
     /**
      * Also what [GroupSession.leave] sends: a rower who stops early leaves, and the others get the last place at once, the one on the own screen.
      */
-    override fun again(seq: () -> Long): List<GroupMessage> {
-        val now = latest(seq) ?: sentLast?.takeIf { it.leg !in sentLegs }?.copy(seq = seq())
-        return sentLegs.values.map { it.copy(seq = seq()) } + listOfNotNull(now)
+    override fun again(): List<GroupMessage> = sentLegs.values + listOfNotNull(sentLast?.takeIf { it.leg !in sentLegs })
+
+    override fun leaving(seq: () -> Long): List<GroupMessage> {
+        val now = latest(seq) ?: sentLast?.takeIf { it.leg !in sentLegs }
+        return sentLegs.values + listOfNotNull(now)
+    }
+
+    override fun reset() {
+        tracks.clear()
+        newest.clear()
+        ended.clear()
+        own = null
+        sentLegs.clear()
+        sentLast = null
+        sentAtMs = null
     }
 
     override fun take(from: MemberId, message: GroupMessage): Boolean = message is GroupMessage.Progress && keep(from, message)

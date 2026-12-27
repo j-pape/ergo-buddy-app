@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The group pages of the games of 0.7.0. The sentences about what others see: approved by the owner, literal. The rules: from designs/nieuwe-games. -->
+<resources>
+    <string name="gnew_never">Nooit je FTP, hartslag of gewicht.</string>
+    <string name="gnew_tug_seen">Anderen zien je roepnaam, je team en hoe hard je trekt, in procent van je eigen FTP.</string>
+    <string name="gnew_dive_seen">Anderen zien je roepnaam, hoe diep je duikboot vaart en je punten.</string>
+    <string name="gnew_climb_seen">Anderen zien je roepnaam en hoe hoog je bent.</string>
+    <string name="gnew_command_seen">Anderen zien je roepnaam, of je nog meedoet en bij welk bevel je afviel.</string>
+    <string name="gnew_knockout_seen">Anderen zien je roepnaam, of je nog meedoet en je inzet in procent van je FTP, of in watt als de starter daarvoor kiest.</string>
+    <string name="gnew_tug_rules">Twee teams, één touw. Hoe harder je trekt, hoe harder het touw gaat.</string>
+    <string name="gnew_dive_rules">Roei harder om op te stijgen, rustiger om te zakken. Pak munten en schatten.</string>
+    <string name="gnew_dive_wins">De meeste punten wint</string>
+    <string name="gnew_climb_rules">Duw je rots omhoog langs echte bergen. Roei harder en hij rolt verder.</string>
+    <string name="gnew_command_rules">Voer alleen de bevelen uit die met “commando” beginnen. Doe je het fout, dan ben je af.</string>
+    <string name="gnew_command_wins">De laatste die overblijft wint</string>
+    <string name="gnew_knockout_rules">Iedereen roeit door. Elke minuut valt de laagste af, tot er twee over zijn voor de finale van 1 minuut.</string>
+</resources>

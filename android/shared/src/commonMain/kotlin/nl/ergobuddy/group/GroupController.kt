@@ -25,6 +25,8 @@ import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.group.GroupRace
 import nl.ergobuddy.core.group.BingoDraw
 import nl.ergobuddy.core.group.BingoTarget
+import nl.ergobuddy.core.group.GroupLive
+import nl.ergobuddy.core.group.LiveVerdict
 import nl.ergobuddy.core.group.GroupRounds
 import nl.ergobuddy.core.race.RaceGap
 import nl.ergobuddy.core.race.RaceRanking
@@ -122,6 +124,35 @@ data class GroupRoundsUi(
     /** Everybody's best single round so far. */
     val best: List<RoundsRow>,
     val final: Boolean,
+)
+
+/** One player of a live game: [value] and [score] mean what the game says (`GroupMessage.Live`). */
+data class BoardRower(
+    val id: String,
+    val name: String,
+    val letters: String?,
+    val colour: Int?,
+    val you: Boolean,
+    val value: Int,
+    val score: Int,
+    val out: Boolean,
+    val final: Boolean,
+    /** Left, or not heard from for so long that nothing is expected of them for now. */
+    val gone: Boolean,
+    val team: Int?,
+)
+
+/**
+ * A live game as a group, from the lobby until the group is left: everybody, and the decisions all phones share. [run] changes when the game is
+ * played once more; [seed] is the same text on every phone once there is a start, to derive what the game draws (null before).
+ */
+data class GameBoard(
+    val game: Game.Live,
+    val run: Long,
+    val seed: String?,
+    val starter: Boolean,
+    val rowers: List<BoardRower>,
+    val verdicts: List<LiveVerdict>,
 )
 
 /** A group race while it is rowed and after it. */
@@ -233,6 +264,60 @@ class GroupController(
         scope.launch { group?.played?.report(round, points, streak, over) }
     }
 
+    private val _board = MutableStateFlow<GameBoard?>(null)
+    /** A live game (Touwtrekken, Schatduiken, Bergop, Commando, Afvalrace); null for anything else. */
+    val board: StateFlow<GameBoard?> = _board.asStateFlow()
+
+    private val _run = MutableStateFlow(0L)
+    /** Tells the plays of a game apart: it changes when the starter starts once more, and every game screen then begins afresh. 0 = not started. */
+    val run: StateFlow<Long> = _run.asStateFlow()
+
+    /** The own figures of a live game; call as often as they change, at most one a second goes out. */
+    fun live(value: Int, score: Int = 0, out: Boolean = false, final: Boolean = false) {
+        scope.launch { group?.live?.report(value, score, out, final) }
+    }
+
+    /** A decision of a live game everybody has to share; the first one of a [step] stands. */
+    fun decide(step: Int, value: Int, target: String? = null) {
+        scope.launch { group?.live?.decide(step, value, target?.let(::MemberId)) }
+    }
+
+    /** Starter only: [member] to [team] (0 or 1). */
+    fun assign(member: String, team: Int) {
+        scope.launch {
+            val running = group ?: return@launch
+            val live = running.live ?: return@launch
+            live.assign(MemberId(member), team, running.client.sharedAt(monotonicMs())).forEach { running.client.send(listOf(it)) }
+        }
+    }
+
+    /** Starter only: the teams drawn by lot, at most one rower apart. */
+    fun drawTeams() {
+        scope.launch { group?.let { teams(it, it.session.members(it.client.sharedAt(monotonicMs())).map { m -> m.id }.shuffled(), all = true) } }
+    }
+
+    /** Gives [members] without a team (all of them with [all]) the team that has fewest. */
+    private fun teams(running: Running, members: List<MemberId>, all: Boolean) {
+        val live = running.live?.takeIf { it.game == Game.Tug && running.lobby.starter } ?: return
+        val now = running.client.sharedAt(monotonicMs())
+        val count = IntArray(2)
+        val open = members.filter { all || live.teamOf(it) == null }
+        for (member in running.session.members(now)) if (member.id !in open) live.teamOf(member.id)?.let { count[it]++ }
+        for (member in open) {
+            val team = if (count[1] < count[0]) 1 else 0
+            count[team]++
+            running.client.send(live.assign(member, team, now))
+        }
+    }
+
+    /** Starter only: the same game once more with the same group. */
+    fun again() {
+        scope.launch {
+            val running = group ?: return@launch
+            if (running.lobby.starter) running.client.send(running.session.again(running.client.sharedAt(monotonicMs())))
+        }
+    }
+
     private var group: Running? = null
     /** Writes and removals of the saved place happen one after another, in the order they were asked for. */
     private val storing = Mutex()
@@ -279,6 +364,8 @@ class GroupController(
         var race: GroupRace? = null
         /** Set for a game in rounds. */
         var played: GroupRounds? = null
+        /** Set for a live game. */
+        var live: GroupLive? = null
         /** The workout has started and this phone is no longer connected to the others: it goes on alone. */
         var alone = false
         var keptAtMs: Long? = null
@@ -445,7 +532,10 @@ class GroupController(
     fun start() {
         scope.launch {
             val running = group ?: return@launch
-            if (running.lobby.starter) running.client.send(running.session.start(running.client.sharedAt(monotonicMs())))
+            if (!running.lobby.starter) return@launch
+            // Touwtrekken: nobody starts without a team
+            teams(running, running.session.members(running.client.sharedAt(monotonicMs())).map { it.id }, all = false)
+            running.client.send(running.session.start(running.client.sharedAt(monotonicMs())))
         }
     }
 
@@ -522,7 +612,7 @@ class GroupController(
         val profile = own.profile() ?: return null
         if (ref is GroupWorkoutRef.Game) {
             // a game this version cannot play is refused, as a workout it cannot read is
-            val game = Game.of(ref.type, ref.course, ref.level)?.takeIf { it.type in PLAYABLE } ?: return null
+            val game = Game.of(ref.type, ref.course, ref.level, ref.route, ref.measure)?.takeIf { it.type in PLAYABLE } ?: return null
             return Readable(game.plan, GroupPreview("", "", emptyList(), 0, false, game = game))
         }
         val context = ResolveContext(profile.effectiveFtp(), profile.heartRateZones(own.currentYear))
@@ -593,6 +683,9 @@ class GroupController(
         group = running
         running.race = (lobby.preview?.game as? Game.Race)?.let { GroupRace(session, it) }
         running.played = (lobby.preview?.game as? Game.InRounds)?.let { GroupRounds(session, it) }
+        running.live = (lobby.preview?.game as? Game.Live)?.let { GroupLive(session, it) }
+        _board.value = null
+        _run.value = 0
         _race.value = null
         _rounds.value = null
         _draw.value = null
@@ -628,6 +721,8 @@ class GroupController(
             val startAt = session.startAtMs?.takeIf { running.client.clock.isSet }
             plannedStartLocalMs = startAt?.let { running.client.clock.localAt(it) }
             val started = startAt?.takeIf { now >= it }
+            _run.value = if (startAt != null) session.startSeq ?: 0 else 0
+            running.live?.let { _board.value = boardOf(running, it, now) }
             if (started != null) {
                 startLocalMs = running.client.clock.localAt(started)
                 session.observe(now, rowing)
@@ -718,6 +813,23 @@ class GroupController(
         )
     }
 
+    private fun boardOf(running: Running, live: GroupLive, now: Long): GameBoard {
+        val names = members(running, now).associateBy { it.id }
+        val seq = running.session.startSeq
+        val at = running.session.startAtMs
+        return GameBoard(
+            live.game, _run.value, if (seq != null && at != null) "${running.seat.groupId}|$seq|$at" else null, running.lobby.starter,
+            live.players(now).mapNotNull { player ->
+                val member = names[player.id.value] ?: return@mapNotNull null
+                BoardRower(
+                    player.id.value, member.name, member.letters, member.colour, member.self, player.value, player.score, player.out, player.final,
+                    player.gone, player.team,
+                )
+            },
+            live.verdicts,
+        )
+    }
+
     private fun over(running: Running, now: Long): GroupOver? {
         when (running.session.phase(now)) {
             GroupPhase.REMOVED -> return GroupOver.REMOVED
@@ -753,7 +865,7 @@ class GroupController(
     private companion object {
         const val TICK_MS = 100L
         /** The games this version of the app has screens for. */
-        val PLAYABLE = setOf("race", "slingshot", "bingo")
+        val PLAYABLE = setOf("race", "slingshot", "bingo", "tug", "dive", "climb", "command", "knockout")
         /** How often the place is written down during a group, and how long one is worth going back to. */
         const val KEEP_EVERY_MS = 3_000L
         const val KEEP_MS = 6 * 3_600_000L

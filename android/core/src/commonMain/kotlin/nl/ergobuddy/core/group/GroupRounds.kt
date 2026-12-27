@@ -55,8 +55,13 @@ class GroupRounds(private val session: GroupSession, val game: Game.InRounds) : 
         return out
     }
 
-    override fun again(seq: () -> Long): List<GroupMessage> =
-        scores[session.self]?.values?.sortedBy { it.round }?.map { it.copy(seq = seq()) }.orEmpty()
+    override fun again(): List<GroupMessage> = sent
+
+    override fun reset() {
+        scores.clear()
+        waiting.clear()
+        liveSentAtMs = null
+    }
 
     override fun take(from: MemberId, message: GroupMessage): Boolean = message is GroupMessage.Round && keep(from, message)
 
