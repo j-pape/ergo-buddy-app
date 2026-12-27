@@ -37,7 +37,7 @@ import kotlin.test.assertTrue
 class GroupSlingshotScreenshotTest : ViewModelTestBase() {
     override val watchdogMs: Long = 300_000L
     private val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "group-slingshot").apply { mkdirs() }
-    private val names = listOf("Yara", "Noor", "Jij", "Milan", "Daan", "Lotte", "Tijn", "Saar", "Bram", "Lieke", "Sem", "Eva", "Finn", "Julia", "Luuk", "Zoë", "Mees", "Nina", "Thijs", "Pien")
+    private val names = listOf("Yara", "Noor", "Jij", "Milan", "Daan", "Lotte", "Tijn", "Saar", "Bram", "Lieke", "Sem", "Eva", "Finn", "Julia", "Luuk", "Zoë", "Mees", "Nina", "Thijs", "Pien", "Rosa")
 
     private fun shot(name: String, width: Int, height: Int, content: @Composable () -> Unit) {
         val scene = ImageComposeScene(width * 2, height * 2, Density(2f, 1f)) { ErgoTheme(1f) { Box(Modifier.fillMaxSize().background(Palette.bg)) { content() } } }
