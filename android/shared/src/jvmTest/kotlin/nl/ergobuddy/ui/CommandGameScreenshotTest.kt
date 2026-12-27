@@ -68,6 +68,9 @@ class CommandGameScreenshotTest {
         assertNotNull(a.run.call)
         shot("order-700x330", 700, 330, a)
         shot("order-iphone", 844, 390, a, iphone)
+        // the wide screen of a 20:9 phone, with room for its camera on the left
+        val wide = PaddingValues(start = 40.dp)
+        shot("order-wide", 920, 414, a, wide)
         var g = 0
         while (a.run.reaction == null && g++ < 6) a.stroke(110.0)
         shot("goed-zo-700x330", 700, 330, a)
@@ -80,5 +83,6 @@ class CommandGameScreenshotTest {
         while (b.run.reaction == null && g++ < 6) b.stroke(110.0)
         shot("gefopt-700x330", 700, 330, b)
         shot("gefopt-iphone", 844, 390, b, iphone)
+        shot("gefopt-wide", 920, 414, b, wide)
     }
 }
