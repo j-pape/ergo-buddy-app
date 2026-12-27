@@ -289,12 +289,14 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         is Screen.RaceRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
             val rvm: nl.ergobuddy.ui.race.RaceViewModel = viewModel(key = "race-${s.run}") {
                 val setup = vm.raceSetup.value
-                val bests = vm.raceBests.value
+                // the stored games as they are now, or as they were when the game before was stored ("Nog een keer!"): never what is derived from them later
+                val stored = s.settled?.list ?: vm.sessions.value
+                val bests = nl.ergobuddy.ui.app.raceBestsOf(stored)
                 val best = bests[setup.course.id]
                 val choice = setup.effectiveChoice(best)
                 val target = setup.target(profile.ftpW)
                 val (ghost, opponent) = when (choice) {
-                    nl.ergobuddy.ui.app.RaceOpponentChoice.BEST -> vm.bestTrack(setup.course) to choice.stored(best?.scoredMs)
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.BEST -> nl.ergobuddy.ui.app.bestTrackOf(stored, setup.course) to choice.stored(best?.scoredMs)
                     nl.ergobuddy.ui.app.RaceOpponentChoice.TARGET -> target?.let { nl.ergobuddy.core.race.RaceTrack.constantPace(setup.course, it) } to choice.stored(target)
                     nl.ergobuddy.ui.app.RaceOpponentChoice.NONE -> null to choice.stored(null)
                 }
@@ -325,7 +327,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val bvm: nl.ergobuddy.ui.bingo.BingoViewModel = viewModel(key = "bingo-${s.run}") {
                 val provider = WorkoutSourceProvider(host.devices)
                 nl.ergobuddy.ui.bingo.BingoViewModel(
-                    s.level, vm.bingoHistory(s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    s.level, nl.ergobuddy.ui.app.bingoHistoryOf(s.settled?.list ?: vm.sessions.value, s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                     explain = !vm.hasPlayedBingo(),
                 )
@@ -349,7 +351,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val svm: nl.ergobuddy.ui.slingshot.SlingshotViewModel = viewModel(key = "slingshot-${s.run}") {
                 val provider = WorkoutSourceProvider(host.devices)
                 nl.ergobuddy.ui.slingshot.SlingshotViewModel(
-                    vm.slingshotHistory.value, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    nl.ergobuddy.ui.app.slingshotHistoryOf(s.settled?.list ?: vm.sessions.value), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                 )
             }

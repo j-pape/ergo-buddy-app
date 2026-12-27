@@ -28,7 +28,7 @@ class GroupBingoView(
 /** A game of Bingo from the countdown to the result: landscape and awake while it is on, as for the other games. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: GroupBingoView? = null, onAgain: ((suspend () -> Boolean) -> Unit)? = null) {
+fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: GroupBingoView? = null, onAgain: ((suspend () -> Long?) -> Unit)? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }

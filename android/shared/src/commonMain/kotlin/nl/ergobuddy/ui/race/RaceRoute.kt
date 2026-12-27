@@ -41,7 +41,7 @@ fun RaceRoute(
     /** A group race: the other boats and the own place among them. */
     group: GroupRaceView? = null,
     /** "Nog een keer!" on the result of a complete race, alone: gets what stores the race; the next race starts when that is done. */
-    onAgain: ((suspend () -> Boolean) -> Unit)? = null,
+    onAgain: ((suspend () -> Long?) -> Unit)? = null,
 ) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
