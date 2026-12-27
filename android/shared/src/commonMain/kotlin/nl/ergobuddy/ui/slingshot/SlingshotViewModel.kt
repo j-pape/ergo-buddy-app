@@ -213,7 +213,7 @@ class SlingshotViewModel(
             val update = engine.onSample(ws)
             recorder.onSample(ws, ws.timeMs - go, update.state.phase == SlingshotPhase.PULLING)
             var k = before
-            for (c in update.credits) { visual.pull.onStroke(c.timeMs, k, c.watts); k += c.watts }
+            for (c in update.credits) { visual.pull.onStroke(c.timeMs, k, c.watts); if (c.counted) k += c.watts }
             roundsEnded(update.roundsEnded)
         }
         step(ws.timeMs)

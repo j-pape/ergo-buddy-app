@@ -51,7 +51,9 @@ class StrokeClock {
     private fun periodMs(): Double? {
         val own = intervalMs
         val fromRate = spm?.let { 60_000.0 / it }
-        return (own ?: fromRate)?.let { min(MAX_INTERVAL_MS, max(MIN_INTERVAL_MS, it)) }
+        // a counted stroke without an interval or a rate yet (the first stroke of a WaterRower): the figure starts at a calm rate at once
+        val calm = if (catchAtMs != null) 60_000.0 / FollowedRhythm.CALM_SPM else null
+        return (own ?: fromRate ?: calm)?.let { min(MAX_INTERVAL_MS, max(MIN_INTERVAL_MS, it)) }
     }
 
     /** The stroke rate of the figure now, strokes a minute: that of the last strokes, or of the machine, or a calm one. */

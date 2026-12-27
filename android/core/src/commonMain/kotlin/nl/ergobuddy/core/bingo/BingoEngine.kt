@@ -100,6 +100,7 @@ class BingoEngine(
     private var lastSampleInRound = 0L
     private var lastStroke: BingoStroke? = null
 
+    private val feed = nl.ergobuddy.core.workout.StrokeFeed()
     private var lastCount: Int? = null
     private var splitSec: Int? = null
     private var spm: Int? = null
@@ -151,12 +152,15 @@ class BingoEngine(
         spm = sample.spm?.let { whole(it) }
         val judged = ArrayList<BingoStroke>(1)
         val count = sample.strokeCount
+        val step = feed.onSample(sample)
         if (current >= 0 && !stopped) {
             if (sample.timeMs - lastSampleInRound >= SILENCE_MS) interrupted = true
             lastSampleInRound = sample.timeMs
             val previous = lastCount
             if (count != null && previous != null && count > previous) {
-                if (count - previous == 1) judged += judge(sample, split, spm) else { strokes += count - previous; breakRow() }
+                // a stroke whose power the machine does not know yet (its first strokes, and again after a rest) is no hit and no miss: it is not judged
+                val unknown = step.strokes.any { it.estimated }
+                if (count - previous == 1) { if (!unknown) judged += judge(sample, split, spm) else strokes++ } else { strokes += count - previous; breakRow() }
             }
         }
         if (count != null) lastCount = count
