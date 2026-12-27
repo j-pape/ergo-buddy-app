@@ -60,7 +60,7 @@ class GroupBingoScreenshotTest : ViewModelTestBase() {
         val rest = go + 420_000
         for ((count, own) in listOf(6 to 0, 20 to 7)) {
             val standing = GroupStanding { compact, round, points, s -> BingoStanding(rounds(count, own), compact, round, points, s) }
-            for ((tag, at) in listOf("stand" to 3_000L, "trekking-split" to 12_000L, "trekking-slagen" to 18_000L, "nieuw-doel" to 24_000L)) {
+            for ((tag, at) in listOf("stand" to 3_000L, "trekking-split-begin" to 8_400L, "trekking-split-midden" to 10_200L, "trekking-split-eind" to 12_900L, "trekking-slagen-begin" to 14_400L, "trekking-slagen-midden" to 16_200L, "trekking-slagen-eind" to 18_900L, "nieuw-doel" to 24_000L)) {
                 val t = rest + at
                 engine.tick(t)
                 val ui = BingoUi(BingoUiPhase.PLAYING, null, engine.state(t), BingoLevel.MEDIUM, 162, 4, 0.7f, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, null, 11, 24, null)

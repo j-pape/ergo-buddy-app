@@ -29,18 +29,33 @@ class BingoDrumTest {
         assertTrue(forced <= 10, "$forced of 80 draws had to be forced out at ${BingoDrum.FORCE_EXIT_S} s")
     }
 
-    @Test fun theDrawnBallIsLikeEveryOtherBallInsideTheDrum() {
-        // size and depth come from the same random numbers as for the others: it cannot be picked out by its size or by being in front
-        var smaller = 0; var bigger = 0; var front = 0
-        for (seed in 1L..200L) {
+    @Test fun theDrawnBallIsNumberedFromTheFirstFrameAndSpreadLikeTheOtherNumberedBalls() {
+        var drawnSmall = 0; var drawnBig = 0; var drawnDeep = 0; var drawnNear = 0; var drawnEarly = 0; var drawnLate = 0
+        var otherSmall = 0; var otherBig = 0; var otherDeep = 0; var otherNear = 0; var otherEarly = 0; var otherLate = 0
+        val seeds = 400
+        for (seed in 1L..seeds.toLong()) {
             val d = BingoDrum(seed)
             val t = d.target
+            // numbered = in the front group; the winner always is, from the very first frame
+            assertTrue(d.z[t] > BingoDrum.FRONT, "seed $seed: the drawn ball lies among the pale back balls (z ${d.z[t]})")
             assertTrue(d.r[t] in 10.0..13.0, "radius ${d.r[t]}")
-            if (d.r[t] < 11.0) smaller++ else if (d.r[t] > 12.0) bigger++
-            if (d.z[t] > BingoDrum.FRONT) front++
+            if (d.r[t] < 11.0) drawnSmall++ else if (d.r[t] > 12.0) drawnBig++
+            val mid = (1.0 + BingoDrum.FRONT) / 2
+            if (d.z[t] < mid) drawnDeep++ else drawnNear++
+            // the order of drawing among the numbered balls follows the index: early or late in the order
+            if (t < d.n / 2) drawnEarly++ else drawnLate++
+            for (i in 0 until d.n) {
+                if (i == t || d.z[i] <= BingoDrum.FRONT) continue
+                if (d.r[i] < 11.0) otherSmall++ else if (d.r[i] > 12.0) otherBig++
+                if (d.z[i] < mid) otherDeep++ else otherNear++
+                if (i < d.n / 2) otherEarly++ else otherLate++
+            }
         }
-        assertTrue(smaller > 30 && bigger > 30, "sizes are spread: $smaller $bigger")
-        assertTrue(front in 60..140, "in front in about half of the draws, not always: $front of 200")
+        // each spread is about the same for the winner as for the other numbered balls (shares within 12 points of each other)
+        fun share(a: Int, b: Int) = a.toDouble() / (a + b)
+        assertTrue(kotlin.math.abs(share(drawnSmall, drawnBig) - share(otherSmall, otherBig)) < 0.12, "size: $drawnSmall/$drawnBig against $otherSmall/$otherBig")
+        assertTrue(kotlin.math.abs(share(drawnDeep, drawnNear) - share(otherDeep, otherNear)) < 0.12, "depth: $drawnDeep/$drawnNear against $otherDeep/$otherNear")
+        assertTrue(kotlin.math.abs(share(drawnEarly, drawnLate) - share(otherEarly, otherLate)) < 0.12, "drawing order: $drawnEarly/$drawnLate against $otherEarly/$otherLate")
     }
 
     @Test fun theSameSeedGivesTheSameDrum() {

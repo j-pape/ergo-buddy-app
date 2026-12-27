@@ -56,7 +56,9 @@ class BingoDrum(val seed: Long) {
         }
         for (i in 0 until n) { r[i] = 10 + rnd() * 3; z[i] = rnd(); vx[i] = (rnd() - .5) * 60; vy[i] = (rnd() - .5) * 60 }
         target = (rnd() * n).toInt().coerceIn(0, n - 1)
-        // the drawn ball is like every other ball: same size range, same depth, same collisions; only when it has left the drum does it get emphasis
+        // the drawn ball is one of the numbered front balls, at a random depth within that group, with a size from the same range and the same collisions as
+        // the others: it is numbered from the first frame and cannot be picked out; only when it has left the drum does it get emphasis
+        z[target] = FRONT + (1.0 - FRONT) * rnd()
         repeat((RUN_IN_S * STEP_HZ).toInt()) { step() }
         time = 0.0
     }
