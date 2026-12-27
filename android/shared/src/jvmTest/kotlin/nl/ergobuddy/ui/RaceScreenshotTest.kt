@@ -80,7 +80,7 @@ class RaceScreenshotTest : ViewModelTestBase() {
         val lanes = (0 until boats).map { i ->
             nl.ergobuddy.ui.race.RaceLane(
                 "b$i", if (i == me) "JIJ" else "Roeier ${i + 1}", 1250.0 - i * 9.0, you = i == me,
-                colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8], sub = if (i == 0) "snelste" else "+" + (i * 2) + " s",
+                colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8],
             )
         }
         val scene = ImageComposeScene((w * 2), (h * 2), Density(2f)) { ErgoTheme(1f) { RaceScreen(state, lanes, onToggleVoice = {}, onStop = {}) } }

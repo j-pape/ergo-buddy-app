@@ -306,7 +306,7 @@ private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, 
         val gap = 4f * s
         val avail = maxHeight.value - axisH - gap * (rows.size) - dotsRows * dotsH
         val cap = if (laneRows == 1) 150f * s else 104f * s
-        val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(34f * s, cap)
+        val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(22f * s, cap)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             for (row in rows) when (row) {
                 is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1)
@@ -342,8 +342,13 @@ private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: 
             val hull = minOf(size.height * (if (alone) 0.3f else 0.4f), 22f * density * (if (alone) 1.5f else 1f))
             boat(x(pos), size.height / 2, hull, lane)
         }
-        Column(Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp)) {
-            val tight = height < 58f * s
+        val tight = height < 58f * s
+        if (height < 40f * s) {
+            // a very low lane: the name and the second line next to each other
+            Row(Modifier.align(Alignment.CenterStart).padding(start = (8 * s).dp), horizontalArrangement = Arrangement.spacedBy((4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                T(label, 11f, s, weight = FontWeight.Bold, color = if (lane.ghost) Palette.subtle else Palette.ink)
+            }
+        } else Column(Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp)) {
             T(label, if (tight) 13f else 15f, s, weight = FontWeight.Bold, color = if (lane.ghost) Palette.subtle else Palette.ink)
             lane.sub?.let { T(it, if (tight) 10f else 11f, s, weight = FontWeight.Medium, color = Palette.subtle) }
         }
@@ -407,7 +412,8 @@ private fun DrawScope.boat(bowX: Float, cy: Float, h: Float, lane: RaceLane) {
         drawPath(hull, Color(0xFFCFCADE))
         drawPath(hull, ink, style = Stroke(width = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * density, 3f * density))))
     } else {
-        drawPath(hull, lane.colour)
+        // the own boat is always the dark one, as in the design, whatever colour the lane has
+        drawPath(hull, if (lane.you) ink else lane.colour)
         drawPath(hull, if (lane.you) Palette.accent else ink, style = Stroke(width = (if (lane.you) 2.4f else 1.6f) * density))
     }
     val rx = x0 + len * 0.52f
