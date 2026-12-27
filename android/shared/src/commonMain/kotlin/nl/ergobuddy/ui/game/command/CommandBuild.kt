@@ -3,6 +3,7 @@ package nl.ergobuddy.ui.game.command
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -115,7 +116,7 @@ private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
             }
         }
     }
-    CommandScene(ui, { input.elapsedMs() }, input.insets, reducedMotion = input.reduced)
+    CommandScene(ui, { input.elapsedMs() }, input.insets, Modifier.fillMaxSize(), reducedMotion = input.reduced)
 }
 
 private fun keyOf(run: CommandRun, players: List<CommandPlayerUi>): Key {
