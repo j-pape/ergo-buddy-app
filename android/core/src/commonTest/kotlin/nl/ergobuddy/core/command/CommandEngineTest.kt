@@ -72,14 +72,16 @@ class CommandEngineTest {
         assertEquals(1, row.engine.state().good)
     }
 
-    @Test fun withCommandoDoingNothingIsMissedAfterTheWindowAndTheRowerIsOut() {
+    @Test fun withCommandoDoingNothingIsMissedAfterTheWindowAndCostsALife() {
         val row = Row(call(1, CommandOrder.STRONGER, true))
         row.toFirstOrder()
         val v = row.react(4, 2500, 150.0)
         assertNotNull(v)
         assertEquals(CommandOutcome.MISSED, v.outcome)
-        assertTrue(row.engine.state().out)
-        assertEquals(CommandPhase.OVER, row.engine.state().phase)
+        assertEquals(2, v.livesLeft)
+        assertTrue(!v.out)
+        assertTrue(!row.engine.state().out)
+        assertEquals(CommandPhase.MEASURING, row.engine.state().phase, "the game goes on at the normal level")
     }
 
     @Test fun withoutCommandoDoingNothingIsRightAndOnlyAfterTheWholeWindow() {
@@ -93,13 +95,14 @@ class CommandEngineTest {
         assertEquals(1, row.engine.state().good)
     }
 
-    @Test fun withoutCommandoTwoStrokesInARowThatMeetTheCriterionPutTheRowerOut() {
+    @Test fun withoutCommandoTwoStrokesInARowThatMeetTheCriterionCostALife() {
         val row = Row(call(1, CommandOrder.STRONGER, false))
         row.toFirstOrder()
         val v = row.react(4, 2500, 190.0)
         assertNotNull(v)
         assertEquals(CommandOutcome.FOOLED, v.outcome)
-        assertTrue(row.engine.state().out)
+        assertEquals(2, v.livesLeft)
+        assertTrue(!v.out)
     }
 
     @Test fun withoutCommandoOneStrongStrokeIsNotEnough() {
@@ -168,7 +171,7 @@ class CommandEngineTest {
         assertEquals(CommandOutcome.FOLLOWED, slightlyOff.stroke(powerW = 150.0)!!.outcome)
         val bad = Row(call(1, CommandOrder.HOLD, true))
         bad.toFirstOrder()
-        assertEquals(CommandOutcome.MISSED, bad.react(4, 2500, 185.0)!!.outcome)
+        assertEquals(CommandOutcome.MISSED, bad.react(4, 2500, 220.0)!!.outcome)
     }
 
     @Test fun noStrokeForEightSecondsIsStoppingAndWrongWithOrWithoutCommando() {
@@ -206,23 +209,68 @@ class CommandEngineTest {
         assertNull(row.engine.state().rate, "no rate right after a gap")
     }
 
-    @Test fun theStepOfFasterAndSlowerIsThreeAndInProportionBelowTwenty() {
-        assertEquals(3.0, CommandEngine.rateStep(24.0))
-        assertEquals(3.0, CommandEngine.rateStep(20.0))
-        assertEquals(2.4, CommandEngine.rateStep(16.0), 1e-9)
+    @Test fun doingIsRightEarlyAndBeingFooledNeedsAClearChange() {
         val base = CommandBaseline(24.0, 150.0)
-        val s = CommandStroke(0, 150.0, 27.0)
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s, base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 26.9), base))
-        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 21.0), base))
-        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 172.5), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 172.0), base))
-        assertTrue(CommandEngine.meets(CommandOrder.SOFTER, s.copy(powerW = 127.5), base))
-        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 187.5), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 180.0), base), "1.15 is not 1.25")
-        // "sneller en krachtiger" needs both, in one stroke
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 175.0, 28.0), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 175.0, 25.0), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 150.0, 28.0), base))
+        val s = CommandStroke(0, 150.0, 24.0)
+        // doing: rate 2 strokes per minute, power 10 %, "Vol kracht" from 1.15
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 26.0), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 25.9), base))
+        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 22.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 165.0), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 164.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.SOFTER, s.copy(powerW = 135.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 172.5), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 170.0), base))
+        // being fooled: rate 4, power 20 %, "Vol kracht" 30 %
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 27.9), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.0), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 179.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.0), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 194.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.0), base, fooled = true))
+        // the combined order: doing needs both the right way and one of them clearly; being fooled needs both clearly
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 26.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 166.0, 24.6), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 150.0, 28.0), base), "power did not go the right way")
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 25.0), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 181.0, 28.5), base, fooled = true))
+    }
+
+    @Test fun theBandsAreNeverNarrowerThanTheOwnSpreadOfTheRower() {
+        val steady = CommandBands(CommandBaseline(24.0, 150.0, rateSpread = 0.3, powerSpread = 0.04))
+        assertEquals(CommandEngine.DO_POWER, steady.doPower)
+        assertEquals(CommandEngine.FOOL_POWER, steady.foolPower)
+        val wild = CommandBands(CommandBaseline(24.0, 150.0, rateSpread = 3.0, powerSpread = 0.25))
+        assertEquals(0.25 * CommandEngine.K_FOOL, wild.foolPower, 1e-9)
+        assertEquals(3.0 * CommandEngine.K_FOOL, wild.foolRate, 1e-9)
+        assertTrue(wild.holdPower >= 0.25 * CommandEngine.K_FOOL)
+    }
+
+    @Test fun threeMistakesEndTheGameAndAGoodOrderBetweenDoesNotGiveALifeBack() {
+        val row = Row(call(1, CommandOrder.STRONGER, true), call(2, CommandOrder.STRONGER, true), call(3, CommandOrder.STRONGER, false), call(4, CommandOrder.STRONGER, true))
+        row.toFirstOrder()
+        assertEquals(2, row.react(4, 2500, 150.0)!!.livesLeft)
+        var guard = 0
+        while (row.engine.nextCall() == null && guard++ < 40) row.stroke()
+        row.engine.issueNext(row.t)
+        // a good one in between: done right, still two lives
+        val good = row.react(4, 2500, 190.0)!!
+        assertEquals(CommandOutcome.FOLLOWED, good.outcome)
+        assertEquals(2, good.livesLeft)
+        guard = 0
+        while (row.engine.nextCall() == null && guard++ < 40) row.stroke()
+        row.engine.issueNext(row.t)
+        val second = row.react(4, 2500, 200.0)!!
+        assertEquals(CommandOutcome.FOOLED, second.outcome)
+        assertEquals(1, second.livesLeft)
+        guard = 0
+        while (row.engine.nextCall() == null && guard++ < 40) row.stroke()
+        row.engine.issueNext(row.t)
+        val third = row.react(4, 2500, 150.0)!!
+        assertEquals(CommandOutcome.MISSED, third.outcome)
+        assertEquals(0, third.livesLeft)
+        assertTrue(third.out)
+        assertTrue(row.engine.state().out)
+        assertEquals(CommandPhase.OVER, row.engine.state().phase)
     }
 }
