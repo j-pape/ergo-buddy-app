@@ -137,4 +137,59 @@ class GameVoiceTest : ViewModelTestBase() {
             assertTrue(SlingshotCoach.TEN_MS > 0)
         } finally { vm.viewModelScope.cancel() }
     }
+
+    /** A whole game of Slingshot at [effortW] on a machine that is no demo (so the view model does not change the effort), [hold] as in a group. */
+    private suspend fun kotlinx.coroutines.test.TestScope.slingshotGame(effortW: Double, hold: Long = 0, report: ((Int, Int, Int, Boolean) -> Unit)? = null): Pair<RecordingSpeaker, nl.ergobuddy.ui.slingshot.SlingshotViewModel> {
+        val speaker = RecordingSpeaker()
+        val vm = track(
+            nl.ergobuddy.ui.slingshot.SlingshotViewModel(
+                nl.ergobuddy.core.slingshot.SlingshotHistory(null, null), speaker,
+                sourcesProvider = { scope -> DemoErgometerSource(scope, timeScale = 5.0).let { it.setEffort(effortW, 24.0); WorkoutSources(AsPm5(it), null, null) } },
+                report = report, releaseHoldMs = hold,
+            ),
+        )
+        var guard = 0
+        while (vm.ui.value.result == null && guard++ < 3_000) advanceTimeBy(1_000)
+        assertNotNull(vm.ui.value.result, "the game did not finish")
+        return speaker to vm
+    }
+
+    @Test fun theSlingshotClosingLineIsHeardAfterTheLastShotAndNothingCutsItOff() = runTest {
+        useTestMain()
+        val (speaker, vm) = slingshotGame(220.0)
+        try {
+            assertEquals("Klaar, goed geschoten!", speaker.said.last(), speaker.said.joinToString(" | "))
+            val at = speaker.events.indexOf("Klaar, goed geschoten!")
+            assertTrue(speaker.events.drop(at).none { it == RecordingSpeaker.STOP }, "nothing stops it: ${speaker.events.takeLast(5)}")
+            assertEquals(5, speaker.said.count { it == "Los!" })
+            assertEquals(5, speaker.said.count { it == "Trek de katapult strak!" })
+            assertEquals(5, speaker.said.count { it == "Nog tien seconden, alles eruit!" })
+            assertEquals(1, speaker.said.count { it == "Nog één ronde." })
+            assertEquals(3, speaker.said.count { it == "Rust even uit." })
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun theSlingshotClosingLineIsHeardAfterAVeryFarLastShotToo() = runTest {
+        useTestMain()
+        // 900 W a stroke is a shot of about a thousand metres: it lands late, the closing line still comes and is not cut off by the result
+        val (speaker, vm) = slingshotGame(900.0)
+        try {
+            assertTrue(vm.ui.value.result!!.attempt.metres > 4_000, "a far game: ${vm.ui.value.result!!.attempt.metres} m")
+            assertEquals("Klaar, goed geschoten!", speaker.said.last(), speaker.said.joinToString(" | "))
+            val at = speaker.events.indexOf("Klaar, goed geschoten!")
+            assertTrue(speaker.events.drop(at).none { it == RecordingSpeaker.STOP }, "nothing stops it: ${speaker.events.takeLast(5)}")
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun theSlingshotClosingLineIsHeardInAGroupWithTheReleaseHeldForTheOthers() = runTest {
+        useTestMain()
+        val reported = ArrayList<List<Any>>()
+        val (speaker, vm) = slingshotGame(500.0, hold = 1_500, report = { r, p, s, o -> reported += listOf(r, p, s, o) })
+        try {
+            assertEquals("Klaar, goed geschoten!", speaker.said.last(), speaker.said.joinToString(" | "))
+            val at = speaker.events.indexOf("Klaar, goed geschoten!")
+            assertTrue(speaker.events.drop(at).none { it == RecordingSpeaker.STOP }, "nothing stops it: ${speaker.events.takeLast(5)}")
+            assertEquals(5, reported.count { it[3] == true }, "the figures of every round go to the group once as final")
+        } finally { vm.viewModelScope.cancel() }
+    }
 }

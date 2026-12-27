@@ -304,7 +304,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                 )
             }
-            nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
+            nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace, onAgain = { save -> vm.againRace(s.demo, save) })
         }
         Screen.Bingo -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val level by vm.bingoLevel.collectAsState()
@@ -330,7 +330,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     explain = !vm.hasPlayedBingo(),
                 )
             }
-            nl.ergobuddy.ui.bingo.BingoRoute(bvm, host, onExit = vm::leaveBingo)
+            nl.ergobuddy.ui.bingo.BingoRoute(bvm, host, onExit = vm::leaveBingo, onAgain = { save -> vm.againBingo(s.demo, s.level, save) })
         }
         Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val history by vm.slingshotHistory.collectAsState()
@@ -353,7 +353,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                 )
             }
-            nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot)
+            nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot, onAgain = { save -> vm.againSlingshot(s.demo, save) })
         }
         is Screen.GroupWorkout -> {
             val controller = host.groups

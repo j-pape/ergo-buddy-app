@@ -2,7 +2,7 @@
 <resources>
     <!-- Slingshot with a group. All proposals: the owner has not approved these yet. -->
     <string name="gsl_winner">De verste totaalafstand wint</string>
-    <string name="gsl_rules">10 rondes van 30 seconden. Alle watts van een ronde samen bepalen hoe ver je schiet.</string>
+    <string name="gsl_rules">5 rondes van 30 seconden. Alle watts van een ronde samen bepalen hoe ver je schiet.</string>
     <string name="gsl_name_note">Anderen zien je roepnaam en na elke ronde de watts van al je halen in die ronde bij elkaar opgeteld. Geen hartslag of gewicht.</string>
     <!-- the standings (designs/slingshot/definitief: rust, rust-20, eindstand, landing-groep) -->
     <string name="gsl_metres">%1$s m</string>
@@ -11,11 +11,11 @@
     <string name="gsl_rest_title">Rust · ronde %1$d begint over %2$d s</string>
     <string name="gsl_rest_sub">ronde %1$d van %2$d is klaar · %3$d roeiers</string>
     <string name="gsl_this_round">Deze ronde</string>
-    <string name="gsl_total_after">Totaal na %1$d ronden</string>
+    <string name="gsl_total_after">Totaal na %1$d rondes</string>
     <!-- (proposal) -->
     <string name="gsl_total_after_one">Totaal na 1 ronde</string>
     <string name="gsl_others">· · · %1$d anderen</string>
-    <string name="gsl_done">Klaar! Eindstand na %1$d ronden</string>
+    <string name="gsl_done">Klaar! Eindstand na %1$d rondes</string>
     <string name="gsl_won_both">%1$s won met de hoogste totaalscore en het verste schot (%2$s m)</string>
     <string name="gsl_won_two">%1$s won met de hoogste totaalscore, %2$s had het verste schot (%3$s m)</string>
     <string name="gsl_total_shots">Totaal van %1$d schoten</string>

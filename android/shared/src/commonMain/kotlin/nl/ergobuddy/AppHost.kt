@@ -73,11 +73,11 @@ interface AppHost {
     /** A workout screen is (not) visible: the host keeps the screen on, goes immersive and, for a real device, runs the foreground service. */
     fun onWorkoutActive(active: Boolean)
 
-    /** Locks the screen to landscape (true) or back to the device orientation (false). Only the workout screen locks. */
+    /** Locks the screen to landscape (true) or back to the device orientation (false). Only the workout screen and the game screens (Race, Slingshot, Bingo, result included) lock. */
     fun lockLandscape(locked: Boolean)
 
     /**
-     * After the workout: stays in landscape until the phone is clearly held upright, and then follows the device again. A phone that lies flat says
+     * After a workout (not after a game: a game keeps its result in landscape until it is left): stays in landscape until the phone is clearly held upright, and then follows the device again. A phone that lies flat says
      * nothing about which way it is held, so it stays as it was, and so does a phone that cannot tell at all. [lockLandscape] ends the waiting.
      */
     fun releaseLandscapeWhenUpright() = lockLandscape(false)

@@ -40,6 +40,8 @@ fun RaceRoute(
     onExit: () -> Unit,
     /** A group race: the other boats and the own place among them. */
     group: GroupRaceView? = null,
+    /** "Nog een keer!" on the result of a complete race, alone: gets what stores the race; the next race starts when that is done. */
+    onAgain: ((suspend () -> Boolean) -> Unit)? = null,
 ) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
@@ -59,11 +61,7 @@ fun RaceRoute(
         host.watchForeground(vm::setInForeground)
         onDispose { host.watchForeground(null) }
     }
-    LaunchedEffect(racing) {
-        host.onWorkoutActive(racing)
-        if (racing) host.lockLandscape(true) else host.releaseLandscapeWhenUpright()
-    }
-    DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
+    nl.ergobuddy.ui.game.GameOrientation(host, racing)
     // back: before the go it leaves, during the race only the held Stop button stops, on the result it keeps a completed race and leaves
     BackHandler(enabled = ui.phase == RacePhase.WAITING || ui.phase == RacePhase.COUNTDOWN) { group?.onStop?.invoke(); vm.discard() }
     BackHandler(enabled = showResult) { if (result?.game?.complete == true) vm.save(); onExit() }
@@ -73,7 +71,10 @@ fun RaceRoute(
             Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
                 val save = { vm.save(); onExit() }
                 if (group != null) group.result(result, landscape, save, vm::discard)
-                else RaceResultScreen(vm.course, result, landscape, utcOffsetMinutes(result.startedAtMs), onSave = save, onDiscard = vm::discard)
+                else RaceResultScreen(
+                    vm.course, result, landscape, utcOffsetMinutes(result.startedAtMs), onSave = save, onDiscard = vm::discard,
+                    onAgain = if (onAgain != null) ({ onAgain { vm.saveNow() } }) else null,
+                )
             }
         }
     } else {

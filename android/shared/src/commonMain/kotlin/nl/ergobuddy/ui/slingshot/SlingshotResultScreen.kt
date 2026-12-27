@@ -41,7 +41,7 @@ private val BarBest = Color(0xFFFFC84A)
 
 /** The end of a game, solo: the total, the ten shots, and how it went against the previous attempt and the own best. */
 @Composable
-fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier) {
+fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
     val a = result.attempt
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE5F0FF), Color(0xFFFFF1DE))))) {
         val wide = maxWidth > 560.dp
@@ -50,12 +50,13 @@ fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDisca
                 if (a.complete) stringResource(Res.string.slingshot_done_solo, a.rounds.size) else stringResource(Res.string.slingshot_stopped_title, a.rounds.size), 24, weight = FontWeight.Bold,
             )
             if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy(6.dp)) { Left(result) }
+                Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { Left(result) }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { Right(result) }
             } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { Left(result); Right(result) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(Res.string.slingshot_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY, height = 40.dp)
-                PillButton(stringResource(Res.string.slingshot_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 40.dp)
+                if (onAgain != null) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.weight(1.7f), ButtonStyle.PRIMARY, height = 48.dp)
+                PillButton(stringResource(Res.string.slingshot_save), onSave, Modifier.weight(1f), if (onAgain != null) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY, height = if (onAgain != null) 48.dp else 40.dp)
+                PillButton(stringResource(Res.string.slingshot_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = if (onAgain != null) 48.dp else 40.dp)
             }
         }
     }
@@ -66,8 +67,8 @@ private fun Left(r: SlingshotResultUi) {
     val a = r.attempt
     Muted(stringResource(Res.string.slingshot_total_caps), size = 13)
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Txt(metresText(a.metres), 56, weight = FontWeight.Bold)
-        Txt(stringResource(Res.string.slingshot_metre_unit), 28, Modifier.padding(bottom = 10.dp), FontWeight.Bold)
+        Txt(metresText(a.metres), 48, weight = FontWeight.Bold)
+        Txt(stringResource(Res.string.slingshot_metre_unit), 24, Modifier.padding(bottom = 8.dp), FontWeight.Bold)
     }
     if (r.newRecord) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         nl.ergobuddy.ui.game.GameMarkIcon(nl.ergobuddy.ui.game.GameMark.UP, 18.dp, Good)
@@ -76,12 +77,12 @@ private fun Left(r: SlingshotResultUi) {
     if (a.interrupted) Muted(stringResource(Res.string.slingshot_interrupted_note), size = 12)
     if (!a.complete) Muted(stringResource(Res.string.slingshot_stopped_note), size = 12)
     if (a.rounds.isNotEmpty()) {
-        Muted(stringResource(Res.string.slingshot_your_shots, a.rounds.size), Modifier.padding(top = 4.dp), size = 13)
+        Muted(stringResource(Res.string.slingshot_your_shots, a.rounds.size), Modifier.padding(top = 2.dp), size = 13)
         val max = a.rounds.maxOf { it.metres }.coerceAtLeast(1)
         val furthest = a.rounds.maxByOrNull { it.metres }!!
-        Row(Modifier.fillMaxWidth().height(60.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
+        Row(Modifier.fillMaxWidth().height(38.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.Bottom) {
             for (round in a.rounds) Box(
-                Modifier.weight(1f).height((60 * (round.metres.toFloat() / max)).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
+                Modifier.weight(1f).height((38 * (round.metres.toFloat() / max)).coerceAtLeast(6f).dp).clip(RoundedCornerShape(6.dp))
                     .background(if (round === furthest) BarBest else Bar).border(2.dp, Palette.ink, RoundedCornerShape(6.dp)),
             )
         }

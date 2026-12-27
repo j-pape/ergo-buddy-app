@@ -271,6 +271,20 @@ class BingoViewModel(
         }
     }
 
+    /** Saves and waits until it is stored (for "Nog een keer!", which starts the next game with this one in the history); true when something was stored. */
+    suspend fun saveNow(): Boolean {
+        val r = record
+        val sink = sessionSink
+        val ui = _ui.value.result ?: return false
+        if (ui.saved || r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return false }
+        _ui.update { s -> s.copy(result = ui.copy(saved = true)) }
+        return withContext(NonCancellable) {
+            val ok = runCatching { sink.save(r) }.isSuccess
+            if (!ok) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
+            ok
+        }
+    }
+
     fun discard() {
         done = true
         speaker.stop()
