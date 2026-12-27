@@ -6,7 +6,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import nl.ergobuddy.core.profile.UserProfile
+import nl.ergobuddy.core.race.RaceBest
+import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceRecordItem
+import nl.ergobuddy.core.race.RaceRecords
 import nl.ergobuddy.core.session.SamplePoint
+import nl.ergobuddy.core.session.isDemo
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.SessionSink
 import okio.FileSystem
@@ -127,6 +132,11 @@ class SessionRepository(
 
     /** All sessions, newest first, without samples (for the export). */
     suspend fun all(): List<StoredSession> = dao.observeAll().first().map { stored(it, dao.blocksOf(it.id)) }
+
+    /** The best time per race course (see [RaceRecords] for what counts); the demo rower and races with a gap or not rowed to the end never do. */
+    suspend fun raceBests(): Map<String, RaceBest> = RaceRecords.bests(
+        all().mapNotNull { s -> RaceGame.from(s.record.game)?.let { RaceRecordItem(s.uuid, s.record.startedAtMs, it, s.record.isDemo) } },
+    )
 
     suspend fun get(id: Long): StoredSession? = dao.getWithBlocks(id)?.let { stored(it.session, it.blocks) }
 

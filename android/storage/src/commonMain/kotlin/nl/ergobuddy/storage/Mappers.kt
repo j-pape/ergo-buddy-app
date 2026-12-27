@@ -5,6 +5,7 @@ import nl.ergobuddy.core.profile.HrZoneMethod
 import nl.ergobuddy.core.profile.Sex
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.session.BlockRecord
+import nl.ergobuddy.core.session.GameRecord
 import nl.ergobuddy.core.session.RecordingSource
 import nl.ergobuddy.core.session.SamplePoint
 import nl.ergobuddy.core.session.SessionRecord
@@ -41,7 +42,7 @@ internal fun SessionRecord.toEntity(samplesPath: String?, uuid: String = newSess
     avgPowerW = avgPowerW, avgHr = avgHeartRate, avgSplitS = avgSplitSec, avgSpm = avgSpm, timeInTargetPct = timeInTargetPct,
     ftpUsedW = ftpUsedW, ftpEstimated = ftpEstimated, completed = completed, ftpCandidateW = ftpCandidateW, samplesPath = samplesPath,
     uuid = uuid, demo = source?.demo, machineKind = source?.machineKind, machineId = source?.machineId, heartRateSource = source?.heartRateSource,
-    ftpTest = FtpTest.isTest(workoutId),
+    ftpTest = FtpTest.isTest(workoutId), game = game?.json,
 )
 
 /** A new session id: a UUIDv7, as the sync contract expects. */
@@ -62,6 +63,7 @@ internal fun SessionEntity.toDomain(blocks: List<SessionBlockEntity>, samples: L
     avgPowerW = avgPowerW, avgHeartRate = avgHr, avgSplitSec = avgSplitS, avgSpm = avgSpm, timeInTargetPct = timeInTargetPct,
     ftpUsedW = ftpUsedW, ftpEstimated = ftpEstimated, completed = completed, ftpCandidateW = ftpCandidateW,
     blocks = blocks.sortedBy { it.index }.map { it.toDomain() }, samples = samples, source = recordingSource(),
+    game = game?.let(GameRecord::parse),
 )
 
 private fun SessionEntity.recordingSource(): RecordingSource? =

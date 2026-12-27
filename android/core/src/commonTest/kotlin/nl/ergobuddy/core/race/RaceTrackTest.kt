@@ -152,4 +152,41 @@ class RaceTrackTest {
         assertEquals(listOf(1, 2, 3).size, b.legTimesMs().size)
         assertNull(RaceTrack.constantPace(RaceCourse.M500, 0))
     }
+
+    @Test fun aFinalOfAnEarlierLegThatComesLateMakesTheHardTimeExact() {
+        // the broken 2k; leg 1 ended at 180 s, but that message came after the points of the easy leg
+        val course = RaceCourse.BROKEN_2000
+        val t = RaceTrack(course)
+        t.add(RacePoint(100_000, 0, 500.0))
+        t.add(RacePoint(260_000, 1, 300.0)) // the end of leg 1 is now interpolated: at 200 s
+        t.add(RacePoint(400_000, 1, 500.0))
+        assertEquals(200_000L, t.legEndMs(0), "interpolated")
+        assertEquals(200_000L, t.hardTimeAt(260_000), "hard time, still interpolated")
+        // now the final of leg 1 arrives, and one of the easy leg too (also late)
+        assertTrue(t.add(RacePoint(180_000, 0, 1000.0)))
+        assertEquals(180_000L, t.legEndMs(0), "exact now")
+        assertEquals(180_000L, t.hardTimeAt(260_000))
+        assertEquals(180_000L, t.hardTimeAt(400_000))
+        t.add(RacePoint(430_000, 2, 100.0))
+        t.add(RacePoint(450_000, 2, 500.0))
+        assertEquals(listOf(180_000L, 220_000L, 50_000L), t.legTimesMs())
+        assertEquals(230_000L, t.scoredMs)
+        // the easy time is exactly that of the easy leg
+        assertEquals(220_000L, t.easyMsAt(450_000))
+    }
+
+    @Test fun theSameWholeInAnyOrderGivesTheSameTrack() {
+        val course = RaceCourse.BROKEN_2000
+        val points = listOf(
+            RacePoint(60_000, 0, 330.0), RacePoint(180_000, 0, 1000.0), RacePoint(250_000, 1, 200.0), RacePoint(400_000, 1, 500.0),
+            RacePoint(430_000, 2, 100.0), RacePoint(450_000, 2, 500.0),
+        )
+        val inOrder = RaceTrack(course).also { t -> points.forEach { t.add(it) } }
+        for (seed in 1..8) {
+            val shuffled = RaceTrack(course).also { t -> points.shuffled(kotlin.random.Random(seed)).forEach { t.add(it) } }
+            assertEquals(inOrder.legTimesMs(), shuffled.legTimesMs(), "seed $seed")
+            assertEquals(inOrder.scoredMs, shuffled.scoredMs)
+            assertEquals(inOrder.hardTimeAt(300_000), shuffled.hardTimeAt(300_000))
+        }
+    }
 }

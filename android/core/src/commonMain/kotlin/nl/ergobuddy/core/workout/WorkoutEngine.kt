@@ -20,6 +20,8 @@ data class EngineConfig(
     val zones: HeartRateZones = HeartRateZones(),
     /** No stroke for this long: the power and stroke rate the machine keeps repeating are "no data" (see [StrokeFreshness]). */
     val staleMs: Long = StrokeFreshness.DEFAULT_STALE_MS,
+    /** A block that has another hold than [staleMs] (a race has a shorter one for hard legs); asked when the block begins. */
+    val staleMsFor: ((Block) -> Long)? = null,
     /**
      * The clock is set from outside (a group workout): it runs from the start whatever this rower does, no waiting for a first stroke and no pause,
      * so that every phone is in the same block at the same moment.
@@ -76,6 +78,16 @@ class WorkoutEngine(
     private val spm = Window()
     private val hr = Window()
     private val meter = DistanceMeter(config.staleMs)
+
+    init {
+        applyStale(workout.blocks.first())
+    }
+
+    private fun applyStale(block: Block) {
+        val ms = config.staleMsFor?.invoke(block) ?: return
+        fresh.staleMs = ms
+        meter.holdMs = ms
+    }
 
     private var targetStatus = TargetStatus.NO_DATA
     private var spmStatus = TargetStatus.NO_DATA
@@ -207,6 +219,7 @@ class WorkoutEngine(
                     status = RunStatus.FINISHED
                 } else {
                     blockIndex++
+                    applyStale(workout.blocks[blockIndex])
                     blockElapsedMs = 0
                     blockMetres = 0.0
                 }

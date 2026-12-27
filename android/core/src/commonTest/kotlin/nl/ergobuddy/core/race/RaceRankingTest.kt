@@ -68,4 +68,36 @@ class RaceRankingTest {
         val b = RaceEntry("b", 2, RaceTrack(broken).also { it.add(RacePoint(200_000, 0, 1000.0)); it.add(RacePoint(280_000, 2, 250.0)) }, true)
         assertEquals(listOf("b", "a"), RaceRanking.rank(listOf(a, b)).rows.map { it.id })
     }
+
+    @Test fun twoWhoStoppedWithinTenCentimetresAreOrderedTheSameOnEveryPhone() {
+        // one phone has the exact metres of its own track, the other what was sent: whole decimetres
+        fun exact(id: String, order: Long, metres: Double) = RaceEntry(id, order, RaceTrack(course).also { it.add(RacePoint(100_000, 0, metres)) }, true)
+        fun sent(id: String, order: Long, metres: Double): RaceEntry {
+            val dm = RaceWire.dm(metres)
+            val p = RaceWire.point(course, 0, dm, 100_000)!!
+            return RaceEntry(id, order, RaceTrack(course).also { it.add(p) }, true)
+        }
+        // 1000.04 m and 1000.01 m are the same 1000.0 m once sent: the order then comes from the order of joining
+        val onMine = RaceRanking.rank(listOf(exact("a", 2, 1000.04), exact("b", 1, 1000.01)))
+        val onTheirs = RaceRanking.rank(listOf(sent("a", 2, 1000.04), sent("b", 1, 1000.01)))
+        val mixed = RaceRanking.rank(listOf(exact("a", 2, 1000.04), sent("b", 1, 1000.01)))
+        assertEquals(listOf("b", "a"), onMine.rows.map { it.id })
+        assertEquals(onMine.rows.map { it.id }, onTheirs.rows.map { it.id })
+        assertEquals(onMine.rows.map { it.id }, mixed.rows.map { it.id })
+        // a real difference of a decimetre still counts
+        assertEquals(listOf("a", "b"), RaceRanking.rank(listOf(exact("a", 2, 1000.2), exact("b", 1, 1000.0))).rows.map { it.id })
+    }
+
+    @Test fun theWireConversionRoundTripsAndRefusesWhatDoesNotFit() {
+        val c = RaceCourse.BROKEN_2000
+        val p = RacePoint(123_456, 2, 250.0)
+        assertEquals(17_500, RaceWire.distanceDm(c, p))
+        assertEquals(p, RaceWire.point(c, 2, 17_500, 123_456))
+        assertEquals(RacePoint(5, 1, 0.0), RaceWire.point(c, 1, 10_000, 5), "the start of a leg")
+        assertEquals(null, RaceWire.point(c, 1, 9_999, 5), "before the leg")
+        assertEquals(null, RaceWire.point(c, 3, 0, 5), "no such leg")
+        assertEquals(10_000, RaceWire.hardDm(c, 10_000))
+        assertEquals(10_000, RaceWire.hardDm(c, 14_999), "the easy leg adds no hard metres")
+        assertEquals(10_001, RaceWire.hardDm(c, 15_001))
+    }
 }

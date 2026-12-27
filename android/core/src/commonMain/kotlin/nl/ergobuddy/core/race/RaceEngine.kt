@@ -19,6 +19,12 @@ object RaceConfig {
      */
     const val STALE_MS = 4_000L
 
+    /**
+     * In an easy leg the ordinary hold of a workout: easy paddling at 14 strokes a minute has 4.3 s between strokes and a WaterRower may report only
+     * every 2 s, which a hold of 4 s would cut (the boat would stutter). The easy leg costs no hard time either way.
+     */
+    const val EASY_STALE_MS = nl.ergobuddy.core.workout.StrokeFreshness.DEFAULT_STALE_MS
+
     /** No sample for this long (the Bluetooth link) counts in the result but is never a record. */
     const val SILENCE_MS = 5_000L
 
@@ -103,7 +109,10 @@ class RaceEngine(val course: RaceCourse, private val ghost: RaceTrack? = null) {
                 )
             },
         ),
-        EngineConfig(paced = true, waitForFirstStroke = false, staleMs = RaceConfig.STALE_MS),
+        EngineConfig(
+            paced = true, waitForFirstStroke = false, staleMs = RaceConfig.STALE_MS,
+            staleMsFor = { if (it.kind == BlockKind.FREE) RaceConfig.EASY_STALE_MS else RaceConfig.STALE_MS },
+        ),
     )
 
     /** This rower's own way along the course; send its latest point to the others, store its checkpoints. */

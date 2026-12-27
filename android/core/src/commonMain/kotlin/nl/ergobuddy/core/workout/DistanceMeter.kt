@@ -8,7 +8,7 @@ import kotlin.math.ceil
  * reports is never used. Each power value holds until the next one, for at most `holdMs` (a longer silence is a gap, not rowing) and never past
  * `freshUntilMs` (the machine keeps repeating the last value after the rower stopped, see [StrokeFreshness]).
  */
-class DistanceMeter(private val holdMs: Long = StrokeFreshness.DEFAULT_STALE_MS) {
+class DistanceMeter(var holdMs: Long = StrokeFreshness.DEFAULT_STALE_MS) {
     private var powerW = 0.0
     private var heldAtMs = 0L
 

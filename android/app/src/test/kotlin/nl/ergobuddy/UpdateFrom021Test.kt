@@ -7,6 +7,7 @@ import org.json.JSONObject
 import nl.ergobuddy.storage.ErgoDatabase
 import nl.ergobuddy.storage.Migrations
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,7 +17,7 @@ import org.robolectric.annotation.Config
 import java.io.File
 
 /**
- * Updating from the first tester version (0.2.1, database schema 3) to the current version (schema 5): a database with a row in EVERY table, as made from the exported
+ * Updating from the first tester version (0.2.1, database schema 3) to the current version (schema 6): a database with a row in EVERY table, as made from the exported
  * schema of version 3, is opened with the migrations of the app. Every row must still be there with its values, and the height may now be empty.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -58,14 +59,16 @@ class UpdateFrom021Test {
         assertEquals("the test covers every table of version 3", 13, tables.size)
         val db = Room.databaseBuilder(context, ErgoDatabase::class.java, name).addMigrations(*Migrations.ALL).build()
         try {
-            val sql = db.openHelper.writableDatabase // opening runs the migrations and Room checks the result against version 5
-            assertEquals(5, sql.version)
+            val sql = db.openHelper.writableDatabase // opening runs the migrations and Room checks the result against version 6
+            assertEquals(6, sql.version)
             for (table in tables) sql.query("SELECT COUNT(*) FROM `$table`").use { c -> c.moveToFirst(); assertEquals("rows in $table", 1, c.getInt(0)) }
             sql.query("SELECT name, birthYear, sex, weightKg, heightCm, maxHr, restHr, ftpW, ftpTestedAt, hrZoneMethod, powerZoneBounds, hrZoneBounds, onboardingDone FROM profile").use { c ->
                 c.moveToFirst()
                 assertEquals(listOf("Sanne", "1986", "VROUW", "78.5", "172", "185", "52", "200", "5", "KARVONEN", "[1,2]", "[3,4]", "1"), (0 until 13).map { c.getString(it) })
             }
             sql.query("SELECT workoutId, uuid FROM sessions").use { c -> c.moveToFirst(); assertEquals("v-sessions-workoutId", c.getString(0)) }
+            // version 6: the game column is there and empty for the session that was already stored
+            sql.query("SELECT game FROM sessions").use { c -> c.moveToFirst(); assertTrue("an old session has no game", c.isNull(0)) }
             sql.query("SELECT status FROM sync_account").use { c -> c.moveToFirst(); assertEquals("v-sync_account-status", c.getString(0)) }
             // the new freedom of version 4: no height
             sql.execSQL("UPDATE profile SET heightCm = NULL")
