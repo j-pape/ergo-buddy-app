@@ -114,17 +114,19 @@ internal fun DiveOthers(board: GameBoard?, spm: Int?, heartRate: Int?, splitSec:
         val s = minOf(maxWidth.value / 822f, maxHeight.value / 369f)
         val stageX = (maxWidth - (822 * s).dp) / 2
         val density = LocalDensity.current.density
-        val others = rowers.filter { !it.you && !it.gone && !it.out }
+        // only the five nearest in the standing are drawn, with their initials: twenty submarines would be a mess
+        val mine = rowers.firstOrNull { it.you }?.score ?: 0
+        val others = rowers.filter { !it.you && !it.gone && !it.out }.sortedBy { kotlin.math.abs(it.score - mine) }.take(5)
         Canvas(Modifier.fillMaxSize()) {
             val u = s * density
             val ox = stageX.toPx()
             for ((i, r) in others.withIndex()) {
-                val x = 60f + (i % 6) * 17f
+                val x = 84f + (i % 5) * 20f
                 drawSub(this, ox + x * u, yOf(r.value.coerceIn(0, 100).toFloat()) * u, u * 0.55f, Ghosts, 0.6f)
             }
         }
         for ((i, r) in others.withIndex()) {
-            val x = 60f + (i % 6) * 17f
+            val x = 84f + (i % 5) * 20f
             val y = yOf(r.value.coerceIn(0, 100).toFloat())
             Box(Modifier.offset(stageX + ((x + 12f) * s).dp, ((y - 22f) * s).dp).clip(RoundedCornerShape(50)).background(Color(0xCCFFFFFF)).padding(horizontal = (4 * s).dp)) {
                 GameText(r.letters.orEmpty(), 9f, s, weight = FontWeight.Bold)
@@ -132,7 +134,7 @@ internal fun DiveOthers(board: GameBoard?, spm: Int?, heartRate: Int?, splitSec:
         }
         val lines = boardLines(rowers, { -it.score.toLong() }) { thousands(it.score) }
         Column(
-            Modifier.offset(stageX + (598 * s).dp, (58 * s).dp).width((216 * s).dp).height((296 * s).dp).shadow((3 * s).dp, RoundedCornerShape((18 * s).dp)).clip(RoundedCornerShape((18 * s).dp))
+            Modifier.offset(stageX + (598 * s).dp, (58 * s).dp).width((216 * s).dp).height((308 * s).dp).shadow((3 * s).dp, RoundedCornerShape((18 * s).dp)).clip(RoundedCornerShape((18 * s).dp))
                 .background(Color.White).padding(horizontal = (10 * s).dp, vertical = (8 * s).dp),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {

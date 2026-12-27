@@ -101,12 +101,13 @@ class SoloGameViewModel(
     private val onTick: ((elapsedMs: Long, run: GameRun, effort: Effort) -> Unit)? = null,
     private val onEnd: ((GameOutcome) -> Unit)? = null,
     option: String? = null,
+    seed: Long? = null,
 ) : ViewModel() {
     private val spec = def.spec
     private val historyNow = history
 
     /** The engine of this run; the scene reads it. */
-    val run: GameRun = build.create(GameStart(ftp, history, option))
+    val run: GameRun = build.create(GameStart(ftp, history, option, seed))
     private val meter = EffortMeter(ftp, def.smoothing)
     private val recorder = GameRecorder()
     private val freshness = StrokeFreshness()

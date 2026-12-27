@@ -53,7 +53,11 @@ data class StrokeEffort(val timeMs: Long, val watts: Int, val percent: Double)
  * The effort of the moment: [percent] is the smoothed effort of the last strokes as a percentage of the own FTP, null when there is no data (no stroke yet,
  * or none for [EffortMeter.staleMs]). [watts] is the same effort in watts (for the split on the screen), [lastStrokePercent] the latest stroke alone.
  */
-data class Effort(val percent: Double?, val watts: Double?, val lastStrokePercent: Double?, val strokes: Int, val estimatedFtp: Boolean) {
+data class Effort(
+    val percent: Double?, val watts: Double?, val lastStrokePercent: Double?, val strokes: Int, val estimatedFtp: Boolean,
+    /** How long ago the latest stroke was credited, on the clock of the samples; null without data. A game that works with single strokes places it in time with this. */
+    val lastStrokeAgoMs: Long? = null,
+) {
     /** What a game steers by: no data counts as no effort (a game that rewards rest then lets the rower rest, one that rewards work gives nothing). */
     val percentOrZero: Double get() = percent ?: 0.0
     val hasData: Boolean get() = percent != null
@@ -113,7 +117,7 @@ class EffortMeter(
         val s = smooth
         val stale = s == null || nowMs - lastStrokeMs > staleMs
         return if (stale) Effort(null, null, null, strokes, ftp.estimated)
-        else Effort(s, s!! * ftp.watts / 100.0, lastPercent, strokes, ftp.estimated)
+        else Effort(s, s!! * ftp.watts / 100.0, lastPercent, strokes, ftp.estimated, nowMs - lastStrokeMs)
     }
 
     /** Forgets everything (a new game on the same meter). */

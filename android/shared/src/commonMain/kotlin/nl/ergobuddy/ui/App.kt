@@ -428,7 +428,11 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupDiveRoute(vm, host, controller, profile, s.run)
         }
-        is Screen.GroupCommand -> LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } // Commando of a group comes with its own branch
+        is Screen.GroupCommand -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupCommandRoute(vm, host, controller, profile, s.run)
+        }
         is Screen.GroupKnockout -> {
             val controller = host.groups
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }

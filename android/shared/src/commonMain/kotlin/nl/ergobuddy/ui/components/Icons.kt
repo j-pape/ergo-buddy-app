@@ -100,9 +100,9 @@ private fun DrawScope.draw(g: Glyph, c: Color) {
 }
 
 /**
- * The app mark: logo 13i (rower on an ergometer, cream tile, orange accent), drawn from the same coordinates as the
- * SVG (viewBox 108, scaled .94 around the middle). The thin orange line of the chain is left out: at 26 dp it would be half a dp wide. A thin edge keeps
- * the cream tile visible on the cream page and on white cards.
+ * The app mark: the rower in the middle of the drive on its ergometer, facing left, on a cream tile with an orange accent. The shapes are those of
+ * the master files (viewBox 108, scaled around the middle). The thin chain is only drawn from 40 dp: below that it would be half a dp wide.
+ * A thin edge keeps the cream tile visible on the cream page and on white cards.
  */
 @Composable
 fun AppMark(size: Dp = 34.dp, modifier: Modifier = Modifier) {
@@ -111,20 +111,21 @@ fun AppMark(size: Dp = 34.dp, modifier: Modifier = Modifier) {
     val orange = Palette.zones[3]
     Canvas(modifier.size(size).clip(shape).background(Palette.bg, shape).border(1.dp, ink.copy(alpha = 0.18f), shape)) {
         val k = this.size.minDimension / 108f
-        // the SVG's own transform: translate(54 54) scale(.94) translate(-53.75 -55)
-        fun pt(x: Float, y: Float) = Offset((54f + 0.94f * (x - 53.75f)) * k, (54f + 0.94f * (y - 55f)) * k)
-        fun sw(w: Float) = w * 0.94f * k
+        // the SVG's own transform: translate(54 54) scale(.9283) translate(-53.75 -54.35)
+        fun pt(x: Float, y: Float) = Offset((54f + 0.9283f * (x - 53.75f)) * k, (54f + 0.9283f * (y - 54.35f)) * k)
+        fun sw(w: Float) = w * 0.9283f * k
         fun poly(color: Color, width: Float, vararg p: Pair<Float, Float>) {
             val path = Path().apply { moveTo(pt(p[0].first, p[0].second).x, pt(p[0].first, p[0].second).y); for (i in 1 until p.size) lineTo(pt(p[i].first, p[i].second).x, pt(p[i].first, p[i].second).y) }
             drawPath(path, color, style = Stroke(sw(width), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
-        poly(ink, 5f, 24f to 78f, 86f to 78f)
+        poly(ink, 5f, 24f to 79f, 86f to 79f)
         drawCircle(ink, sw(10f), pt(29f, 66f))
-        drawRoundRect(ink, pt(54f, 70f), Size(sw(16f), sw(5f)), CornerRadius(sw(2.5f)))
-        poly(ink, 6f, 62f to 68f, 50f to 67f, 38f to 66f)
-        poly(ink, 6.5f, 62f to 68f, 67f to 48f)
-        poly(ink, 5f, 67f to 48f, 61f to 57f, 52f to 54f)
-        poly(orange, 4.5f, 52f to 50f, 52f to 58f)
-        drawCircle(orange, sw(7.5f), pt(69f, 37f))
+        drawRoundRect(ink, pt(58f, 71f), Size(sw(16f), sw(5f)), CornerRadius(sw(2.5f)))
+        poly(ink, 6f, 66f to 69f, 50f to 61f, 39f to 69f)
+        poly(ink, 7f, 66f to 69f, 70f to 47f)
+        poly(ink, 5f, 69f to 49f, 49f to 53f)
+        if (size >= 40.dp) poly(orange, 2.5f, 37f to 61f, 49f to 53f)
+        poly(orange, 4.5f, 49f to 49f, 49f to 57f)
+        drawCircle(orange, sw(7.8f), pt(72f, 35f))
     }
 }

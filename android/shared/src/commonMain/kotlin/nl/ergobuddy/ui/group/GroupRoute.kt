@@ -66,6 +66,9 @@ fun GroupRoute(
             GroupChoice("dive-${it.id}", "${stringResource(Res.string.gnew_dive_title)} ${stringResource(if (it.id == "cave") Res.string.dive_route_cave else Res.string.dive_route_reef)}", 0, GroupWorkoutRef.Game("dive", route = it.id))
         }
     } else emptyList()
+    val command = if ("command" in games && host.raceEnabled) {
+        listOf(GroupChoice("command", stringResource(Res.string.gnew_command_title), 0, GroupWorkoutRef.Game("command")))
+    } else emptyList()
     val tug = if ("tug" in games && host.raceEnabled) {
         listOf(GroupChoice("tug", stringResource(Res.string.gnew_tug_title), 0, GroupWorkoutRef.Game("tug")))
     } else emptyList()
@@ -83,7 +86,7 @@ fun GroupRoute(
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + slingshot + climb + bingo + dive + tug + knockout + workouts,
+        choices = races + slingshot + climb + bingo + dive + tug + command + knockout + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
@@ -133,6 +136,8 @@ fun GroupRoute(
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
     val diving = game is nl.ergobuddy.core.group.Game.Dive && lobby?.startsInSec != null
     LaunchedEffect(diving) { if (diving) vm.openGroupDive() }
+    val commanding = game == nl.ergobuddy.core.group.Game.Command && lobby?.startsInSec != null
+    LaunchedEffect(commanding) { if (commanding) vm.openGroupCommand() }
     val tugging = game == nl.ergobuddy.core.group.Game.Tug && lobby?.startsInSec != null
     LaunchedEffect(tugging) { if (tugging) vm.openGroupTug() }
     val falling = game is nl.ergobuddy.core.group.Game.Knockout && lobby?.startsInSec != null
