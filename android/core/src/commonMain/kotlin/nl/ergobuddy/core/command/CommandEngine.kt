@@ -55,6 +55,10 @@ data class CommandState(
     /** The verdict on the last call, for the reaction; null before the first. */
     val last: CommandJudgment?,
     val out: Boolean,
+    /** The strokes that were judged so far for the call that is on (the one to think about not included). */
+    val strokesUsed: Int = 0,
+    /** The number of strokes the call that is on allows to react in; 0 without a call. */
+    val strokesAllowed: Int = 0,
 )
 
 /** What one sample or tick did. [judgment] is set when a call ended. */
@@ -247,7 +251,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
         val r = run
         return CommandState(
             phase, r?.call, r?.let { (if (it.thought) 0 else 1) + (it.window - it.strokesAfterThink).coerceAtLeast(0) } ?: 0, rate, power, r?.baseline, good, last,
-            phase == CommandPhase.OVER && last?.out == true,
+            phase == CommandPhase.OVER && last?.out == true, r?.judged?.size ?: 0, r?.window ?: 0,
         )
     }
 
