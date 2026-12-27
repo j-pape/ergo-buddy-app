@@ -75,6 +75,10 @@ class RaceViewModelTest : ViewModelTestBase() {
         try {
             advanceTimeBy(5_000)
             assertEquals(RacePhase.RACING, vm.ui.value.phase)
+            // nobody to race against: no ghost in the state, so no second lane
+            assertEquals(false, vm.ui.value.ghostPresent)
+            assertNull(vm.ui.value.race.ghostCourseMetres)
+            assertNull(vm.ui.value.race.ghostGap)
             vm.stop()
             val result = assertNotNull(vm.ui.value.result)
             assertEquals(false, result.game.complete)
