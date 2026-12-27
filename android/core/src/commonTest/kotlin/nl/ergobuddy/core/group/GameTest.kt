@@ -103,7 +103,7 @@ class GameTest {
         session.start(2_000)
         val start = session.startAtMs!!
         for ((id, points) in listOf("c" to 500, "b" to 500, "d" to 900)) {
-            session.receive(MemberId(id), GroupMessage.Round(2, 0, points, 0, final = true), start + 31_000)
+            session.receive(MemberId(id), GroupMessage.Round(start + 30_000, 0, points, 0, final = true), start + 31_000)
         }
         game.report(0, 100, 0, over = true)
         session.tick(start + 31_000)

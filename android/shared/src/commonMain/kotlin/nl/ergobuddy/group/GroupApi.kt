@@ -7,8 +7,8 @@ sealed interface GroupWorkoutRef {
     /** [json] is a document of contracts/workout.schema.json; [libraryId] is set when the server says it is one of the library. */
     data class Document(val json: String, val libraryId: String? = null) : GroupWorkoutRef
 
-    /** A game instead of a workout: [type] with a [course] (race) or a [level] (Bingo). */
-    data class Game(val type: String, val course: String? = null, val level: String? = null) : GroupWorkoutRef
+    /** A game instead of a workout: [type] with a [course] (race), a [level] (Bingo), a [route] (Schatduiken) or a [measure] (Afvalrace). */
+    data class Game(val type: String, val course: String? = null, val level: String? = null, val route: String? = null, val measure: String? = null) : GroupWorkoutRef
 }
 
 /** A place in a group: what the relay needs, and who is who. */

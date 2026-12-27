@@ -15,7 +15,12 @@
     {"name": "place in a race", "hex": "01090b00b960f4a10f00", "message": {"type": "progress", "seq": 11, "leg": 0, "distanceDm": 12345, "elapsedMs": 250100, "final": false}},
     {"name": "finished leg, the furthest and latest there is", "hex": "01090c07a08d0680f4ee0601", "message": {"type": "progress", "seq": 12, "leg": 7, "distanceDm": 100000, "elapsedMs": 14400000, "final": true}},
     {"name": "running points of a bingo round", "hex": "010a0d00060300", "message": {"type": "round", "seq": 13, "round": 0, "points": 6, "streak": 3, "final": false}},
-    {"name": "finished round, the highest there is", "hex": "010a0e0fc0843de80701", "message": {"type": "round", "seq": 14, "round": 15, "points": 1000000, "streak": 1000, "final": true}}
+    {"name": "finished round, the highest there is", "hex": "010a0e0fc0843de80701", "message": {"type": "round", "seq": 14, "round": 15, "points": 1000000, "streak": 1000, "final": true}},
+    {"name": "a live figure", "hex": "010b0f577800", "message": {"type": "live", "seq": 15, "value": 87, "score": 120, "out": false, "final": false}},
+    {"name": "the last live figure of someone who is out, the highest there is", "hex": "010b10a08d06c0843d03", "message": {"type": "live", "seq": 16, "value": 100000, "score": 1000000, "out": true, "final": true}},
+    {"name": "a decision about a team", "hex": "010c11000100", "message": {"type": "verdict", "seq": 17, "step": 0, "value": 1, "target": null}},
+    {"name": "a decision about a player, the highest there is", "hex": "010c1263e8070661315f422d32", "message": {"type": "verdict", "seq": 18, "step": 99, "value": 1000, "target": "a1_B-2"}},
+    {"name": "team", "hex": "010d130661315f422d3201", "message": {"type": "team", "seq": 19, "target": "a1_B-2", "team": 1}}
   ],
   "invalid": [
     {"name": "empty", "hex": ""},
@@ -46,6 +51,13 @@
     {"name": "more points than there are", "hex": "010a0100c1843d0001"},
     {"name": "a longer run than there is", "hex": "010a010000e90701"},
     {"name": "a round that is neither over nor not", "hex": "010a0100000002"},
+    {"name": "a live figure too high", "hex": "010b01a18d060000"},
+    {"name": "a live score too high", "hex": "010b0100c1843d00"},
+    {"name": "live flags that do not exist", "hex": "010b01000004"},
+    {"name": "a step too many", "hex": "010c01640000"},
+    {"name": "a verdict value too high", "hex": "010c0100e90700"},
+    {"name": "a verdict about no member id", "hex": "010c010000012f"},
+    {"name": "a third team", "hex": "010d01016102"},
     {"name": "number without an end", "hex": "0106808080808080808080808080"}
   ]
 }

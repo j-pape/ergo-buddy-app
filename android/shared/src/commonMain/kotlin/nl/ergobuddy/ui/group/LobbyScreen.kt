@@ -159,7 +159,7 @@ private fun WorkoutHead(lobby: Lobby, context: GroupContext) {
     val game = lobby.preview?.game
     if (game != null) {
         val texts = gameTexts(game)
-        Txt(texts.winner, 15, color = Palette.good)
+        if (texts.winner.isNotEmpty()) Txt(texts.winner, 15, color = Palette.good)
         Txt(texts.rules, 14, maxLines = 3)
         Muted(stringResource(Res.string.grace_machines), size = 13)
     } else {

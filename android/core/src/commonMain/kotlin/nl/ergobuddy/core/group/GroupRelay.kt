@@ -22,6 +22,8 @@ class GroupRelay(private val starter: MemberId) {
     private val allowances = HashMap<MemberId, Allowance>()
     /** The kept places and points that are not the end of a leg or round, with when they came; repeated only once no newer one follows. */
     private val passing = HashMap<Key, Long>()
+    /** The sequence number of the newest start: what a game sent before it belongs to the game before. */
+    private var floor = 0L
 
     /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
     fun join(id: MemberId): List<Delivery>? {
@@ -30,7 +32,7 @@ class GroupRelay(private val starter: MemberId) {
         members += id
         // A starter who comes back (also with a new app process) gets the letters they gave out, and gets them first: before anybody's presence, so
         // that nobody is given other letters.
-        val own = retained.filterKeys { it.from == id && it.type == "letters" }
+        val own = retained.filterKeys { it.from == id && (it.type == "letters" || it.type == "team" || it.type == "verdict") }
         val others = retained.filterKeys { it.from != id }
         return (own.entries + others.entries).map { (key, value) -> Delivery(id, key.from, value.second) }
     }
@@ -65,6 +67,23 @@ class GroupRelay(private val starter: MemberId) {
                 seq = message.seq
                 if (!message.final && !passesOn(key, nowMs)) return emptyList()
             }
+            is GroupMessage.Live -> {
+                key = Key(from, "live", "")
+                seq = message.seq
+                if (!message.final && !passesOn(key, nowMs)) return emptyList()
+            }
+            is GroupMessage.Verdict -> {
+                // whoever is first decides it; kept under the starter's id so that it survives whoever sent it
+                key = Key(starter, "verdict", message.step.toString())
+                seq = message.seq
+                if (key in retained) return emptyList()
+            }
+            is GroupMessage.Team -> {
+                if (from != starter) return emptyList()
+                key = Key(from, "team", message.target.value)
+                seq = message.seq
+                if (key !in retained && retained.keys.count { it.type == "team" } >= GroupConfig.MAX_LETTERS) return emptyList()
+            }
             is GroupMessage.Start -> {
                 if (from != starter) return emptyList()
                 key = Key(from, "start", "")
@@ -93,8 +112,16 @@ class GroupRelay(private val starter: MemberId) {
         }
         val known = retained[key]
         if (known != null && seq <= known.first) return emptyList()
+        // what belongs to a game before the newest start is of no use any more
+        if (message.ofAGame && seq < floor) return emptyList()
+        if (message is GroupMessage.Start && message.startAtMs != null) {
+            floor = seq
+            val old = retained.filter { (key, value) -> key.type in OF_A_GAME && value.first < seq }.keys.toList()
+            old.forEach { retained.remove(it); passing.remove(it) }
+        }
         retained[key] = seq to bytes
-        val onTheWay = message is GroupMessage.Progress && !message.final || message is GroupMessage.Round && !message.final
+        val onTheWay = message is GroupMessage.Progress && !message.final || message is GroupMessage.Round && !message.final ||
+            message is GroupMessage.Live && !message.final
         if (onTheWay) passing[key] = nowMs else passing -= key
         val out = members.filter { it != from }.map { Delivery(it, from, bytes) }.toMutableList()
         if (message is GroupMessage.Remove) {
@@ -139,7 +166,12 @@ class GroupRelay(private val starter: MemberId) {
         return true
     }
 
+    private val GroupMessage.ofAGame: Boolean
+        get() = this is GroupMessage.Score || this is GroupMessage.Progress || this is GroupMessage.Round || this is GroupMessage.Live ||
+            this is GroupMessage.Verdict || this is GroupMessage.End
+
     private companion object {
         const val REPEATS_PER_HEARTBEAT = 8
+        val OF_A_GAME = setOf("score", "progress", "round", "live", "verdict", "end")
     }
 }
