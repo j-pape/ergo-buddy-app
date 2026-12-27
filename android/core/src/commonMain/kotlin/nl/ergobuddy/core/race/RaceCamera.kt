@@ -10,7 +10,7 @@ import kotlin.math.min
 object RaceCamera {
     const val WIDTH_M = 230.0
     const val MAX_WIDTH_M = 600.0
-    private const val MARGIN_START_M = 12.0
+    private const val MARGIN_START_M = 45.0
     private const val MARGIN_END_M = 25.0
 
     /** [lo] and [hi] in course metres. */

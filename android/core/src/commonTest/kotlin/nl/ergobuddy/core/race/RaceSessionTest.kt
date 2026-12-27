@@ -104,7 +104,7 @@ class RaceSessionTest {
         assertTrue(w.lo < 1200 && w.hi > 1210)
         // a short race shows all of it
         val short = RaceCamera.window(listOf(10.0), 500)
-        assertTrue(short.lo <= 0 && short.hi >= 200)
+        assertTrue(short.lo <= 0 && short.hi >= 180)
         // at the end the window stops at the finish with room to spare
         val end = RaceCamera.window(listOf(1990.0, 1985.0), 2000)
         assertTrue(end.hi <= 2025.0 + 1e-9 && end.hi >= 2000)

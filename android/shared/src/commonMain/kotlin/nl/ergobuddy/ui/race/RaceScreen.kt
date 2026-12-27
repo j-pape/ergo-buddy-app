@@ -59,7 +59,10 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** One boat on the water: [courseMetres] is where its bow is along the course. */
+/**
+ * One boat on the water: [courseMetres] is where its bow is along the course. In the standing of a broken 2k ([behindS] not null) the lane shows how many
+ * seconds it is behind the fastest on the hard metres instead (0 = the fastest). [sub] is a second line under the name ("9 m te gaan", "+2 s").
+ */
 data class RaceLane(
     val key: String,
     val label: String,
@@ -67,7 +70,12 @@ data class RaceLane(
     val you: Boolean = false,
     val ghost: Boolean = false,
     val colour: Color = Palette.ink,
+    val sub: String? = null,
+    val behindS: Double? = null,
 )
+
+/** The colours of the other boats in a group. */
+val RaceBoatColours = listOf(Color(0xFFFF9A4A), Color(0xFFB58CF0), Color(0xFF6FB7FF), Color(0xFF4FD6A6), Color(0xFFF58FB5), Color(0xFFFFD24D), Color(0xFF9AA5F5), Color(0xFF8FD35C))
 
 private val Sprint = Color(0xFFFFF3D3)
 private val EasyBg = Color(0xFFE9E5F6)
@@ -195,29 +203,32 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
     T(kickerText(ui), 17f, s, weight = FontWeight.Bold, color = Palette.subtle)
     if (ui.phase != RacePhase.RACING && mood != Mood.FINISH) return
     val gap = r.ghostGap
+    val target = ui.opponent.kind == RaceOpponent.TARGET
     if (ui.ghostPresent && gap != null) {
         val ahead = (gap.seconds ?: 0.0) >= 0
-        val useSeconds = ui.course.isBroken && mood == Mood.EASY || mood == Mood.FINISH
+        // a broken 2k after the first hard part, and the finish: the standing is the time on the hard metres, in seconds
+        val useSeconds = (ui.course.isBroken && r.leg >= 1) || mood == Mood.FINISH
         if (useSeconds && gap.seconds != null) {
             val tenths = (abs(gap.seconds!!) * 10).roundToInt()
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 T("${tenths / 10},${tenths % 10}", 42f, s, weight = FontWeight.Bold)
-                T(stringResource(if (ahead) Res.string.race_secs_ahead else Res.string.race_secs_behind), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
+                T(stringResource(if (ahead) (if (target) Res.string.race_secs_ahead_target else Res.string.race_secs_ahead) else (if (target) Res.string.race_secs_behind_target else Res.string.race_secs_behind)), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
+            }
+            if (ui.course.isBroken && mood != Mood.FINISH) {
+                if (mood == Mood.EASY) Pill(stringResource(Res.string.race_hard_only), s) else T(stringResource(Res.string.race_hard_standing), 12f, s, color = Palette.subtle)
             }
         } else if (gap.metres != null) {
-            val m = abs(gap.metres!!)
-            val shown = if (m < 10) (m * 10).roundToInt().let { "${it / 10},${it % 10}" } else "${m.roundToInt()}"
+            val m = abs(gap.metres!!).roundToInt()
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                T(shown, 42f, s, weight = FontWeight.Bold)
+                T("$m", 42f, s, weight = FontWeight.Bold)
                 T("m", 20f, s, Modifier.padding(bottom = (5 * s).dp), FontWeight.Bold)
-                T(stringResource(if (ahead) Res.string.race_ahead_ghost else Res.string.race_behind_ghost), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
+                T(stringResource(if (ahead) (if (target) Res.string.race_ahead_target else Res.string.race_ahead_ghost) else (if (target) Res.string.race_behind_target else Res.string.race_behind_ghost)), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
             }
-        }
-        if (mood == Mood.EASY) Pill(stringResource(Res.string.race_hard_only), s)
-        else if (mood != Mood.FINISH) ui.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
-            val tenths = (abs(t) * 10).roundToInt()
-            val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
-            T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+            ui.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
+                val tenths = (abs(t) * 10).roundToInt()
+                val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
+                T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+            }
         }
     } else if (!ui.ghostPresent && mood != Mood.FINISH) {
         r.projectedScoredMs?.let {
@@ -245,54 +256,109 @@ private fun Pill(text: String, s: Float) {
 
 // ---- the water
 
-/** The boats on their lanes, with the metre marks under them and the finish (and start) line where they are in view. */
+private const val MAX_LANES = 8
+
+/** What is drawn: a lane, or a row of dots for the boats in between that do not get a lane of their own. */
+private sealed interface LaneRow {
+    data class OneLane(val lane: RaceLane) : LaneRow
+    data class Dots(val lanes: List<RaceLane>) : LaneRow
+}
+
+/** With more than [MAX_LANES] boats: the leader (first), you, two neighbours on each side and the last get a lane; the rest are dots in between. */
+private fun rowsFor(lanes: List<RaceLane>): List<LaneRow> {
+    if (lanes.size <= MAX_LANES) return lanes.map { LaneRow.OneLane(it) }
+    val me = lanes.indexOfFirst { it.you }.coerceAtLeast(0)
+    val keep = (setOf(0, lanes.lastIndex) + (me - 2..me + 2).filter { it in lanes.indices }).sorted()
+    val rows = ArrayList<LaneRow>()
+    for ((i, k) in keep.withIndex()) {
+        if (i > 0 && k - keep[i - 1] > 1) rows += LaneRow.Dots(lanes.subList(keep[i - 1] + 1, k))
+        rows += LaneRow.OneLane(lanes[k])
+    }
+    return rows
+}
+
+/** The boats on their lanes, with the metre marks (or the seconds behind) under them and the finish and start line where they are in view. */
 @Composable
 private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, modifier: Modifier) {
     val course = ui.course
     val total = course.totalMetres
-    val window = RaceCamera.window(lanes.map { it.courseMetres }, total)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
-        val tickHeight = 22f * s
-        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val laneH = ((maxHeight.value - tickHeight - 4 * s * (lanes.size - 1)) / lanes.size.coerceAtLeast(1)).coerceIn(26f * s, 70f * s)
-            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy((4 * s).dp)) {
-                for (lane in lanes) Lane(lane, window, total, laneH, s, ui.phase == RacePhase.COUNTDOWN)
-                Axis(window, total, s, Modifier.weight(1f))
+    val timeMode = lanes.any { it.behindS != null }
+    val window = if (timeMode) {
+        val span = (ceil((lanes.maxOf { it.behindS ?: 0.0 } * 1.25 + 1) / 5) * 5).coerceAtLeast(10.0)
+        RaceCamera.Window(-span, 1.0)
+    } else RaceCamera.window(lanes.map { it.courseMetres }, total)
+    val rows = rowsFor(lanes)
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val axisH = 24f * s
+        val dotsRows = rows.count { it is LaneRow.Dots }
+        val laneRows = rows.size - dotsRows
+        val dotsH = 12f * s
+        val gap = 4f * s
+        val avail = maxHeight.value - axisH - gap * (rows.size) - dotsRows * dotsH
+        val cap = if (laneRows == 1) 150f * s else 104f * s
+        val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(34f * s, cap)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap.dp)) {
+            for (row in rows) when (row) {
+                is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1)
+                is LaneRow.Dots -> DotsRow(row.lanes, window, total, dotsH, s, timeMode)
             }
+            Axis(window, total, s, timeMode, Modifier.weight(1f))
         }
     }
 }
 
+private const val LABEL_FRACTION = 0.16f
+
 @Composable
-private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, countdown: Boolean) {
+private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean, alone: Boolean) {
     val shape = RoundedCornerShape((14 * s).dp)
     val label = lane.label
     Box(
         Modifier.fillMaxWidth().height(height.dp).clip(shape).background(if (lane.you) Color.White else Water)
-            .then(if (lane.you) Modifier.border((2 * s).dp, Palette.accent, shape) else Modifier).semantics { contentDescription = label },
+            .then(if (lane.you) Modifier.border((2.5 * s).dp, Palette.accent, shape) else Modifier).semantics { contentDescription = label },
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val labelW = size.width * 0.14f
-            val left = labelW
+            val left = size.width * LABEL_FRACTION
             val width = size.width - left
             fun x(m: Double): Float = left + ((m - window.lo) / window.width).toFloat() * width
-            // water: a wave line under the boat
-            if (!lane.you) {
-                val p = Path()
-                val y = size.height * 0.82f
-                var px = left
-                p.moveTo(px, y)
-                while (px < size.width) { p.relativeCubicTo(size.width * 0.03f, -size.height * 0.1f, size.width * 0.06f, size.height * 0.1f, size.width * 0.09f, 0f); px += size.width * 0.09f }
-                drawPath(p, WaterLine, style = Stroke(width = 1.4f * density))
+            if (!lane.you) wave(left, size.width, size.height * 0.84f)
+            if (!timeMode) {
+                val finishX = x(total.toDouble())
+                if (finishX in left..size.width) chequered(finishX, size.height)
+                val startX = x(0.0)
+                if (startX in left..size.width) drawLine(Palette.ink, Offset(startX, 0f), Offset(startX, size.height), strokeWidth = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * density, 5f * density)))
             }
-            // the finish and the start line
-            val finishX = x(total.toDouble())
-            if (finishX in left..size.width) chequered(finishX, size.height)
-            val startX = x(0.0)
-            if (startX in left..size.width) drawLine(Palette.ink, Offset(startX, 0f), Offset(startX, size.height), strokeWidth = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * density, 5f * density)))
-            boat(x(lane.courseMetres), size.height / 2, size.height * 0.62f, lane)
+            val pos = if (timeMode) -(lane.behindS ?: 0.0) else lane.courseMetres
+            val hull = minOf(size.height * (if (alone) 0.3f else 0.4f), 22f * density * (if (alone) 1.5f else 1f))
+            boat(x(pos), size.height / 2, hull, lane)
         }
-        T(label, 15f, s, Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp), FontWeight.Bold, if (lane.ghost) Palette.subtle else Palette.ink)
+        Column(Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp)) {
+            val tight = height < 58f * s
+            T(label, if (tight) 13f else 15f, s, weight = FontWeight.Bold, color = if (lane.ghost) Palette.subtle else Palette.ink)
+            lane.sub?.let { T(it, if (tight) 10f else 11f, s, weight = FontWeight.Medium, color = Palette.subtle) }
+        }
+    }
+}
+
+private fun DrawScope.wave(from: Float, to: Float, y: Float) {
+    val p = Path()
+    var px = from
+    p.moveTo(px, y)
+    val w = (to - from) * 0.08f
+    while (px < to) { p.relativeCubicTo(w * 0.33f, -size.height * 0.07f, w * 0.66f, size.height * 0.07f, w, 0f); px += w }
+    drawPath(p, WaterLine, style = Stroke(width = 1.4f * density))
+}
+
+@Composable
+private fun DotsRow(lanes: List<RaceLane>, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean) {
+    Canvas(Modifier.fillMaxWidth().height(height.dp)) {
+        val left = size.width * LABEL_FRACTION
+        val width = size.width - left
+        for (l in lanes) {
+            val pos = if (timeMode) -(l.behindS ?: 0.0) else l.courseMetres
+            val x = left + ((pos - window.lo) / window.width).toFloat() * width
+            drawCircle(l.colour, 3.2f * density * s.coerceAtLeast(0.8f), Offset(x.coerceIn(left, size.width), size.height / 2))
+        }
     }
 }
 
@@ -304,56 +370,81 @@ private fun DrawScope.chequered(x: Float, h: Float) {
     }
 }
 
-/** A boat from above with its bow at [bowX]: hull, rower, oars; the ghost is dashed. */
+/**
+ * A single scull from above with its bow at [bowX]: a long slim hull, the rower, and two oars that start at the boat (an arm to the outrigger, then the
+ * blade). The ghost is dashed. [h] is the width of the hull.
+ */
 private fun DrawScope.boat(bowX: Float, cy: Float, h: Float, lane: RaceLane) {
-    val len = h * 3.6f
+    val len = h * 4.9f
     val x0 = bowX - len
     val hull = Path().apply {
         moveTo(x0, cy)
-        cubicTo(x0 + len * 0.25f, cy - h * 0.5f, x0 + len * 0.75f, cy - h * 0.5f, bowX, cy)
-        cubicTo(x0 + len * 0.75f, cy + h * 0.5f, x0 + len * 0.25f, cy + h * 0.5f, x0, cy)
+        cubicTo(x0 + len * 0.2f, cy - h * 0.5f, x0 + len * 0.78f, cy - h * 0.5f, bowX, cy)
+        cubicTo(x0 + len * 0.78f, cy + h * 0.5f, x0 + len * 0.2f, cy + h * 0.5f, x0, cy)
         close()
     }
+    val ink = Palette.ink
+    val oar = if (lane.ghost) Color(0xFFB9B4CF) else OarColour
+    // the oars: an arm from the boat out and back, the blade across its end
+    val ox = x0 + len * 0.47f
+    for (side in listOf(-1f, 1f)) {
+        val from = Offset(ox + h * 0.12f, cy + side * h * 0.4f)
+        val to = Offset(ox - h * 0.25f, cy + side * h * 1.05f)
+        drawLine(ink, from, to, strokeWidth = 1.6f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(oar, Offset(to.x - h * 0.4f, to.y), Offset(to.x + h * 0.45f, to.y), strokeWidth = 3.8f * density * (h / (22f * density)).coerceIn(0.6f, 1.4f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
     if (lane.ghost) {
-        drawPath(hull, Color(0xFFCFC8E4))
-        drawPath(hull, Palette.ink, style = Stroke(width = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * density, 3f * density))))
+        drawPath(hull, Color(0xFFCFCADE))
+        drawPath(hull, ink, style = Stroke(width = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * density, 3f * density))))
     } else {
         drawPath(hull, lane.colour)
-        if (lane.you) drawPath(hull, Palette.accent, style = Stroke(width = 2f * density))
+        drawPath(hull, if (lane.you) Palette.accent else ink, style = Stroke(width = (if (lane.you) 2.4f else 1.6f) * density))
     }
-    // oars
-    val ox = x0 + len * 0.45f
-    for (side in listOf(-1f, 1f)) drawRoundRect(if (lane.ghost) Color(0xFFBDB5D6) else OarColour, Offset(ox - h * 0.2f, cy + side * h * 0.62f - h * 0.07f), Size(h * 0.4f, h * 0.14f), CornerRadius(h * 0.07f))
-    // the rower
-    drawCircle(Color.White, h * 0.15f, Offset(x0 + len * 0.55f, cy))
-    drawCircle(Palette.ink, h * 0.15f, Offset(x0 + len * 0.55f, cy), style = Stroke(width = 1.4f * density))
-    // speed chevrons behind the stern
+    val rx = x0 + len * 0.52f
+    drawCircle(Color(0xFFFFF1DE), h * 0.27f, Offset(rx, cy))
+    drawCircle(ink, h * 0.27f, Offset(rx, cy), style = Stroke(width = 1.3f * density))
     if (!lane.ghost) {
-        val cx = x0 - h * 0.5f
         for (i in 0..1) {
-            val p = Path().apply { moveTo(cx - i * h * 0.3f, cy - h * 0.3f); lineTo(cx - i * h * 0.3f + h * 0.25f, cy); lineTo(cx - i * h * 0.3f, cy + h * 0.3f) }
-            drawPath(p, ChevronBlue, style = Stroke(width = 1.6f * density))
+            val cx = x0 - h * 0.45f - i * h * 0.5f
+            val p = Path().apply { moveTo(cx, cy - h * 0.5f); lineTo(cx + h * 0.45f, cy); lineTo(cx, cy + h * 0.5f) }
+            drawPath(p, ChevronBlue, style = Stroke(width = 1.8f * density), alpha = if (i == 0) 0.95f else 0.55f)
         }
     }
 }
 
 @Composable
-private fun Axis(window: RaceCamera.Window, total: Int, s: Float, modifier: Modifier) {
-    val every = RaceCamera.tickEvery(window)
+private fun Axis(window: RaceCamera.Window, total: Int, s: Float, timeMode: Boolean, modifier: Modifier) {
+    val every = if (timeMode) 5 else RaceCamera.tickEvery(window)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val left = maxWidth * 0.14f
+        val left = maxWidth * LABEL_FRACTION
         val width = maxWidth - left
-        var m = (kotlin.math.ceil(window.lo / every) * every).toInt()
-        while (m <= window.hi) {
-            if (m in 0..total) {
-                val x = left + width * ((m - window.lo) / window.width).toFloat()
-                Column(Modifier.padding(start = x - 18.dp).width(36.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    Box(Modifier.width(1.5.dp).height((5 * s).dp).background(Palette.mute))
-                    T(if (m == total) stringResource(Res.string.race_finish) else "$m", 11f, s, weight = if (m == total) FontWeight.Bold else FontWeight.Medium, color = Palette.subtle, align = TextAlign.Center)
-                }
+        val labelW = 52.dp
+        fun at(v: Double): androidx.compose.ui.unit.Dp = left + width * ((v - window.lo) / window.width).toFloat()
+        if (timeMode) {
+            var behind = 0
+            while (-behind >= window.lo) {
+                val x = at(-behind.toDouble())
+                val text = if (behind == 0) stringResource(Res.string.race_fastest) else "+$behind s"
+                Mark(x, text, behind == 0, maxWidth, labelW, s)
+                behind += every
             }
-            m += every
+        } else {
+            var m = (ceil(window.lo / every) * every).toInt()
+            while (m <= window.hi) {
+                if (m in 0..total) Mark(at(m.toDouble()), if (m == total) stringResource(Res.string.race_finish) else "$m", m == total, maxWidth, labelW, s)
+                m += every
+            }
         }
+    }
+}
+
+/** A mark under the lanes with its label; a label that would run out of the picture is kept inside it, whole (right-aligned near the edge). */
+@Composable
+private fun Mark(x: androidx.compose.ui.unit.Dp, text: String, bold: Boolean, maxWidth: androidx.compose.ui.unit.Dp, labelW: androidx.compose.ui.unit.Dp, s: Float) {
+    val start = (x - labelW / 2).coerceIn(0.dp, (maxWidth - labelW).coerceAtLeast(0.dp))
+    Box(Modifier.padding(start = start).width(labelW)) {
+        Box(Modifier.padding(start = (x - start).coerceIn(0.dp, labelW)).width(1.5.dp).height((5 * s).dp).background(Palette.mute))
+        T(text, 11f, s, Modifier.padding(top = (6 * s).dp).fillMaxWidth(), if (bold) FontWeight.Bold else FontWeight.Medium, Palette.subtle, align = if (x - start > labelW * 0.75f) TextAlign.End else if (x - start < labelW * 0.25f) TextAlign.Start else TextAlign.Center)
     }
 }
 
@@ -444,24 +535,42 @@ private const val HOLD_MS = 2000L
 private fun Tiles(ui: RaceUiState, mood: Mood, s: Float, modifier: Modifier) {
     val r = ui.race
     val finished = mood == Mood.FINISH
+    // without a heart rate the two tiles that are left get the room and larger numerals
+    val big = if (ui.hasHeartRate) 58f else 74f
     Column(modifier, verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
-        Tile(stringResource(if (finished) Res.string.race_split_avg else Res.string.race_split), r.splitSec?.roundToInt()?.let { formatSplit(it) } ?: "–", null, s, Modifier.weight(1f))
-        Tile(stringResource(Res.string.race_spm), r.spm?.roundToInt()?.toString() ?: "–", stringResource(Res.string.race_spm_unit), s, Modifier.weight(1f))
-        if (ui.hasHeartRate) Tile(stringResource(Res.string.race_hr), ui.heartRate?.toString() ?: "–", stringResource(Res.string.race_hr_unit), s, Modifier.weight(1f), zone = ui.heartRateZone)
+        Tile(stringResource(if (finished) Res.string.race_split_avg else Res.string.race_split), r.splitSec?.roundToInt()?.let { formatSplit(it) } ?: "–", null, big, s, Modifier.weight(1f))
+        Tile(stringResource(Res.string.race_spm), r.spm?.roundToInt()?.toString() ?: "–", stringResource(Res.string.race_spm_unit), big, s, Modifier.weight(1f))
+        if (ui.hasHeartRate) Tile(stringResource(Res.string.race_hr), ui.heartRate?.toString() ?: "–", stringResource(Res.string.race_hr_unit), big, s, Modifier.weight(1f), zone = ui.heartRateZone)
     }
 }
 
 @Composable
-private fun Tile(label: String, value: String, unit: String?, s: Float, modifier: Modifier, zone: Int? = null) {
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape((16 * s).dp)).background(Color.White).padding(horizontal = (12 * s).dp, vertical = (6 * s).dp), verticalArrangement = Arrangement.Center) {
+private fun Tile(label: String, value: String, unit: String?, numeral: Float, s: Float, modifier: Modifier, zone: Int? = null) {
+    Column(modifier.fillMaxWidth().clip(RoundedCornerShape((16 * s).dp)).background(Color.White).padding(horizontal = (12 * s).dp, vertical = (6 * s).dp), verticalArrangement = Arrangement.SpaceBetween) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            T(label, 10f, s, weight = FontWeight.Bold, color = Palette.subtle)
-            zone?.let { z -> Box(Modifier.clip(CircleShape).background(Palette.zones[(z - 1).coerceIn(0, 4)]).padding(horizontal = (7 * s).dp)) { T("Z$z", 10f, s, weight = FontWeight.Bold, color = Palette.ink) } }
+            T(label, 11f, s, weight = FontWeight.Bold, color = Palette.subtle)
+            zone?.let { z -> Box(Modifier.clip(CircleShape).background(Palette.zones[(z - 1).coerceIn(0, 4)]).padding(horizontal = (8 * s).dp)) { T("Z$z", 11f, s, weight = FontWeight.Bold, color = Palette.ink) } }
         }
         Row(verticalAlignment = Alignment.Bottom) {
-            T(value, 36f, s, weight = FontWeight.Bold)
-            unit?.let { T(it, 12f, s, Modifier.padding(start = (4 * s).dp, bottom = (5 * s).dp), FontWeight.Medium, Palette.subtle) }
+            T(value, numeral, s, weight = FontWeight.Bold)
+            unit?.let { T(it, 15f, s, Modifier.padding(start = (5 * s).dp, bottom = (8 * s).dp), FontWeight.Medium, Palette.subtle) }
         }
+        if (zone != null) ZoneBar(zone, s)
+    }
+}
+
+/** The five heart rate zones as a bar with a marker in the current one. */
+@Composable
+private fun ZoneBar(zone: Int, s: Float) {
+    Canvas(Modifier.fillMaxWidth().height((20 * s).dp)) {
+        val gap = 4f * density
+        val seg = (size.width - gap * 4) / 5
+        val h = 9f * density * s
+        val y = size.height / 2
+        for (i in 0 until 5) drawRoundRect(Palette.zones[i].copy(alpha = if (i == zone - 1) 1f else 0.55f), Offset(i * (seg + gap), y - h / 2), Size(seg, h), CornerRadius(h / 2))
+        val mx = (zone - 1) * (seg + gap) + seg * 0.6f
+        drawLine(Color.White, Offset(mx, 0f), Offset(mx, size.height), strokeWidth = 6f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        drawLine(Palette.ink, Offset(mx, 0f), Offset(mx, size.height), strokeWidth = 3.4f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
     }
 }
 

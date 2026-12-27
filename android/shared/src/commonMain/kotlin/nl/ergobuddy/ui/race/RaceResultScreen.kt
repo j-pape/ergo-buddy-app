@@ -62,17 +62,13 @@ fun RaceResultScreen(
                     }
                 }
                 Notes(result)
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PillButton(
-                        stringResource(if (result.saved) Res.string.race_saved else Res.string.race_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY,
-                        icon = Glyph.CHECK, enabled = !result.saved, height = 48.dp,
-                    )
-                    PillButton(stringResource(Res.string.race_discard), onDiscard, Modifier.weight(1f), ButtonStyle.DANGER_OUTLINE, icon = Glyph.TRASH, height = 48.dp)
-                }
-                if (result.saveFailed) Txt(stringResource(Res.string.race_save_failed), 12, color = Palette.high)
+                if (!landscape) Buttons(result, onSave, onDiscard)
             }
         }, right = {
-            result.splitsMs?.let { Splits(course, it) }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                result.splitsMs?.let { Splits(course, it) }
+                if (landscape) Buttons(result, onSave, onDiscard)
+            }
         })
     }
 }
@@ -143,6 +139,8 @@ private fun Stat(label: String, value: String, modifier: Modifier, unit: String?
 private fun Splits(course: RaceCourse, splitsMs: List<Long>) {
     val fastest = splitsMs.indices.minByOrNull { splitsMs[it] }
     val slowest = splitsMs.max().toFloat()
+    // the bars start below the fastest, so that a difference of a second can be seen
+    val base = splitsMs.min() * 0.85f
     Card(radius = 20.dp) {
         Txt(stringResource(if (course.isBroken) Res.string.race_legs_title else Res.string.race_splits_title), 15, weight = FontWeight.Bold)
         for ((i, ms) in splitsMs.withIndex()) {
@@ -153,12 +151,26 @@ private fun Splits(course: RaceCourse, splitsMs: List<Long>) {
             Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Muted(label, Modifier.weight(0.9f), size = 12)
                 Box(Modifier.weight(1.3f).height(8.dp).clip(CircleShape).background(Palette.tlTodo)) {
-                    Box(Modifier.fillMaxWidth((ms / slowest).coerceIn(0.05f, 1f)).height(8.dp).clip(CircleShape).background(if (i == fastest && splitsMs.size > 1) Palette.good else Palette.low))
+                    Box(Modifier.fillMaxWidth(((ms - base) / (slowest - base)).coerceIn(0.05f, 1f)).height(8.dp).clip(CircleShape).background(if (i == fastest && splitsMs.size > 1) Palette.good else Palette.low))
                 }
                 // a split per 500 m is the time of that stretch; a leg of a broken 2k is shown as its time
                 Txt(RaceTime.format(ms), 14, Modifier.padding(start = 4.dp), FontWeight.Bold, maxLines = 1)
                 if (i == fastest && splitsMs.size > 1 && !course.isBroken) Badge(stringResource(Res.string.race_fastest), bg = Palette.softIn, fg = Palette.good)
             }
         }
+    }
+}
+
+@Composable
+private fun Buttons(result: RaceResultUi, onSave: () -> Unit, onDiscard: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            PillButton(
+                stringResource(if (result.saved) Res.string.race_saved else Res.string.race_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY,
+                icon = Glyph.CHECK, enabled = !result.saved, height = 48.dp,
+            )
+            PillButton(stringResource(Res.string.race_discard), onDiscard, Modifier.weight(1f), ButtonStyle.DANGER_OUTLINE, icon = Glyph.TRASH, height = 48.dp)
+        }
+        if (result.saveFailed) Txt(stringResource(Res.string.race_save_failed), 12, color = Palette.high)
     }
 }
