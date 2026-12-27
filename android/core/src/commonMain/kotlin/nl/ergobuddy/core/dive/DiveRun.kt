@@ -47,6 +47,7 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     private var firstPrize = 0
     private var target = 50f
     private var lastMs = 0L
+
     private var steps = 0
     private var middleSteps = 0
     private var halfwaySaid = false
@@ -57,6 +58,9 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     private var lastRockSaidMs = -100_000L
     private var chestPending = false
     private var rockPending = false
+
+    /** The moment of the last step, on the clock of the run (a scene goes on from [depth] with [depthRate] from here). */
+    val updatedMs: Long get() = lastMs
 
     /** The place along the route at [elapsedMs]. */
     fun distance(elapsedMs: Long): Float = elapsedMs / 1000f * DiveCourse.SPEED
