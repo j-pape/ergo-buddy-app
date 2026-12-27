@@ -38,7 +38,7 @@ class DiveCourseTest {
             var i = rockIndex
             while (i < rocks.size && rocks[i].x0 < x + DiveCourse.SUB_HALF_X) {
                 val r = rocks[i++]
-                val w = (r.x1 - r.x0) * DiveCourse.ROCK_EDGE
+                val w = if (r.x1 - r.x0 <= DiveCourse.SLAB) 0f else (r.x1 - r.x0) * DiveCourse.ROCK_EDGE
                 if (r.x0 + w < x + DiveCourse.SUB_HALF_X && r.x1 - w > x - DiveCourse.SUB_HALF_X) {
                     val from = ((r.d0 - DiveCourse.SUB_HALF_D) / 0.1f).toInt().coerceIn(0, cells - 1)
                     val to = ((r.d1 + DiveCourse.SUB_HALF_D) / 0.1f).toInt().coerceIn(0, cells - 1)

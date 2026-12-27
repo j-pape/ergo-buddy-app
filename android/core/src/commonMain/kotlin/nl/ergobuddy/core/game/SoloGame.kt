@@ -30,6 +30,9 @@ class GameSpec(val id: String, val sessionName: String, val durationSec: Int, va
  */
 data class GameOutcome(val score: Int, val complete: Boolean, val rules: Int, val detail: JsonObject = JsonObject(emptyMap()), val demo: Boolean = false)
 
+/** The choice of the start page the game was played with (stored by the game as `option` in its detail); null for a game without choices. */
+val GameOutcome.option: String? get() = (detail["option"] as? JsonPrimitive)?.takeIf { it.isString }?.content
+
 /** The `game` field of the session of a game of the frame: `{"type", "v", "rules", "complete", "score", ...detail}`. */
 object GameJson {
     val RESERVED = setOf("type", "v", "rules", "complete", "score")
@@ -69,9 +72,9 @@ object GameJson {
 data class GameHistory(val previous: GameOutcome?, val best: GameOutcome?) {
     companion object {
         /** Previous: the newest complete game of the current rules, not on the demo rower. Best: the highest score of a complete game of the current rules, not on the demo rower. */
-        fun of(sessions: List<SessionRecord>, spec: GameSpec): GameHistory {
+        fun of(sessions: List<SessionRecord>, spec: GameSpec, option: String? = null): GameHistory {
             val games = sessions.filter { it.workoutId == spec.id }.sortedByDescending { it.startedAtMs }.mapNotNull { GameJson.of(it, spec) }
-                .filter { it.complete && !it.demo && it.rules == spec.rules }
+                .filter { it.complete && !it.demo && it.rules == spec.rules && (option == null || it.option == option) }
             return GameHistory(games.firstOrNull(), games.maxByOrNull { it.score })
         }
 

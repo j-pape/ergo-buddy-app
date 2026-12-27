@@ -69,6 +69,9 @@ class DiveCourse(val route: DiveRoute, val rocks: List<DiveRock>, val prizes: Li
         /** How much of a rock at each end is only drawing (the drawn rocks are not boxes). */
         const val ROCK_EDGE = 0.12f
 
+        /** The slabs of the cave wall are this wide; they touch each other, so they count whole. */
+        const val SLAB = 10f
+
         fun of(route: DiveRoute): DiveCourse = Maker(route).make()
     }
 
@@ -120,16 +123,25 @@ class DiveCourse(val route: DiveRoute, val rocks: List<DiveRock>, val prizes: Li
             val gapTo = gapFrom + INTERMISSION_S * SPEED
             val rocks = ArrayList<DiveRock>()
             if (cave) {
-                // the walls: pieces of 60 m, a top and a bottom one, with a corridor around the path that gets narrower along the route
+                // the walls: slabs of 10 m whose inner edge follows the path with a room that changes smoothly (knots every 120 m) and gets narrower along the
+                // route; the scene draws them as one flowing wall
+                val knots = (length / 120f).toInt() + 3
+                val extraTop = FloatArray(knots) { below(100) / 100f }
+                val extraBottom = FloatArray(knots) { below(100) / 100f }
+                fun knotAt(a: FloatArray, x: Float): Float {
+                    val k = (x / 120f).toInt()
+                    val f = x / 120f - k
+                    return a[k] * (1 - f) + a[k + 1] * f
+                }
                 var x = open + 60f
                 while (x < length - 60f) {
-                    if (x + 60f > gapFrom && x < gapTo) { x += 60f; continue }
-                    val half = 22f - 6f * (x / length) + below(4)
-                    val top = lowest(x, x + 60f) - CLEARANCE - half + 6f
-                    val bottom = highest(x, x + 60f) + CLEARANCE + half - 6f
-                    if (top > 3f) rocks += DiveRock(x, x + 60f, 0f, top)
-                    if (bottom < 97f) rocks += DiveRock(x, x + 60f, bottom, 100f)
-                    x += 60f
+                    if (x + 10f > gapFrom && x < gapTo) { x += 10f; continue }
+                    val widest = 16f - 8f * (x / length)
+                    val top = lowest(x, x + 10f) - CLEARANCE - 6f - widest * knotAt(extraTop, x)
+                    val bottom = highest(x, x + 10f) + CLEARANCE + 6f + widest * knotAt(extraBottom, x)
+                    if (top > 3f) rocks += DiveRock(x, x + 10f, 0f, top)
+                    if (bottom < 97f) rocks += DiveRock(x, x + 10f, bottom, 100f)
+                    x += 10f
                 }
             }
             val prizes = ArrayList<DivePrize>()

@@ -104,7 +104,7 @@ class DiveRunTest {
         val o = run.outcome(true)
         assertEquals(run.points, o.score)
         assertTrue(o.complete)
-        assertEquals(setOf("route", "coins", "chests", "rocks", "middle"), o.detail.keys)
+        assertEquals(setOf("option", "coins", "chests", "rocks", "middle"), o.detail.keys)
         assertTrue(run.middleShare in 0f..1f)
     }
 }

@@ -18,6 +18,15 @@ import nl.ergobuddy.ui.game.frame.GameFrameScreen
 import nl.ergobuddy.ui.theme.ErgoTheme
 import nl.ergobuddy.ui.workout.ErgLabel
 import nl.ergobuddy.erg.ConnectionDot
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Modifier
+import nl.ergobuddy.core.game.GameOutcome
+import nl.ergobuddy.ui.game.frame.DiveGame
+import nl.ergobuddy.ui.game.frame.SoloGamePage
+import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -53,6 +62,22 @@ class DiveScreenshotTest {
             File(dir, "$name.png").writeBytes(bytes)
             assertTrue(bytes.size > 5_000)
         } finally { scene.close() }
+    }
+
+    private fun page(name: String, w: Int, h: Int, landscape: Boolean) {
+        val scene = ImageComposeScene(w * 3, h * 3, Density(3f, 1f)) {
+            ErgoTheme(1f) { Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { SoloGamePage(DiveGame, DiveBuild, null, landscape, {}, {}, {}, bestFor = { o -> GameOutcome(if (o == "cave") 1240 else 560, true, 1) }) } }
+        }
+        try {
+            var nanos = scene.settle()
+            nanos = scene.settle(nanos, steps = 4)
+            File(dir, "$name.png").writeBytes(scene.render(nanos).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } })
+        } finally { scene.close() }
+    }
+
+    @Test fun startPage() {
+        page("start-700x330", 700, 330, true)
+        page("start-360x740", 360, 740, false)
     }
 
     @Test fun pictures() {

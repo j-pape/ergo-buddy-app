@@ -91,7 +91,7 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
         var i = firstRock
         while (i < rocks.size && rocks[i].x0 < x + DiveCourse.SUB_HALF_X) {
             val r = rocks[i++]
-            val w = (r.x1 - r.x0) * DiveCourse.ROCK_EDGE
+            val w = if (r.x1 - r.x0 <= DiveCourse.SLAB) 0f else (r.x1 - r.x0) * DiveCourse.ROCK_EDGE
             if (r.x0 + w < x + DiveCourse.SUB_HALF_X && r.x1 - w > x - DiveCourse.SUB_HALF_X && r.d0 < depth + DiveCourse.SUB_HALF_D && r.d1 > depth - DiveCourse.SUB_HALF_D && t >= blinkUntilMs) {
                 points = (points - ROCK_COST).coerceAtLeast(0)
                 rocksHit++
@@ -143,7 +143,7 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
 
     override fun outcome(complete: Boolean): GameOutcome {
         val detail: JsonObject = buildJsonObject {
-            put("route", course.route.id)
+            put("option", course.route.id)
             put("coins", coins)
             put("chests", chests)
             put("rocks", rocksHit)
