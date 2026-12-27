@@ -108,7 +108,7 @@ private val Ghosts = Color(0xFFFFE9B0)
 
 /** The others as transparent submarines in the water, and the standing on the right. Everything is drawn in design units of 822 x 369 like the frame. */
 @Composable
-private fun DiveOthers(board: GameBoard?, spm: Int?, heartRate: Int?, splitSec: Int?) {
+internal fun DiveOthers(board: GameBoard?, spm: Int?, heartRate: Int?, splitSec: Int?) {
     val rowers = board?.rowers.orEmpty()
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val s = minOf(maxWidth.value / 822f, maxHeight.value / 369f)
