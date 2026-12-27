@@ -64,7 +64,7 @@ private fun Mountains(best: nl.ergobuddy.core.game.GameOutcome?) {
                 val t = ClimbModel.TOPS[i]
                 val done = i < climbed
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    if (done) GameMarkIcon(GameMark.CHECK, 12.dp, Color(0xFF0E7C45)) else Txt((i + 1).toString(), 11, Modifier.width(12.dp), FontWeight.Bold, Color(0xFF5F5A7E))
+                    if (done) androidx.compose.foundation.layout.Box(Modifier.width(20.dp)) { GameMarkIcon(GameMark.CHECK, 12.dp, Color(0xFF0E7C45)) } else Txt((i + 1).toString(), 11, Modifier.width(20.dp), FontWeight.Bold, Color(0xFF5F5A7E), maxLines = 1)
                     Txt(t.name, 12, Modifier.weight(1f), FontWeight.Bold, maxLines = 1)
                     Txt(thousands(t.metres), 11, color = Color(0xFF5F5A7E))
                 }

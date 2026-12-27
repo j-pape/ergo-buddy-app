@@ -44,7 +44,7 @@ class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFam
     private fun style(units: Float, color: Color = ink) = TextStyle(fontSize = (units / density).sp, fontWeight = FontWeight.Bold, color = color, fontFamily = font)
     private val names: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(ClimbModel.TOPS[it].name, style(12f)) }
     private val heights: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(thousandsM(ClimbModel.TOPS[it].metres), style(10.5f, Color(0xFF5F5A7E))) }
-    private val you: TextLayoutResult = measurer.measure("JIJ", style(10f, Color.White))
+    private val you: TextLayoutResult = measurer.measure("JIJ", style(11f, Color.White))
 
     private val p = Path()
 
@@ -235,13 +235,14 @@ class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFam
         }
     }
 
-    /** "JIJ" under the rear foot. */
+    /** "JIJ" at the rear foot, on the grass line: the pill with a ring of the colour of the own rower, so that it reads on the grass at any size. */
     private fun DrawScope.badge(run: ClimbRun) {
         val pz = run.pose
         val x = min(pz.ankle[0][0], pz.ankle[1][0]).toFloat()
-        rotate(run.slope.toFloat(), Offset(x, 12f)) {
-            drawRoundRect(ink, Offset(x - 17f, 6f), Size(34f, 16f), CornerRadius(8f))
-            drawText(you, topLeft = Offset(x - you.size.width / 2f, 7f))
+        rotate(run.slope.toFloat(), Offset(x, 10f)) {
+            drawRoundRect(Color(0xFFFFC84A), Offset(x - 20f, 1f), Size(40f, 19f), CornerRadius(9.5f))
+            drawRoundRect(ink, Offset(x - 18f, 3f), Size(36f, 15f), CornerRadius(7.5f))
+            drawText(you, topLeft = Offset(x - you.size.width / 2f, 10.5f - you.size.height / 2f))
         }
     }
 

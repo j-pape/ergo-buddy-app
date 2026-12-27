@@ -25,7 +25,7 @@ interface TugTeams {
 }
 
 /** One rower against the team of the app. */
-class SoloTugTeams(private val level: () -> TugLevel) : TugTeams {
+class SoloTugTeams(val level: () -> TugLevel) : TugTeams {
     override val own = 0
     private val decided = ArrayList<TugResult>()
     override val results: List<TugResult> get() = decided
@@ -47,6 +47,7 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private var pulledMs = 0L
     private var effortSum = 0.0
     private var teamSum = 0.0
+    private var strokesAtRound = 0
     private val solo = teams is SoloTugTeams
     private val lines = ArrayList<Utterance>()
     private var saidPull = -1
@@ -106,11 +107,15 @@ class TugRun(private val teams: TugTeams) : GameRun {
             round = state.round
             rope.reset()
             lead.reset()
+            strokesAtRound = effort.strokes
         }
         if (state.pulling) {
             val ms = minOf(step, state.sinceMs)
             val (first, second) = teams.efforts(elapsedMs, mine)
-            rope.advance(ms, first, second)
+            // the effort of a rower still has to build up from the rest of the pause (it is smoothed over the strokes): until three strokes of the round
+            // are in, or 12 s have gone, the rope stands still, so that a round is not lost in the first seconds
+            val warm = effort.strokes - strokesAtRound >= WARM_STROKES || state.sinceMs >= WARM_MAX_MS
+            if (warm) rope.advance(ms, first, second)
             pulledMs += ms
             effortSum += mine * ms
             teamSum += (if (teams.own == 0) first else second) * ms
@@ -135,10 +140,13 @@ class TugRun(private val teams: TugTeams) : GameRun {
         },
     )
 
-    override fun demoEffortPercent(elapsedMs: Long): Double = 105.0
+    /** The simulated rower gives a fair fight: a little above the level of the team of the app (105 percent in a group). */
+    override fun demoEffortPercent(elapsedMs: Long): Double = (teams as? SoloTugTeams)?.let { it.level().percent + 4.0 } ?: 105.0
 
     private companion object {
         const val RULES = 1
         const val WORDS_EVERY_MS = 10_000L
+        const val WARM_STROKES = 3
+        const val WARM_MAX_MS = 12_000L
     }
 }

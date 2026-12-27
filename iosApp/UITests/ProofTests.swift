@@ -154,8 +154,10 @@ final class ProofTests: XCTestCase {
         // the games are on the second side of the Workouts tab
         if !tapButton(app, ["Games"], wait: 5) { let t = app.staticTexts["Games"]; if t.waitForExistence(timeout: 3) { t.tap() } }
         Thread.sleep(forTimeInterval: 1.5)
-        // eight cards do not fit under each other on a phone: the lower ones are scrolled into view
-        for _ in 0..<4 where !app.buttons[open].exists || !app.buttons[open].isHittable { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) }
+        // look for the entry first; only when it is not in view scroll down (the lower cards of eight), and back up when it is not there either
+        func inView() -> Bool { app.buttons[open].exists && app.buttons[open].isHittable }
+        if !inView() { for _ in 0..<4 where !inView() { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) } }
+        if !inView() { for _ in 0..<8 where !inView() { app.swipeDown(); Thread.sleep(forTimeInterval: 0.5) } }
         XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' on the Games side")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
         // a game with a choice on its page (the distance of a race): take it by its label, as a button or as text
