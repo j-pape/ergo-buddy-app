@@ -117,9 +117,8 @@ fun GroupCommandRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
 private fun CommandGroupResult(board: GameBoard?, own: FrameResult, onAgain: () -> Unit, onSave: () -> Unit, onDiscard: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFE0E0), Color(0xFFFFF1DE))))) {
         val s = (if (maxWidth > maxHeight) maxWidth.value / 822f else maxWidth.value / 411f).coerceIn(0.8f, 1.6f)
-        val lines = boardLines(board?.rowers.orEmpty(), { if (it.out) 1_000L - it.value else 0L }) {
-            if (it.out) stringResource(Res.string.cmd_board_out, it.value.toString()) else stringResource(Res.string.cmd_board_in)
-        }
+        val texts = board?.rowers.orEmpty().associate { it.id to (if (it.out) stringResource(Res.string.cmd_board_out, it.value.toString()) else stringResource(Res.string.cmd_board_in)) }
+        val lines = boardLines(board?.rowers.orEmpty(), { if (it.out) 1_000L - it.value else 0L }) { texts[it.id].orEmpty() }
         Column(Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (10 * s).dp), verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 GameText(stringResource(Res.string.cmd_board_title), 24f, s, weight = FontWeight.Bold, maxLines = 2)

@@ -32,7 +32,7 @@ internal class BoardLine(val place: Int, val rower: BoardRower, val valueText: S
 internal class BoardShown(val line: BoardLine?, val hidden: Int = 0)
 
 /** Places by [better] first (a lower [key] is better), the same key the same place; the own line always goes with it. */
-internal inline fun boardLines(rowers: List<BoardRower>, key: (BoardRower) -> Long, valueText: (BoardRower) -> String): List<BoardLine> {
+internal fun boardLines(rowers: List<BoardRower>, key: (BoardRower) -> Long, valueText: (BoardRower) -> String): List<BoardLine> {
     val sorted = rowers.filter { !it.gone || it.you }.sortedWith(compareBy<BoardRower> { key(it) }.thenBy { it.name })
     val out = ArrayList<BoardLine>(sorted.size)
     var place = 0
