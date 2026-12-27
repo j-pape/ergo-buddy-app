@@ -202,8 +202,8 @@ private fun Explain(ui: BingoUi, target: BingoTarget, s: Float) {
                 }
                 Box(Modifier.align(Alignment.Center).size((176 * s).dp, (110 * s).dp)) {
                     when (i) {
-                        0 -> { At(20f, 40f, s) { GameText(splitText(target.splitSec), 18f, s, weight = FontWeight.Bold) }; At(116f, 40f, s) { GameText(target.spm.toString(), 20f, s, weight = FontWeight.Bold) } }
-                        2 -> for (k in 0 until 3) At(14f + k * 58f, 40f, s) { GameText("+" + (k + 1), 20f, s, weight = FontWeight.Bold) }
+                        0 -> { Centered(10f, 68f, s) { GameText(splitText(target.splitSec), 17f, s, weight = FontWeight.Bold) }; Centered(96f, 68f, s) { GameText(target.spm.toString(), 20f, s, weight = FontWeight.Bold) } }
+                        2 -> for (k in 0 until 3) Centered(4f + k * 58f, 52f, s) { GameText("+" + (k + 1), 20f, s, weight = FontWeight.Bold) }
                         else -> {}
                     }
                 }
@@ -211,6 +211,12 @@ private fun Explain(ui: BingoUi, target: BingoTarget, s: Float) {
             }
         }
     }
+}
+
+/** [content] centred in a box of [w] design units wide at [x], on the height of the balls of the explanation. */
+@Composable
+private fun Centered(x: Float, w: Float, s: Float, content: @Composable () -> Unit) {
+    Box(Modifier.offset((x * s).dp, (30 * s).dp).size((w * s).dp, (50 * s).dp), contentAlignment = Alignment.Center) { content() }
 }
 
 // ---- the round
@@ -265,13 +271,13 @@ private fun Round(ui: BingoUi, s: Float, now: () -> Long?) {
     ui.flash?.let { f ->
         val age = t - f.atMs
         if (f.bingo && st.streak == f.streak && age in 0..BURST_MS) {
-            val size = 16f + 2f * min(f.streak, 5)
+            val size = 14f + 1f * min(f.streak, 5)
             val text = if (f.streak <= 1) stringResource(Res.string.bingo_bingo_1, f.points) else stringResource(Res.string.bingo_bingo_n, f.streak)
-            Box(Modifier.offset((262 * s).dp, (286 * s).dp).rotate(-3f).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((48 * s).dp, (190 * s).dp).width((232 * s).dp).rotate(-2f).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
                 GameText(text, size, s, weight = FontWeight.Bold, color = Good)
             }
         } else if (!f.bingo && st.streak == 0 && last?.hit == false && age in 0..BROKEN_MS) {
-            Box(Modifier.offset((282 * s).dp, (286 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((48 * s).dp, (190 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
                 GameText(stringResource(Res.string.bingo_row_broken, f.brokenFrom), 18f, s, weight = FontWeight.Bold, color = Warn)
             }
         }
@@ -360,7 +366,7 @@ private fun Cross(last: BingoStroke?, target: BingoTarget, miss: nl.ergobuddy.co
         val lastRate = last?.spm
         if (lastSplit != null && lastRate != null && !hit) {
             val dx = (-(lastSplit - target.splitSec) * 84f).coerceIn(-100f, 100f)
-            val dy = ((target.spm - lastRate) * 84f).coerceIn(-92f, 92f)
+            val dy = ((target.spm - lastRate) * 84f).coerceIn(-76f, 88f)
             val d = sqrt(dx * dx + dy * dy)
             val px = cx + dx * u; val py = cy + dy * u
             val ux = -dx / d; val uy = -dy / d
@@ -380,9 +386,9 @@ private fun Cross(last: BingoStroke?, target: BingoTarget, miss: nl.ergobuddy.co
         if (burst != null) {
             // the burst of a bingo: rays that grow with the row and fade out
             val (row, p) = burst
-            val rays = 8 + 2 * min(row, 8)
+            val rays = 8 + min(row, 6)
             val grow = 1f - (1f - min(1f, p * 2.2f)).let { it * it }
-            val len = (30 + 14 * min(row, 6)) * u * grow
+            val len = (22 + 8 * min(row, 6)) * u * grow
             val a = (1f - p).coerceIn(0f, 1f)
             for (k in 0 until rays) {
                 val ang = 2 * 3.1415927f * k / rays + 0.2f

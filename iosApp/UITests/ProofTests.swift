@@ -174,6 +174,7 @@ final class ProofTests: XCTestCase {
     }
 
     func testSlingshotOnTheDemoRower() { game("slingshot", open: "Kies Slingshot", start: "Start Slingshot") }
+    func testRaceOnTheDemoRower() { game("race", open: "Kies een race", start: "Start race") }
     func testBingoOnTheDemoRower() { game("bingo", open: "Kies Bingo", start: "Start Bingo") }
 }
 
