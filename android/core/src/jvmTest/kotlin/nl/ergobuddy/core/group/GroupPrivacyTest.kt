@@ -20,6 +20,8 @@ class GroupPrivacyTest {
         )
         // metres and time on the course, nothing of the body and no watts
         is GroupMessage.Progress -> mapOf("seq" to "long", "leg" to "int", "distanceDm" to "int", "elapsedMs" to "long", "final" to "boolean")
+        // points of a game: for Slingshot the watts of a finished round added up, for Bingo points and the run of bingos
+        is GroupMessage.Round -> mapOf("seq" to "long", "round" to "int", "points" to "int", "streak" to "int", "final" to "boolean")
         // MemberId is a value of at most 32 characters
         is GroupMessage.Remove -> mapOf("seq" to "long", "target" to "MemberId")
         // two letters made of the name, which the others have already, and a colour number
@@ -39,6 +41,7 @@ class GroupPrivacyTest {
         GroupMessage.Ping(1, 1),
         GroupMessage.Pong(1, 1, 1, 1),
         GroupMessage.Progress(1, 0, 1, 1, false),
+        GroupMessage.Round(1, 0, 1, 0, true),
     )
 
     @Test

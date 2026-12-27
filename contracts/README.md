@@ -8,7 +8,7 @@
 | `schedule.schema.json`, `schedule-examples/` | a training schedule made elsewhere, and which example must give which result |
 | `schedule-limits.json` | the limits such a schedule is judged by, written by `:core` from its own planner (`ScheduleLimitsTest`, `-PexportScheduleLimits=true`) |
 | `sync/examples/` | messages between app and website for the optional account |
-| `group/fixtures/` | messages and behaviour of group workouts, written by `:core` |
+| `group/fixtures/` | messages and behaviour of groups and the draws of Bingo, written by `:core` |
 | `share-images.json` | the values on the share images of a training |
 
 The values in the examples are made up.

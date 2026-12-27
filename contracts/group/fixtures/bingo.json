@@ -1,0 +1,13 @@
+{
+  "draws": [
+    {"level": "easy", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 3, "startAtMs": 1798000010000, "rounds": [[164, 20], [140, 21], [163, 19], [157, 21], [152, 21]]},
+    {"level": "easy", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 4, "startAtMs": 1798000010000, "rounds": [[158, 21], [152, 20], [162, 19], [155, 21], [147, 19]]},
+    {"level": "easy", "group": "0", "startSeq": 0, "startAtMs": 0, "rounds": [[157, 19], [154, 20], [160, 20], [163, 20], [142, 22]]},
+    {"level": "medium", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 3, "startAtMs": 1798000010000, "rounds": [[135, 24], [127, 24], [143, 21], [128, 25], [131, 24]]},
+    {"level": "medium", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 4, "startAtMs": 1798000010000, "rounds": [[142, 22], [145, 21], [127, 24], [135, 24], [141, 21]]},
+    {"level": "medium", "group": "0", "startSeq": 0, "startAtMs": 0, "rounds": [[138, 21], [128, 24], [145, 22], [137, 23], [130, 24]]},
+    {"level": "hard", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 3, "startAtMs": 1798000010000, "rounds": [[117, 25], [110, 25], [126, 22], [120, 24], [114, 25]]},
+    {"level": "hard", "group": "a1b2c3d4e5f6a7b8c9d0e1f2", "startSeq": 4, "startAtMs": 1798000010000, "rounds": [[118, 25], [115, 24], [119, 24], [123, 24], [126, 21]]},
+    {"level": "hard", "group": "0", "startSeq": 0, "startAtMs": 0, "rounds": [[115, 23], [122, 23], [127, 23], [121, 24], [124, 24]]}
+  ]
+}
