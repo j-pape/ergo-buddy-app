@@ -229,12 +229,9 @@ private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context:
         }
         if (plannedAt == null) Txt(stringResource(Res.string.grp_plan_invalid), 12, Modifier.padding(top = 6.dp), color = Palette.high)
     }
-    val note = when ((chosen?.ref as? GroupWorkoutRef.Game)?.type) {
-        "race" -> Res.string.grace_name_note
-        "slingshot" -> Res.string.gsl_name_note
-        else -> Res.string.grp_name_note
-    }
-    Muted(stringResource(note), Modifier.padding(top = 10.dp), size = 12)
+    // what the others see: of the game that is chosen (every game says it before anybody joins), else the note of a workout
+    val chosenGame = (chosen?.ref as? GroupWorkoutRef.Game)?.let { nl.ergobuddy.core.group.Game.of(it.type, it.course, it.level, it.route, it.measure) }
+    Muted(if (chosenGame != null) gameTexts(chosenGame).shared else stringResource(Res.string.grp_name_note), Modifier.padding(top = 10.dp), size = 12)
     Muted(stringResource(Res.string.grp_keep_starter), Modifier.padding(top = 4.dp), size = 12)
     PillButton(
         stringResource(Res.string.grp_make), { chosen?.let { actions.onCreate(name, it, plannedAt) } }, Modifier.fillMaxWidth().padding(top = 12.dp),

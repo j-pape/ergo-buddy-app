@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,6 +37,7 @@ import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceTargets
 import nl.ergobuddy.core.race.RaceTime
+import nl.ergobuddy.core.race.TimeEntry
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.app.RaceOpponentChoice
 import nl.ergobuddy.ui.app.RaceSetup
@@ -181,39 +183,26 @@ private fun OpponentRow(selected: Boolean, enabled: Boolean, title: String, sub:
     }
 }
 
-/** The target time as `7:40` with one second steps, what it comes to as a split and in watts, and where the suggestion comes from. */
+/** The target time in minutes and seconds ([MinutesSeconds]), what it comes to as a split and in watts, and where the suggestion comes from. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 private fun TargetTime(setup: RaceSetup, ftpW: Int?, onChange: ((RaceSetup) -> RaceSetup) -> Unit) {
     val course = setup.course
+    val range = TimeEntry.limits(course.hardMetres)
+    // filled from the suggestion for the FTP, else with a default: the entry always holds a time
     val target = setup.target(ftpW)
-    var text by remember(course, setup.targetMs, ftpW) { mutableStateOf(target?.let { formatShort(it) } ?: "") }
-    val parsed = ProfileInput.splitSeconds(text)?.let { it * 1000L }
-    val step = if (course.hardMetres >= 3000) 5_000L else 1_000L
-    // an empty field gets a sensible start value at the first tap: 2:30 per 500 m
-    val startMs = (course.hardMetres * 150_000.0 / 500).toLong() / 1000 * 1000
-    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card).border(2.dp, Palette.ink, RoundedCornerShape(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            StepButton("−", stringResource(Res.string.race_target_less), enabled = (parsed ?: target ?: startMs) > step) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: startMs) - step)) } }
-            Field(stringResource(Res.string.race_target_time), text, { t -> text = t; ProfileInput.splitSeconds(t)?.let { sec -> onChange { s -> s.copy(targetMs = sec * 1000L) } } }, Modifier.weight(1f), error = text.isNotBlank() && parsed == null)
-            StepButton("+", stringResource(Res.string.race_target_more), enabled = true) { onChange { s -> s.copy(targetMs = ((parsed ?: target ?: startMs) + step)) } }
-        }
-        if (text.isNotBlank() && parsed == null) Txt(stringResource(Res.string.race_target_invalid), 12, color = Palette.high)
-        val shown = parsed ?: target
-        if (shown != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    val shown = target ?: (TimeEntry.default(course.hardMetres, range) * 1000L)
+    LaunchedEffect(course, target == null) { if (target == null) onChange { s -> s.copy(targetMs = shown) } }
+    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Palette.card).border(2.dp, Palette.ink, RoundedCornerShape(16.dp)).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        MinutesSeconds((shown / 1000).toInt(), range, { sec -> onChange { s -> s.copy(targetMs = sec * 1000L) } })
+        androidx.compose.foundation.layout.FlowRow(
+            Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Badge(stringResource(Res.string.race_target_split, formatSplit(RaceTargets.splitSec(course, shown))))
             Badge(stringResource(Res.string.race_target_watts, RaceTargets.watts(course, shown)))
             if (setup.targetMs == null && ftpW != null) Badge(stringResource(Res.string.race_target_ftp, RaceTargets.percentOfFtp(course), RaceTargets.suggestedWatts(course, ftpW) ?: 0), bg = Palette.warn, fg = Palette.ink)
         }
     }
-}
-
-@Composable
-private fun StepButton(label: String, description: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        Modifier.size(48.dp).clip(CircleShape).border(2.dp, Palette.ink, CircleShape).let { if (enabled) it.clickable(role = Role.Button, onClick = onClick) else it }
-            .semantics { contentDescription = description },
-        contentAlignment = Alignment.Center,
-    ) { Txt(label, 24, weight = FontWeight.Bold, color = if (enabled) Palette.ink else Palette.mute) }
 }
 
 /** `7:40` for a time in ms (whole seconds; a target is chosen in seconds). */
