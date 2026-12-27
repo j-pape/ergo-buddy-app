@@ -117,7 +117,7 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
                 val landed = flight != null && now != null && (now - svm.visual.releaseMs) / 1000.0 > flight.shot.landingT + LANDING_SHOWN_S
                 // the countdown to the next round is the solo screen's again
                 if (ui.state.phase == SlingshotPhase.REST && landed && ui.state.msLeftInPhase > COUNTDOWN_MS) rounds?.let {
-                    RestStandings(it, ((ui.state.msLeftInPhase + 999) / 1000).toInt(), ui.heartRate) { svm.stop(); controller.leave() }
+                    RestStandings(it, ((ui.state.msLeftInPhase + 999) / 1000).toInt(), ui.heartRate, ui.voiceOn, svm::toggleVoice) { svm.stop(); controller.leave() }
                 }
             },
             onStop = controller::leave,
@@ -169,7 +169,7 @@ internal fun shownRows(rows: List<RoundsRow>): List<StandLine> {
 
 /** The full-width standing of a rest: the round and the totals side by side. */
 @Composable
-internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?, onStop: () -> Unit) {
+internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?, voiceOn: Boolean, onToggleVoice: () -> Unit, onStop: () -> Unit) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE5F0FF), Color(0xFFFFF1DE))))) {
         val s = minOf(maxWidth.value / 822f, maxHeight.value / 369f)
         Column(Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (8 * s).dp), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
@@ -180,6 +180,7 @@ internal fun RestStandings(rounds: GroupRoundsUi, seconds: Int, heartRate: Int?,
                     GameText(stringResource(Res.string.gsl_rest_sub, rounds.round, SlingshotConfig.ROUNDS, rounds.totals.size), 13f, s, color = Palette.mute)
                 }
                 heartRate?.let { nl.ergobuddy.ui.game.GameMarked(nl.ergobuddy.ui.game.GameMark.HEART, "$it", 22f, s, Palette.high) }
+                nl.ergobuddy.ui.game.GameVoiceButton(voiceOn, s, onToggleVoice)
                 Column(horizontalAlignment = Alignment.End) {
                     GameHoldButton(stringResource(Res.string.slingshot_stop), s, onStop)
                     GameText(stringResource(Res.string.slingshot_stop_hold), 11f, s, color = Palette.mute)

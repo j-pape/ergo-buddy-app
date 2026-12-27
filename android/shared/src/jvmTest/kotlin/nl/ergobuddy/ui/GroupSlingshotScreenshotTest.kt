@@ -60,8 +60,8 @@ class GroupSlingshotScreenshotTest : ViewModelTestBase() {
 
     @Test fun theStandings() {
         for ((tag, w, h) in listOf(Triple("telefoon", 822, 369), Triple("700x330", 700, 330))) {
-            shot("rust-$tag", w, h) { RestStandings(rounds(6, 1), 14, 162) {} }
-            shot("rust-20-$tag", w, h) { RestStandings(rounds(20, 10), 14, 162) {} }
+            shot("rust-$tag", w, h) { RestStandings(rounds(6, 1), 14, 162, true, {}) {} }
+            shot("rust-20-$tag", w, h) { RestStandings(rounds(20, 10), 14, 162, true, {}) {} }
         }
         val own = SlingshotResultUi(SlingshotAttempt(emptyList(), emptyList()), 0, false, null, null, saved = false, saveFailed = false)
         shot("eindstand", 822, 369) { GroupSlingshotResult(rounds(6, 1).copy(final = true), own, {}, {}) }

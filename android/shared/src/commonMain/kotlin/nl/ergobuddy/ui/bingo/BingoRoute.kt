@@ -54,7 +54,7 @@ fun BingoRoute(vm: BingoViewModel, host: AppHost, onExit: () -> Unit, group: Gro
     } else {
         Box(Modifier.fillMaxSize().background(BingoPaper).padding(appInsets().safeDrawing.asPaddingValues())) {
             BingoScreen(
-                ui, now = vm::sourceNow, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo, onRetry = vm::retrySearch,
+                ui, now = vm::sourceNow, onStop = { vm.stop(); group?.onStop?.invoke() }, onToggleVoice = vm::toggleVoice, onUseDemo = vm::useDemo, onRetry = vm::retrySearch,
                 standing = group?.standing,
             )
         }

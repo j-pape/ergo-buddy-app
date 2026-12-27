@@ -72,6 +72,12 @@ class BingoCoachTest {
         assertEquals(listOf(BingoCue.BINGO), c.onHit(1, 0, 92_000))
     }
 
+    @Test fun aClockLineIsNotLostBehindABingoSaidJustBefore() {
+        val c = BingoCoach()
+        assertEquals(listOf(BingoCue.BINGO), c.onHit(1, 0, 89_500))
+        assertEquals(listOf(BingoCue.THIRTY_SECONDS), c.onState(state(BingoPhase.ROUND, 1, 90_000), 90_000))
+    }
+
     @Test fun theTextsAreTheApprovedOnesAndAllHaveClips() {
         val clips = VoiceTemplates.requiredClips().values.toSet()
         val expected = mapOf(

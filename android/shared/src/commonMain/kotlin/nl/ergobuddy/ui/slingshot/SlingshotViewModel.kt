@@ -71,6 +71,8 @@ data class SlingshotUi(
     val result: SlingshotResultUi?,
     /** Where the heart rate lies on the five zones, 0..1 over the whole bar, for the marker of the tile; null without heart rate. */
     val heartRateBar: Float? = null,
+    /** The coach and the countdown are spoken; the round speaker button switches it for this game. */
+    val voiceOn: Boolean = true,
 )
 
 /**
@@ -187,6 +189,17 @@ class SlingshotViewModel(
     /** The start of the first round on the clock of the source; null before the countdown has started. */
     fun startMs(): Long? = goMs
 
+    private var voiceOn = true
+
+    /** The round speaker button: the coach and the countdown are silenced (or spoken again) for this game, and what is being said stops at once. */
+    fun toggleVoice() {
+        voiceOn = !voiceOn
+        if (!voiceOn) speaker.stop()
+        _ui.update { it.copy(voiceOn = voiceOn) }
+    }
+
+    private fun say(utterance: nl.ergobuddy.core.voice.Utterance, interrupt: Boolean) { if (voiceOn) speaker.speak(utterance, interrupt) }
+
     fun retrySearch() = devices.retrySearch()
     fun useDemo() = devices.useDemo()
     fun setInForeground(shown: Boolean) = devices.setInForeground(shown)
@@ -230,7 +243,7 @@ class SlingshotViewModel(
             phase = SlingshotUiPhase.COUNTDOWN
             val left = ((go - now + 999) / 1000).toInt()
             countdown = left
-            if (left in 1..3 && left != spoken) { spoken = left; speaker.speak(VoiceTemplates.countdown(left), interrupt = true) }
+            if (left in 1..3 && left != spoken) { spoken = left; say(VoiceTemplates.countdown(left), interrupt = true) }
             driveDemo(false)
         } else {
             startEngine(go)
@@ -240,7 +253,7 @@ class SlingshotViewModel(
             roundsEnded(update.roundsEnded)
             driveDemo(update.state.phase == SlingshotPhase.PULLING)
             // the coach: one line at a time, late ones skipped; the countdown above is not touched
-            for (cue in coach.onState(update.state, now)) speaker.speak(VoiceTemplates.slingshot(cue), interrupt = false)
+            for (cue in coach.onState(update.state, now)) say(VoiceTemplates.slingshot(cue), interrupt = false)
         }
         val state = update?.state ?: engine.state(0)
         if (state.phase == SlingshotPhase.FINISHED && engineStarted && state.msInPhase >= FINISH_SHOWN_MS) { finish(completed = true); return }
