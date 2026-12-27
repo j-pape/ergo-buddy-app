@@ -21,6 +21,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
@@ -68,11 +69,12 @@ data class CommandPlayerUi(val id: String, val name: String, val you: Boolean, v
  * @property sub the small line under the title of a verdict
  * @property strokesAllowed how many strokes the order gives; 0 shows no dots
  * @property footer a line for who is out, or for how many are left in a group
+ * @property lives how many of your [livesTotal] lives are left; a heart breaks when this goes down
  */
 data class CommandSceneUi(
     val mood: CommandMood, val sinceMs: Long, val heading: String, val words: String, val rate: CommandMeterUi, val power: CommandMeterUi,
     val strokesLabel: String, val note: String = "", val sub: String = "", val strokesAllowed: Int = 0, val strokesUsed: Int = 0,
-    val players: List<CommandPlayerUi> = emptyList(), val footer: String = "",
+    val players: List<CommandPlayerUi> = emptyList(), val footer: String = "", val lives: Int = 3, val livesTotal: Int = 3,
 )
 
 private val CommandMood.judged get() = this == CommandMood.DONE || this == CommandMood.HEARD || this == CommandMood.FOOLED || this == CommandMood.MISSED
@@ -107,7 +109,7 @@ fun CommandScene(
     }
 }
 
-/** The sergeant on his own, for the result page: the same figure, moving, in the mood given. It keeps the shape of his drawing (150 x 160). */
+/** The sergeant on his own, for the result page: his head and coat, moving, in the mood given. It keeps the shape of that part (150 x 160). */
 @Composable
 fun CommandSergeant(mood: CommandMood, modifier: Modifier = Modifier, reducedMotion: Boolean = false) {
     var frame by remember { mutableLongStateOf(0L) }
@@ -161,22 +163,38 @@ private val Good = Color(0xFF11A05A)
 private val GoodFill = Color(0xFFE3F7EC)
 private val BadFill = Color(0xFFFFDDD2)
 private val OutFill = Color(0xFFCFE3F7)
+private val PoolWater = Color(0xFFA9CFF2)
+private val Board = Color(0xF2FFFDF6)
 private val OutEdge = Color(0xFFB4CFE8)
 private val CellEdge = Color(0xFFE3D6BD)
 private val YouFill = Color(0xFFFFC84A)
 private val Faces = arrayOf(Color(0xFFFF9A4A), Color(0xFFC3A6F0), Color(0xFF8ECBFF), Color(0xFF5FD6A6), Color(0xFFF9A8C4))
 private val OutFace = Color(0xFFD5D2E0)
 
-/** Where the parts stand: alone there is room, in a group everything is higher to leave the lower half for the rowers. */
+/**
+ * Where the parts stand, in design units. The sergeant stands with his boots on the ground at [sergeantY] + 250 x [sergeant]; the tail of the balloon ends at
+ * ([mouthX], [mouthY]), at his megaphone. Alone the board with the strokes and meters stands below the balloon; in a group it holds the meters beside it and
+ * the lower half is for the rowers. The hearts are at the top right in both.
+ */
 private class Layout(
-    val sergeantX: Float, val sergeantY: Float, val sergeant: Float, val balloonX: Float, val balloonY: Float, val balloonH: Float,
-    val meterY: Float, val meterH: Float, val dotsY: Float,
+    val horizon: Float, val sergeantX: Float, val sergeantY: Float, val sergeant: Float, val balloonX: Float, val balloonY: Float, val balloonH: Float,
+    val mouthX: Float, val mouthY: Float, val panelX: Float, val panelY: Float, val panelW: Float, val panelH: Float,
+    val meterX: Float, val meterY: Float, val meterH: Float, val dotsX: Float, val dotsY: Float,
 )
 
-private val Solo = Layout(10f, 50f, 1f, 166f, 44f, 116f, 100f, 130f, 224f)
-private val Group = Layout(8f, 26f, 0.72f, 148f, 30f, 104f, 36f, 92f, 148f)
+private val Solo = Layout(200f, 4f, 66f, 1.14f, 208f, 40f, 116f, 176f, 146f, 208f, 206f, 372f, 154f, 446f, 212f, 98f, 224f, 278f)
+private val Group = Layout(132f, 6f, 24f, 0.68f, 136f, 36f, 100f, 108f, 84f, 450f, 42f, 134f, 138f, 455f, 48f, 90f, 148f, 150f)
 private const val BALLOON_W = 300f
-private const val GRID_Y = 188f
+
+/** The hearts: their middles from left to right, and their size. */
+private const val HEARTS_X = 481f
+private const val HEARTS_Y = 20f
+private const val HEART_STEP = 39f
+
+/** The rows of the group: chips of 27 units under each other; those who are out fill the pool from below. */
+private const val GRID_Y = 198f
+private const val ROW = 30f
+private const val POOL_BOTTOM = 360f
 
 private class Cell {
     lateinit var name: TextLayoutResult
@@ -185,6 +203,8 @@ private class Cell {
     var out = false
     var seen = false
     var outAt = 0L
+    var x = 0f
+    var y = 0f
 }
 
 private class Label(private val style: TextStyle) {
@@ -210,8 +230,9 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
     private val animator = SergeantAnimator()
     private val water = WaterSprites()
     private val cells = HashMap<String, Cell>()
-    private val tail = Path().apply { moveTo(30f, 0f); lineTo(0f, 18f); lineTo(30f, 30f); close() }
-    private val tailInside = Path().apply { moveTo(31f, 4f); lineTo(8f, 18f); lineTo(31f, 26f); close() }
+    private val yard = CommandYard()
+    private val hearts = CommandHearts()
+    private val tail = Path()
     private val balloonEdge = Stroke(4f)
     private val thin = Stroke(2f)
     private val youEdge = Stroke(2.5f)
@@ -233,7 +254,10 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
     private val rateText = Label(style(12f, align = TextAlign.Center))
     private val powerName = Label(style(11f, align = TextAlign.Center, spacing = 0.4f))
     private val powerText = Label(style(12f, align = TextAlign.Center))
-    private val footer = Label(style(14f))
+    private val footer = Label(style(12f))
+    private val panelFooter = Label(style(15f))
+    private val tailEdge = Stroke(4f, join = StrokeJoin.Round)
+    private val poolEdge = Stroke(3f)
 
     private var skyHeight = 0f
     private var sky: Brush? = null
@@ -257,39 +281,53 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
         val pose = animator.update(ui.mood, ui.sinceMs, nowMs, reduced)
         translate(start, top) {
             scale(k, k, Offset.Zero) {
+                val time = if (reduced) 0L else nowMs
+                yard.draw(this, layout.horizon, -start / k, (scope.size.width - start) / k, (scope.size.height - top) / k, time)
                 translate(layout.sergeantX, layout.sergeantY) {
-                    scale(layout.sergeant, layout.sergeant, Offset.Zero) { sergeant.draw(this, pose, if (reduced) 0L else nowMs) }
+                    scale(layout.sergeant, layout.sergeant, Offset.Zero) { sergeant.draw(this, pose, time) }
                 }
-                head(ui)
+                head(ui, layout)
+                hearts.draw(this, HEARTS_X, HEARTS_Y, HEART_STEP, ui.lives, ui.livesTotal, nowMs, reduced)
                 balloon(ui, layout, nowMs, reduced)
                 val ease = if (reduced) 1f else (dt * 8f).coerceAtMost(1f)
                 rateAt += ((CommandMeters.rate(ui.rate.value, ui.rate.normal) ?: 0f) - rateAt) * ease
                 powerAt += ((CommandMeters.power(ui.power.value, ui.power.normal) ?: 0f) - powerAt) * ease
                 val grow = if (reduced) 1f else SergeantMotion.smooth((nowMs - ui.sinceMs) / 300f)
-                meter(470f, layout, ui, ui.rate, false, rateName, rateText, rateAt, grow)
-                meter(530f, layout, ui, ui.power, true, powerName, powerText, powerAt, grow)
-                if (ui.strokesAllowed > 0) dots(ui, layout.dotsY, nowMs, reduced)
-                if (ui.players.isNotEmpty()) group(ui, nowMs, reduced)
-                if (ui.footer.isNotEmpty()) {
-                    val y = when {
-                        ui.players.isNotEmpty() -> 330f
-                        ui.strokesAllowed > 0 -> 280f
-                        else -> 224f
-                    }
-                    text(footer.of(measurer, ui.footer, 440f, 3, density), 14f, y, if (ui.players.isNotEmpty()) Mute else Palette.ink)
+                board(layout)
+                meter(layout.meterX, layout, ui, ui.rate, false, rateName, rateText, rateAt, grow)
+                meter(layout.meterX + 64f, layout, ui, ui.power, true, powerName, powerText, powerAt, grow)
+                // without an order the places for the strokes stay, empty; who is out reads the reason there instead
+                if (ui.strokesAllowed > 0 || ui.players.isNotEmpty() || ui.footer.isEmpty()) dots(ui, layout, nowMs, reduced)
+                if (ui.players.isNotEmpty()) group(ui, dt, nowMs, reduced)
+                else if (ui.footer.isNotEmpty() && ui.strokesAllowed == 0) {
+                    // who is out reads why on the board, where the strokes were
+                    val words = panelFooter.of(measurer, ui.footer, layout.meterX - layout.dotsX - 12f, 7, density)
+                    text(words, layout.dotsX, layout.panelY + (layout.panelH - words.size.height / density) / 2f, Palette.ink)
                 }
             }
         }
+    }
+
+    /** The board on the ground that the meters (and, alone, the strokes) are on. */
+    private fun DrawScope.board(at: Layout) {
+        val corner = CornerRadius(18f, 18f)
+        drawRoundRect(Palette.ink.copy(alpha = 0.12f), Offset(at.panelX, at.panelY + 4f), Size(at.panelW, at.panelH), corner)
+        drawRoundRect(Board, Offset(at.panelX, at.panelY), Size(at.panelW, at.panelH), corner)
+        drawRoundRect(TrackEdge, Offset(at.panelX, at.panelY), Size(at.panelW, at.panelH), corner, style = thin)
     }
 
     private fun DrawScope.text(layout: TextLayoutResult, x: Float, y: Float, color: Color) {
         translate(x, y) { scale(1f / density, 1f / density, Offset.Zero) { drawText(layout, color = color) } }
     }
 
-    private fun DrawScope.head(ui: CommandSceneUi) {
+    private fun DrawScope.head(ui: CommandSceneUi, at: Layout) {
         val h = heading.of(measurer, ui.heading, 200f, 1, density)
         text(h, 16f, 9f, Mute)
-        if (ui.note.isNotEmpty()) text(note.of(measurer, ui.note, 300f, 1, density), 30f + h.size.width / density, 8f, Mute)
+        val beside = 30f + h.size.width / density
+        // up to the hearts
+        val room = HEARTS_X - HEART_STEP / 2f - 8f - beside
+        if (ui.note.isNotEmpty()) text(note.of(measurer, ui.note, room, 1, density), beside, 8f, Mute)
+        else if (at === Group && ui.footer.isNotEmpty()) text(footer.of(measurer, ui.footer, room, 2, density), beside, 3f, Mute)
     }
 
     private fun DrawScope.balloon(ui: CommandSceneUi, at: Layout, nowMs: Long, reduced: Boolean) {
@@ -306,10 +344,13 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
             drawRoundRect(Palette.ink.copy(alpha = 0.12f), Offset(at.balloonX, at.balloonY + 4f), boxSize, corner)
             drawRoundRect(fill, from, boxSize, corner)
             drawRoundRect(edge, from, boxSize, corner, style = balloonEdge)
-            if (!judged) translate(at.balloonX - 26f, at.balloonY + at.balloonH / 2f - 8f) {
-                drawPath(tail, edge)
-                drawPath(tailInside, fill)
-            }
+            // the tail points at his mouth: its outline first, then the fill over the edge of the box
+            val base = at.balloonY + at.balloonH * 0.66f
+            tail.rewind()
+            tail.moveTo(at.balloonX + 2f, base - 16f); tail.lineTo(at.mouthX, at.mouthY); tail.lineTo(at.balloonX + 2f, base + 12f)
+            drawPath(tail, fill)
+            drawPath(tail, edge, style = tailEdge)
+            drawRect(fill, Offset(at.balloonX + 1f, base - 14f), Size(7f, 24f))
             val left = at.balloonX + (BALLOON_W - ORDER_WIDTH) / 2f
             if (!judged) {
                 if (ui.words != orderText) {
@@ -357,31 +398,55 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
         text(value.of(measurer, m.valueText, 60f, 1, density), x, top + h + 4f, Palette.ink)
     }
 
-    private fun DrawScope.dots(ui: CommandSceneUi, y: Float, nowMs: Long, reduced: Boolean) {
-        val label = strokes.of(measurer, ui.strokesLabel, 108f, 1, density)
-        text(label, 14f, y + 17f - label.size.height / density / 2f, Mute)
+    private fun DrawScope.dots(ui: CommandSceneUi, at: Layout, nowMs: Long, reduced: Boolean) {
+        val label = strokes.of(measurer, ui.strokesLabel, 150f, 1, density)
+        val alone = at === Solo
+        // alone the label stands above the dots on the board, in a group before them
+        if (alone) text(label, at.dotsX, at.dotsY - 44f, Mute) else text(label, at.dotsX, at.dotsY + 17f - label.size.height / density / 2f, Mute)
+        val first = if (alone) at.dotsX + 19f else at.dotsX + label.size.width / density + 30f
+        val step = if (alone) 46f else 40f
+        val radius = if (alone) 19f else 16f
         val used = ui.strokesUsed.coerceIn(0, ui.strokesAllowed)
         if (used != strokesShown) {
             strokesShown = used
             strokeAt = nowMs
         }
+        if (ui.strokesAllowed <= 0) {
+            for (i in 0 until IDLE_DOTS) drawCircle(Track, radius * 0.45f, Offset(first + i * step, at.dotsY + 17f))
+            return
+        }
         for (i in 0 until ui.strokesAllowed.coerceAtMost(DIGITS.size)) {
-            val centre = Offset(140f + i * 42f, y + 17f)
+            val centre = Offset(first + i * step, at.dotsY + 17f)
             val done = i < used
             // the stroke that was just counted jumps up
             val grow = if (!reduced && done && i == used - 1) 1f + 0.35f * (1f - SergeantMotion.smooth((nowMs - strokeAt) / 300f)) else 1f
-            drawCircle(if (done) Palette.ink else Track, 17f * grow, centre)
+            drawCircle(if (done) Palette.ink else Track, radius * grow, centre)
             if (done) continue
-            drawCircle(TrackEdge, 16f, centre, style = thin)
+            drawCircle(TrackEdge, radius - 1f, centre, style = thin)
             val n = numbers[i].of(measurer, DIGITS[i], 34f, 1, density)
             text(n, centre.x - 17f, centre.y - n.size.height / density / 2f, Mute)
         }
     }
 
-    private fun DrawScope.group(ui: CommandSceneUi, nowMs: Long, reduced: Boolean) {
-        val width = (DESIGN_W - 20f - 4 * 5f) / 5f
+    /**
+     * The rowers: who is still in stands in rows on the yard, who is out sits in the pool in front with the duck. A chip that goes out slides to the pool while
+     * the water comes up.
+     */
+    private fun DrawScope.group(ui: CommandSceneUi, dt: Float, nowMs: Long, reduced: Boolean) {
+        val width = (DESIGN_W - 24f - 4 * 5f) / 5f
         val time = if (reduced) 0L else nowMs
-        for (i in 0 until min(ui.players.size, 20)) {
+        val count = min(ui.players.size, 20)
+        var outs = 0
+        for (i in 0 until count) if (ui.players[i].out) outs++
+        val poolTop = POOL_BOTTOM - ((outs + 4) / 5) * ROW - 3f
+        if (outs > 0) {
+            val corner = CornerRadius(22f, 22f)
+            drawRoundRect(PoolWater, Offset(4f, poolTop), Size(DESIGN_W - 8f, POOL_BOTTOM - poolTop + 6f), corner)
+            drawRoundRect(OutEdge, Offset(4f, poolTop), Size(DESIGN_W - 8f, POOL_BOTTOM - poolTop + 6f), corner, style = poolEdge)
+        }
+        var inside = 0
+        var outside = 0
+        for (i in 0 until count) {
             val p = ui.players[i]
             var cell = cells[p.id]
             if (cell == null) {
@@ -395,29 +460,42 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
                 cell.initials = measurer.measure(p.name.take(2).uppercase(), style(9f, align = TextAlign.Center), maxLines = 1, constraints = Constraints(minWidth = w, maxWidth = w))
             }
             if (p.out && !cell.out) cell.outAt = if (cell.seen) nowMs else nowMs - SINK_MS
+            val slot = if (p.out) outside++ else inside++
+            val tx = 12f + (slot % 5) * (width + 5f)
+            val ty = (if (p.out) poolTop + 3f else GRID_Y) + (slot / 5) * ROW
+            if (!cell.seen || reduced) {
+                cell.x = tx
+                cell.y = ty
+            } else {
+                val ease = (dt * 7f).coerceAtMost(1f)
+                cell.x += (tx - cell.x) * ease
+                cell.y += (ty - cell.y) * ease
+            }
             cell.out = p.out
             cell.seen = true
             val sunk = if (!p.out) 0f else if (reduced) 1f else ((nowMs - cell.outAt) / SINK_MS.toFloat()).coerceIn(0f, 1f)
-            val x = 10f + (i % 5) * (width + 5f)
-            val y = GRID_Y + (i / 5) * 33f
-            val corner = CornerRadius(14f, 14f)
-            drawRoundRect(if (p.you) YouFill else if (sunk >= 1f) OutFill else Color.White, Offset(x, y), Size(width, 28f), corner)
-            val dip = sunk
+            val x = cell.x
+            val y = cell.y
+            val corner = CornerRadius(13f, 13f)
+            drawRoundRect(if (p.you) YouFill else if (sunk >= 1f) OutFill else Color.White, Offset(x, y), Size(width, 27f), corner)
             val face = if (p.you) Palette.ink else if (p.out) OutFace else Faces[(p.id.hashCode() and 0x7fffffff) % Faces.size]
-            drawCircle(face, 10f, Offset(x + 15f, y + 14f + dip))
-            text(cell.initials, x + 5f, y + 14f + dip - cell.initials.size.height / density / 2f, if (p.you) Color.White else Palette.ink)
-            text(cell.name, x + 30f, y + 14f + dip - cell.name.size.height / density / 2f, if (p.out) Mute else Palette.ink)
+            drawCircle(face, 10f, Offset(x + 15f, y + 13.5f))
+            text(cell.initials, x + 5f, y + 13.5f - cell.initials.size.height / density / 2f, if (p.you) Color.White else Palette.ink)
+            text(cell.name, x + 30f, y + 13f - cell.name.size.height / density / 2f, if (p.out) Mute else Palette.ink)
             if (p.out) {
                 // the water comes up to below the name, which stays readable; the duck swims in
-                water.water(this, x, y + 20f, width, 8f, time + i * 170L, rise = sunk, bubbles = sunk < 1f)
-                water.duck(this, x + width - 16f + (1f - sunk) * 8f, y + 14f, 22f * sunk, if (reduced) 0L else time + i * 260L)
+                water.water(this, x, y + 20f, width, 7f, time + i * 170L, rise = sunk, bubbles = sunk < 1f)
+                water.duck(this, x + width - 15f + (1f - sunk) * 8f, y + 13f, 21f * sunk, if (reduced) 0L else time + i * 260L)
             }
-            drawRoundRect(if (p.you) Palette.ink else if (p.out) OutEdge else CellEdge, Offset(x, y), Size(width, 28f), corner, style = if (p.you) youEdge else cellEdge)
+            drawRoundRect(if (p.you) Palette.ink else if (p.out) OutEdge else CellEdge, Offset(x, y), Size(width, 27f), corner, style = if (p.you) youEdge else cellEdge)
         }
     }
 
     private companion object {
         const val SINK_MS = 900L
+
+        /** The small places shown while no strokes are counted. */
+        const val IDLE_DOTS = 4
         val DIGITS = arrayOf("1", "2", "3", "4", "5", "6")
     }
 }
