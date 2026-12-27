@@ -110,7 +110,7 @@ internal fun BingoStanding(rounds: GroupRoundsUi, compact: Boolean, round: Int, 
                 continue
             }
             BingoRow(row, (if (many) 29f else 38f), if (compact) 15f else 18f, s) {
-                if (many && !compact) ofRound[row.id]?.let { GameText(stringResource(Res.string.gbi_round_plus, it), 12f, s, color = if (row.you) Palette.ink else Palette.mute) }
+                if (!compact) ofRound[row.id]?.let { GameText(stringResource(Res.string.gbi_round_plus, it), 12f, s, color = if (row.you) Palette.ink else Palette.mute) }
                 GameText("${row.points ?: 0}", if (compact) 15f else 18f, s, weight = FontWeight.Bold)
             }
         }

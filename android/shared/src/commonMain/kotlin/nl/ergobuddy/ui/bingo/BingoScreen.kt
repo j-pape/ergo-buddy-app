@@ -32,6 +32,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
@@ -617,7 +618,8 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
         drawCircle(if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF), rad, Offset(fromX, fromY))
         drawCircle(ink, rad, Offset(fromX, fromY), style = Stroke(2 * u))
         val lay = cache.getOrPut(1000 + value) { measurer.measure(if (split) splitText(value) else value.toString(), TextStyle(fontFamily = font, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ink)) }
-        drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f))
+        // the number grows with its ball: this is what everybody looks at
+        scale(rad / (14 * u), Offset(fromX, fromY)) { drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f)) }
     }
 }
 
