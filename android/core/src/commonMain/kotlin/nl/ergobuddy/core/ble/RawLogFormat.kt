@@ -42,5 +42,29 @@ object RawLogFormat {
 
     fun note(phoneNanos: Long, text: String): String = "{\"type\":\"note\",\"t\":$phoneNanos,\"text\":${quote(maskSerials(text))}}"
 
+    // ---- the exploration of an unknown device (debug builds): what it advertises, its services and characteristics, what it says when read and what it notifies
+
+    private fun uuidList(uuids: List<String>) = uuids.joinToString(",", "[", "]") { quote(it) }
+
+    fun advertisement(phoneNanos: Long, name: String?, rssi: Int, services: List<String>): String =
+        "{\"type\":\"adv\",\"t\":$phoneNanos,\"name\":${quote(maskSerials(name.orEmpty()))},\"rssi\":$rssi,\"services\":${uuidList(services)}}"
+
+    fun characteristic(service: String, uuid: String, properties: List<String>): String =
+        "{\"type\":\"char\",\"s\":${quote(service)},\"u\":${quote(uuid)},\"p\":${uuidList(properties)}}"
+
+    /** The value of a characteristic that was read; [bytes] null when the read failed. A serial number of the device is not logged. */
+    fun readValue(phoneNanos: Long, uuid: String, bytes: ByteArray?): String =
+        if (bytes == null) "{\"type\":\"read\",\"t\":$phoneNanos,\"u\":${quote(uuid)},\"error\":true}"
+        else if (isSerialCharacteristic(uuid)) "{\"type\":\"read\",\"t\":$phoneNanos,\"u\":${quote(uuid)},\"d\":\"[serial]\"}"
+        else "{\"type\":\"read\",\"t\":$phoneNanos,\"u\":${quote(uuid)},\"d\":\"${hex(bytes)}\",\"a\":${quote(maskSerials(ascii(bytes)))}}"
+
+    fun notification(phoneNanos: Long, uuid: String, bytes: ByteArray): String =
+        "{\"type\":\"notify\",\"t\":$phoneNanos,\"u\":${quote(uuid)},\"d\":\"${hex(bytes)}\"}"
+
+    /** Serial Number String (0x2A25) of the Device Information service, and the serial number of a Concept2 monitor (ce060012). */
+    fun isSerialCharacteristic(uuid: String): Boolean = uuid.lowercase().let { it.startsWith("00002a25-") || it.startsWith("ce060012-") }
+
+    private fun ascii(bytes: ByteArray): String = buildString(bytes.size) { for (b in bytes) { val c = b.toInt() and 0xFF; append(if (c in 32..126) c.toChar() else '.') } }
+
     fun end(phoneNanos: Long): String = "{\"type\":\"end\",\"t\":$phoneNanos}"
 }

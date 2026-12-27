@@ -52,4 +52,23 @@ class RawLogShareTest {
         assertEquals(setOf("type", "format", "device", "kind", "address", "startPhoneNanos", "startEpochMillis", "app"), keys)
         assertFalse(listOf("name", "mail", "token", "account", "profile", "weight", "birth").any { w -> keys.any { w in it.lowercase() } })
     }
+
+    @Test
+    fun theExplorerOfUnknownDevicesIsADebugThingToo() {
+        val release = text("src/release/kotlin/nl/ergobuddy/explore/ExploreHost.kt")
+        assertTrue("= null" in release, release)
+        assertFalse("Gatt" in release || "Scan" in release, release)
+        val mainFiles = File("src/main").walkTopDown().filter { it.isFile && it.extension == "kt" }.toList()
+        assertTrue(mainFiles.none { "AndroidDeviceExplorer" in it.readText() || "ExploreSession" in it.readText() }, "only the debug source set holds the explorer")
+        assertTrue(File("src/debug/kotlin/nl/ergobuddy/explore/AndroidDeviceExplorer.kt").isFile)
+    }
+
+    @Test
+    fun theExplorerNeverWritesAnythingButTheSubscription() {
+        val code = text("src/debug/kotlin/nl/ergobuddy/explore/AndroidDeviceExplorer.kt")
+        // the only writes are of the descriptor of the subscription; no characteristic is ever written
+        assertFalse("writeCharacteristic" in code, "no characteristic is written")
+        assertEquals(1, Regex("writeDescriptor\\(d, value\\)").findAll(code).count() + Regex("g\\.writeDescriptor\\(d\\)").findAll(code).count().coerceAtMost(1))
+        assertTrue("CCCD" in code)
+    }
 }
