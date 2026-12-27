@@ -244,7 +244,7 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
     private var strokeAt = 0L
 
     fun draw(scope: DrawScope, ui: CommandSceneUi, nowMs: Long, reduced: Boolean, start: Float, top: Float, bottom: Float) = with(scope) {
-        if (skyHeight != size.height) {
+        if (sky == null || skyHeight != size.height) {
             skyHeight = size.height
             sky = Brush.verticalGradient(0f to Sky, 0.7f to Palette.bg, endY = size.height)
         }
