@@ -78,4 +78,17 @@ class TugWarmupTest {
         assertTrue(kotlin.math.abs(a.view.advantage + b.view.advantage) < 1e-9, "${a.view.advantage} and ${b.view.advantage}")
         assertTrue(a.view.warmLeftMs == 0L && b.view.warmLeftMs == 0L)
     }
+
+    @Test fun theCoachSaysTheRecordedTrekWhenTheRopeStartsAndNotBefore() {
+        val run = TugRun(SoloTugTeams { TugLevel.NORMAL })
+        var t = 0L
+        var first: Long? = null
+        while (t < 15_000) {
+            t += 100
+            run.update(t, Effort(100.0, 200.0, 100.0, 30 + (t / 2500).toInt(), false))
+            if (run.spoken().any { it.text == "Trek!" } && first == null) first = t
+        }
+        val at = assertNotNull(first, "no Trek!")
+        assertTrue(at >= TugRules.WARM_MS, "Trek! was said at $at, before the rope moved")
+    }
 }

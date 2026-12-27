@@ -154,11 +154,31 @@ final class ProofTests: XCTestCase {
         // the games are on the second side of the Workouts tab
         if !tapButton(app, ["Games"], wait: 5) { let t = app.staticTexts["Games"]; if t.waitForExistence(timeout: 3) { t.tap() } }
         Thread.sleep(forTimeInterval: 1.5)
-        // look for the entry first; only when it is not in view scroll down (the lower cards of eight), and back up when it is not there either
-        func inView() -> Bool { app.buttons[open].exists && app.buttons[open].isHittable }
-        if !inView() { for _ in 0..<4 where !inView() { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) } }
-        if !inView() { for _ in 0..<8 where !inView() { app.swipeDown(); Thread.sleep(forTimeInterval: 0.5) } }
-        XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' on the Games side")
+        // the entry is in view when its frame lies fully between the switch at the top and the bar at the bottom: `isHittable` is also true for a Compose element
+        // that is outside the visible part of the list, so the frame is what counts. Scroll in steps of a third of the screen and tap the middle of the frame.
+        let window = app.windows.firstMatch.frame
+        func entry() -> XCUIElement { app.buttons[open] }
+        func inView() -> Bool { let f = entry().frame; return entry().exists && f.midY > 180 && f.midY < window.height - 130 && f.minX >= 0 && f.maxX <= window.width }
+        func drag(up: Bool) {
+            let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.35))
+            let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.37 : 0.7))
+            from.press(forDuration: 0.1, thenDragTo: to)
+            Thread.sleep(forTimeInterval: 0.6)
+        }
+        var opened = false
+        for attempt in 0..<2 where !opened {
+            var guardSteps = 0
+            // down while the entry is below the view (or not there yet), back up when it is above
+            while !inView() && guardSteps < 10 {
+                guardSteps += 1
+                if entry().exists && entry().frame.midY <= 180 { drag(up: false) } else { drag(up: true) }
+            }
+            XCTAssertTrue(inView(), "no entry '\(open)' on the Games side (attempt \(attempt + 1))")
+            let f = entry().frame
+            app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+            // the page of the game has opened when its button to start is there
+            opened = app.buttons[start].waitForExistence(timeout: 4) || app.staticTexts[start].waitForExistence(timeout: 1)
+        }
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
         // a game with a choice on its page (the distance of a race): take it by its label, as a button or as text
         if let choose = choose {
