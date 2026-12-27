@@ -109,8 +109,13 @@ class RaceViewModel(
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    /** In a group: how long until the shared start (negative once it has passed), null while unknown. Null for a solo race. */
+    private val startsInMs: (() -> Long?)? = null,
 ) : ViewModel() {
     private val engine = RaceEngine(course, ghost)
+
+    /** The own way along the course, for a group race. */
+    val track: nl.ergobuddy.core.race.RaceTrack get() = engine.track
     private val recorder = RaceRecorder(course)
     private val trend = GapTrend()
     private val freshness = StrokeFreshness()
@@ -184,7 +189,7 @@ class RaceViewModel(
     /** One look at the clock: starts the countdown on the first sample, speaks its numbers, starts and ticks the race. */
     private fun step(now: Long) {
         if (done) return
-        if (goMs == null) goMs = now + countdownMs
+        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
         val go = goMs!!
         val phase: RacePhase
         var countdown: Int? = null

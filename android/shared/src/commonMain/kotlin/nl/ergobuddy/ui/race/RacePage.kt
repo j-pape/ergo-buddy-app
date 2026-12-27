@@ -82,6 +82,8 @@ fun RacePage(
     onChange: ((RaceSetup) -> RaceSetup) -> Unit,
     onStart: () -> Unit,
     onBack: () -> Unit,
+    /** To make a group for a race; null while that cannot be done. */
+    onGroup: (() -> Unit)? = null,
 ) {
     val best = bests[setup.course.id]
     val choice = setup.effectiveChoice(best)
@@ -116,6 +118,7 @@ fun RacePage(
         val target = setup.target(ftpW)
         val ready = choice != RaceOpponentChoice.TARGET || target != null
         PillButton(stringResource(Res.string.race_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, enabled = ready, height = 52.dp)
+        onGroup?.let { PillButton(stringResource(Res.string.grace_with_group), it, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 48.dp) }
     }
 }
 

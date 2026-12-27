@@ -109,6 +109,7 @@ fun RaceScreen(
     modifier: Modifier = Modifier,
     onUseDemo: () -> Unit = {},
     onRetry: () -> Unit = {},
+    group: GroupRaceLine? = null,
 ) {
     val mood = mood(ui)
     BoxWithConstraints(modifier.fillMaxSize().background(Palette.bg)) {
@@ -117,7 +118,7 @@ fun RaceScreen(
         Box(Modifier.fillMaxSize().background(bg).padding(horizontal = (14 * s).dp, vertical = (10 * s).dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                 Column(Modifier.weight(0.69f).fillMaxHeight()) {
-                    Header(ui, mood, s)
+                    Header(ui, mood, s, group)
                     Spacer(Modifier.height((4 * s).dp))
                     Lanes(ui, lanes, mood, s, Modifier.weight(1f).fillMaxWidth())
                     if (ui.ghostPresent && ui.phase == RacePhase.RACING) WholeRace(ui, s)
@@ -141,7 +142,7 @@ private fun T(text: String, sp: Float, s: Float, modifier: Modifier = Modifier, 
 }
 
 @Composable
-private fun Header(ui: RaceUiState, mood: Mood, s: Float) {
+private fun Header(ui: RaceUiState, mood: Mood, s: Float, group: GroupRaceLine?) {
     val r = ui.race
     Row(Modifier.fillMaxWidth().height((92 * s).dp), horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
         // the big number: metres to go, the countdown, or the finish time
@@ -176,7 +177,7 @@ private fun Header(ui: RaceUiState, mood: Mood, s: Float) {
             }
             T(caption, 13f, s, color = Palette.mute, maxLines = 2)
         }
-        Column(Modifier.weight(0.58f)) { Statement(ui, mood, s) }
+        Column(Modifier.weight(0.58f)) { if (group == null) Statement(ui, mood, s) else GroupStatement(group, s) }
     }
 }
 
@@ -224,6 +225,17 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
             T(RaceTime.format(it).dropLast(2), 38f, s, weight = FontWeight.Bold)
         }
     }
+}
+
+/** In a group instead of the ghost: the own place and the metres to the rower next to this one. */
+@Composable
+private fun GroupStatement(line: GroupRaceLine, s: Float) {
+    T(stringResource(Res.string.grace_kicker, line.place, line.of), 17f, s, weight = FontWeight.Bold, color = Palette.subtle)
+    val metres = line.metres ?: return
+    val rival = line.rival ?: return
+    val m = abs(metres)
+    val shown = if (m < 10) (m * 10).roundToInt().let { "${it / 10},${it % 10}" } else "${m.roundToInt()}"
+    T(stringResource(if (metres >= 0) Res.string.grace_ahead else Res.string.grace_behind, shown, rival), 30f, s, weight = FontWeight.Bold)
 }
 
 @Composable
