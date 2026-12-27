@@ -9,12 +9,16 @@
     <string name="grace_name_note">Anderen in de race zien je roepnaam, je meters en je tijd. Geen hartslag, gewicht of watt.</string>
     <!-- (proposal) -->
     <string name="grace_with_group">Met een groep</string>
+    <string name="grace_kicker">%1$de van %2$d</string>
+    <string name="grace_ahead">voor %1$s</string>
+    <string name="grace_behind">achter %1$s</string>
+    <!-- under a boat (designs/race/definitief) -->
+    <string name="grace_to_go">%1$s m te gaan</string>
+    <string name="grace_fastest">snelste</string>
+    <string name="grace_easy">nog uitroeien</string>
+    <string name="grace_plus">+%1$s s</string>
     <!-- (proposal) -->
-    <string name="grace_kicker">Groep · plek %1$d van %2$d</string>
-    <!-- (proposal) -->
-    <string name="grace_ahead">%1$s m voor %2$s</string>
-    <!-- (proposal) -->
-    <string name="grace_behind">%1$s m achter %2$s</string>
+    <string name="grace_gone">gestopt</string>
     <string name="grace_result">Uitslag</string>
     <string name="grace_result_sub">%1$s · %2$d roeiers</string>
     <string name="grace_won">Je won!</string>
@@ -26,4 +30,11 @@
     <!-- (proposal) -->
     <string name="grace_provisional">Nog niet iedereen is binnen.</string>
     <string name="grace_easy_note">Het rustige stuk (500 m) telt niet mee.</string>
+    <string name="grace_total">Totaal</string>
+    <string name="grace_metres">%1$d m</string>
+    <string name="grace_broken_head">Uitslag · de twee harde stukken</string>
+    <!-- (proposal) -->
+    <string name="grace_averages">Jouw gemiddelden</string>
+    <string name="grace_won_by">%1$s, %2$s voor %3$s</string>
+    <string name="grace_lost_by">%1$s, %2$s achter %3$s</string>
 </resources>
