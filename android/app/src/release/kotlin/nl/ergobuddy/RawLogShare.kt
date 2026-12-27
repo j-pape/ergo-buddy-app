@@ -3,7 +3,7 @@ package nl.ergobuddy
 import android.content.Context
 import java.io.File
 
-/** The release twin of the debug-only `RawLogShare`: there is nothing here, and the FileProvider of a release build cannot reach any log either. */
+/** The release twin of the debug-only `RawLogShare`: there is nothing here, and the file path list of a release build holds no folder of logs either. */
 object RawLogShare {
     const val AVAILABLE = false
 

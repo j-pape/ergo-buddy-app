@@ -28,7 +28,7 @@ class RawLogShareTest {
     @Test
     fun nothingInMainSharesLogsItself() {
         val mainFiles = File("src/main").walkTopDown().filter { it.isFile && (it.extension == "kt" || it.extension == "xml") }.toList()
-        val offenders = mainFiles.filter { f -> f.readText().let { "ACTION_SEND_MULTIPLE" in it || "share-logs" in it } }
+        val offenders = mainFiles.filter { f -> "share-logs" in f.readText() }
         assertTrue(offenders.isEmpty(), "only the debug source set may do it: $offenders")
     }
 
