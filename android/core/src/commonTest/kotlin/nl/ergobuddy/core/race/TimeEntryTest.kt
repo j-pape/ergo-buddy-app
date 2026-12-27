@@ -44,8 +44,9 @@ class TimeEntryTest {
 
     @Test fun typedSecondsCarryIntoTheMinutes() {
         // typed 75 seconds with no minutes: 1:15 (a time within the limits of a 500 m)
-        val short = TimeEntry.limits(500)
-        assertEquals(75, TimeEntry.typedSeconds(0, 75, short))
+        assertEquals(75, TimeEntry.typedSeconds(0, 75, 0..3600))
+        // and a time under the limit of the distance is lifted to it
+        assertEquals(80, TimeEntry.typedSeconds(0, 75, TimeEntry.limits(500)))
         // with 7 minutes the carry adds up: 7:75 is 8:15
         assertEquals(8 * 60 + 15, TimeEntry.typedSeconds(7 * 60 + 40, 75, r))
         assertEquals(7 * 60 + 20, TimeEntry.typedSeconds(7 * 60 + 40, 20, r))

@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
@@ -111,13 +112,13 @@ private fun Group(
 private fun NumberBox(shown: String, valueText: String, sayText: String, onTyped: (Int) -> Unit) {
     var editing by remember { mutableStateOf(false) }
     val shape = RoundedCornerShape(16.dp)
-    val box = Modifier.size(width = 84.dp, height = 64.dp).clip(shape).background(Palette.field).border(2.dp, if (editing) Palette.ink else Palette.fieldBorder, shape)
+    val box = Modifier.heightIn(min = 64.dp).widthIn(min = 84.dp).clip(shape).background(Palette.field).border(2.dp, if (editing) Palette.ink else Palette.fieldBorder, shape)
     if (!editing) {
         Box(
             box.pointerInput(Unit) { detectTapGestures { editing = true } }
                 .semantics(mergeDescendants = true) { contentDescription = valueText; role = Role.Button; onClick(sayText) { editing = true; true } },
             contentAlignment = Alignment.Center,
-        ) { Txt(shown, 36, weight = FontWeight.Bold, maxLines = 1) }
+        ) { Txt(shown, 36, Modifier.padding(horizontal = 10.dp, vertical = 4.dp), FontWeight.Bold, maxLines = 1) }
     } else {
         var text by remember { mutableStateOf("") }
         val focus = remember { FocusRequester() }
@@ -132,7 +133,7 @@ private fun NumberBox(shown: String, valueText: String, sayText: String, onTyped
         Box(box, contentAlignment = Alignment.Center) {
             BasicTextField(
                 text, { v -> text = v.filter(Char::isDigit).take(2) },
-                Modifier.fillMaxWidth().focusRequester(focus).onFocusChanged { f -> if (f.isFocused) wasFocused = true else if (wasFocused) commit() }
+                Modifier.padding(horizontal = 10.dp, vertical = 4.dp).widthIn(min = 64.dp).focusRequester(focus).onFocusChanged { f -> if (f.isFocused) wasFocused = true else if (wasFocused) commit() }
                     .semantics { contentDescription = sayText },
                 textStyle = TextStyle(fontSize = 36.sp, fontWeight = FontWeight.Bold, color = Palette.ink, textAlign = TextAlign.Center, fontFamily = LocalFont.current),
                 singleLine = true,
@@ -165,5 +166,13 @@ private fun RepeatButton(label: String, description: String, enabled: Boolean, o
             }
             .semantics { contentDescription = description; role = Role.Button; onClick(description) { if (on) step(); true } },
         contentAlignment = Alignment.Center,
-    ) { Txt(label, 28, weight = FontWeight.Bold, color = if (enabled) Palette.ink else Palette.mute, modifier = Modifier.clearAndSetSemantics { }) }
+    ) {
+        // drawn, not typed: the sign keeps its size when the text of the system is large
+        val c = if (enabled) Palette.ink else Palette.mute
+        androidx.compose.foundation.Canvas(Modifier.size(20.dp).clearAndSetSemantics { }) {
+            val w = size.width; val t = 3.dp.toPx()
+            drawLine(c, androidx.compose.ui.geometry.Offset(w * .1f, w / 2), androidx.compose.ui.geometry.Offset(w * .9f, w / 2), t, androidx.compose.ui.graphics.StrokeCap.Round)
+            if (label == "+") drawLine(c, androidx.compose.ui.geometry.Offset(w / 2, w * .1f), androidx.compose.ui.geometry.Offset(w / 2, w * .9f), t, androidx.compose.ui.graphics.StrokeCap.Round)
+        }
+    }
 }

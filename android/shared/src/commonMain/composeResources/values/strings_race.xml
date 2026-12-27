@@ -26,7 +26,7 @@
     <string name="race_target_sub">Stel zelf een tijd in</string>
     <string name="race_target_split">Split %1$s</string>
     <string name="race_target_watts">%1$d W</string>
-    <string name="race_target_ftp">%1$d%% van je FTP = %2$d W</string>
+    <string name="race_target_ftp">%1$d % van je FTP = %2$d W</string>
     <string name="race_nobody">Geen tegenstander</string>
     <string name="race_nobody_sub">Alleen jouw eigen tijd</string>
     <string name="race_best_times">Jouw beste tijden</string>

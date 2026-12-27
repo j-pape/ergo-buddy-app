@@ -98,6 +98,10 @@ class MinutesSecondsTest {
                 }
             }
         }
+        // the page at 200 % text, scrolled down to the entry (portrait and landscape)
+        for (landscape in listOf(false, true)) ReferencePhone.shot(dir, "race-ftp-200-bij-de-invoer${if (landscape) "-liggend" else ""}", landscape, fontScale = 2f, scroll = if (landscape) 3 else 4) {
+            Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { RacePage(withFtp, emptyMap(), 200, landscape, { 0 }, {}, {}, {}, onGroup = {}, groupLinked = false) }
+        }
         shot("losse-invoer-360", 360, 300, 1f) { Box(Modifier.padding(8.dp)) { MinutesSeconds(7 * 60 + 40, 320..840, {}) } }
         shot("losse-invoer-200", 360, 420, 2f) { Box(Modifier.padding(8.dp)) { MinutesSeconds(7 * 60 + 40, 320..840, {}) } }
     }
