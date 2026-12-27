@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Race: the card under Workouts. Texts of the approved designs (designs/race/schermen); the ones marked (proposal) are new. -->
+    <string name="race_title">Race</string>
+    <string name="race_entry">Roei zo snel mogelijk een afstand. Alleen tegen je eigen beste tijd, of met een groep.</string>
+    <string name="race_open">Kies een race</string>
+    <string name="race_sub">Roei zo snel mogelijk een afstand.</string>
+    <string name="race_back">Workouts</string>
+
+    <!-- the distances -->
+    <string name="race_500">500 m</string>
+    <string name="race_500_sub">Sprint</string>
+    <string name="race_1000">1 km</string>
+    <string name="race_1000_sub">Kort en fel</string>
+    <string name="race_2000">2 km</string>
+    <string name="race_2000_sub">De klassieker</string>
+    <string name="race_6000">6 km</string>
+    <string name="race_6000_sub">Uithoudingsvermogen</string>
+    <string name="race_broken">Broken 2k</string>
+    <string name="race_broken_sub">1000 m hard, 500 m rustig, 500 m hard. Alleen de harde stukken tellen.</string>
+
+    <!-- who against -->
+    <string name="race_best">Mijn beste tijd</string>
+    <string name="race_best_sub">Je beste %1$s: %2$s, gezet op %3$s</string>
+    <string name="race_best_none">Nog geen tijd op de %1$s</string>
+    <string name="race_best_split">split %1$s</string>
+    <string name="race_target">Streeftijd</string>
+    <string name="race_target_sub">Kies zelf een tijd om te verslaan</string>
+    <string name="race_target_time">Tijd</string>
+    <string name="race_target_less">Kortere tijd</string>
+    <string name="race_target_more">Langere tijd</string>
+    <string name="race_target_split">Split %1$s</string>
+    <string name="race_target_watts">%1$d W</string>
+    <string name="race_target_ftp">%1$d%% van je FTP (%2$d W)</string>
+    <string name="race_target_invalid">Vul een tijd in zoals 7:40.</string>
+    <string name="race_nobody">Geen tegenstander</string>
+    <string name="race_nobody_sub">Alleen jouw eigen tijd</string>
+    <string name="race_start">Start race</string>
+    <string name="race_best_times">Jouw beste tijden</string>
+    <string name="race_best_times_none">Nog geen tijd</string>
+
+    <!-- the race screen -->
+    <string name="race_to_go">nog te gaan</string>
+    <string name="race_to_go_sprint">nog te gaan: sprint!</string>
+    <string name="race_hard_to_go">harde meters te gaan</string>
+    <string name="race_kicker_solo_best">Solo · tegen je beste %1$s</string>
+    <string name="race_kicker_solo_target">Solo · tegen je streeftijd %1$s</string>
+    <string name="race_kicker_solo_none">Solo · alleen jouw tijd</string>
+    <string name="race_ready">KLAAR</string>
+    <string name="race_start_in">Start over</string>
+    <string name="race_waiting">Wachten op de roeimachine</string>
+    <string name="race_waiting_sub">Roei een paar slagen, dan wordt de roeimachine wakker.</string>
+    <string name="race_ahead_ghost">voor je spook</string>
+    <string name="race_behind_ghost">achter je spook</string>
+    <string name="race_gaining">wint %1$s m per 10 s</string>
+    <string name="race_losing">verliest %1$s m per 10 s</string>
+    <string name="race_expected">verwacht</string>
+    <string name="race_expected_finish">Verwachte eindtijd</string>
+    <string name="race_easy_kicker">UITROEIEN</string>
+    <string name="race_easy_sub">tot het weer hard gaat</string>
+    <string name="race_hard_only">Telt alleen harde meters</string>
+    <string name="race_hard_standing">Stand = tijd op harde meters</string>
+    <string name="race_secs_ahead">s voor je spook</string>
+    <string name="race_secs_behind">s achter je spook</string>
+    <string name="race_you">JIJ</string>
+    <string name="race_ghost">Spook</string>
+    <string name="race_whole">HELE RACE</string>
+    <string name="race_ghost_flag">spook</string>
+    <string name="race_finish">FINISH</string>
+    <string name="race_finish_time">eindtijd</string>
+    <string name="race_split">SPLIT /500 m</string>
+    <string name="race_split_avg">SPLIT /500 m · GEM.</string>
+    <string name="race_spm">SPM</string>
+    <string name="race_spm_unit">/min</string>
+    <string name="race_hr">HARTSLAG</string>
+    <string name="race_hr_unit">bpm</string>
+    <string name="race_end_time">Eindtijd</string>
+    <string name="race_hard_parts">Harde delen</string>
+    <string name="race_time">tijd</string>
+    <string name="race_stop">Stop</string>
+    <string name="race_stop_hold">houd 2 s vast</string>
+    <string name="race_more_ahead">« %1$d m voor je</string>
+    <string name="race_not_found">%1$s niet gevonden</string>
+
+    <!-- the result -->
+    <string name="race_done_title">Klaar!</string>
+    <string name="race_done_sub">Je race is afgelopen.</string>
+    <string name="race_stopped_title">Gestopt</string>
+    <string name="race_stopped_sub">Je race is niet afgemaakt.</string>
+    <string name="race_stopped_at">Gestopt bij %1$s m</string>
+    <string name="race_new_record">Nieuw record!</string>
+    <string name="race_first_time">Eerste tijd op de %1$s! Dit is nu je beste.</string>
+    <string name="race_faster_than_best">%1$s sneller dan je beste (%2$s)</string>
+    <string name="race_slower_than_best">%1$s langzamer dan je beste (%2$s)</string>
+    <string name="race_level_with_best">Precies even snel als je beste (%1$s)</string>
+    <string name="race_gap_note">De verbinding met je roeimachine was even weg: deze tijd staat in de uitslag maar telt niet als record.</string>
+    <string name="race_stopped_note">Een gestopte race is geen record. Bewaar hem alleen als je hem wilt terugzien.</string>
+    <string name="race_splits_title">Split per 500 m</string>
+    <string name="race_legs_title">De drie stukken</string>
+    <string name="race_leg_hard">%1$d m hard</string>
+    <string name="race_leg_easy">%1$d m rustig</string>
+    <string name="race_range">%1$d–%2$d m</string>
+    <string name="race_fastest">snelste</string>
+    <string name="race_avg_split">Gem. split</string>
+    <string name="race_avg_spm">Gem. SPM</string>
+    <string name="race_avg_hr">Gem. hartslag</string>
+    <string name="race_save">Opslaan</string>
+    <string name="race_saved">Opgeslagen</string>
+    <string name="race_discard">Weggooien</string>
+    <string name="race_save_failed">Opslaan is niet gelukt. De race staat nog op het scherm.</string>
+    <string name="race_result_line">%1$s · %2$s</string>
+    <string name="race_s">s</string>
+</resources>
