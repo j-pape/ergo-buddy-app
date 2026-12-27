@@ -238,15 +238,25 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
     }
 }
 
-/** In a group instead of the ghost: the own place and the metres to the rower next to this one. */
+/** In a group instead of the ghost: the own place, how far to the rower next to this one by name, and whether that is being won or lost. */
 @Composable
 private fun GroupStatement(line: GroupRaceLine, s: Float) {
     T(stringResource(Res.string.grace_kicker, line.place, line.of), 17f, s, weight = FontWeight.Bold, color = Palette.subtle)
-    val metres = line.metres ?: return
     val rival = line.rival ?: return
-    val m = abs(metres)
-    val shown = if (m < 10) (m * 10).roundToInt().let { "${it / 10},${it % 10}" } else "${m.roundToInt()}"
-    T(stringResource(if (metres >= 0) Res.string.grace_ahead else Res.string.grace_behind, shown, rival), 30f, s, weight = FontWeight.Bold)
+    val seconds = line.seconds
+    val value = seconds ?: line.metres ?: return
+    val shown = if (seconds != null) (abs(seconds) * 10).roundToInt().let { "${it / 10},${it % 10}" } else "${abs(value).roundToInt()}"
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+        T(shown, 42f, s, weight = FontWeight.Bold)
+        T(if (seconds != null) "s" else "m", 20f, s, Modifier.padding(bottom = (5 * s).dp), FontWeight.Bold)
+        T(stringResource(if (value >= 0) Res.string.grace_ahead else Res.string.grace_behind, rival), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
+    }
+    if (line.hardOnly) Pill(stringResource(Res.string.race_hard_standing), s)
+    else line.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
+        val tenths = (abs(t) * 10).roundToInt()
+        val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
+        T((if (t > 0) "↑ " else "↓ ") + text, 13f, s, weight = FontWeight.Bold, color = if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
+    }
 }
 
 @Composable

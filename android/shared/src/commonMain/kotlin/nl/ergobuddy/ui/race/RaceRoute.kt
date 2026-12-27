@@ -96,7 +96,19 @@ class GroupRaceView(
 )
 
 /** The own place in a group race: [metres] ahead of [rival] (negative = behind), the rower next to this one in the standing. */
-data class GroupRaceLine(val place: Int, val of: Int, val rival: String?, val metres: Double?)
+data class GroupRaceLine(
+    val place: Int,
+    val of: Int,
+    val rival: String?,
+    /** Metres ahead (negative = behind), or null when [seconds] says it. */
+    val metres: Double?,
+    /** Seconds ahead (negative = behind): at the finish and in a broken 2k. */
+    val seconds: Double? = null,
+    /** Metres gained per 10 s on the rival (negative = lost). */
+    val trendMetresPer10s: Double? = null,
+    /** A broken 2k: the standing is the time on the hard metres. */
+    val hardOnly: Boolean = false,
+)
 
 /** The own boat and, with a ghost (or a target time), that one. A broken 2k after its first hard part shows the standing in seconds on the hard metres. */
 @Composable
