@@ -86,7 +86,7 @@ private fun LevelButton(level: BingoLevel, selected: Boolean, modifier: Modifier
 /** The start page of Bingo (solo): what the game is, the level, the own best on that level, and the button that starts it. */
 @Composable
 fun BingoPage(level: BingoLevel, best: BingoAttempt?, landscape: Boolean, onLevel: (BingoLevel) -> Unit, onStart: () -> Unit, onBack: () -> Unit, onGroup: (() -> Unit)? = null, groupLinked: Boolean = true) {
-    PageBody(bottom = { nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, groupLinked = groupLinked) }) {
+    PageBody(bottom = { nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, groupLinked = groupLinked, landscape = landscape) }) {
         PageHeader(stringResource(Res.string.bingo_title), stringResource(Res.string.bingo_sub), landscape, stringResource(Res.string.bingo_back), onBack)
         TwoPane(landscape, 1.2f, 1f, left = {
             Card(radius = 22.dp) {
@@ -110,5 +110,6 @@ fun BingoPage(level: BingoLevel, best: BingoAttempt?, landscape: Boolean, onLeve
                 }
             }
         })
+        nl.ergobuddy.ui.components.GroupLockHint(onGroup, groupLinked, landscape)
     }
 }

@@ -87,7 +87,7 @@ fun RacePage(
     val target = setup.target(ftpW)
     val ready = choice != RaceOpponentChoice.TARGET || target != null
     PageBody(bottom = {
-        nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, soloEnabled = ready, groupLinked = groupLinked)
+        nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, soloEnabled = ready, groupLinked = groupLinked, landscape = landscape)
     }) {
         PageHeader(stringResource(Res.string.race_title), stringResource(Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
         TwoPane(landscape, 1f, 1.1f, left = {
@@ -119,12 +119,13 @@ fun RacePage(
                     sub = stringResource(Res.string.race_nobody_sub), chip = null,
                 ) { onChange { s -> s.copy(choice = RaceOpponentChoice.NONE) } }
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
-                    GlyphIcon(Glyph.USER, 18.dp, Palette.mute)
+                    GlyphIcon(Glyph.PEOPLE, 18.dp, Palette.mute)
                     Muted(stringResource(Res.string.race_group_note), size = 13)
                 }
                 BestTimes(bests)
             }
         })
+        nl.ergobuddy.ui.components.GroupLockHint(onGroup, groupLinked, landscape)
     }
 }
 

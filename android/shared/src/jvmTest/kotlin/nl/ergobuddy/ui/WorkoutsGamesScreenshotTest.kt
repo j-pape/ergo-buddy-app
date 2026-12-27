@@ -60,7 +60,7 @@ class WorkoutsGamesScreenshotTest {
     }
 
     private val views = WorkoutLibrary.all.map { workoutView(it, sanne, 2026) }
-    private val bests = GameBests(race = "7:12", slingshot = "3.248", bingo = null)
+    private val bests = GameBests(raceCourse = nl.ergobuddy.core.race.RaceCourse.M2000, race = "7:12", slingshot = "1.612", bingo = null)
 
     private fun library(side: WorkoutsSide, landscape: Boolean) = @Composable {
         WorkoutsScreen(
@@ -73,6 +73,38 @@ class WorkoutsGamesScreenshotTest {
         for (landscape in listOf(false, true)) for (fs in listOf(1f, 2f)) {
             shot("workouts", landscape, fs) { library(WorkoutsSide.WORKOUTS, it)() }
             shot("games", landscape, fs) { library(WorkoutsSide.GAMES, it)() }
+        }
+    }
+
+    @Test fun theRaceCardSaysWhichDistanceTheBestIsOn() {
+        fun texts(): List<String> {
+            val h = UiHarness(720, 1480, 1f, 2f) { Box(Modifier.fillMaxSize().padding(16.dp)) { library(WorkoutsSide.GAMES, false)() } }
+            h.frames()
+            return h.nodes().flatMap { h.texts(it) }
+        }
+        val all = texts()
+        assertTrue("Jouw beste 2 km: 7:12" in all, all.toString())
+        // without a time on the 2 km the card names the distance the best is on
+        val other = GameBests(raceCourse = nl.ergobuddy.core.race.RaceCourse.M1000, race = "3:35", slingshot = null, bingo = null)
+        val h = UiHarness(720, 1480, 1f, 2f) {
+            Box(Modifier.fillMaxSize().padding(16.dp)) {
+                WorkoutsScreen(views, null, {}, DurationFilter.ALL, {}, {}, false, onOpen = {}, extras = LibraryExtras(side = WorkoutsSide.GAMES, onRace = {}, bests = other))
+            }
+        }
+        h.frames()
+        assertTrue("Jouw beste 1 km: 3:35" in h.nodes().flatMap { h.texts(it) })
+    }
+
+    @Test fun theThreeGamePicturesCloseUp() {
+        for ((name, size) in listOf("plaatjes-groot" to 160, "plaatjes-klein" to 48)) {
+            val scene = ImageComposeScene(3 * (size + 24) * 2, (size + 24) * 2, Density(2f)) {
+                ErgoTheme(1f) {
+                    androidx.compose.foundation.layout.Row(Modifier.fillMaxSize().background(Palette.bg).padding(12.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(24.dp)) {
+                        for (g in nl.ergobuddy.ui.game.GamePicture.entries) nl.ergobuddy.ui.game.GameTile(g, size.dp)
+                    }
+                }
+            }
+            try { File(dir, "$name.png").writeBytes(scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }) } finally { scene.close() }
         }
     }
 

@@ -64,6 +64,11 @@ import nl.ergobuddy.device.DeviceChip
 import nl.ergobuddy.shared.resources.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.ui.draw.drawBehind
+import nl.ergobuddy.ui.game.GamePicture
+import nl.ergobuddy.ui.game.GameTile
 import nl.ergobuddy.ui.components.*
 import nl.ergobuddy.ui.app.WorkoutsSide
 import nl.ergobuddy.ui.settings.PageBody
@@ -76,7 +81,7 @@ import org.jetbrains.compose.resources.stringResource
  * Workout library (09): a category row and a duration row that stay on screen while the list scrolls, the number of results and a lazy list of cards
  * with their block profile.
  */
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(ExperimentalFoundationApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun WorkoutsScreen(
     views: List<WorkoutView>,
@@ -120,10 +125,18 @@ fun WorkoutsScreen(
     val columns = if (landscape) (maxWidth / 220.dp).toInt().coerceIn(1, 3) else 1
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") {
-            PageHeader(
-                stringResource(Res.string.nav_workouts), null, landscape,
-                action = extras.onEnterCode?.let { open -> { PillButton(stringResource(Res.string.enter_code), open, style = ButtonStyle.OUTLINE, height = 40.dp) } },
-            )
+            val code: (@Composable () -> Unit)? = extras.onEnterCode?.let { open -> { PillButton(stringResource(Res.string.enter_code), open, style = ButtonStyle.OUTLINE, icon = null, height = 48.dp) } }
+            if (landscape && hasGames) {
+                // landscape: the title, the switch and "Code invullen" on one row
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Title(stringResource(Res.string.nav_workouts), size = 28)
+                    SideSwitch(side, extras.onSide, Modifier.widthIn(max = 260.dp).weight(1f, fill = false))
+                    Spacer(Modifier.weight(1f))
+                    code?.invoke()
+                }
+            } else {
+                PageHeader(stringResource(Res.string.nav_workouts), null, landscape, action = code)
+            }
         }
         // a group this phone was in when the app was closed: the way back, as before on the group page
         extras.resume?.let { r ->
@@ -139,42 +152,51 @@ fun WorkoutsScreen(
             }
         }
         // the two sides, each with only its own content: the workouts (with their filters) and the games
-        if (hasGames) item(key = "side") {
-            SegmentedControl(
-                listOf(stringResource(Res.string.nav_workouts), stringResource(Res.string.games_title)), if (side == WorkoutsSide.GAMES) 1 else 0,
-                { extras.onSide(if (it == 1) WorkoutsSide.GAMES else WorkoutsSide.WORKOUTS) }, Modifier.fillMaxWidth(),
-            )
-        }
-        // one compact block with a line per game, below Samen roeien; no menu item
+        if (hasGames && !landscape) item(key = "side") { SideSwitch(side, extras.onSide, Modifier.fillMaxWidth()) }
         if (side == WorkoutsSide.GAMES) {
-            // one card per game, each in its own tint; below them a quiet card that more come
-            extras.onRace?.let { open ->
-                item(key = "game-race") {
-                    GameCard(
-                        Color(0xFFFFF3D1), Glyph.FLAG, stringResource(Res.string.race_title), stringResource(Res.string.games_race_text), extras.bests.race?.let { stringResource(Res.string.games_best_race, extras.bests.raceCourse?.let { c -> stringResource(nl.ergobuddy.ui.race.raceNameRes(c)) } ?: "", it) },
-                        open,
-                    )
+            // one card per game, each in its own tint; side by side in landscape; below them a quiet dashed card that more come
+            val cards = buildList<@Composable (Modifier, Boolean) -> Unit> {
+                extras.onRace?.let { open ->
+                    add { m, tall ->
+                        GameCard(
+                            Color(0xFFFFF3D1), GamePicture.RACE, stringResource(Res.string.race_title), stringResource(Res.string.games_race_text),
+                            extras.bests.race?.let { best ->
+                                stringResource(Res.string.games_best_race, extras.bests.raceCourse?.let { c -> stringResource(nl.ergobuddy.ui.race.raceNameRes(c)) } ?: "", best)
+                            }, open, m, tall,
+                        )
+                    }
+                }
+                extras.onSlingshot?.let { open ->
+                    add { m, tall ->
+                        GameCard(
+                            Color(0xFFE3EEFF), GamePicture.SLINGSHOT, stringResource(Res.string.slingshot_title), stringResource(Res.string.games_slingshot_text),
+                            extras.bests.slingshot?.let { stringResource(Res.string.games_best_slingshot, it) }, open, m, tall,
+                        )
+                    }
+                }
+                extras.onBingo?.let { open ->
+                    add { m, tall ->
+                        GameCard(
+                            Color(0xFFFFE7D6), GamePicture.BINGO, stringResource(Res.string.bingo_title), stringResource(Res.string.games_bingo_text),
+                            extras.bests.bingo?.let { stringResource(Res.string.games_best_bingo, it) }, open, m, tall,
+                        )
+                    }
                 }
             }
-            extras.onSlingshot?.let { open ->
-                item(key = "game-slingshot") {
-                    GameCard(
-                        Color(0xFFE3EEFF), Glyph.BOLT, stringResource(Res.string.slingshot_title), stringResource(Res.string.games_slingshot_text),
-                        extras.bests.slingshot?.let { stringResource(Res.string.games_best_slingshot, it) }, open,
-                    )
+            if (landscape) item(key = "games-row") {
+                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    for (card in cards) card(Modifier.weight(1f).fillMaxHeight(), true)
                 }
-            }
-            extras.onBingo?.let { open ->
-                item(key = "game-bingo") {
-                    GameCard(
-                        Color(0xFFFFE7D6), Glyph.GAMEPAD, stringResource(Res.string.bingo_title), stringResource(Res.string.games_bingo_text),
-                        extras.bests.bingo?.let { stringResource(Res.string.games_best_bingo, it) }, open,
-                    )
-                }
-            }
+            } else cards.forEachIndexed { i, card -> item(key = "game-$i") { card(Modifier.fillMaxWidth(), false) } }
             item(key = "games-more") {
+                val dash = Palette.mute.copy(alpha = 0.5f)
                 Box(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(2.dp, Palette.fieldBorder, RoundedCornerShape(22.dp)).padding(18.dp),
+                    Modifier.fillMaxWidth().drawBehind {
+                        drawRoundRect(
+                            dash, cornerRadius = androidx.compose.ui.geometry.CornerRadius(22.dp.toPx()),
+                            style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx(), pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(14.dp.toPx(), 10.dp.toPx()))),
+                        )
+                    }.padding(18.dp),
                     contentAlignment = Alignment.Center,
                 ) { Muted(stringResource(Res.string.games_more_soon), size = 14) }
             }
@@ -271,28 +293,49 @@ data class GameBests(
     val bingo: String? = null,
 )
 
-/** One game on the Games side: tinted card with a picture tile, name, one line, a chevron, and the badges with the own best and that it can be played alone or in a group. */
 @Composable
-private fun GameCard(tint: Color, glyph: Glyph, name: String, text: String, best: String?, onOpen: () -> Unit) {
+private fun SideSwitch(side: WorkoutsSide, onSide: (WorkoutsSide) -> Unit, modifier: Modifier) {
+    SegmentedControl(
+        listOf(stringResource(Res.string.nav_workouts), stringResource(Res.string.games_title)), if (side == WorkoutsSide.GAMES) 1 else 0,
+        { onSide(if (it == 1) WorkoutsSide.GAMES else WorkoutsSide.WORKOUTS) }, modifier,
+    )
+}
+
+/**
+ * One game on the Games side: tinted card with its picture tile, name, one line, and the badges with the own best and that it can be played alone or in a
+ * group. [tall] = one of three side by side (landscape): the text under the name and the badges at the bottom, under each other; else a row with a chevron.
+ */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+private fun GameCard(tint: Color, picture: GamePicture, name: String, text: String, best: String?, onOpen: () -> Unit, modifier: Modifier, tall: Boolean) {
     val shape = RoundedCornerShape(22.dp)
+    val badges: @Composable () -> Unit = {
+        Badge(best ?: stringResource(Res.string.games_not_played), bg = Color.White, fg = Palette.ink)
+        Badge(stringResource(Res.string.games_solo_or_group), bg = Color.White, fg = Palette.subtle)
+    }
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(tint).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
-            .semantics { contentDescription = name }.padding(14.dp),
+        modifier.clip(shape).background(tint).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen).semantics { contentDescription = name }.padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Palette.accent).border(2.dp, Palette.ink, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
-                GlyphIcon(glyph, 32.dp, Palette.ink)
+        if (tall) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameTile(picture)
+                Txt(name, 22, Modifier.weight(1f), FontWeight.Bold)
             }
-            Column(Modifier.weight(1f)) {
-                Txt(name, 22, weight = FontWeight.Bold)
-                Muted(text, size = 14)
+            Muted(text, size = 14)
+            Spacer(Modifier.weight(1f))
+            // under each other: three cards side by side have no room for two badges in a row
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp), horizontalAlignment = Alignment.Start) { badges() }
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                GameTile(picture)
+                Column(Modifier.weight(1f)) {
+                    Txt(name, 22, weight = FontWeight.Bold)
+                    Muted(text, size = 14)
+                }
+                GlyphIcon(Glyph.CHEVRON_RIGHT, 18.dp, Palette.mute)
             }
-            GlyphIcon(Glyph.CHEVRON_RIGHT, 18.dp, Palette.mute)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Badge(best ?: stringResource(Res.string.games_not_played), bg = Color.White, fg = Palette.ink)
-            Badge(stringResource(Res.string.games_solo_or_group), bg = Color.White, fg = Palette.subtle)
+            androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { badges() }
         }
     }
 }
@@ -408,7 +451,7 @@ fun WorkoutDetailScreen(
     onFavorite: () -> Unit = {},
 ) {
     val t = v.template
-    PageBody(bottom = { StartButtons(onStart, onGroup, groupLinked = groupLinked) }) {
+    PageBody(bottom = { StartButtons(onStart, onGroup, groupLinked = groupLinked, landscape = landscape) }) {
         val origin = v.own?.let { stringResource(if (it.shared) Res.string.filter_shared else Res.string.filter_own) }
         val kind = listOfNotNull(origin, v.category?.localized()).joinToString(" · ")
         PageHeader(
@@ -461,6 +504,7 @@ fun WorkoutDetailScreen(
                 }
             }
         })
+        nl.ergobuddy.ui.components.GroupLockHint(onGroup, groupLinked, landscape)
     }
 }
 
