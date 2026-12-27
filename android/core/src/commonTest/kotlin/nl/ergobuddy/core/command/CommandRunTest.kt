@@ -78,7 +78,7 @@ class CommandRunTest {
         assertTrue("Goed zo!" in r.said)
         assertNull(r.run.call, "the reaction first")
         repeat(14) { r.row() }
-        assertNotNull(r.run.call, "then the next order")
+        assertTrue(r.run.reached >= 2, "then the next order came: ${r.said}")
     }
 
     @Test fun theSameSeedGivesTheSameSeriesOnEveryPhone() {
