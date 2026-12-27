@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.inset
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -112,7 +113,7 @@ fun SlingshotScreen(
                 val nowMs = now() ?: 0L
                 fill(frame, ui, visual, nowMs, startMs() ?: Long.MAX_VALUE / 2, reduced)
                 // the scene is fitted to the safe area, the sky and the ground go on to the edges of the screen
-                androidx.compose.ui.graphics.drawscope.inset(left.toPx(), top.toPx(), right.toPx(), bottom.toPx()) { with(painter) { paint(frame) } }
+                inset(left.toPx(), top.toPx(), right.toPx(), bottom.toPx()) { with(painter) { paint(frame) } }
             }
             Box(Modifier.fillMaxSize().padding(insets)) {
                 Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
