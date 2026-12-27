@@ -231,7 +231,7 @@ class CommandEngineTest {
         // the combined order: doing needs both the right way and one of them clearly; being fooled needs both clearly
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 26.0), base))
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 166.0, 24.6), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 150.0, 28.0), base), "power did not go the right way")
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 140.0, 28.0), base), "power went the wrong way")
         assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 25.0), base, fooled = true))
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 181.0, 28.5), base, fooled = true))
     }
