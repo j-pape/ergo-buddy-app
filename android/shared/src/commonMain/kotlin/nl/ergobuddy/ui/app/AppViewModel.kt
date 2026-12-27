@@ -83,6 +83,13 @@ sealed interface Screen {
     /** A race being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
     data class RaceRun(val run: Int, val demo: Boolean) : Screen
 
+    /** The Bingo game: its start page, with the level. */
+    data object Bingo : Screen
+
+    data object BingoPair : Screen
+
+    data class BingoRun(val run: Int, val demo: Boolean, val level: nl.ergobuddy.core.group.BingoLevel) : Screen
+
     /** The Slingshot game: its start page. Only where the games are built in. */
     data object Slingshot : Screen
 
@@ -290,6 +297,28 @@ class AppViewModel(
     /** After a race: back to the page where it was chosen (the best times are there). */
     fun leaveRace() { _screen.value = Screen.Race }
 
+    // ---- Bingo
+    private val _bingoLevel = MutableStateFlow(nl.ergobuddy.core.group.BingoLevel.MEDIUM)
+    val bingoLevel: StateFlow<nl.ergobuddy.core.group.BingoLevel> = _bingoLevel.asStateFlow()
+    fun setBingoLevel(level: nl.ergobuddy.core.group.BingoLevel) { _bingoLevel.value = level }
+
+    /** The previous attempt and the best on a level, from the stored games. */
+    fun bingoHistory(level: nl.ergobuddy.core.group.BingoLevel): nl.ergobuddy.core.bingo.BingoHistory =
+        nl.ergobuddy.core.bingo.BingoHistory.of(sessions.value.map { it.record }, level)
+
+    val bingoSessions: StateFlow<Int> = sessions.map { it.size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
+
+    fun openBingo() { _screen.value = Screen.Bingo }
+    fun startBingo() {
+        if (!rowerConnected()) { _screen.value = Screen.BingoPair; return }
+        runs += 1
+        _screen.value = Screen.BingoRun(runs, demo = false, _bingoLevel.value)
+    }
+    fun startBingoPaired() { runs += 1; _screen.value = Screen.BingoRun(runs, demo = false, _bingoLevel.value) }
+    fun startBingoWithDemo() { runs += 1; _screen.value = Screen.BingoRun(runs, demo = true, _bingoLevel.value) }
+    fun leavePairBingo() { _screen.value = Screen.Bingo }
+    fun leaveBingo() { _screen.value = Screen.Bingo }
+
     // ---- Slingshot
     /** The previous attempt and the best of the rower, from the stored games. */
     val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
@@ -491,6 +520,9 @@ data class ResolvedWorkout(val workout: Workout, val workoutId: String, val ftp:
  */
 fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.Workout -> null
+    Screen.Bingo -> Screen.Tab(NavItem.WORKOUTS)
+    Screen.BingoPair -> Screen.Bingo
+    is Screen.BingoRun -> null
     Screen.Slingshot -> Screen.Tab(NavItem.WORKOUTS)
     Screen.SlingshotPair -> Screen.Slingshot
     is Screen.SlingshotRun -> null

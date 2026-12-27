@@ -305,6 +305,27 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
             nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
         }
+        Screen.Bingo -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val level by vm.bingoLevel.collectAsState()
+            val sessionCount by vm.bingoSessions.collectAsState()
+            val best = remember(level, sessionCount) { vm.bingoHistory(level).best }
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.bingo.BingoPage(level, best, landscape, vm::setBingoLevel, onStart = vm::startBingo, onBack = { vm.open(NavItem.WORKOUTS) })
+            }
+        }
+        Screen.BingoPair -> nl.ergobuddy.ui.pairing.PairingScreen(
+            host, stringResource(Res.string.bingo_title), 10, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
+        )
+        is Screen.BingoRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val bvm: nl.ergobuddy.ui.bingo.BingoViewModel = viewModel(key = "bingo-${s.run}") {
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.bingo.BingoViewModel(
+                    s.level, vm.bingoHistory(s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                )
+            }
+            nl.ergobuddy.ui.bingo.BingoRoute(bvm, host, onExit = vm::leaveBingo)
+        }
         Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val history by vm.slingshotHistory.collectAsState()
             Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {

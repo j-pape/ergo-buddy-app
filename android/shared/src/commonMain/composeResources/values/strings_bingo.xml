@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bingo, solo. Texts of designs/bingo/definitief; lines marked (proposal) are not in the design. -->
+    <string name="bingo_title">Bingo</string>
+    <string name="bingo_entry">Raak het doel: een split en een slagtempo, precies.</string>
+    <string name="bingo_open">Kies Bingo</string>
+    <string name="bingo_sub">5 rondes, elke ronde een nieuw doel.</string>
+    <string name="bingo_rules">5 rondes van 2 minuten. Elke ronde trekt de tombola een doel: een split en een slagtempo. Raak je beide precies, dan is het bingo. Meer op rij is meer punten.</string>
+    <string name="bingo_level_caps">NIVEAU</string>
+    <string name="bingo_level_easy">Makkelijk</string>
+    <string name="bingo_level_medium">Gemiddeld</string>
+    <string name="bingo_level_hard">Moeilijk</string>
+    <string name="bingo_level_easy_note">Lage doelen: rustig roeien met weinig kracht en een laag tempo.</string>
+    <string name="bingo_level_medium_note">Doelen van rustig tot stevig.</string>
+    <string name="bingo_level_hard_note">Hoge doelen: meer kracht en een hoger tempo.</string>
+    <string name="bingo_level_now">Niveau %1$s</string>
+    <string name="bingo_best_line">Je beste op dit niveau: %1$d punten</string>
+    <string name="bingo_best_none">Nog geen eerdere keer op dit niveau.</string>
+    <string name="bingo_start">Start Bingo</string>
+    <string name="bingo_back">Workouts</string>
+
+    <string name="bingo_asked">GEVRAAGD</string>
+    <string name="bingo_you">JIJ</string>
+    <string name="bingo_split_head">SPLIT</string>
+    <string name="bingo_split_unit">/500 m</string>
+    <string name="bingo_rate_head">SLAGEN</string>
+    <string name="bingo_rate_unit">/min</string>
+    <string name="bingo_streak_caps">REEKS</string>
+    <string name="bingo_in_a_row">op rij</string>
+    <string name="bingo_start_again">begin opnieuw</string>
+    <string name="bingo_points_caps">PUNTEN</string>
+    <string name="bingo_this_round">deze ronde</string>
+    <string name="bingo_total_line">totaal %1$d</string>
+    <string name="bingo_time_caps">TIJD</string>
+    <string name="bingo_round_of">ronde %1$d van %2$d</string>
+    <string name="bingo_hr_caps">HARTSLAG</string>
+    <string name="bingo_bpm">bpm</string>
+    <string name="bingo_no_band">geen band, koppel een band</string>
+
+    <string name="bingo_force_ok">Kracht goed</string>
+    <string name="bingo_rate_ok">Tempo goed</string>
+    <string name="bingo_force_more_little">Iets meer kracht</string>
+    <string name="bingo_force_more_much">Veel meer kracht</string>
+    <string name="bingo_force_less_little">Iets minder kracht</string>
+    <string name="bingo_force_less_much">Veel minder kracht</string>
+    <string name="bingo_rate_faster_little">Iets sneller halen</string>
+    <string name="bingo_rate_faster_much">Veel sneller halen</string>
+    <string name="bingo_rate_calmer_little">Iets rustiger halen</string>
+    <string name="bingo_rate_calmer_much">Veel rustiger halen</string>
+    <string name="bingo_end_less">◀ minder kracht</string>
+    <string name="bingo_end_more">meer kracht ▶</string>
+    <string name="bingo_end_faster">▲ sneller halen</string>
+    <string name="bingo_end_calmer">▼ rustiger halen</string>
+    <string name="bingo_wait_stroke">Haal om te beginnen</string>
+    <string name="bingo_bingo_1">BINGO! +%1$d</string>
+    <string name="bingo_bingo_n">BINGO! %1$d op rij · +%1$d</string>
+    <string name="bingo_row_broken">Reeks van %1$d verbroken</string>
+
+    <string name="bingo_get_ready">Maak je klaar, het eerste doel</string>
+    <string name="bingo_first_target">Het doel voor ronde 1</string>
+    <string name="bingo_rest_title">Rust · de stand</string>
+    <string name="bingo_round_done">ronde %1$d van %2$d is klaar</string>
+    <string name="bingo_your_round">Jouw ronde</string>
+    <string name="bingo_points_in_round">punten in ronde %1$d</string>
+    <string name="bingo_soon_draw">Zo meteen trekt de tombola een nieuw doel.</string>
+    <string name="bingo_tombola">Tombola · het nieuwe doel</string>
+    <string name="bingo_split_box">SPLIT /500 M</string>
+    <string name="bingo_rate_box">SLAGEN /MIN</string>
+    <string name="bingo_new_target">Nieuw doel · ronde %1$d van %2$d</string>
+    <string name="bingo_round_begins_in">ronde %1$d begint over %2$d s</string>
+    <string name="bingo_target_for">Het doel voor ronde %1$d</string>
+    <string name="bingo_exact_is_bingo">Precies dit tempo en deze kracht in één haal is bingo.</string>
+
+    <string name="bingo_done_solo">Klaar! Je score na %1$d rondes</string>
+    <string name="bingo_stopped_title">Gestopt na %1$d rondes</string>
+    <string name="bingo_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
+    <string name="bingo_interrupted_note">Er zat een onderbreking in: dit spel telt niet als record.</string>
+    <string name="bingo_new_record">nieuw record!</string>
+    <string name="bingo_points_total_caps">PUNTEN</string>
+    <string name="bingo_hits_caps">BINGO'S</string>
+    <string name="bingo_best_streak_caps">LANGSTE REEKS</string>
+    <string name="bingo_vs_previous">TEGEN VORIGE KEER</string>
+    <string name="bingo_vs_best">TEGEN JE BESTE</string>
+    <string name="bingo_save">Opslaan</string>
+    <string name="bingo_discard">Weggooien</string>
+    <string name="bingo_stop">Stop</string>
+    <string name="bingo_stop_hold">houd 2 s vast</string>
+</resources>
