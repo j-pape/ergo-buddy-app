@@ -110,6 +110,15 @@ sealed interface Screen {
     /** A game of Slingshot being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
     data class SlingshotRun(val run: Int, val demo: Boolean, val settled: SettledSessions? = null) : Screen
 
+    /** A game of the shared frame (Bergop, Schatduiken, Touwtrekken, Commando): its start page. [id] is the id of its `SoloGameDef`. */
+    data class NewGame(val id: String) : Screen
+
+    /** The pairing screen before such a game that starts without a connected rower. */
+    data class NewGamePair(val id: String) : Screen
+
+    /** Such a game being rowed, from the countdown to the result. */
+    data class NewGameRun(val id: String, val run: Int, val demo: Boolean, val settled: SettledSessions? = null) : Screen
+
     /** The training plan wizard, also used to change a plan; its answers and steps live in the plan view model. */
     data class Wizard(val changing: Boolean = false) : Screen
 
@@ -384,6 +393,25 @@ class AppViewModel(
 
     fun againSlingshot(demo: Boolean, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.SlingshotRun(runs, demo, settled) }
 
+    // ---- the games of the shared frame
+    /** The previous game and the best of the rower in a game of the frame, from the stored games. */
+    fun newGameHistory(def: nl.ergobuddy.ui.game.frame.SoloGameDef): nl.ergobuddy.core.game.GameHistory =
+        nl.ergobuddy.core.game.GameHistory.of(sessions.value.map { it.record }, def.spec)
+
+    fun openNewGame(id: String) { _screen.value = Screen.NewGame(id) }
+
+    /** "Start solo": a connected rower goes straight to the game, without one the pairing screen comes first. */
+    fun startNewGame(id: String) {
+        if (!rowerConnected()) { _screen.value = Screen.NewGamePair(id); return }
+        runs += 1
+        _screen.value = Screen.NewGameRun(id, runs, demo = false)
+    }
+
+    fun startNewGamePaired(id: String) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = false) }
+    fun startNewGameWithDemo(id: String) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = true) }
+    fun leaveNewGame(id: String) { _screen.value = Screen.NewGame(id) }
+    fun againNewGame(id: String, demo: Boolean, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo, settled) }
+
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }
 
@@ -570,6 +598,9 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     Screen.Slingshot -> Screen.Tab(NavItem.WORKOUTS)
     Screen.SlingshotPair -> Screen.Slingshot
     is Screen.SlingshotRun -> null
+    is Screen.NewGame -> Screen.Tab(NavItem.WORKOUTS)
+    is Screen.NewGamePair -> Screen.NewGame(screen.id)
+    is Screen.NewGameRun -> null
     Screen.Race -> Screen.Tab(NavItem.WORKOUTS)
     Screen.RacePair -> Screen.Race
     is Screen.RaceRun -> null

@@ -321,7 +321,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
         }
         Screen.BingoPair -> nl.ergobuddy.ui.pairing.PairingScreen(
-            host, stringResource(Res.string.bingo_title), 10, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
+            host, stringResource(Res.string.bingo_title), nl.ergobuddy.core.group.Game.Bingo(vm.bingoLevel.value).minutes, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
         )
         is Screen.BingoRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
             val bvm: nl.ergobuddy.ui.bingo.BingoViewModel = viewModel(key = "bingo-${s.run}") {
@@ -345,7 +345,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
         }
         Screen.SlingshotPair -> nl.ergobuddy.ui.pairing.PairingScreen(
-            host, stringResource(Res.string.slingshot_title), 9, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
+            host, stringResource(Res.string.slingshot_title), nl.ergobuddy.core.group.Game.Slingshot.minutes, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
         )
         is Screen.SlingshotRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
             val svm: nl.ergobuddy.ui.slingshot.SlingshotViewModel = viewModel(key = "slingshot-${s.run}") {
@@ -356,6 +356,44 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 )
             }
             nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot, onAgain = { save -> vm.againSlingshot(s.demo, save) })
+        }
+        is Screen.NewGame -> {
+            val def = nl.ergobuddy.ui.game.frame.SoloGames.byId(s.id)
+            val build = def?.build
+            if (!host.raceEnabled || def == null || build == null) LaunchedEffect(s.id) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+                val stored by vm.sessions.collectAsState()
+                val history = remember(stored) { vm.newGameHistory(def) }
+                nl.ergobuddy.ui.components.BarPage {
+                    nl.ergobuddy.ui.game.frame.SoloGamePage(
+                        def, build, history.best, landscape, onStart = { vm.startNewGame(def.id) }, onBack = { vm.open(NavItem.WORKOUTS) },
+                        onGroup = if (host.groups != null) ({ vm.openGroupMake(def.groupChoice, Screen.NewGame(def.id)) }) else null,
+                        groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
+                    )
+                }
+            }
+        }
+        is Screen.NewGamePair -> {
+            val def = nl.ergobuddy.ui.game.frame.SoloGames.byId(s.id)
+            if (def == null) LaunchedEffect(s.id) { vm.open(NavItem.WORKOUTS) } else nl.ergobuddy.ui.pairing.PairingScreen(
+                host, stringResource(def.title), def.minutes, onBack = { vm.leaveNewGame(def.id) }, onStart = { vm.startNewGamePaired(def.id) },
+                onDemo = { vm.startNewGameWithDemo(def.id) }, onForget = vm::forgetDevice,
+            )
+        }
+        is Screen.NewGameRun -> {
+            val def = nl.ergobuddy.ui.game.frame.SoloGames.byId(s.id)
+            val build = def?.build
+            if (!host.raceEnabled || def == null || build == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+                val gvm: nl.ergobuddy.ui.game.frame.SoloGameViewModel = viewModel(key = "game-${s.id}-${s.run}") {
+                    val provider = WorkoutSourceProvider(host.devices)
+                    val records = (s.settled?.list ?: vm.sessions.value).map { it.record }
+                    nl.ergobuddy.ui.game.frame.SoloGameViewModel(
+                        def, build, nl.ergobuddy.core.game.GameHistory.of(records, def.spec), nl.ergobuddy.core.game.FtpBasis.of(profile, records), host.speaker,
+                        sourcesProvider = { scope -> provider.create(scope, s.demo) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+                        zones = profile.heartRateZones(vm.currentYear),
+                    )
+                }
+                nl.ergobuddy.ui.game.frame.SoloGameRoute(gvm, build, host, onExit = { vm.leaveNewGame(def.id) }, onAgain = { save -> vm.againNewGame(def.id, s.demo, save) })
+            }
         }
         is Screen.GroupWorkout -> {
             val controller = host.groups

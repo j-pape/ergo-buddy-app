@@ -13,6 +13,9 @@ sealed class Game(val type: String, private val identity: String) {
 
     protected abstract fun blocks(): List<GroupBlock>
 
+    /** How long the game takes, in whole minutes (rounded, at least 1), from its own schedule: for the pairing screen and anywhere a length is told. */
+    val minutes: Int get() = ((plan.totalMs + 30_000) / 60_000).toInt().coerceAtLeast(1)
+
     data class Race(val course: RaceCourse) : Game("race", "race:${course.id}") {
         // one block without an end of its own: a race is over when everybody is, or when the starter ends it
         override fun blocks() = listOf(GroupBlock(BlockKind.INTERVAL, GroupWorkout.MAX_TOTAL_MS, hasTarget = false))

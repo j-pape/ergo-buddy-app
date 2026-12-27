@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The games of version 0.7.0 on the Games side: names and the line on the card (the rules of each game are in its own file) -->
+    <string name="gnew_climb_title">Bergop</string>
+    <string name="gnew_dive_title">Schatduiken</string>
+    <string name="gnew_tug_title">Touwtrekken</string>
+    <string name="gnew_command_title">Commando</string>
+    <string name="games_climb_text">Duw je rots omhoog langs echte bergen. Roei harder en hij rolt verder.</string>
+    <string name="games_dive_text">Roei harder om op te stijgen, rustiger om te zakken. Pak munten en schatten.</string>
+    <string name="games_tug_text">Twee teams, één touw. Hoe harder je trekt, hoe harder het touw gaat.</string>
+    <string name="games_command_text">Voer alleen de bevelen uit die met “commando” beginnen. Doe je het fout, dan ben je af.</string>
+    <string name="games_best_generic">Jouw beste: %1$s</string>
+
+    <!-- The frame every new game uses: start page, screen, result -->
+    <string name="gframe_best_none">Nog geen record. Speel een keer en zet de eerste neer.</string>
+    <string name="gframe_best_line">Jouw beste: %1$s</string>
+    <string name="gframe_how_title">Zo werkt het</string>
+    <string name="gframe_split">SPLIT /500 M</string>
+    <string name="gframe_split_unit">W</string>
+    <string name="gframe_get_ready">Maak je klaar</string>
+    <string name="gframe_effort">inzet %1$s % FTP</string>
+    <string name="gframe_effort_none">inzet – % FTP</string>
+    <string name="gframe_estimated">geschat</string>
+    <string name="gframe_done_title">Klaar!</string>
+    <string name="gframe_stopped_title">Gestopt</string>
+    <string name="gframe_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
+    <string name="gframe_new_record">Nieuw persoonlijk record</string>
+    <string name="gframe_vs_previous">T.O.V. VORIGE KEER</string>
+    <string name="gframe_vs_best">T.O.V. JE BESTE</string>
+    <string name="gframe_score">SCORE</string>
+    <string name="gframe_save">Opslaan</string>
+    <string name="gframe_discard">Weggooien</string>
+    <string name="gframe_diff_up">+%1$s</string>
+    <string name="gframe_diff_down">−%1$s</string>
+    <string name="gframe_ftp_note">De inzet is je vermogen als deel van je FTP. Je FTP is geschat: stel hem in bij Instellingen, Profiel, of doe een FTP-test.</string>
+</resources>

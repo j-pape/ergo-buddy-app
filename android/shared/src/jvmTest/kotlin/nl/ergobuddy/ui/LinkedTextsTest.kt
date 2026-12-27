@@ -82,6 +82,8 @@ class LinkedTextsTest {
                 ReferencePhone.shot(dir, "$name-$state", landscape, scroll = scroll) { App(linked) { Shell(page, content) } }
             shot("privacy", SettingsPage.PRIVACY) { Privacy(it) }
             shot("privacy-onder", SettingsPage.PRIVACY, scroll = 3) { Privacy(it) }
+            // the footer is longer now: the end of the page at 200 % text
+            if (!landscape) ReferencePhone.shot(dir, "privacy-onder-200-$state", false, fontScale = 2f, scroll = 12) { App(linked) { Shell(SettingsPage.PRIVACY) { Privacy(it) } } }
             shot("wissen", SettingsPage.PRIVACY) { Privacy(it, wipe = true) }
             shot("profiel", SettingsPage.PROFILE) { ProfilePage(profile, 2026, it, {}, {}, {}) }
             val account = if (linked) AccountUiState(linkedStatus) else AccountUiState()
