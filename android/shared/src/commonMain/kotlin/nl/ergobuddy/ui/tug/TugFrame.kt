@@ -128,7 +128,7 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                     GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 28f, s, weight = FontWeight.Bold)
                 }
                 // between the rounds and in the first seconds of one the card takes the middle; the words on the top are for the rope itself
-                TugBetween(view, ownTeam, solo, s, Modifier.align(Alignment.Center))
+                TugBetween(view, ownTeam, solo, s, Modifier.align(Alignment.TopCenter).fillMaxWidth())
                 if (state.pulling && view.warmLeftMs == 0L) Column(Modifier.align(Alignment.TopCenter).padding(top = (8 * s).dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val words = when {
                         !state.pulling -> {

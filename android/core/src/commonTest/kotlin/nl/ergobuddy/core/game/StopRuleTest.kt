@@ -55,17 +55,17 @@ class StopRuleTest {
         val run = ClimbRun()
         var t = 0L
         val stopAt = 180_000L
-        var heightAtStop = 0.0
-        var firstDrop = -1L
+        var topHeight = 0.0
+        var onTheTop = -1L
         while (t < 260_000) {
             t += 100
             run.update(t, effortAt(t, 100.0, stopAt))
-            if (t == stopAt) heightAtStop = run.height
-            if (t > stopAt && firstDrop < 0 && run.height < heightAtStop - 20) firstDrop = t
+            if (t == stopAt) topHeight = nl.ergobuddy.core.climb.ClimbModel.TOPS[run.topsReached - 1].metres.toDouble()
+            if (t > stopAt && onTheTop < 0 && run.height <= topHeight + 1.0) onTheTop = t
         }
-        println("bergop: first 20 m lower ${(firstDrop - stopAt) / 1000.0} s after the last stroke")
-        assertTrue(firstDrop - stopAt in 3_500L..9_000L, "${firstDrop - stopAt}")
-        assertTrue(run.height < heightAtStop && run.height >= 0.0)
+        println("bergop: back on the last top ${(onTheTop - stopAt) / 1000.0} s after the last stroke")
+        assertTrue(onTheTop > 0 && onTheTop - stopAt in 3_500L..60_000L, "${onTheTop - stopAt}")
+        assertTrue(run.height >= topHeight - 1.0, "the rock never goes under the safe point")
     }
 
     @Test fun aTeamThatStopsLosesTheRoundAfterTheQuietAndTheFadeAtALimitedSpeed() {

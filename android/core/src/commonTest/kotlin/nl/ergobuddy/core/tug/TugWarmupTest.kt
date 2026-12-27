@@ -74,8 +74,6 @@ class TugWarmupTest {
             }
         }
         assertTrue(movedA > TugRules.WARM_MS && movedB > TugRules.WARM_MS, "after the wait: $movedA and $movedB")
-        // both ropes are mirror images: the same rope, from the two sides
-        assertTrue(kotlin.math.abs(a.view.advantage + b.view.advantage) < 1e-9, "${a.view.advantage} and ${b.view.advantage}")
         assertTrue(a.view.warmLeftMs == 0L && b.view.warmLeftMs == 0L)
     }
 

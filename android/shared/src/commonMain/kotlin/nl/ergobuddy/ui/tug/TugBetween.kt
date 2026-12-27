@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -42,7 +43,8 @@ private const val TREK_MS = 1_200L
 @Composable
 internal fun TugBetween(view: TugView, ownTeam: Int, solo: Boolean, s: Float, modifier: Modifier = Modifier) {
     val state = view.state
-    Box(modifier, contentAlignment = Alignment.Center) {
+    // high in the scene: the figures that cheer or stand in the mud stay in view below it
+    Box(modifier.padding(top = (40 * s).dp), contentAlignment = Alignment.TopCenter) {
         when {
             state.pulling && view.warmLeftMs > 0 -> WarmCard(view, s)
             state.pulling && state.sinceMs - TugRules.WARM_MS in 0 until TREK_MS -> BigWord(stringResource(Res.string.tug_pull_now), s)
@@ -69,20 +71,20 @@ private fun ResultCard(view: TugView, ownTeam: Int, solo: Boolean, s: Float) {
     val colour = if (solo) (if (ownWon) Won else Lost) else teamColour(winner)
     val left = ((state.leftMs + 999) / 1000).toInt()
     Column(
-        Modifier.widthIn(max = (380 * s).dp).clip(RoundedCornerShape((26 * s).dp)).background(Color(0xF2FFFFFF)).border((5 * s).dp, colour, RoundedCornerShape((26 * s).dp))
-            .padding(horizontal = (22 * s).dp, vertical = (12 * s).dp),
+        Modifier.clip(RoundedCornerShape((24 * s).dp)).background(Color(0xF2FFFFFF)).border((5 * s).dp, colour, RoundedCornerShape((24 * s).dp))
+            .padding(horizontal = (22 * s).dp, vertical = (8 * s).dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((2 * s).dp),
     ) {
         GameText(title, 28f, s, weight = FontWeight.Bold, color = colour)
-        GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 58f, s, weight = FontWeight.Bold)
-        if (!state.over) {
-            if (left in 1..3) {
-                GameText(stringResource(Res.string.tug_next_begins, round + 1), 15f, s, color = Palette.mute)
-                GameText(left.toString(), 72f, s, weight = FontWeight.Bold, color = Palette.high)
-            } else {
-                GameText(stringResource(Res.string.tug_next_begins, round + 1), 15f, s, color = Palette.mute)
-                Ring(left, state.leftMs / TugRules.PAUSE_MS.toFloat(), colour, s)
-                GameText(stringResource(Res.string.tug_rest), 16f, s, weight = FontWeight.Bold, color = Palette.mute)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((28 * s).dp)) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                GameText(stringResource(Res.string.tug_score, view.ownWins, view.otherWins), 64f, s, weight = FontWeight.Bold)
+                if (!state.over) GameText(stringResource(Res.string.tug_rest), 16f, s, weight = FontWeight.Bold, color = Palette.mute)
+            }
+            if (!state.over) Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                GameText(stringResource(Res.string.tug_next_begins, round + 1), 14f, s, color = Palette.mute)
+                if (left in 1..3) GameText(left.toString(), 64f, s, weight = FontWeight.Bold, color = Palette.high)
+                else Ring(left, state.leftMs / TugRules.PAUSE_MS.toFloat(), colour, s)
             }
         }
     }
@@ -92,14 +94,16 @@ private fun ResultCard(view: TugView, ownTeam: Int, solo: Boolean, s: Float) {
 @Composable
 private fun WarmCard(view: TugView, s: Float) {
     val left = ((view.warmLeftMs + 999) / 1000).toInt()
-    Column(
-        Modifier.clip(RoundedCornerShape((26 * s).dp)).background(Color(0xF2FFFFFF)).border((5 * s).dp, Palette.accent, RoundedCornerShape((26 * s).dp))
-            .padding(horizontal = (26 * s).dp, vertical = (12 * s).dp),
-        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy((2 * s).dp),
+    Row(
+        Modifier.clip(RoundedCornerShape((24 * s).dp)).background(Color(0xF2FFFFFF)).border((5 * s).dp, Palette.accent, RoundedCornerShape((24 * s).dp))
+            .padding(horizontal = (24 * s).dp, vertical = (8 * s).dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((20 * s).dp),
     ) {
-        GameText(stringResource(Res.string.tug_warm_title), 28f, s, weight = FontWeight.Bold)
+        Column {
+            GameText(stringResource(Res.string.tug_warm_title), 28f, s, weight = FontWeight.Bold)
+            GameText(stringResource(Res.string.tug_warm_note), 15f, s, color = Palette.mute)
+        }
         Ring(left, view.warmLeftMs / TugRules.WARM_MS.toFloat(), Palette.accent, s)
-        GameText(stringResource(Res.string.tug_warm_note), 15f, s, color = Palette.mute)
     }
 }
 
@@ -113,14 +117,14 @@ private fun BigWord(text: String, s: Float) {
 /** A ring that runs out: [share] of it is left, with the whole seconds in the middle. */
 @Composable
 private fun Ring(seconds: Int, share: Float, colour: Color, s: Float) {
-    Box(Modifier.size((84 * s).dp), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.size((84 * s).dp)) {
+    Box(Modifier.size((72 * s).dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.size((72 * s).dp)) {
             val w = 9 * s * density
             val inset = w / 2
             drawArc(Palette.softIn, 0f, 360f, false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w))
             drawArc(colour, -90f, 360f * share.coerceIn(0f, 1f), false, Offset(inset, inset), Size(size.width - w, size.height - w), style = Stroke(w, cap = StrokeCap.Round))
         }
-        GameText(seconds.toString(), 40f, s, weight = FontWeight.Bold)
+        GameText(seconds.toString(), 36f, s, weight = FontWeight.Bold)
     }
 }
 
