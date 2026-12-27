@@ -177,11 +177,11 @@ private fun Round(ui: BingoUi, s: Float) {
     val last = st.lastStroke
     // the words and the arrow change per stroke only: they come from the last judged stroke, not from the value that floats between strokes
     val miss = last?.miss
-    At(126f, 10f, s) {
+    At(150f, 10f, s) {
         Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
-            Row(Modifier.width((78 * s).dp)) {
-                GameText(stringResource(Res.string.bingo_split_head), 13f, s, weight = FontWeight.Bold, color = Mute)
-                GameText(" " + stringResource(Res.string.bingo_split_unit), 13f, s, color = Mute)
+            Row(Modifier.width((100 * s).dp)) {
+                GameText(stringResource(Res.string.bingo_split_head), 12f, s, weight = FontWeight.Bold, color = Mute)
+                GameText(" " + stringResource(Res.string.bingo_split_unit), 12f, s, color = Mute, maxLines = 1)
             }
             Row {
                 GameText(stringResource(Res.string.bingo_rate_head), 13f, s, weight = FontWeight.Bold, color = Mute)
@@ -189,24 +189,24 @@ private fun Round(ui: BingoUi, s: Float) {
             }
         }
     }
-    At(48f, 36f, s) { GameText(stringResource(Res.string.bingo_asked), 17f, s, weight = FontWeight.Bold, color = Mute) }
-    At(126f, 28f, s) { Row(horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) { Fig(splitText(target.splitSec), 34f, s, Ink, 80f); Fig(target.spm.toString(), 34f, s, Ink, 60f) } }
+    At(48f, 38f, s) { GameText(stringResource(Res.string.bingo_asked), 14f, s, weight = FontWeight.Bold, color = Mute) }
+    At(150f, 28f, s) { Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) { Fig(splitText(target.splitSec), 32f, s, Ink, 100f); Fig(target.spm.toString(), 32f, s, Ink, 60f) } }
     Box(Modifier.offset((48 * s).dp, (64 * s).dp).size((230 * s).dp, (2 * s).dp).background(Color(0xFFE5D9C2)))
-    At(48f, 78f, s) { GameText(stringResource(Res.string.bingo_you), 16f, s, weight = FontWeight.Bold) }
+    At(48f, 80f, s) { GameText(stringResource(Res.string.bingo_you), 15f, s, weight = FontWeight.Bold) }
     val splitOk = last?.let { it.splitSec == target.splitSec }
     val rateOk = last?.let { it.spm == target.spm }
-    At(126f, 70f, s) {
-        Row(horizontalArrangement = Arrangement.spacedBy((14 * s).dp)) {
-            Fig(last?.splitSec?.let(::splitText) ?: "–", 34f, s, if (splitOk == true) Good else Warn, 80f)
-            Fig(last?.spm?.toString() ?: "–", 34f, s, if (rateOk == true) Good else Warn, 60f)
+    At(150f, 70f, s) {
+        Row(horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
+            Fig(last?.splitSec?.let(::splitText) ?: "–", 32f, s, if (splitOk == true) Good else Warn, 100f)
+            Fig(last?.spm?.toString() ?: "–", 32f, s, if (rateOk == true) Good else Warn, 60f)
         }
     }
     Words(forceWords(miss, last), 48f, 116f, miss?.forceBig == false || miss == null, s, last != null && miss == null && last.hit || (last != null && miss != null && miss.force == 0))
     Words(rateWords(miss, last), 167f, 116f, true, s, last != null && (miss == null && last.hit || miss != null && miss.rate == 0))
     At(48f, 176f, s) { GameText(stringResource(Res.string.bingo_time_caps), 13f, s, weight = FontWeight.Bold, color = Mute) }
     At(48f, 188f, s) { GameText(clock(st.msLeftInPhase), 50f, s, weight = FontWeight.Bold, color = if (st.msLeftInPhase <= 10_000) Palette.high else Ink) }
-    At(150f, 206f, s) { GameText(stringResource(Res.string.bingo_round_of, st.round, 5), 16f, s, weight = FontWeight.Bold, color = Mute) }
-    At(150f, 230f, s) {
+    At(150f, 212f, s) { GameText(stringResource(Res.string.bingo_round_of, st.round, 5), 16f, s, weight = FontWeight.Bold, color = Mute) }
+    At(48f, 252f, s) {
         Box(Modifier.clip(RoundedCornerShape(50)).background(Color(0xFFEDE6D8)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
             GameText(stringResource(Res.string.bingo_level_now, levelName(ui)), 14f, s, weight = FontWeight.Bold, color = Mute)
         }
@@ -214,13 +214,13 @@ private fun Round(ui: BingoUi, s: Float) {
     Cross(last, target, miss, s)
     // the flash of a bingo or of a broken row, over the cross
     ui.flash?.let { f ->
-        if (f.bingo && st.streak == f.streak) At(300f, 270f, s) {
+        if (f.bingo && st.streak == f.streak) At(300f, 284f, s) {
             GameText(if (f.streak <= 1) stringResource(Res.string.bingo_bingo_1, f.points) else stringResource(Res.string.bingo_bingo_n, f.streak), 20f, s, weight = FontWeight.Bold, color = Good)
-        } else if (!f.bingo && st.streak == 0 && last?.hit == false) At(300f, 270f, s) {
+        } else if (!f.bingo && st.streak == 0 && last?.hit == false) At(300f, 284f, s) {
             GameText(stringResource(Res.string.bingo_row_broken, f.brokenFrom), 16f, s, weight = FontWeight.Bold, color = Warn)
         }
     }
-    if (last == null) At(300f, 270f, s) { GameText(stringResource(Res.string.bingo_wait_stroke), 16f, s, color = Mute) }
+    if (last == null) At(300f, 284f, s) { GameText(stringResource(Res.string.bingo_wait_stroke), 16f, s, color = Mute) }
     Tiles(ui, s, showStreak = true)
 }
 
@@ -331,10 +331,10 @@ private fun Cross(last: BingoStroke?, target: BingoTarget, miss: nl.ergobuddy.co
             GameText(target.spm.toString(), 14f, s, weight = FontWeight.Bold, color = Good)
         }
     }
-    At(335f, 8f, s) { GameText(stringResource(Res.string.bingo_end_faster), 15f, s, weight = FontWeight.Bold) }
-    At(285f, 240f, s) { GameText(stringResource(Res.string.bingo_end_less), 15f, s, weight = FontWeight.Bold) }
-    At(404f, 240f, s) { GameText(stringResource(Res.string.bingo_end_more), 15f, s, weight = FontWeight.Bold) }
-    At(344f, 258f, s) { GameText(stringResource(Res.string.bingo_end_calmer), 15f, s, weight = FontWeight.Bold) }
+    At(335f, 28f, s) { GameText(stringResource(Res.string.bingo_end_faster), 13f, s, weight = FontWeight.Bold) }
+    At(262f, 240f, s) { GameText(stringResource(Res.string.bingo_end_less), 13f, s, weight = FontWeight.Bold) }
+    At(406f, 240f, s) { GameText(stringResource(Res.string.bingo_end_more), 13f, s, weight = FontWeight.Bold) }
+    At(332f, 259f, s) { GameText(stringResource(Res.string.bingo_end_calmer), 13f, s, weight = FontWeight.Bold) }
 }
 
 @Composable
@@ -342,23 +342,27 @@ private fun Tiles(ui: BingoUi, s: Float, showStreak: Boolean) {
     val st = ui.state
     if (showStreak) {
         Card(503f, 50f, 190f, 78f, s) {
-            Box(Modifier.fillMaxSize().padding((10 * s).dp)) {
-                GameText(stringResource(Res.string.bingo_streak_caps), 12f, s, weight = FontWeight.Bold, color = Mute)
-                Row(Modifier.align(Alignment.CenterStart).padding(top = (8 * s).dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                    GameText(st.streak.toString(), 40f, s, weight = FontWeight.Bold)
-                    GameText(stringResource(Res.string.bingo_in_a_row), 14f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (6 * s).dp))
+            Box(Modifier.fillMaxSize().padding((8 * s).dp)) {
+                Column {
+                    GameText(stringResource(Res.string.bingo_streak_caps), 11f, s, weight = FontWeight.Bold, color = Mute)
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        GameText(st.streak.toString(), 28f, s, weight = FontWeight.Bold)
+                        GameText(stringResource(Res.string.bingo_in_a_row), 13f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (4 * s).dp))
+                    }
+                    if (st.streak == 0) GameText(stringResource(Res.string.bingo_start_again), 11f, s, color = Mute)
                 }
-                if (st.streak == 0) GameText(stringResource(Res.string.bingo_start_again), 12f, s, color = Mute, modifier = Modifier.align(Alignment.BottomStart))
             }
         }
         Card(503f, 135f, 190f, 80f, s) {
-            Box(Modifier.fillMaxSize().padding((10 * s).dp)) {
-                GameText(stringResource(Res.string.bingo_points_caps), 12f, s, weight = FontWeight.Bold, color = Mute)
-                Row(Modifier.align(Alignment.CenterStart).padding(top = (8 * s).dp), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                    GameText(st.points.toString(), 40f, s, weight = FontWeight.Bold)
-                    GameText(stringResource(Res.string.bingo_this_round), 14f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (6 * s).dp))
+            Box(Modifier.fillMaxSize().padding((8 * s).dp)) {
+                Column {
+                    GameText(stringResource(Res.string.bingo_points_caps), 11f, s, weight = FontWeight.Bold, color = Mute)
+                    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+                        GameText(st.points.toString(), 28f, s, weight = FontWeight.Bold)
+                        GameText(stringResource(Res.string.bingo_this_round), 13f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding(bottom = (4 * s).dp))
+                    }
+                    GameText(stringResource(Res.string.bingo_total_line, ui.totalPoints + st.points), 11f, s, color = Mute)
                 }
-                GameText(stringResource(Res.string.bingo_total_line, ui.totalPoints + st.points), 12f, s, color = Mute, modifier = Modifier.align(Alignment.BottomStart))
             }
         }
     }
@@ -497,7 +501,8 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
             val base = if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF)
             drawCircle(if (front) base else base.copy(alpha = .45f), (drum.r[i] * (if (front) 1.0 else .8)).toFloat() * u, Offset(bx, by))
             if (front) {
-                val v = values[(i * 7 + 3) % values.size].let { if (it == value) values[(i * 7 + 4) % values.size] else it }
+                val h = (((i + 1) * 2654435761L + seed * 40503L) ushr 7).toInt() and 0x7fffffff
+                val v = values[h % values.size].let { if (it == value) values[(h + 1) % values.size] else it }
                 val lay = cache.getOrPut(v) { measurer.measure(if (split) splitText(v) else v.toString(), TextStyle(fontFamily = font, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = ink)) }
                 drawText(textLayoutResult = lay, topLeft = Offset(bx - lay.size.width / 2f, by - lay.size.height / 2f))
             }
@@ -505,7 +510,7 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
         val t = drum.target
         val fromX: Float; val fromY: Float; val rad: Float
         if (exited == null) {
-            fromX = cx + drum.x[t].toFloat() * u; fromY = cy + drum.y[t].toFloat() * u; rad = 12 * u
+            fromX = cx + drum.x[t].toFloat() * u; fromY = cy + drum.y[t].toFloat() * u; rad = 14 * u
         } else {
             // out of the gate and into the box, in 0.9 s, growing; the box is at the bottom left
             val k = ((local - exited) / 0.9).coerceIn(0.0, 1.0).toFloat()
@@ -513,12 +518,12 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
             val sx = cx + drum.exitX.toFloat() * u; val sy = cy + drum.exitY.toFloat() * u
             val tx = (if (split) 108f else 238f) * u; val ty = 236 * u
             fromX = sx + (tx - sx) * e; fromY = sy + (ty - sy) * e + kotlin.math.sin(k * 3.1416f) * -18f * u
-            rad = (12 + 22 * e) * u
+            rad = (14 + 20 * e) * u
             if (k >= 1f) return@Canvas
         }
         drawCircle(if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF), rad, Offset(fromX, fromY))
         drawCircle(ink, rad, Offset(fromX, fromY), style = Stroke(2 * u))
-        val lay = cache.getOrPut(1000 + value) { measurer.measure(if (split) splitText(value) else value.toString(), TextStyle(fontFamily = font, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = ink)) }
+        val lay = cache.getOrPut(1000 + value) { measurer.measure(if (split) splitText(value) else value.toString(), TextStyle(fontFamily = font, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ink)) }
         drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f))
     }
 }
