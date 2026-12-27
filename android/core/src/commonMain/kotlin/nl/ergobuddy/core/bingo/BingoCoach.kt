@@ -10,7 +10,7 @@ enum class BingoCue { NEW_DRAW, BINGO, DOUBLE_BINGO, THIRTY_SECONDS, ROUND_DONE,
  *   ([DRAW_AT_MS] into the rest, after the 8 s of the standing: they do not overlap), "Nog dertig seconden" in a round, and the closing line.
  * - [onHit] gives "Bingo!" for the first hit of a streak and "Dubbele bingo!" for the second; from the third on nothing, until the streak breaks and a new one
  *   starts again with "Bingo!". It has to come promptly after the hit (within [HIT_FRESH_MS]) or not at all, and a clock line that is due or was said a
- *   moment ago goes first.
+ *   moment ago goes first (the hit's line is dropped); a hit's line said just before a clock line does not hold the clock line back.
  * - Every cue fires once; one at a time; a cue that is more than a few seconds late is skipped silently.
  */
 class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROUNDS) {
@@ -19,6 +19,8 @@ class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROU
     private val draw = HashSet<Int>()
     private var doneSaid = false
     private var lastCueAt: Long? = null
+    private var lastWasHit = false
+    private var lastClockAt: Long? = null
 
     /** Cue for the clock at [state]; [nowMs] is any clock that runs on. */
     fun onState(state: BingoState, nowMs: Long): List<BingoCue> {
@@ -40,8 +42,11 @@ class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROU
             BingoPhase.WAITING -> Unit
         }
         val chosen = best?.second ?: return emptyList()
-        if (lastCueAt?.let { nowMs - it < MIN_GAP_MS } == true) return emptyList()
+        // a clock line only waits for another clock line: it always goes before a "Bingo!" said a moment ago (that one is short)
+        if (lastClockAt?.let { nowMs - it < MIN_GAP_MS } == true) return emptyList()
+        lastClockAt = nowMs
         lastCueAt = nowMs
+        lastWasHit = false
         return listOf(chosen)
     }
 
@@ -52,6 +57,7 @@ class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROU
         // a clock line said just now goes first: the hit's line is dropped, not delayed
         if (lastCueAt?.let { nowMs - it < MIN_GAP_MS } == true) return emptyList()
         lastCueAt = nowMs
+        lastWasHit = true
         return listOf(cue)
     }
 

@@ -522,15 +522,7 @@ private fun WholeRace(ui: RaceUiState, s: Float) {
 @Composable
 private fun Controls(ui: RaceUiState, s: Float, onToggleVoice: () -> Unit, onStop: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size((34 * s).dp).clip(CircleShape).background(Color(0xFFD6F3E3)).clickable(onClick = onToggleVoice),
-            contentAlignment = Alignment.Center,
-        ) {
-            // the speaker icon of the workout screen is drawn in design units: 34 of them are 18 dp here
-            androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.theme.LocalDesignScale provides 0.53f * s) {
-                nl.ergobuddy.ui.workout.PillIcon.Speaker(ui.voiceOn, if (ui.voiceOn) Palette.good else Palette.high)
-            }
-        }
+        nl.ergobuddy.ui.game.GameVoiceButton(ui.voiceOn, s, onToggleVoice)
         Spacer(Modifier.width((8 * s).dp))
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             HoldButton(stringResource(Res.string.race_stop), s, onStop)

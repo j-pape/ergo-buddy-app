@@ -114,6 +114,7 @@ fun BingoScreen(
     ui: BingoUi,
     now: () -> Long?,
     onStop: () -> Unit,
+    onToggleVoice: () -> Unit = {},
     onUseDemo: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
@@ -130,10 +131,13 @@ fun BingoScreen(
                     st.phase == BingoPhase.REST -> Rest(ui, s, now, standing)
                     else -> Round(ui, s, now)
                 }
-                At(560f, 8f, s) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        GameHoldButton(stringResource(Res.string.bingo_stop), s, onStop)
-                        GameText(stringResource(Res.string.bingo_stop_hold), 11f, s, color = Mute)
+                At(512f, 8f, s) {
+                    Row(horizontalArrangement = Arrangement.spacedBy((8 * s).dp), verticalAlignment = Alignment.Top) {
+                        nl.ergobuddy.ui.game.GameVoiceButton(ui.voiceOn, s, onToggleVoice)
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            GameHoldButton(stringResource(Res.string.bingo_stop), s, onStop)
+                            GameText(stringResource(Res.string.bingo_stop_hold), 11f, s, color = Mute)
+                        }
                     }
                 }
                 if (ui.notFound) NotFound(ui, s, onRetry, onUseDemo)

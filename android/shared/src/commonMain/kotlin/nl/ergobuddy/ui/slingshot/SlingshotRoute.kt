@@ -61,7 +61,7 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, gr
     } else {
         Box(Modifier.fillMaxSize()) {
             SlingshotScreen(
-                ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo,
+                ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = { vm.stop(); group?.onStop?.invoke() }, onToggleVoice = vm::toggleVoice, onUseDemo = vm::useDemo,
                 onRetry = vm::retrySearch, groupPlace = group?.place, insets = appInsets().safeDrawing.asPaddingValues(),
             )
             Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) { group?.overlay?.invoke() }
