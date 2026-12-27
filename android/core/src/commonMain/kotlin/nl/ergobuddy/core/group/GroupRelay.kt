@@ -24,6 +24,8 @@ class GroupRelay(private val starter: MemberId) {
     private val passing = HashMap<Key, Long>()
     /** The sequence number of the newest start: what a game sent before it belongs to the game before. */
     private var floor = 0L
+    /** When the starter last sent something; null when they have not, or said they left. */
+    private var starterHeardMs: Long? = null
 
     /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
     fun join(id: MemberId): List<Delivery>? {
@@ -41,6 +43,7 @@ class GroupRelay(private val starter: MemberId) {
     fun receive(from: MemberId, bytes: ByteArray, nowMs: Long): List<Delivery> {
         if (from !in members || from in removed) return emptyList()
         val message = GroupCodec.decode(bytes) ?: return emptyList()
+        if (from == starter) starterHeardMs = nowMs.takeUnless { message is GroupMessage.Presence && message.leftAtMs != null }
         val key: Key
         val seq: Long
         when (message) {
@@ -73,7 +76,9 @@ class GroupRelay(private val starter: MemberId) {
                 if (!message.final && !passesOn(key, nowMs)) return emptyList()
             }
             is GroupMessage.Verdict -> {
-                // whoever is first decides it; kept under the starter's id so that it survives whoever sent it
+                // the starter decides; somebody else only once the starter is gone or has been quiet for a while. The first decision of a step
+                // stands, kept under the starter's id so that it survives whoever sent it
+                if (from != starter && starterHeardMs?.let { nowMs - it < GroupConfig.REFEREE_AWAY_MS } == true) return emptyList()
                 key = Key(starter, "verdict", message.step.toString())
                 seq = message.seq
                 if (key in retained) return emptyList()

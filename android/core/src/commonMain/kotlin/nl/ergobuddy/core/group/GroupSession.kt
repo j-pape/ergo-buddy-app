@@ -224,6 +224,18 @@ class GroupSession(
         return emptyList()
     }
 
+    /**
+     * Whether this phone is the one that decides in a live game: the starter; or, once the starter has left or has been quiet for a while, the
+     * member still there with the lowest id.
+     */
+    internal fun isReferee(nowMs: Long): Boolean {
+        if (self == starter) return true
+        val all = players(nowMs)
+        fun there(it: Member) = it.leftAtMs == null && (it.id == self || nowMs - it.lastHeardMs < GroupConfig.REFEREE_AWAY_MS)
+        if (all.any { it.id == starter && there(it) }) return false
+        return all.filter { it.id != starter && there(it) }.minByOrNull { it.id.value }?.id == self
+    }
+
     private fun isOfThisStart(seq: Long): Boolean = startMessage?.takeIf { it.startAtMs != null }?.let { seq >= it.seq } != false
 
     /** A start of the starter's. One that comes after another start of the game is the game once more: everything of the one before goes. */

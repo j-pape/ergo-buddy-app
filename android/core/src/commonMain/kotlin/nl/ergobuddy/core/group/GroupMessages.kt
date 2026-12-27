@@ -91,7 +91,8 @@ sealed interface GroupMessage {
 
     /**
      * A decision everybody has to share: in Touwtrekken who won round [step] ([value] = the team), in an Afvalrace who falls as number [step]
-     * ([target], [value] = the minute). Any phone may send one; the relay keeps the first per [step], so all phones agree.
+     * ([target], [value] = the minute). The starter's phone sends them; another one only when the starter is gone or has been quiet for
+     * [GroupConfig.REFEREE_AWAY_MS] (the relay refuses it otherwise). The relay keeps the first per [step], so all phones agree.
      */
     data class Verdict(val seq: Long, val step: Int, val value: Int, val target: MemberId?) : GroupMessage
 

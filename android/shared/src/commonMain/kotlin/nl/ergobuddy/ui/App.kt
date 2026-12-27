@@ -217,7 +217,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     host.groups?.let { groups ->
         val state by groups.state.collectAsState()
         // never away from a running workout: the screen follows once that is over
-        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot || screen is Screen.GroupClimb || screen is Screen.GroupDive || screen is Screen.GroupCommand || screen is Screen.GroupBingo
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot || screen is Screen.GroupClimb || screen is Screen.GroupDive || screen is Screen.GroupCommand || screen is Screen.GroupBingo || screen is Screen.GroupTug || screen is Screen.GroupKnockout
         LaunchedEffect(state.linkOpened, rowing) {
             if (state.linkOpened && !rowing) {
                 groups.linkShown()
@@ -276,6 +276,10 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     setup, bests, profile.ftpW, landscape, vm::utcOffsetMinutes, vm::setRaceSetup, onStart = vm::startRace, onBack = { vm.open(NavItem.WORKOUTS) },
                     onGroup = if (groups != null && host.raceEnabled) ({ vm.openGroupMake("race-${setup.course.id}", Screen.Race) }) else null,
                     groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
+                    onKnockout = { vm.startNewGame("knockout") },
+                    onKnockoutGroup = if (groups != null && host.raceEnabled) ({
+                        vm.openGroupMake(if (nl.ergobuddy.ui.knockout.KnockoutChoice.watts) "knockout-watt" else "knockout-ftp", Screen.Race)
+                    }) else null,
                 )
             }
         }
@@ -382,7 +386,10 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         }
         is Screen.NewGameRun -> {
             val def = nl.ergobuddy.ui.game.frame.SoloGames.byId(s.id)
-            val build = def?.build
+            // the Afvalrace measures its app rowers against this rower's FTP
+            val build = if (s.id != "knockout") def?.build else remember(s.run) {
+                nl.ergobuddy.ui.knockout.soloKnockoutBuild(nl.ergobuddy.core.game.FtpBasis.of(profile, vm.sessions.value.map { it.record }).watts)
+            }
             if (!host.raceEnabled || def == null || build == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
                 val gvm: nl.ergobuddy.ui.game.frame.SoloGameViewModel = viewModel(key = "game-${s.id}-${s.run}") {
                     val provider = WorkoutSourceProvider(host.devices)
@@ -422,6 +429,16 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             else nl.ergobuddy.ui.group.GroupDiveRoute(vm, host, controller, profile, s.run)
         }
         is Screen.GroupCommand -> LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } // Commando of a group comes with its own branch
+        is Screen.GroupKnockout -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupKnockoutRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupTug -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupTugRoute(vm, host, controller, profile, s.run)
+        }
         is Screen.GroupBingo -> {
             val controller = host.groups
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }

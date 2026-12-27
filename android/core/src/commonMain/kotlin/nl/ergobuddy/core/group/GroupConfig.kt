@@ -24,6 +24,8 @@ object GroupConfig {
     const val MAX_STEPS = 100
     const val MAX_VERDICT_VALUE = 1_000
     const val LIVE_EVERY_MS = 1_000L
+    /** How long the starter has to be quiet before somebody else may decide in their place (relay and app alike). */
+    const val REFEREE_AWAY_MS = 10_000L
 
     /**
      * The relay passes on this many places or running points of one member at once, and then one per so many milliseconds; a finished leg or round

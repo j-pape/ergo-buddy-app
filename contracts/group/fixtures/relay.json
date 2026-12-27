@@ -300,16 +300,21 @@
       {"from": "b", "now": 6000, "hex": "010b0b3c0000", "expect": []},
       {"join": "c", "expect": [{"to": "c", "from": "b", "hex": "010b0a320002"}]}
     ]},
-    {"name": "the first decision of a step stands, whoever sends it", "steps": [
+    {"name": "the starter decides; another only when the starter is quiet or gone, and the first decision stands", "steps": [
       {"join": "starter", "expect": []},
       {"join": "b", "expect": []},
       {"join": "c", "expect": []},
-      {"from": "b", "now": 1000, "hex": "010c05000100", "expect": [{"to": "starter", "from": "b", "hex": "010c05000100"}, {"to": "c", "from": "b", "hex": "010c05000100"}]},
-      {"from": "starter", "now": 1000, "hex": "010c09000000", "expect": []},
-      {"from": "c", "now": 1000, "hex": "010c0a000000", "expect": []},
-      {"from": "starter", "now": 1000, "hex": "010c0b01040163", "expect": [{"to": "b", "from": "starter", "hex": "010c0b01040163"}, {"to": "c", "from": "starter", "hex": "010c0b01040163"}]},
-      {"join": "d", "expect": [{"to": "d", "from": "starter", "hex": "010c05000100"}, {"to": "d", "from": "starter", "hex": "010c0b01040163"}]},
-      {"join": "starter", "expect": [{"to": "starter", "from": "starter", "hex": "010c05000100"}, {"to": "starter", "from": "starter", "hex": "010c0b01040163"}]}
+      {"from": "starter", "now": 1000, "hex": "010101016e00000000", "expect": [{"to": "b", "from": "starter", "hex": "010101016e00000000"}, {"to": "c", "from": "starter", "hex": "010101016e00000000"}]},
+      {"from": "b", "now": 2000, "hex": "010c05000100", "expect": []},
+      {"from": "starter", "now": 3000, "hex": "010c09000000", "expect": [{"to": "b", "from": "starter", "hex": "010c09000000"}, {"to": "c", "from": "starter", "hex": "010c09000000"}]},
+      {"from": "b", "now": 12999, "hex": "010c0a010100", "expect": []},
+      {"from": "b", "now": 13000, "hex": "010c0b010100", "expect": [{"to": "starter", "from": "b", "hex": "010c0b010100"}, {"to": "c", "from": "b", "hex": "010c0b010100"}]},
+      {"from": "starter", "now": 13100, "hex": "010c0c010000", "expect": []},
+      {"from": "c", "now": 13200, "hex": "010c0d020100", "expect": []},
+      {"from": "starter", "now": 14000, "hex": "01010e016e000001f40300", "expect": [{"to": "b", "from": "starter", "hex": "01010e016e000001f40300"}, {"to": "c", "from": "starter", "hex": "01010e016e000001f40300"}]},
+      {"from": "c", "now": 14100, "hex": "010c0f02040162", "expect": [{"to": "starter", "from": "c", "hex": "010c0f02040162"}, {"to": "b", "from": "c", "hex": "010c0f02040162"}]},
+      {"join": "d", "expect": [{"to": "d", "from": "starter", "hex": "01010e016e000001f40300"}, {"to": "d", "from": "starter", "hex": "010c09000000"}, {"to": "d", "from": "starter", "hex": "010c0b010100"}, {"to": "d", "from": "starter", "hex": "010c0f02040162"}]},
+      {"join": "starter", "expect": [{"to": "starter", "from": "starter", "hex": "010c09000000"}, {"to": "starter", "from": "starter", "hex": "010c0b010100"}, {"to": "starter", "from": "starter", "hex": "010c0f02040162"}]}
     ]},
     {"name": "only the starter makes teams", "steps": [
       {"join": "starter", "expect": []},
@@ -327,7 +332,7 @@
       {"from": "starter", "now": 1000, "hex": "010d0a016201", "expect": [{"to": "b", "from": "starter", "hex": "010d0a016201"}]},
       {"from": "starter", "now": 1000, "hex": "01026401a8462a", "expect": [{"to": "b", "from": "starter", "hex": "01026401a8462a"}]},
       {"from": "b", "now": 1000, "hex": "010bc8010a0002", "expect": [{"to": "starter", "from": "b", "hex": "010bc8010a0002"}]},
-      {"from": "b", "now": 1000, "hex": "010cc901000100", "expect": [{"to": "starter", "from": "b", "hex": "010cc901000100"}]},
+      {"from": "b", "now": 1000, "hex": "010cc901000100", "expect": []},
       {"from": "b", "now": 1000, "hex": "010aca0100050001", "expect": [{"to": "starter", "from": "b", "hex": "010aca0100050001"}]},
       {"from": "b", "now": 1000, "hex": "0109cb010064e80701", "expect": [{"to": "starter", "from": "b", "hex": "0109cb010064e80701"}]},
       {"from": "starter", "now": 1000, "hex": "0105cc01a09c01", "expect": [{"to": "b", "from": "starter", "hex": "0105cc01a09c01"}]},
@@ -335,8 +340,8 @@
       {"from": "b", "now": 2000, "hex": "010bac020a0002", "expect": []},
       {"from": "b", "now": 2000, "hex": "010cad02000100", "expect": []},
       {"from": "b", "now": 2000, "hex": "010bcc08140000", "expect": [{"to": "starter", "from": "b", "hex": "010bcc08140000"}]},
-      {"from": "b", "now": 2000, "hex": "010ccd08000000", "expect": [{"to": "starter", "from": "b", "hex": "010ccd08000000"}]},
-      {"join": "c", "expect": [{"to": "c", "from": "starter", "hex": "010d0a016201"}, {"to": "c", "from": "starter", "hex": "0102e8070190bf052a"}, {"to": "c", "from": "b", "hex": "010bcc08140000"}, {"to": "c", "from": "starter", "hex": "010ccd08000000"}]}
+      {"from": "b", "now": 2000, "hex": "010ccd08000000", "expect": []},
+      {"join": "c", "expect": [{"to": "c", "from": "starter", "hex": "010d0a016201"}, {"to": "c", "from": "starter", "hex": "0102e8070190bf052a"}, {"to": "c", "from": "b", "hex": "010bcc08140000"}]}
     ]},
     {"name": "repeats take turns", "steps": [
       {"join": "starter", "expect": []},

@@ -44,9 +44,12 @@ class GroupLive(private val session: GroupSession, val game: Game.Live) : GameLa
         waiting = Figures(v, s, out, final)
     }
 
-    /** What this phone decided for [step]. Another phone's decision that came first stands. */
-    fun decide(step: Int, value: Int, target: MemberId? = null) {
-        if (step !in 0 until GroupConfig.MAX_STEPS || step in decided) return
+    /**
+     * What this phone worked out for [step]. Only the referee's counts (the starter, or their stand-in once they are gone): on every other phone
+     * this does nothing, and the decision arrives. So call it on every phone, and show what [verdicts] says.
+     */
+    fun decide(step: Int, value: Int, nowMs: Long, target: MemberId? = null) {
+        if (step !in 0 until GroupConfig.MAX_STEPS || step in decided || !session.isReferee(nowMs)) return
         toDecide[step] = LiveVerdict(step, value.coerceIn(0, GroupConfig.MAX_VERDICT_VALUE), target)
     }
 

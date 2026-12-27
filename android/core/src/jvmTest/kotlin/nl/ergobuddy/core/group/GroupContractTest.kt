@@ -278,12 +278,17 @@ class GroupContractTest {
             send("b", live(11, 60), now = 6_000)
             join("c")
         },
-        scenario("the first decision of a step stands, whoever sends it") {
+        scenario("the starter decides; another only when the starter is quiet or gone, and the first decision stands") {
             join("starter"); join("b"); join("c")
-            send("b", GroupMessage.Verdict(5, 0, 1, null))
-            send("starter", GroupMessage.Verdict(9, 0, 0, null))
-            send("c", GroupMessage.Verdict(10, 0, 0, null))
-            send("starter", GroupMessage.Verdict(11, 1, 4, MemberId("c")))
+            send("starter", presence(1), now = 1_000)
+            send("b", GroupMessage.Verdict(5, 0, 1, null), now = 2_000)
+            send("starter", GroupMessage.Verdict(9, 0, 0, null), now = 3_000)
+            send("b", GroupMessage.Verdict(10, 1, 1, null), now = 12_999)
+            send("b", GroupMessage.Verdict(11, 1, 1, null), now = 13_000)
+            send("starter", GroupMessage.Verdict(12, 1, 0, null), now = 13_100)
+            send("c", GroupMessage.Verdict(13, 2, 1, null), now = 13_200)
+            send("starter", GroupMessage.Presence(14, "n", 0, ReadyChecks(), 500, 0), now = 14_000)
+            send("c", GroupMessage.Verdict(15, 2, 4, MemberId("b")), now = 14_100)
             join("d")
             join("starter")
         },

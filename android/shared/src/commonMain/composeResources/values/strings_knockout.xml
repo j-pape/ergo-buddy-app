@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Afvalrace, a choice within Race (designs/nieuwe-games/afvalrace). -->
+<resources>
+    <string name="ko_distance">Afstand</string>
+    <string name="ko_title">Afvalrace</string>
+    <string name="ko_sub">Roei zo snel mogelijk een afstand, of blijf tot het eind over.</string>
+    <string name="ko_count_in">TELLEN IN</string>
+    <string name="ko_ftp">% van je FTP</string>
+    <string name="ko_ftp_sub">Ook verschillende niveaus kunnen meedoen (standaard)</string>
+    <string name="ko_watt">Watt</string>
+    <string name="ko_watt_sub">Wie het meeste vermogen levert, wint</string>
+    <string name="ko_how">Zo werkt het</string>
+    <string name="ko_how_text">Iedereen roeit door. Elke minuut valt de laagste af, tot er twee over zijn voor de finale van 1 minuut. Wie afvalt, roeit rustig door en kijkt mee. Solo: je roeit tegen negen roeiers van de app die elke minuut iets harder gaan. Een afvalrace duurt hooguit 10 minuten en telt niet mee voor je beste tijden.</string>
+    <string name="ko_minute">MINUUT %1$d</string>
+    <string name="ko_until_fall">tot de laagste afvalt</string>
+    <string name="ko_final">finale: de hoogste wint</string>
+    <string name="ko_under_line">ONDER DE LIJN: AF</string>
+    <string name="ko_bottom">Je zit onderaan: iets harder!</string>
+    <string name="ko_sinks">%1$s zinkt en valt af. Nog %2$d roeiers.</string>
+    <string name="ko_you_out">Je bent %1$de geworden. Roei rustig door en kijk mee.</string>
+    <string name="ko_out_in">uit · minuut %1$d</string>
+    <string name="ko_where">Jij staat %1$de van %2$d · de onderste %3$d vallen af</string>
+    <string name="ko_where_one">Jij staat %1$de van %2$d · de onderste valt af</string>
+    <string name="ko_won">Je won de afvalrace!</string>
+    <string name="ko_done">Je bent %1$de geworden.</string>
+    <string name="ko_summary">%1$d minuten · %2$d roeiers</string>
+    <string name="ko_lasted">Je hield %1$d minuten vol</string>
+    <string name="ko_result">UITSLAG</string>
+    <string name="ko_winner">winnaar</string>
+    <string name="ko_finalist">finale</string>
+    <string name="ko_fell_in">uit in minuut %1$d</string>
+    <string name="ko_no_best">Een afvalrace telt niet mee voor je beste tijden of het scorebord: er is geen tijd om te vergelijken.</string>
+</resources>

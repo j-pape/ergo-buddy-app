@@ -277,9 +277,17 @@ class GroupController(
         scope.launch { group?.live?.report(value, score, out, final) }
     }
 
-    /** A decision of a live game everybody has to share; the first one of a [step] stands. */
+    /**
+     * A decision of a live game everybody has to share. Call it on every phone when it has worked it out: only the referee's counts (the starter, or
+     * their stand-in once they are gone); what counts is in [board]'s verdicts.
+     */
     fun decide(step: Int, value: Int, target: String? = null) {
-        scope.launch { group?.live?.decide(step, value, target?.let(::MemberId)) }
+        scope.launch {
+            val running = group ?: return@launch
+            // a phone that lost the group itself does not decide for it
+            if (!running.lobby.starter && running.connection.state.value != ConnectionState.Online) return@launch
+            running.live?.decide(step, value, running.client.sharedAt(monotonicMs()), target?.let(::MemberId))
+        }
     }
 
     /** Starter only: [member] to [team] (0 or 1). */
@@ -722,6 +730,8 @@ class GroupController(
             plannedStartLocalMs = startAt?.let { running.client.clock.localAt(it) }
             val started = startAt?.takeIf { now >= it }
             _run.value = if (startAt != null) session.startSeq ?: 0 else 0
+            // Touwtrekken: whoever comes into the lobby gets a team from the starter's phone
+            if (joined && startAt == null && running.live?.game == Game.Tug) teams(running, session.members(now).map { it.id }, all = false)
             running.live?.let { _board.value = boardOf(running, it, now) }
             if (started != null) {
                 startLocalMs = running.client.clock.localAt(started)

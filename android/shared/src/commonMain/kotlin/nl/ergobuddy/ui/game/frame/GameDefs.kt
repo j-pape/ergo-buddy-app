@@ -7,6 +7,8 @@ import nl.ergobuddy.shared.resources.games_climb_text
 import nl.ergobuddy.shared.resources.games_command_text
 import nl.ergobuddy.shared.resources.games_dive_text
 import nl.ergobuddy.shared.resources.games_tug_text
+import nl.ergobuddy.shared.resources.ko_how_text
+import nl.ergobuddy.shared.resources.ko_title
 import nl.ergobuddy.shared.resources.gnew_climb_title
 import nl.ergobuddy.shared.resources.gnew_command_title
 import nl.ergobuddy.shared.resources.gnew_dive_title
@@ -33,11 +35,17 @@ val DiveGame = SoloGameDef(
 /** Touwtrekken: two teams, one rope; solo against the app, the score is the number of rounds won. */
 val TugGame = SoloGameDef(
     GameSpec("tug", "Touwtrekken", durationSec = 180), GamePicture.TUG, Color(0xFFF1E6FF), Res.string.gnew_tug_title, Res.string.games_tug_text,
-    groupChoice = "tug", minutes = 3, formatScore = { it.toString() },
+    groupChoice = "tug", minutes = 3, formatScore = { it.toString() }, build = nl.ergobuddy.ui.tug.TugBuild,
 )
 
 /** Commando: eight orders, only the ones with "commando" are to be done; the score is the order reached. */
 val CommandGame = SoloGameDef(
     GameSpec("command", "Commando", durationSec = 240), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
     groupChoice = "command", minutes = 4, formatScore = { it.toString() },
+)
+
+/** Afvalrace: a choice within Race, not a card of its own; the score is the minutes lasted. */
+val KnockoutGame = SoloGameDef(
+    GameSpec("knockout", "Afvalrace", durationSec = 600), GamePicture.CLIMB, Color(0xFFFFE9D6), Res.string.ko_title, Res.string.ko_how_text,
+    groupChoice = "knockout-ftp", minutes = 10, formatScore = { "$it min" },
 )

@@ -87,6 +87,8 @@ sealed interface Screen {
     /** Slingshot of a group, from its countdown to the standing. */
     data class GroupSlingshot(val run: Int) : Screen
     data class GroupBingo(val run: Int) : Screen
+    data class GroupTug(val run: Int) : Screen
+    data class GroupKnockout(val run: Int) : Screen
 
     /** A live game of a group on the shared frame: Schatduiken and Commando (Touwtrekken, Bergop and the Afvalrace have their own). */
     data class GroupDive(val run: Int) : Screen
@@ -416,7 +418,7 @@ class AppViewModel(
 
     fun startNewGamePaired(id: String, option: String? = null) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = false, option = option) }
     fun startNewGameWithDemo(id: String, option: String? = null) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = true, option = option) }
-    fun leaveNewGame(id: String) { _screen.value = Screen.NewGame(id) }
+    fun leaveNewGame(id: String) { _screen.value = if (id == "knockout") Screen.Race else Screen.NewGame(id) }
     fun againNewGame(id: String, demo: Boolean, save: suspend () -> Long?, option: String? = null) = again(save) { settled -> runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo, settled, option) }
 
     /** The common start has come: to the workout screen. */
@@ -430,6 +432,8 @@ class AppViewModel(
     fun openGroupBingo() { _screen.value = Screen.GroupBingo(++runs) }
     fun openGroupDive() { _screen.value = Screen.GroupDive(++runs) }
     fun openGroupCommand() { _screen.value = Screen.GroupCommand(++runs) }
+    fun openGroupTug() { _screen.value = Screen.GroupTug(++runs) }
+    fun openGroupKnockout() { _screen.value = Screen.GroupKnockout(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
 
@@ -624,6 +628,8 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.GroupBingo -> null
     is Screen.GroupDive -> null
     is Screen.GroupCommand -> null
+    is Screen.GroupTug -> null
+    is Screen.GroupKnockout -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
         screen.item == NavItem.DASHBOARD -> null
