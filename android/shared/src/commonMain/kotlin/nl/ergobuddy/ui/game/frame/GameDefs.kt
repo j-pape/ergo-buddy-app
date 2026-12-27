@@ -1,0 +1,41 @@
+package nl.ergobuddy.ui.game.frame
+
+import androidx.compose.ui.graphics.Color
+import nl.ergobuddy.core.game.GameSpec
+import nl.ergobuddy.shared.resources.Res
+import nl.ergobuddy.shared.resources.games_climb_text
+import nl.ergobuddy.shared.resources.games_command_text
+import nl.ergobuddy.shared.resources.games_dive_text
+import nl.ergobuddy.shared.resources.games_tug_text
+import nl.ergobuddy.shared.resources.gnew_climb_title
+import nl.ergobuddy.shared.resources.gnew_command_title
+import nl.ergobuddy.shared.resources.gnew_dive_title
+import nl.ergobuddy.shared.resources.gnew_tug_title
+import nl.ergobuddy.ui.game.GamePicture
+
+// One definition per new game of 0.7.0. The builder of a game replaces `build = null` by its parts (`GameBuild`) in its own file; the registration, the card and
+// the way the score is stored are here, so that nothing else has to change when a game is added.
+
+/** Bergop: push a rock up real mountains; the score is the height in metres after ten minutes. */
+val ClimbGame = SoloGameDef(
+    GameSpec("climb", "Bergop", durationSec = 600), GamePicture.CLIMB, Color(0xFFE8F4DC), Res.string.gnew_climb_title, Res.string.games_climb_text,
+    groupChoice = "climb", minutes = 10, formatScore = { thousands(it) + " m" },
+)
+
+/** Schatduiken: a submarine that follows the effort; the score is the points. */
+val DiveGame = SoloGameDef(
+    GameSpec("dive", "Schatduiken", durationSec = 240), GamePicture.DIVE, Color(0xFFDDF1FA), Res.string.gnew_dive_title, Res.string.games_dive_text,
+    groupChoice = "dive", minutes = 4, formatScore = { thousands(it) + " punten" },
+)
+
+/** Touwtrekken: two teams, one rope; solo against the app, the score is the number of rounds won. */
+val TugGame = SoloGameDef(
+    GameSpec("tug", "Touwtrekken", durationSec = 180), GamePicture.TUG, Color(0xFFF1E6FF), Res.string.gnew_tug_title, Res.string.games_tug_text,
+    groupChoice = "tug", minutes = 3, formatScore = { it.toString() },
+)
+
+/** Commando: eight orders, only the ones with "commando" are to be done; the score is the order reached. */
+val CommandGame = SoloGameDef(
+    GameSpec("command", "Commando", durationSec = 240), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
+    groupChoice = "command", minutes = 4, formatScore = { it.toString() },
+)

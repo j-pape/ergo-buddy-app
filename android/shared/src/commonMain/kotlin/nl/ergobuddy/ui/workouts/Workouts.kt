@@ -115,7 +115,7 @@ fun WorkoutsScreen(
         if (extras.showOwn) add(LibrarySource.OWN)
         if (extras.showShared) add(LibrarySource.SHARED)
     }
-    val hasGames = extras.onRace != null || extras.onSlingshot != null || extras.onBingo != null
+    val hasGames = extras.onRace != null || extras.onSlingshot != null || extras.onBingo != null || extras.newGames.isNotEmpty()
     // without games there is only the workouts side, whatever was chosen before
     val side = if (hasGames) extras.side else WorkoutsSide.WORKOUTS
     // a new choice starts at the top of the results
@@ -182,10 +182,21 @@ fun WorkoutsScreen(
                         )
                     }
                 }
+                // the games of the shared frame (0.7.0): one card each, in the order of the registry
+                for (g in extras.newGames) add { m, tall ->
+                    GameCard(
+                        g.def.tint, g.def.picture, stringResource(g.def.title), stringResource(g.def.cardText),
+                        g.best?.let { stringResource(Res.string.games_best_generic, it) }, g.onOpen, m, tall,
+                    )
+                }
             }
-            if (landscape) item(key = "games-row") {
-                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    for (card in cards) card(Modifier.weight(1f).fillMaxHeight(), true)
+            if (landscape) cards.chunked(3).forEachIndexed { row, group ->
+                item(key = "games-row-$row") {
+                    Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        for (card in group) card(Modifier.weight(1f).fillMaxHeight(), true)
+                        // a last row with fewer cards keeps the width of the others
+                        repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
+                    }
                 }
             } else cards.forEachIndexed { i, card -> item(key = "game-$i") { card(Modifier.fillMaxWidth(), false) } }
             item(key = "games-more") {
@@ -293,6 +304,9 @@ data class GameBests(
     val bingo: String? = null,
 )
 
+/** A game of the shared frame on the Games side: its registration, the text of its best (null = not played yet) and what opens its start page. */
+class NewGameEntry(val def: nl.ergobuddy.ui.game.frame.SoloGameDef, val best: String?, val onOpen: () -> Unit)
+
 @Composable
 private fun SideSwitch(side: WorkoutsSide, onSide: (WorkoutsSide) -> Unit, modifier: Modifier) {
     SegmentedControl(
@@ -320,7 +334,7 @@ private fun GameCard(tint: Color, picture: GamePicture, name: String, text: Stri
         if (tall) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 GameTile(picture)
-                Txt(name, 22, Modifier.weight(1f), FontWeight.Bold)
+                Txt(name, 18, Modifier.weight(1f), FontWeight.Bold)
             }
             Muted(text, size = 14)
             Spacer(Modifier.weight(1f))
@@ -362,6 +376,8 @@ data class LibraryExtras(
     val onSlingshot: (() -> Unit)? = null,
     /** Opens the Bingo game; null where the games are not built in. */
     val onBingo: (() -> Unit)? = null,
+    /** The games of the shared frame that can be played (Bergop and the others of 0.7.0); empty where the games are not built in. */
+    val newGames: List<NewGameEntry> = emptyList(),
     /** Own and shared workouts that this app cannot read. */
     val unusable: List<OwnWorkout> = emptyList(),
 )

@@ -1,0 +1,99 @@
+package nl.ergobuddy.ui.game.frame
+
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Color
+import nl.ergobuddy.core.game.Effort
+import nl.ergobuddy.core.game.FtpBasis
+import nl.ergobuddy.core.game.GameHistory
+import nl.ergobuddy.core.game.GameOutcome
+import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.game.GameSpec
+import nl.ergobuddy.ui.game.GamePicture
+import org.jetbrains.compose.resources.StringResource
+
+/** What a game is made from when it starts: the FTP its effort is measured against and what the rower did before. */
+class GameStart(val ftp: FtpBasis, val history: GameHistory)
+
+/**
+ * What a scene is given to draw one frame. Everything that changes per frame is a function to call in the draw block (reading them anywhere else makes the whole
+ * screen recompose). [s] is the size of one design unit in dp (the screens are drawn on 822 x 369 units); the scene covers the screen from its left edge to
+ * 590 units of the design, full bleed: keep texts inside [insets].
+ */
+class SceneInput(
+    val run: GameRun,
+    /** The clock of the rowing machine now; null before the first sample. */
+    val now: () -> Long?,
+    /** The start of the game on that clock; null while it is not known. */
+    val startMs: () -> Long?,
+    val effort: () -> Effort,
+    val ui: FrameUi,
+    val s: Float,
+    val insets: PaddingValues,
+    /** Animations are off (the system asks for it): draw the end state of what moves. */
+    val reduced: Boolean,
+) {
+    /** Milliseconds since the start of the game; 0 before it. */
+    fun elapsedMs(): Long {
+        val n = now() ?: return 0L
+        val st = startMs() ?: return 0L
+        return (n - st).coerceAtLeast(0L)
+    }
+}
+
+/** What the result of a game shows of its own, next to the score and the comparison. */
+class ResultInfo(val outcome: GameOutcome, val result: FrameResult)
+
+/** The parts a game brings to the frame; a game that has none yet is not offered. */
+class GameBuild(
+    /** A fresh engine for one run. */
+    val create: (GameStart) -> GameRun,
+    /** The rules on the start page (the left card). */
+    val intro: @Composable () -> Unit,
+    /** The scene: everything left of the three tiles, drawn full bleed. */
+    val scene: @Composable (SceneInput) -> Unit,
+    /** What the result shows beside the score (for instance the tops that were climbed); nothing by default. */
+    val resultExtra: @Composable (ResultInfo) -> Unit = {},
+)
+
+/**
+ * A game of the shared frame, registered on the Games side: its card, its way of storing and showing the score, and (when it is built) its parts.
+ * A new game needs a [GameSpec], a picture, texts, and a [GameBuild]; the frame does the rest.
+ */
+class SoloGameDef(
+    val spec: GameSpec,
+    val picture: GamePicture,
+    /** The tint of the card. */
+    val tint: Color,
+    val title: StringResource,
+    val cardText: StringResource,
+    /** The choice a group is made with, as the group pages know it ("climb"). */
+    val groupChoice: String,
+    /** How long a game takes, for the pairing screen. */
+    val minutes: Int,
+    /** The score as text with its unit ("3.940 m"). */
+    val formatScore: (Int) -> String,
+    /** The weight of a new stroke in the smoothed effort (the share of the old value is the rest). */
+    val smoothing: Double = 0.4,
+    val build: GameBuild? = null,
+) {
+    val id: String get() = spec.id
+}
+
+/** All the games of the frame, in the order of the Games side. */
+object SoloGames {
+    val all: List<SoloGameDef> get() = listOf(ClimbGame, DiveGame, TugGame, CommandGame)
+
+    /** The ones that can be played. */
+    val playable: List<SoloGameDef> get() = all.filter { it.build != null }
+
+    fun byId(id: String): SoloGameDef? = all.firstOrNull { it.id == id }
+}
+
+/** "3.940": whole numbers with a point for the thousands. */
+fun thousands(n: Int): String {
+    val s = kotlin.math.abs(n).toString()
+    val out = StringBuilder()
+    for (i in s.indices) { if (i > 0 && (s.length - i) % 3 == 0) out.append('.'); out.append(s[i]) }
+    return (if (n < 0) "−" else "") + out
+}
