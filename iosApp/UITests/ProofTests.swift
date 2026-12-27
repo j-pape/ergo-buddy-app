@@ -154,6 +154,8 @@ final class ProofTests: XCTestCase {
         // the games are on the second side of the Workouts tab
         if !tapButton(app, ["Games"], wait: 5) { let t = app.staticTexts["Games"]; if t.waitForExistence(timeout: 3) { t.tap() } }
         Thread.sleep(forTimeInterval: 1.5)
+        // eight cards do not fit under each other on a phone: the lower ones are scrolled into view
+        for _ in 0..<4 where !app.buttons[open].exists || !app.buttons[open].isHittable { app.swipeUp(); Thread.sleep(forTimeInterval: 0.5) }
         XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' on the Games side")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
         // a game with a choice on its page (the distance of a race): take it by its label, as a button or as text
@@ -181,5 +183,12 @@ final class ProofTests: XCTestCase {
     func testSlingshotOnTheDemoRower() { game("slingshot", open: "Slingshot", start: "Start solo") }
     func testRaceOnTheDemoRower() { game("race", open: "Race", start: "Start solo", choose: "500 m") }
     func testBingoOnTheDemoRower() { game("bingo", open: "Bingo", start: "Start solo") }
+
+    // the games of 0.7.0: each is opened once, started on the demo rower and looked at in its first seconds
+    func testBergopOnTheDemoRower() { game("bergop", open: "Bergop", start: "Start solo") }
+    func testSchatduikenOnTheDemoRower() { game("schatduiken", open: "Schatduiken", start: "Start solo") }
+    func testTouwtrekkenOnTheDemoRower() { game("touwtrekken", open: "Touwtrekken", start: "Start solo") }
+    func testCommandoOnTheDemoRower() { game("commando", open: "Commando", start: "Start solo") }
+    func testAfvalraceOnTheDemoRower() { game("afvalrace", open: "Race", start: "Start solo", choose: "Afvalrace") }
 }
 
