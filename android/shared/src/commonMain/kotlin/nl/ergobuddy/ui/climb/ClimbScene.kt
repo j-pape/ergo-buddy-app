@@ -109,13 +109,9 @@ private fun Hud(run: ClimbRun, input: SceneInput, s: Float, left: androidx.compo
             }
         }
     }
-    // time and effort, top right of the scene
-    val left0 = input.ui.leftMs / 1000
-    At(330f, 10f, s, left, top) {
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.size((250 * s).dp, (60 * s).dp)) {
-            Box(Modifier.size((250 * s).dp, (28 * s).dp), contentAlignment = Alignment.CenterEnd) { GameText("${left0 / 60}:${(left0 % 60).toString().padStart(2, '0')}", 22f, s, weight = FontWeight.Bold) }
-            Box(Modifier.size((250 * s).dp, (20 * s).dp), contentAlignment = Alignment.CenterEnd) { FrameEffortLabel(input.ui.effort.percent, input.ui.effort.estimatedFtp, 14f, s) }
-        }
+    // the effort, small under the time left (which the frame draws top right: 52 units of digits and "NOG" above them)
+    At(330f, 80f, s, left, top) {
+        Box(Modifier.size((250 * s).dp, (20 * s).dp), contentAlignment = Alignment.CenterEnd) { FrameEffortLabel(input.ui.effort.percent, input.ui.effort.estimatedFtp, 14f, s) }
     }
     // the message: a top reached, or too calm
     val msg: Pair<String, Boolean>? = when {

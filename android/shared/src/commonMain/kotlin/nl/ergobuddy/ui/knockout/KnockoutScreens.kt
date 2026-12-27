@@ -199,7 +199,8 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
     val own = view.racers.firstOrNull { who(it.id).you }
     BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg).padding(input.insets)) {
         val width = maxWidth.value
-        val top = 76f * s
+        // the lanes start under the time left, which the frame draws top right
+        val top = 96f * s
         val from = 130f * s
         val span = width - from - 70f * s
         val laneH = (if (many) 28f else 36f) * s
@@ -209,7 +210,6 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
             GameText(stringResource(Res.string.ko_minute, view.minute), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
             val left = ((view.leftMs + 999) / 1000).toInt()
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
-                GameText("${left / 60}:${(left % 60).toString().padStart(2, '0')}", 32f, s, weight = FontWeight.Bold, color = if (left <= 10) Palette.high else Palette.ink)
                 GameText(
                     stringResource(
                         when {

@@ -25,6 +25,7 @@ import kotlin.math.sin
  */
 class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun {
     override val durationMs: Long = course.route.durationS * 1000L
+    override fun timeLeftMs(elapsedMs: Long): Long? = (durationMs - elapsedMs).coerceAtLeast(0L)
 
     /** The depth of the submarine now (0 surface, 100 bed) and the speed it changes at, in depth units a second: a scene can go on from them between two updates. */
     var depth = 50f; private set

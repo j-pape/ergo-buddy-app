@@ -32,6 +32,7 @@ class ClimbRun : GameRun {
     override val durationMs: Long = ClimbModel.DURATION_MS
     override val endHoldMs: Long = 4_000L
     override fun demoEffortPercent(elapsedMs: Long): Double = 100.0
+    override fun timeLeftMs(elapsedMs: Long): Long? = (durationMs - elapsedMs).coerceAtLeast(0L)
 
     // what the game is
     var height = 0.0; private set

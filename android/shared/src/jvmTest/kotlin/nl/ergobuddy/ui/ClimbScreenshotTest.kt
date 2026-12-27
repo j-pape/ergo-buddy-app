@@ -76,6 +76,12 @@ class ClimbScreenshotTest {
         val steep = rowed(100.0, 240)
         shot("steil-700x330", 700, 330, content = game(steep, 100.0, 240_000))
         shot("steil-822x369", 822, 369, content = game(steep, 100.0, 240_000))
+        shot("steil-2000x900", 667, 300, content = game(steep, 100.0, 240_000))
+        // the last minute and the last ten seconds: the accent colour and larger digits
+        val late590 = rowed(100.0, 545)
+        shot("laatste-minuut-700x330", 700, 330, content = game(late590, 100.0, 545_000))
+        val late595 = rowed(100.0, 592)
+        shot("laatste-10-s-700x330", 700, 330, content = game(late595, 100.0, 592_000))
         shot("steil-iphone-852x393", 852, 393, content = game(steep, 100.0, 240_000, PaddingValues(start = 59.dp, top = 0.dp, end = 59.dp, bottom = 21.dp)))
         shot("steil-tekst200-700x330", 700, 330, 2f, game(steep, 100.0, 240_000))
         // a top just reached: the flag in the air and the message

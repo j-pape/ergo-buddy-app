@@ -127,9 +127,6 @@ fun DiveScene(input: SceneInput) {
                 GameText(it, 24f, s, weight = FontWeight.Bold, color = if (it.startsWith("−")) Color(0xFFFFB8A8) else Color(0xFFFFF0A0))
             }
         }
-        Box(Modifier.offset(ox + (400 * s).dp, oy + (28 * s).dp).width((140 * s).dp)) {
-            GameText(timeText(leftSec), 40f, s, weight = FontWeight.Bold, color = Color.White, modifier = Modifier.width((140 * s).dp))
-        }
         // the gauge: from calm at the bottom to hard at the top
         Box(Modifier.offset(ox + (6 * s).dp, oy + (4 * s).dp)) { GameText("▲ " + stringResource(Res.string.dive_harder_word), 13f, s, weight = FontWeight.Bold, color = label) }
         Box(Modifier.offset(ox + (6 * s).dp, oy + (338 * s).dp)) { GameText("▼ " + stringResource(Res.string.dive_easier_word), 13f, s, weight = FontWeight.Bold, color = label) }

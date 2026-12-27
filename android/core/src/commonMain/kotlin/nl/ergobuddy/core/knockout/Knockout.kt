@@ -106,6 +106,9 @@ class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, 
 
     override val durationMs: Long = (KnockoutRules.MAX_FALL_MINUTES + 2) * KnockoutRules.MINUTE_MS
     override val over: Boolean get() = view.over
+
+    /** The time left of this minute (the lowest falls at its end). */
+    override fun timeLeftMs(elapsedMs: Long): Long? = if (view.over) null else view.leftMs
     override val endHoldMs: Long = 4_000
 
     override fun spoken(): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.toList().also { lines.clear() }

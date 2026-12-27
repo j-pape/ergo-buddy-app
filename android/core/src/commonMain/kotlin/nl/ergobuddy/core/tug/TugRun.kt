@@ -105,6 +105,9 @@ class TugRun(private val teams: TugTeams) : GameRun {
 
     override val durationMs: Long = TugRules.MAX_ROUNDS * (TugRules.MAX_SECONDS * 1000L + TugRules.PAUSE_MS)
     override val over: Boolean get() = view.state.over
+
+    /** The time left of the round that is being pulled; none between the rounds (the card with the clock is there) and after the match. */
+    override fun timeLeftMs(elapsedMs: Long): Long? = if (view.state.pulling) view.state.leftMs else null
     override val endHoldMs: Long = 4_000
 
     override fun update(elapsedMs: Long, effort: Effort) {
