@@ -157,8 +157,9 @@ final class ProofTests: XCTestCase {
         // the entry is in view when its frame lies fully between the switch at the top and the bar at the bottom: `isHittable` is also true for a Compose element
         // that is outside the visible part of the list, so the frame is what counts. Scroll in steps of a third of the screen and tap the middle of the frame.
         let window = app.windows.firstMatch.frame
-        func entry() -> XCUIElement { app.buttons[open] }
-        func inView() -> Bool { let f = entry().frame; return entry().exists && f.midY > 180 && f.midY < window.height - 130 && f.minX >= 0 && f.maxX <= window.width }
+        // the label of a card starts with its name and goes on with its text, so match the beginning (as tapButton does); a frame only exists with the element
+        func entry() -> XCUIElement { app.buttons.matching(NSPredicate(format: "label == %@ OR label BEGINSWITH %@", open, open)).firstMatch }
+        func inView() -> Bool { guard entry().exists else { return false }; let f = entry().frame; return f.midY > 180 && f.midY < window.height - 130 && f.minX >= 0 && f.maxX <= window.width }
         func drag(up: Bool) {
             let from = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.7 : 0.35))
             let to = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: up ? 0.37 : 0.7))
@@ -173,7 +174,7 @@ final class ProofTests: XCTestCase {
                 guardSteps += 1
                 if entry().exists && entry().frame.midY <= 180 { drag(up: false) } else { drag(up: true) }
             }
-            XCTAssertTrue(inView(), "no entry '\(open)' on the Games side (attempt \(attempt + 1))")
+            guard inView() else { XCTFail("no entry '\(open)' on the Games side (attempt \(attempt + 1))"); return }
             let f = entry().frame
             app.coordinate(withNormalizedOffset: CGVector(dx: 0, dy: 0)).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
             // the page of the game has opened when its button to start is there
