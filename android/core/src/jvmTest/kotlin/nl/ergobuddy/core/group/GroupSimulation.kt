@@ -17,6 +17,15 @@ class GroupSimulation(
     plans: Map<Int, Plan> = emptyMap(),
     /** false = the app does not know the audio delay of the phone and subtracts nothing. */
     private val audioDelayKnown: Boolean = true,
+    /** For a game: makes what one phone rows; the result is called every tick of a phone that takes part, with its shared time. */
+    private val player: ((index: Int, session: GroupSession) -> (nowMs: Long) -> Unit)? = null,
+    /** How long after the start the simulation runs. */
+    private val lengthMs: Long = workout.totalMs,
+    /**
+     * What a lost message of a phone means. The app's connection is a WebSocket, which loses nothing while it is open: what a phone sends only gets
+     * lost when the connection breaks, and then the phone connects again. false = it vanishes without a trace.
+     */
+    private val lossBreaksConnection: Boolean = false,
 ) {
     /** One-way delays in ms: the base per phone and direction is drawn from [up] / [down], the jitter is exponential on top. */
     data class Network(
@@ -67,8 +76,9 @@ class GroupSimulation(
         val audioDelay = random.nextLong(40, 250)
         val session = GroupSession(id, MemberId("p0"), "Rower $index", workout)
         val client: GroupClient = GroupClient(session, object : GroupTransport {
-            override fun send(bytes: ByteArray) = transmit(this@Phone, up) { relayReceives(this@Phone, bytes) }
+            override fun send(bytes: ByteArray) = transmit(this@Phone, up, lost = { reconnect(this@Phone) }) { relayReceives(this@Phone, bytes) }
         }, if (audioDelayKnown) audioDelay else 0)
+        val rows = player?.invoke(index, session)
         var connected = false
         var joined = false
         var left = false
@@ -103,8 +113,13 @@ class GroupSimulation(
         queue.add(Event(time, order++, run))
     }
 
-    private fun transmit(phone: Phone, base: Int, deliver: () -> Unit) {
-        if (!phone.connected || random.nextDouble() < network.loss) return
+    private fun reconnect(phone: Phone) {
+        if (lossBreaksConnection) at(now + RECONNECT_MS) { if (phone.connected) connect(phone) }
+    }
+
+    private fun transmit(phone: Phone, base: Int, lost: () -> Unit = {}, deliver: () -> Unit) {
+        if (!phone.connected) return
+        if (random.nextDouble() < network.loss) return lost()
         var delay = base + (-network.jitterMeanMs * ln(1 - random.nextDouble())).toLong()
         if (random.nextDouble() < network.spikeChance) delay += network.spikeMs.random(random)
         at(now + delay) { if (phone.connected) deliver() }
@@ -139,6 +154,7 @@ class GroupSimulation(
             }
             phone.session.observe(shared, phone.status)
         }
+        if (phone.joined && !phone.left) phone.rows?.invoke(shared)
         cues.forEach { cue ->
             phone.cues++
             shortestNotice = minOf(shortestNotice, cue.playAtLocalMs - local)
@@ -181,7 +197,7 @@ class GroupSimulation(
                 }
             }
         }
-        val end = LOBBY_MS + GroupConfig.DEFAULT_START_LEAD_MS + workout.totalMs + GroupConfig.RESEND_AFTER_END_MS + 10_000
+        val end = LOBBY_MS + GroupConfig.DEFAULT_START_LEAD_MS + lengthMs + GroupConfig.RESEND_AFTER_END_MS + 10_000
         while (queue.isNotEmpty() && queue.peek().at <= end) {
             val event = queue.poll()
             now = event.at
@@ -205,6 +221,7 @@ class GroupSimulation(
     companion object {
         const val REFERENCE_OFFSET = 5_000_000L
         private const val TICK_MS = 100L
+        private const val RECONNECT_MS = 500L
         private const val LOBBY_MS = 15_000L
 
         /** 90 minutes: a warm-up, thirteen times 4 minutes work and 2 minutes rest, and a cool-down. */

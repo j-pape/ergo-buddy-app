@@ -40,7 +40,12 @@ enum class GroupRefusal {
 }
 
 /** The workout of a group. Every phone resolves its own targets; only the shape is shared. */
-data class GroupWorkout(val blocks: List<GroupBlock>, val openEnded: Boolean = false) {
+data class GroupWorkout(
+    val blocks: List<GroupBlock>,
+    val openEnded: Boolean = false,
+    /** For a [Game]: which one, since games can have the same schedule. Null for a workout. */
+    val game: String? = null,
+) {
     val refusal: GroupRefusal?
         get() = when {
             // a time trial over a distance is refused for the distance; the other tests (both FTP tests) as tests
@@ -76,6 +81,7 @@ data class GroupWorkout(val blocks: List<GroupBlock>, val openEnded: Boolean = f
     val fingerprint: Long
         get() {
             var h = 0x811C9DC5L
+            if (game != null) return game.encodeToByteArray().fold(h) { hash, b -> ((hash xor b.toLong()) * 0x01000193L) and 0xFFFFFFFFL }
             for (b in blocks) {
                 // whether it is scored, not whether it has a target: the light target a phone gives a rest must not matter
                 for (v in longArrayOf(b.kind.ordinal.toLong(), b.durationMs ?: -1, if (b.scored) 1 else 0)) {
