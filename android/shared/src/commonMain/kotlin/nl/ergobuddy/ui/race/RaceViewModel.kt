@@ -19,6 +19,7 @@ import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceEngine
 import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceMachine
 import nl.ergobuddy.core.race.RaceOpponent
 import nl.ergobuddy.core.race.RaceRecorder
 import nl.ergobuddy.core.race.RaceRecords
@@ -259,7 +260,7 @@ class RaceViewModel(
         val g = RaceGame(
             course = course.id, complete = completed && run.finishMs != null, dataGap = run.dataGap, finishMs = run.finishMs, scoredMs = run.scoredMs,
             legMs = run.legTimesMs, checkpointsMs = run.checkpointsMs.orEmpty(), stoppedDm = if (completed) null else RaceWire.dm(run.courseMetres),
-            machineMetres = run.machineMetres, opponent = RaceOpponent(opponent.kind, opponent.timeMs),
+            machineMetres = run.machineMetres, machine = RaceMachine.of(devices.ergKind, devices.ergName), opponent = RaceOpponent(opponent.kind, opponent.timeMs),
         )
         game = g
         val source = RecordingSource.of(devices.demo != null, devices.ergKind, devices.strapUsed, hasHeartRate = hrN > 0)

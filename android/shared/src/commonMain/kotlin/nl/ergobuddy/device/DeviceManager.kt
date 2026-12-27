@@ -118,6 +118,8 @@ class WorkoutSources(
     val ergometer: ErgometerSource,
     val heartRate: HeartRateSource?,
     val demo: nl.ergobuddy.erg.DemoErgometerSource?,
+    /** The advertised name of the rowing machine, when it is a real one; a game stores it as the kind of machine. */
+    val ergometerName: String? = null,
 )
 
 /** How the workout picks its sources. */
@@ -154,6 +156,8 @@ class WorkoutSourceProvider(
         if (devices.heartRateSource() == null) known.firstOrNull { it.kind == BleDeviceKind.HEART_RATE }?.let { devices.connect(it) }
         devices.keepConnecting() // a workout waits for a sleeping device for as long as it takes
         val erg = checkNotNull(devices.ergometerSource()) { "the device manager did not register a source for the chosen ergometer" }
-        return WorkoutSources(erg, devices.heartRateSource(), null)
+        val name = devices.connections.value.values.firstOrNull { it.kind != BleDeviceKind.HEART_RATE }?.name
+            ?: known.firstOrNull { it.kind != BleDeviceKind.HEART_RATE }?.name
+        return WorkoutSources(erg, devices.heartRateSource(), null, name)
     }
 }

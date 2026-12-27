@@ -81,6 +81,21 @@ internal object SyncJson {
                 }
             },
         )
+        s.game?.let { g ->
+            put(
+                "game",
+                buildJsonObject {
+                    put("type", g.type)
+                    put("v", g.v)
+                    put("course", g.course)
+                    put("timeMs", g.timeMs)
+                    g.legs?.let { l -> put("legs", JsonArray(l.map { JsonPrimitive(it) })) }
+                    put("completed", g.completed)
+                    put("gap", g.gap)
+                    opt("machine", g.machine)
+                },
+            )
+        }
         s.series?.let { series ->
             put(
                 "series",
@@ -105,6 +120,7 @@ internal object SyncJson {
         p.maxHeartRateEstimated?.let { put("maxHeartRateEstimated", it) }
         opt("restingHeartRate", p.restingHeartRate)
         p.heartRateZoneLowerBounds?.let { put("heartRateZoneLowerBounds", numbers(it)) }
+        opt("sex", p.sex)
     }
 
     fun favorites(changes: List<FavoriteChange>): JsonObject = buildJsonObject {
@@ -142,7 +158,9 @@ internal object SyncJson {
     fun changes(body: String): ChangesPage {
         val o = Json.parseToJsonElement(body).obj()
         val changes = (o.getValue("changes") as JsonArray).map { change(it.obj()) }
-        return ChangesPage(changes, o.text("cursor"), o.bool("hasMore"), o.consent())
+        val fields = (o["profileFields"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content }?.toSet().orEmpty()
+        val games = (o["games"] as? JsonObject)?.mapNotNull { (k, v) -> (v as? JsonPrimitive)?.content?.toIntOrNull()?.let { k to it } }?.toMap().orEmpty()
+        return ChangesPage(changes, o.text("cursor"), o.bool("hasMore"), o.consent(), fields, o.textOrNull("profileFieldsSince"), games)
     }
 
     private fun change(o: JsonObject): RemoteChange = when (o.textOrNull("type")) {

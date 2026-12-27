@@ -62,6 +62,10 @@ class GameDevices(
         private set
     var ergKind: ErgDeviceKind? = null
         private set
+
+    /** The name the rowing machine advertises; null for the simulated one or when it is not known. */
+    var ergName: String? = null
+        private set
     var strapUsed = false
         private set
 
@@ -76,6 +80,7 @@ class GameDevices(
             realErg = if (sources.demo == null) sources.ergometer else null
             val erg = sources.ergometer
             ergKind = erg.kind
+            ergName = sources.ergometerName
             val label = when (erg.kind) {
                 ErgDeviceKind.PM5, ErgDeviceKind.DEMO_PM5 -> ErgLabel.PM5
                 ErgDeviceKind.FTMS_ROWER -> ErgLabel.FTMS

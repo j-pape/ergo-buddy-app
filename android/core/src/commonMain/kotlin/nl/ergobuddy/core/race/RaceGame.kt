@@ -54,6 +54,8 @@ data class RaceGame(
     val stoppedDm: Int? = null,
     /** What the machine counted, never used, only kept to compare with our metres. */
     val machineMetres: Double? = null,
+    /** The kind of machine, [RaceMachine]: PM5, WATERROWER or OTHER; null for a race stored before it was kept. */
+    val machine: String? = null,
     val opponent: RaceOpponent? = null,
     val group: RaceGroupResult? = null,
 ) {
@@ -70,6 +72,7 @@ data class RaceGame(
             putJsonArray("checkpointsMs") { checkpointsMs.forEach { add(JsonPrimitive(it)) } }
             stoppedDm?.let { put("stoppedDm", it) }
             machineMetres?.let { put("machineM", it) }
+            machine?.let { put("machine", it) }
             opponent?.let { o ->
                 putJsonObject("opponent") {
                     put("kind", o.kind)
@@ -139,7 +142,8 @@ data class RaceGame(
             return RaceGame(
                 course = course, complete = complete, dataGap = o.bool("dataGap") ?: return null, finishMs = o.long("finishMs"), scoredMs = o.long("scoredMs"),
                 legMs = o.longs("legMs") ?: return null, checkpointsMs = o.longs("checkpointsMs") ?: return null, stoppedDm = o.int("stoppedDm"),
-                machineMetres = (o["machineM"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull, opponent = opponent, group = group,
+                machineMetres = (o["machineM"] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull,
+                machine = o.text("machine")?.takeIf { it in RaceMachine.ALL }, opponent = opponent, group = group,
             )
         }
     }
