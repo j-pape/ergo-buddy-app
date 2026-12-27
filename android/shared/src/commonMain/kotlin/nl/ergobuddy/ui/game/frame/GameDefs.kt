@@ -7,6 +7,8 @@ import nl.ergobuddy.shared.resources.games_climb_text
 import nl.ergobuddy.shared.resources.games_command_text
 import nl.ergobuddy.shared.resources.games_dive_text
 import nl.ergobuddy.shared.resources.games_tug_text
+import nl.ergobuddy.shared.resources.ko_how_text
+import nl.ergobuddy.shared.resources.ko_title
 import nl.ergobuddy.shared.resources.gnew_climb_title
 import nl.ergobuddy.shared.resources.gnew_command_title
 import nl.ergobuddy.shared.resources.gnew_dive_title
@@ -38,4 +40,10 @@ val TugGame = SoloGameDef(
 val CommandGame = SoloGameDef(
     GameSpec("command", "Commando", durationSec = 240), GamePicture.COMMAND, Color(0xFFFFE0E0), Res.string.gnew_command_title, Res.string.games_command_text,
     groupChoice = "command", minutes = 4, formatScore = { it.toString() },
+)
+
+/** Afvalrace: a choice within Race, not a card of its own; the score is the minutes lasted. */
+val KnockoutGame = SoloGameDef(
+    GameSpec("knockout", "Afvalrace", durationSec = 600), GamePicture.CLIMB, Color(0xFFFFE9D6), Res.string.ko_title, Res.string.ko_how_text,
+    groupChoice = "knockout-ftp", minutes = 10, formatScore = { "$it min" },
 )

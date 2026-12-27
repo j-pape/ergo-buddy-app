@@ -87,7 +87,8 @@ object SoloGames {
     /** The ones that can be played. */
     val playable: List<SoloGameDef> get() = all.filter { it.build != null }
 
-    fun byId(id: String): SoloGameDef? = all.firstOrNull { it.id == id }
+    /** Also the Afvalrace, which has no card: it is reached from Race. */
+    fun byId(id: String): SoloGameDef? = (all + KnockoutGame).firstOrNull { it.id == id }
 }
 
 /** "3.940": whole numbers with a point for the thousands. */

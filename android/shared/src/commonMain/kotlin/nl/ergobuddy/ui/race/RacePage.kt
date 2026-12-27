@@ -81,16 +81,31 @@ fun RacePage(
     /** To make a group for a race; null while that cannot be done. */
     onGroup: (() -> Unit)? = null,
     groupLinked: Boolean = true,
+    /** The Afvalrace, the other choice of this page; null when it cannot be played. */
+    onKnockout: (() -> Unit)? = null,
+    onKnockoutGroup: (() -> Unit)? = null,
 ) {
     val best = bests[setup.course.id]
     val choice = setup.effectiveChoice(best)
     val target = setup.target(ftpW)
     val ready = choice != RaceOpponentChoice.TARGET || target != null
+    val knockout = onKnockout != null && nl.ergobuddy.ui.knockout.KnockoutChoice.on
     PageBody(bottom = {
-        nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, soloEnabled = ready, groupLinked = groupLinked, landscape = landscape)
+        nl.ergobuddy.ui.components.StartButtons(
+            if (knockout) onKnockout!! else onStart, if (knockout) onKnockoutGroup else onGroup, soloEnabled = knockout || ready,
+            groupLinked = groupLinked, landscape = landscape,
+        )
     }) {
-        PageHeader(stringResource(Res.string.race_title), stringResource(Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
-        TwoPane(landscape, 1f, 1.1f, left = {
+        PageHeader(stringResource(Res.string.race_title), stringResource(if (onKnockout != null) Res.string.ko_sub else Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
+        if (onKnockout != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            for (other in listOf(false, true)) {
+                nl.ergobuddy.ui.components.PillButton(
+                    stringResource(if (other) Res.string.ko_title else Res.string.ko_distance), { nl.ergobuddy.ui.knockout.KnockoutChoice.on = other },
+                    style = if (other == knockout) nl.ergobuddy.ui.components.ButtonStyle.PRIMARY else nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 40.dp,
+                )
+            }
+        }
+        if (knockout) nl.ergobuddy.ui.knockout.KnockoutSetup() else TwoPane(landscape, 1f, 1.1f, left = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Muted(stringResource(Res.string.race_distance_label), size = 12)
                 // the distances as chips, two or three to a row
