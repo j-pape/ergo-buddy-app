@@ -74,6 +74,7 @@ fun GroupBingoRoute(vm: AppViewModel, host: AppHost, controller: GroupController
             explain = !vm.hasPlayedBingo(), groupTargets = { controller.draw.value }, report = controller::report, startsInMs = controller::startsInMs,
         )
     }
+    OnceMore(controller, run, keep = bvm::save, reopen = vm::openGroupBingo)
     val rounds by controller.rounds.collectAsState()
     BingoRoute(
         bvm, host,
@@ -84,7 +85,7 @@ fun GroupBingoRoute(vm: AppViewModel, host: AppHost, controller: GroupController
         group = GroupBingoView(
             standing = { compact, round, own, s -> rounds?.let { BingoStanding(it, compact, round, own, s) } },
             onStop = controller::leave,
-            result = { own, save, discard -> GroupBingoResult(level, rounds, own, save, discard) },
+            result = { own, save, discard -> AgainFooter(controller, keep = bvm::save) { GroupBingoResult(level, rounds, own, save, discard) } },
         ),
     )
 }

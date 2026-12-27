@@ -135,6 +135,8 @@ fun GroupKnockoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControl
         )
     }
     val scope = rememberCoroutineScope()
+    // once more (or leaving): a complete game that was not thrown away is kept before the next one takes its place
+    androidx.compose.runtime.DisposableEffect(gvm) { onDispose { if (gvm.ui.value.result?.outcome?.complete == true) gvm.save() } }
     SoloGameRoute(
         gvm, build, host,
         onExit = {
