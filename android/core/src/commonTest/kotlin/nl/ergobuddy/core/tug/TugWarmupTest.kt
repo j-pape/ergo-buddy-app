@@ -46,4 +46,36 @@ class TugWarmupTest {
         }
         assertNotNull(decidedAfter(105.0, TugLevel.EASY, 60.0))
     }
+
+    /** The decisions of a group are shared; each phone has its own rower and its own strokes. */
+    private class SharedTeams(override val own: Int, private val shared: MutableList<TugResult>, private val other: Double) : TugTeams {
+        override val results: List<TugResult> get() = shared
+        override fun efforts(elapsedMs: Long, mine: Double) = if (own == 0) mine to other else other to mine
+        override fun propose(round: Int, result: TugResult) { if (round == shared.size) shared += result }
+    }
+
+    @Test fun everyPhoneOfAGroupStartsTheRopeAtTheSameMomentWhateverItsRowersStrokes() {
+        val shared = ArrayList<TugResult>()
+        // phone A rows at once and hard, phone B has not made a stroke for 20 s: the same rope start
+        val a = TugRun(SharedTeams(0, shared, 100.0))
+        val b = TugRun(SharedTeams(1, shared, 100.0))
+        var t = 0L
+        var movedA = -1L
+        var movedB = -1L
+        while (t < 15_000) {
+            t += 100
+            a.update(t, Effort(130.0, 260.0, 130.0, 40 + (t / 2500).toInt(), false))
+            b.update(t, Effort(null, null, null, 0, false))
+            if (movedA < 0 && a.view.advantage != 0.0) movedA = t
+            if (movedB < 0 && b.view.advantage != 0.0) movedB = t
+            if (t < TugRules.WARM_MS) {
+                assertTrue(a.view.advantage == 0.0 && b.view.advantage == 0.0, "the rope moved at $t")
+                assertTrue(a.view.warmLeftMs == b.view.warmLeftMs && a.view.warmLeftMs > 0, "the same wait at $t")
+            }
+        }
+        assertTrue(movedA > TugRules.WARM_MS && movedB > TugRules.WARM_MS, "after the wait: $movedA and $movedB")
+        // both ropes are mirror images: the same rope, from the two sides
+        assertTrue(kotlin.math.abs(a.view.advantage + b.view.advantage) < 1e-9, "${a.view.advantage} and ${b.view.advantage}")
+        assertTrue(a.view.warmLeftMs == 0L && b.view.warmLeftMs == 0L)
+    }
 }

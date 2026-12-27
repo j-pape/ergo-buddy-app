@@ -36,7 +36,16 @@ class SoloTugTeams(val level: () -> TugLevel) : TugTeams {
 }
 
 /** Everything a screen shows of a match at one moment; [advantage] is the rope from this rower's side, -1 to 1. */
-data class TugView(val state: TugState, val advantage: Double, val word: TugLead.Word, val ownEffort: Int, val ownWins: Int, val otherWins: Int)
+data class TugView(
+    val state: TugState,
+    val advantage: Double,
+    val word: TugLead.Word,
+    val ownEffort: Int,
+    val ownWins: Int,
+    val otherWins: Int,
+    /** While a round has begun but the rope does not move yet ("neem de spanning op"): how long that still takes; 0 otherwise. The same on every phone. */
+    val warmLeftMs: Long = 0,
+)
 
 /** The engine of a match of Touwtrekken for the shared game frame, alone and in a group. */
 class TugRun(private val teams: TugTeams) : GameRun {
@@ -47,7 +56,6 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private var pulledMs = 0L
     private var effortSum = 0.0
     private var teamSum = 0.0
-    private var strokesAtRound = 0
     private val solo = teams is SoloTugTeams
     private val lines = ArrayList<Utterance>()
     private var saidPull = -1
@@ -64,7 +72,7 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private fun coach(elapsedMs: Long, view: TugView) {
         val state = view.state
         if (state.pulling) {
-            if (saidPull != state.round) { saidPull = state.round; saidWord = TugLead.Word.LEVEL; say(TugCue.PULL) }
+            if (saidPull != state.round && view.warmLeftMs == 0L) { saidPull = state.round; saidWord = TugLead.Word.LEVEL; say(TugCue.PULL) }
             if (saidTen != state.round && state.leftMs in 1..10_000) { saidTen = state.round; say(TugCue.TEN_SECONDS) }
             if (view.word != saidWord && (view.word == TugLead.Word.AHEAD || view.word == TugLead.Word.BEHIND) && elapsedMs - saidWordAt >= WORDS_EVERY_MS) {
                 saidWord = view.word
@@ -107,15 +115,13 @@ class TugRun(private val teams: TugTeams) : GameRun {
             round = state.round
             rope.reset()
             lead.reset()
-            strokesAtRound = effort.strokes
         }
         if (state.pulling) {
-            val ms = minOf(step, state.sinceMs)
             val (first, second) = teams.efforts(elapsedMs, mine)
-            // the effort of a rower still has to build up from the rest of the pause (it is smoothed over the strokes): until three strokes of the round
-            // are in, or 12 s have gone, the rope stands still, so that a round is not lost in the first seconds
-            val warm = effort.strokes - strokesAtRound >= WARM_STROKES || state.sinceMs >= WARM_MAX_MS
-            if (warm) rope.advance(ms, first, second)
+            // the effort of a rower still has to build up from the rest of the pause (it is smoothed over the strokes): for the first [TugRules.WARM_MS] of a
+            // round the rope stands still. It is the same time on every phone, counted from the start of the round that all phones derive from the decisions.
+            val ms = minOf(step, state.sinceMs, (state.sinceMs - TugRules.WARM_MS).coerceAtLeast(0))
+            rope.advance(ms, first, second)
             pulledMs += ms
             effortSum += mine * ms
             teamSum += (if (teams.own == 0) first else second) * ms
@@ -125,7 +131,10 @@ class TugRun(private val teams: TugTeams) : GameRun {
         // once a round is decided the rope is where the winner pulled it
         val position = if (!after.pulling && teams.results.size > after.round) if (teams.results[after.round].winner == 0) 1.0 else -1.0 else rope.position
         val advantage = if (teams.own == 0) position else -position
-        view = TugView(after, advantage, lead.update(elapsedMs, advantage), mine.roundToInt(), after.wins[teams.own], after.wins[1 - teams.own])
+        view = TugView(
+            after, advantage, lead.update(elapsedMs, advantage), mine.roundToInt(), after.wins[teams.own], after.wins[1 - teams.own],
+            if (after.pulling) (TugRules.WARM_MS - after.sinceMs).coerceAtLeast(0) else 0,
+        )
         coach(elapsedMs, view)
     }
 
@@ -146,7 +155,5 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private companion object {
         const val RULES = 1
         const val WORDS_EVERY_MS = 10_000L
-        const val WARM_STROKES = 3
-        const val WARM_MAX_MS = 12_000L
     }
 }

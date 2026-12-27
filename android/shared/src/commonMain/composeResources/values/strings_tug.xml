@@ -4,6 +4,7 @@
     <string name="tug_round_of">RONDE %1$d VAN %2$d</string>
     <string name="tug_lead_ahead">Jullie liggen voor</string>
     <string name="tug_lead_behind">Jullie liggen achter</string>
+    <string name="tug_warm">Neem de spanning op: nog %1$d s</string>
     <string name="tug_level">Gelijk op</string>
     <string name="tug_almost">Bijna!</string>
     <!-- alone against the app (proposal, after the approved spoken lines) -->

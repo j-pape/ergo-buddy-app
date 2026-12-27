@@ -5,6 +5,8 @@ import kotlin.math.abs
 /** The rules of Touwtrekken (designs/nieuwe-games/touwtrekken). */
 object TugRules {
     const val ROUND_MS = 60_000L
+    /** At the start of a round the rope stands still for this long, the same on every phone: the effort of the rowers has to build up first. */
+    const val WARM_MS = 8_000L
     /** A tie at the end of a round: this much longer, until somebody is ahead. */
     const val EXTRA_MS = 15_000L
     const val PAUSE_MS = 20_000L

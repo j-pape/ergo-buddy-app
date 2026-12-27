@@ -135,6 +135,7 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                             if (state.over) stringResource(Res.string.tug_match_won, name, maxOf(view.ownWins, view.otherWins), minOf(view.ownWins, view.otherWins))
                             else stringResource(Res.string.tug_round_won, state.round + 1, name)
                         }
+                        view.warmLeftMs > 0 -> stringResource(Res.string.tug_warm, ((view.warmLeftMs + 999) / 1000).toInt())
                         view.word == TugLead.Word.ALMOST_WIN || view.word == TugLead.Word.ALMOST_LOSE -> stringResource(Res.string.tug_almost)
                         view.word == TugLead.Word.AHEAD -> "◀ " + stringResource(if (solo) Res.string.tug_you_ahead else Res.string.tug_lead_ahead)
                         view.word == TugLead.Word.BEHIND -> "▶ " + stringResource(if (solo) Res.string.tug_you_behind else Res.string.tug_lead_behind)
