@@ -19,6 +19,7 @@ object GroupCodec {
     private const val PONG = 7
     private const val LETTERS = 8
     private const val PROGRESS = 9
+    private const val ROUND = 10
 
     private const val MAX_TIME = 1L shl 52
     private const val MAX_BLOCK_MS = GroupWorkout.MAX_TOTAL_MS
@@ -71,6 +72,14 @@ object GroupCodec {
                 w.number(message.leg.toLong())
                 w.number(message.distanceDm.toLong())
                 w.number(message.elapsedMs)
+                w.byte(if (message.final) 1 else 0)
+            }
+            is GroupMessage.Round -> {
+                w.byte(ROUND)
+                w.number(message.seq)
+                w.number(message.round.toLong())
+                w.number(message.points.toLong())
+                w.number(message.streak.toLong())
                 w.byte(if (message.final) 1 else 0)
             }
             is GroupMessage.Remove -> {
@@ -126,6 +135,7 @@ object GroupCodec {
             }
             LETTERS -> letters(r)
             PROGRESS -> progress(r)
+            ROUND -> round(r)
             END -> GroupMessage.End(r.time(), r.time())
             PING -> GroupMessage.Ping(r.time(), r.time())
             PONG -> GroupMessage.Pong(r.time(), r.time(), r.time(), r.time())
@@ -177,6 +187,15 @@ object GroupCodec {
         val elapsed = r.number(MAX_BLOCK_MS)
         val final = r.byte()
         return if (final in 0..1) GroupMessage.Progress(seq, leg, distance, elapsed, final == 1) else null
+    }
+
+    private fun round(r: Reader): GroupMessage? {
+        val seq = r.time()
+        val round = r.number(GroupConfig.MAX_ROUNDS - 1L).toInt()
+        val points = r.number(GroupConfig.MAX_POINTS.toLong()).toInt()
+        val streak = r.number(GroupConfig.MAX_STREAK.toLong()).toInt()
+        val final = r.byte()
+        return if (final in 0..1) GroupMessage.Round(seq, round, points, streak, final == 1) else null
     }
 
     private fun bit(set: Boolean, index: Int): Int = if (set) 1 shl index else 0
