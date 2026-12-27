@@ -82,6 +82,8 @@ fun SlingshotScreen(
     onUseDemo: () -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
+    /** In a group: the place of the shot, shown at the landing instead of the own running total. */
+    groupPlace: String? = null,
 ) {
     val reduced = !LocalAnimationsEnabled.current
     visual.reduced = reduced
@@ -106,7 +108,7 @@ fun SlingshotScreen(
                 fill(frame, ui, visual, nowMs, startMs() ?: Long.MAX_VALUE / 2, reduced)
                 with(painter) { paint(frame) }
             }
-            Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry) }
+            Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
         }
     }
 }
@@ -116,6 +118,8 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
     val st = ui.state
     f.reduced = reduced
     f.flight = visual.flight
+    f.others = visual.others
+    f.inFlight = visual.inFlight
     val pull = visual.pull
     when (st.phase) {
         SlingshotPhase.PULLING -> {
@@ -141,13 +145,13 @@ internal fun fill(f: SlingshotFrameInput, ui: SlingshotUi, visual: SlingshotVisu
 }
 
 @Composable
-private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit) {
+private fun Hud(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, onStop: () -> Unit, onUseDemo: () -> Unit, onRetry: () -> Unit, groupPlace: String?) {
     val st = ui.state
     Box(Modifier.fillMaxSize()) {
         when {
             ui.phase == SlingshotUiPhase.COUNTDOWN || ui.phase == SlingshotUiPhase.WAITING -> Countdown(ui, 1, ui.countdownSec, s)
             st.phase == SlingshotPhase.PULLING -> Pulling(ui, s)
-            else -> AfterShot(ui, visual, now, s)
+            else -> AfterShot(ui, visual, now, s, groupPlace)
         }
         // the Stop button and the connections: top right on every screen
         Row(Modifier.offset((738 * s).dp, (8 * s).dp), verticalAlignment = Alignment.Top) {
@@ -266,7 +270,7 @@ private fun Pulling(ui: SlingshotUi, s: Float) {
 }
 
 @Composable
-private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float) {
+private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?, s: Float, groupPlace: String?) {
     val st = ui.state
     val clock = frameClock(true, now)
     val t = ((clock - visual.releaseMs) / 1000.0).coerceAtLeast(0.0)
@@ -291,7 +295,7 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
         val total = st.finished.sumOf { it.total }
         At(56f, 138f, s) {
             Box(Modifier.clip(RoundedCornerShape((14 * s).dp)).background(Color(0x88FFFFFF)).padding(horizontal = (14 * s).dp, vertical = (2 * s).dp)) {
-                GameText(stringResource(Res.string.slingshot_round_total, st.round, SlingshotConfig.ROUNDS, metresText(SlingshotConfig.metres(total))), 26f, s, weight = FontWeight.Bold, color = Mute)
+                GameText(groupPlace ?: stringResource(Res.string.slingshot_round_total, st.round, SlingshotConfig.ROUNDS, metresText(SlingshotConfig.metres(total))), 26f, s, weight = FontWeight.Bold, color = Mute)
             }
         }
         val prev = ui.previousRoundMetres
@@ -302,7 +306,7 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
                 GameText(stringResource(if (diff >= 0) Res.string.slingshot_further_than else Res.string.slingshot_less_far_than, prev.toString()), 26f, s, color = Mute)
             }
         }
-        if (st.phase == SlingshotPhase.REST) At(385f, 112f, s) {
+        if (st.phase == SlingshotPhase.REST && groupPlace == null) At(385f, 112f, s) {
             GameText(stringResource(Res.string.slingshot_next_in, ceil(st.msLeftInPhase / 1000.0).toInt()), 20f, s, color = Mute)
         }
     }

@@ -102,10 +102,25 @@ data class RaceRower(
 )
 
 /** A row of a standing of a game in rounds; [points] null = no score in that round. */
-data class RoundsRow(val name: String, val place: Int, val you: Boolean, val points: Int?)
+data class RoundsRow(
+    val id: String,
+    val name: String,
+    val place: Int,
+    val you: Boolean,
+    val points: Int?,
+    val letters: String? = null,
+    val colour: Int? = null,
+)
 
 /** A game in rounds while it is rowed and after it: the round that is rowed or just was ([round], from 1), and everybody's totals. */
-data class GroupRoundsUi(val round: Int, val ofRound: List<RoundsRow>, val totals: List<RoundsRow>, val final: Boolean)
+data class GroupRoundsUi(
+    val round: Int,
+    val ofRound: List<RoundsRow>,
+    val totals: List<RoundsRow>,
+    /** Everybody's best single round so far. */
+    val best: List<RoundsRow>,
+    val final: Boolean,
+)
 
 /** A group race while it is rowed and after it. */
 data class GroupRaceUi(val rowers: List<RaceRower>, val ranking: RaceRanking)
@@ -674,12 +689,18 @@ class GroupController(
 
     private fun roundsOf(running: Running, played: GroupRounds, now: Long): GroupRoundsUi {
         val names = members(running, now).associateBy { it.id }
-        fun row(id: MemberId, place: Int, points: Int?) = RoundsRow(names[id.value]?.name.orEmpty(), place, id == running.session.self, points)
+        fun row(id: MemberId, place: Int, points: Int?) = names[id.value].let {
+            RoundsRow(id.value, it?.name.orEmpty(), place, id == running.session.self, points, it?.letters, it?.colour)
+        }
         val round = played.currentRound(now) ?: 0
+        val rounds = (0..round).map { played.roundStanding(it, now) }
+        val best = rounds.flatten().groupBy { it.id }.mapValues { (_, shots) -> shots.mapNotNull { it.points }.maxOrNull() }
+            .entries.sortedByDescending { it.value ?: -1 }
         return GroupRoundsUi(
             round + 1,
-            played.roundStanding(round, now).map { row(it.id, it.place, it.points) },
+            rounds.last().map { row(it.id, it.place, it.points) },
             played.totalStanding(now).map { row(it.id, it.place, it.points) },
+            best.map { (id, points) -> row(id, 1 + best.count { (it.value ?: -1) > (points ?: -1) }, points) },
             played.isFinal(now),
         )
     }

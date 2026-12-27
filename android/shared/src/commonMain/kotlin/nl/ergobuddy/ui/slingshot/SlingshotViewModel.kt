@@ -93,6 +93,19 @@ class SlingshotVisual(reduced: Boolean = false) {
         private set
     var shotMetres = 0
         private set
+    /** A group: the others' stones of the shot, as far as they are known. */
+    var others: List<GroupStone> = emptyList()
+
+    /** Who left together with the own stone. */
+    var inFlight: Set<String> = emptySet()
+        private set
+
+    /** A group holds the release until the others' distances are in (or its time is up): now they are. */
+    fun launch(nowMs: Long) {
+        releaseMs = minOf(releaseMs, nowMs)
+        inFlight = others.map { it.id }.toSet()
+    }
+
     var reduced: Boolean = reduced
         set(v) { field = v; pull.reduced = v }
 
@@ -100,6 +113,7 @@ class SlingshotVisual(reduced: Boolean = false) {
         val d = maxOf(1.0, metres.toDouble())
         flight = SlingshotModel.Flight(SlingshotModel.Shot(pull.targetPx, d), reduced)
         shotRound = round; releaseMs = releaseAtMs; shotMetres = metres
+        others = emptyList(); inFlight = emptySet()
         pull.reset()
     }
 }
@@ -124,6 +138,8 @@ class SlingshotViewModel(
     report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
     /** In a group: how long until the shared start (negative once it has passed), null while unknown. */
     private val startsInMs: (() -> Long?)? = null,
+    /** In a group: how long the release waits at most for the others' distances. */
+    private val releaseHoldMs: Long = 0,
 ) : ViewModel() {
     private val engine = SlingshotEngine(history.previous, report = report)
     private val recorder = SlingshotRecorder()
@@ -198,7 +214,7 @@ class SlingshotViewModel(
     private fun roundsEnded(ended: List<RoundScore>) {
         val go = goMs ?: return
         for (r in ended) {
-            visual.release(r.round, go + (r.round - 1) * SlingshotConfig.CYCLE_MS + SlingshotConfig.ROUND_MS, r.metres)
+            visual.release(r.round, go + (r.round - 1) * SlingshotConfig.CYCLE_MS + SlingshotConfig.ROUND_MS + releaseHoldMs, r.metres)
         }
     }
 
