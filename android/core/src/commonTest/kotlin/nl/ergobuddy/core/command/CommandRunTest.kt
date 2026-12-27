@@ -101,6 +101,77 @@ class CommandRunTest {
     }
 }
 
+
+/** The demo rower plays the game: it follows the orders (rate and power), now and then makes the mistake, and the spoken lines come at the right moments. */
+class CommandDemoTest {
+    private class Said(val atMs: Long, val text: String, val urgent: Boolean)
+
+    private class Play(seed: Long) {
+        val run = CommandRun(seed, 200)
+        val said = ArrayList<Said>()
+        var t = 0L
+        private var strokes = 0
+        private var nextStroke = 2000L
+        private var lastStrokeAt = 0L
+        private var percent = 75.0
+
+        fun tick() {
+            val ago = if (strokes == 0) null else t - lastStrokeAt
+            run.update(t, Effort(percent, percent * 2, percent, strokes, false, ago))
+            val lines = run.spoken()
+            val urgent = run.interruptsSpeech
+            lines.forEach { said += Said(t, it.text, urgent) }
+        }
+
+        /** Plays until the rower is out or [limitMs] is over; the number of orders done right. */
+        fun play(limitMs: Long = 30 * 60_000L): Int {
+            tick()
+            while (!run.over && t < limitMs) {
+                t += 100
+                val want = run.demoEffortPercent(t)
+                val spm = run.demoSpm(t)
+                if (want > 0.0 && t >= nextStroke) {
+                    percent = want
+                    strokes++
+                    lastStrokeAt = t
+                    nextStroke = t + (60_000.0 / spm).toLong()
+                }
+                if (want <= 0.0 && t >= nextStroke) nextStroke = t + 100
+                tick()
+            }
+            return run.good
+        }
+    }
+
+    @Test fun theDemoRowerFollowsTheOrdersAndFallsInTheEndOnAMistake() {
+        val results = (1L..40L).map { Play(it).also { p -> p.play() }.run.good }
+        assertTrue(results.all { it >= 0 })
+        assertTrue(results.count { it >= 4 } >= 30, "most games get past the first orders: $results")
+        assertTrue(results.count { it >= 60 } == 0, "the mistake comes in the end: $results")
+        // it is a game: the demo is not out at the very first order
+        assertTrue(results.count { it == 0 } <= 3, "too many at once: $results")
+    }
+
+    @Test fun anOrderIsUrgentAndNeverCloseBehindAReactionOrBeforeItsOwnVerdict() {
+        for (seed in 1L..15L) {
+            val p = Play(seed)
+            p.play()
+            val lines = p.said
+            assertTrue(lines.isNotEmpty())
+            for ((i, l) in lines.withIndex()) {
+                val isOrder = l.text.contains("!") && l.text !in setOf("Goed zo!", "Goed gehoord!", "Gefopt!", "Je bent af!")
+                assertEquals(isOrder, l.urgent, "urgent only for orders: ${l.text}")
+                if (!isOrder || i == 0) continue
+                // an order does not start within 4 s of what was said before it (a reaction of about a second is long over)
+                assertTrue(l.atMs - lines[i - 1].atMs >= 4_000, "seed $seed: '${lines[i - 1].text}' then '${l.text}' after ${l.atMs - lines[i - 1].atMs} ms")
+                val after = lines.getOrNull(i + 1) ?: continue
+                // and its own verdict comes after it has been heard (an order is about 1.5 s)
+                assertTrue(after.atMs - l.atMs >= 2_500, "seed $seed: '${l.text}' then '${after.text}' after ${after.atMs - l.atMs} ms")
+            }
+        }
+    }
+}
+
 private object VoiceTexts {
     fun line(c: CommandCall): String = nl.ergobuddy.core.voice.VoiceTemplates.commandOrderLine(CommandRun.word(c.order), c.withCommand)!!
 }

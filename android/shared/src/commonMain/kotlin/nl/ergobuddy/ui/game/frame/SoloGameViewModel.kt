@@ -204,8 +204,8 @@ class SoloGameViewModel(
         val effort = meter.effort(now)
         if (now >= go) {
             run.update(elapsed, effort)
-            for (u in run.spoken()) say(u, interrupt = false)
-            devices.demo?.setEffort(demoWatts(elapsed))
+            for (u in run.spoken()) say(u, interrupt = run.interruptsSpeech)
+            devices.demo?.setEffort(demoWatts(elapsed), run.demoSpm(elapsed))
             onTick?.invoke(elapsed, run, effort)
             if (endedAt == null && (run.over || elapsed >= run.durationMs)) endedAt = now
             val end = endedAt

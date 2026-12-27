@@ -25,6 +25,12 @@ interface GameRun {
     /** What the coach says now, taken once; only lines that are in the table of spoken lines. */
     fun spoken(): List<Utterance> = emptyList()
 
+    /** True when the lines [spoken] just returned are urgent and cut off what is still being said (an order of Commando has to be heard at once). */
+    val interruptsSpeech: Boolean get() = false
+
+    /** The stroke rate the simulated rower rows at [elapsedMs]; null leaves it to the simulator. A game that asks for a change of rate sets it. */
+    fun demoSpm(elapsedMs: Long): Double? = null
+
     /** What the simulated rower does at [elapsedMs] (a share of the FTP), so that the demo rower plays too. */
     fun demoEffortPercent(elapsedMs: Long): Double = 75.0
 }
