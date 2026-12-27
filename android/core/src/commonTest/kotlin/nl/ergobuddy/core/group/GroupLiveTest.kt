@@ -19,14 +19,13 @@ class GroupLiveTest {
         val b = Phone("b", "a", game)
         private val phones = listOf(a, b)
         var now = 1_000_000L
+        /** Phones without a connection: what they send and what is for them is lost. */
+        private val down = HashSet<String>()
 
         init {
             phones.forEach { relay.join(MemberId(it.id)) }
             phones.forEach { send(it, it.session.join(now)) }
         }
-
-        /** Phones without a connection: what they send and what is for them is lost. */
-        private val down = HashSet<String>()
 
         fun drop(phone: Phone) { down += phone.id }
 
