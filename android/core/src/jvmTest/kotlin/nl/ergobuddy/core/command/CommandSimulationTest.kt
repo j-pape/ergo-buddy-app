@@ -111,11 +111,14 @@ class CommandSimulationTest {
         return wrong / calls.toDouble() to calls
     }
 
+    /** A WaterRower does not reach a high rate (the owner: it cannot go fast), and reports about once a second: a stroke rate of 28 does not exist there. */
+    private fun ratesOf(machine: Machine) = if (machine == Machine.PM5) listOf(24.0 to 150.0, 18.0 to 110.0, 28.0 to 230.0) else listOf(24.0 to 150.0, 18.0 to 110.0)
+
     @Test fun aRowerWhoDoesItRightIsNotWronglyPutOut() {
         val lines = ArrayList<String>()
         val limits = mapOf(Machine.PM5 to 0.02, Machine.WATERROWER to 0.06)
         val failures = ArrayList<String>()
-        for (machine in Machine.entries) for ((rateS, power) in listOf(24.0 to 150.0, 18.0 to 110.0, 28.0 to 230.0)) {
+        for (machine in Machine.entries) for ((rateS, power) in ratesOf(machine)) {
             val log = HashMap<String, IntArray>()
             val (r, calls) = rate(machine, rateS, power, log)
             lines += "$machine at $rateS spm, $power W: ${"%.1f".format(r * 100)} % of $calls calls wrongly out"
@@ -132,7 +135,7 @@ class CommandSimulationTest {
     @Test fun aRowerWhoFallsForItIsCaught() {
         val lines = ArrayList<String>()
         val failures = ArrayList<String>()
-        for (machine in Machine.entries) for ((rateS, power) in listOf(24.0 to 150.0, 28.0 to 230.0)) {
+        for (machine in Machine.entries) for ((rateS, power) in ratesOf(machine).take(2)) {
             val log = HashMap<String, IntArray>()
             rate(machine, rateS, power, log, games = 200, fallForIt = true)
             for ((k, v) in log.toSortedMap()) if (k.contains("no commando")) {

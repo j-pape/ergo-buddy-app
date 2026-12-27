@@ -26,6 +26,9 @@ class CommandRunTest {
             tick()
         }
 
+        /** Rows normally until an order is on. */
+        fun toOrder() { var guard = 0; while (run.call == null && guard++ < 40) row() }
+
         fun tick() {
             val ago = if (strokes == 0) null else t - lastStrokeAt
             run.update(t, Effort(75.0, 150.0, lastPercent, strokes, false, ago))
@@ -52,8 +55,8 @@ class CommandRunTest {
         val seed = (1L..200L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val r = Rower(seed)
         r.tick()
-        repeat(12) { r.row() }
-        assertNotNull(r.run.call)
+        r.toOrder()
+        assertEquals(1, r.run.call!!.index)
         repeat(8) { if (!r.run.over) r.row(percent = 110.0) }
         assertTrue(r.run.over)
         assertEquals(0, r.run.good)
@@ -68,8 +71,8 @@ class CommandRunTest {
         val seed = (1L..400L).first { CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val r = Rower(seed)
         r.tick()
-        repeat(12) { r.row() }
-        assertNotNull(r.run.call)
+        r.toOrder()
+        assertEquals(1, r.run.call!!.index)
         repeat(6) { if (r.run.good == 0) r.row(percent = 110.0) }
         assertEquals(1, r.run.good)
         assertTrue("Goed zo!" in r.said)

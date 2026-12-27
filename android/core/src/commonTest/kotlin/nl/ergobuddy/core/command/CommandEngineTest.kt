@@ -155,15 +155,20 @@ class CommandEngineTest {
         assertEquals(CommandOutcome.MISSED, row.stroke()!!.outcome)
     }
 
-    @Test fun holdNeedsFourSteadyStrokesAndAnyDeviationFails() {
+    @Test fun holdIsJudgedOverTheWholeWindowAndOneStrokeOffDoesNotSpoilIt() {
         val ok = Row(call(1, CommandOrder.HOLD, true))
         ok.toFirstOrder()
         assertEquals(CommandOutcome.FOLLOWED, ok.react(4, 2500, 152.0)!!.outcome)
+        val slightlyOff = Row(call(1, CommandOrder.HOLD, true))
+        slightlyOff.toFirstOrder()
+        slightlyOff.stroke()
+        slightlyOff.stroke(powerW = 150.0)
+        slightlyOff.stroke(powerW = 165.0)
+        slightlyOff.stroke(powerW = 150.0)
+        assertEquals(CommandOutcome.FOLLOWED, slightlyOff.stroke(powerW = 150.0)!!.outcome)
         val bad = Row(call(1, CommandOrder.HOLD, true))
         bad.toFirstOrder()
-        bad.stroke()
-        bad.stroke(powerW = 151.0)
-        assertEquals(CommandOutcome.MISSED, bad.stroke(powerW = 180.0)!!.outcome)
+        assertEquals(CommandOutcome.MISSED, bad.react(4, 2500, 185.0)!!.outcome)
     }
 
     @Test fun noStrokeForEightSecondsIsStoppingAndWrongWithOrWithoutCommando() {

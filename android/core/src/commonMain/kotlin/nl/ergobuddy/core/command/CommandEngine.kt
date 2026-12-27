@@ -198,7 +198,6 @@ class CommandEngine(private val series: CommandSeriesSource) {
                 power in (HOLD_POWER_LOW * r.baseline.powerW)..(HOLD_POWER_HIGH * r.baseline.powerW)
             return finish(r, if (held) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs)
         }
-        // without commando the criterion is applied a quarter further out: being fooled has to be clear, not a matter of noise in the rate
         val ok = meets(call.order, stroke, r.baseline, if (call.withCommand) 1.0 else FOOL_FACTOR)
         r.ok += ok
         val twoInARow = r.ok.size >= 2 && r.ok[r.ok.size - 1] && r.ok[r.ok.size - 2]
@@ -257,7 +256,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
 
     companion object {
         /** The stroke rate is the mean of the last this many intervals (a machine that reports every second gives a stroke a second's uncertainty, which one interval cannot average out). */
-        const val RATE_SPAN = 3
+        const val RATE_SPAN = 2
         const val BASELINE_STROKES = 6
         const val MIN_BASELINE_STROKES = 4
         const val FIRST_ORDER_AFTER_STROKES = 8
@@ -273,7 +272,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
         const val HOLD_RATE = 2.5
 
         /** Without commando the criterion is [FOOL_FACTOR] times as far from the normal level. */
-        const val FOOL_FACTOR = 1.25
+        const val FOOL_FACTOR = 1.0
         const val HOLD_POWER_LOW = 0.92
         const val HOLD_POWER_HIGH = 1.08
 
