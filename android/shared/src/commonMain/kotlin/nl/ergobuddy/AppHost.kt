@@ -91,6 +91,9 @@ interface AppHost {
     /** Deletes every raw Bluetooth log (part of "Alle gegevens wissen"). */
     fun deleteAllRawLogs() {}
 
+    /** Debug builds only: the exploration of an unknown Bluetooth device (the RP3 of a club, for instance); null in a release build. */
+    val deviceExplorer: nl.ergobuddy.explore.DeviceExplorer? get() = null
+
     /** True only in a test build (debug): the devices page then has a button that shares the latest raw logs of the rowing machine. A release build has none. */
     val canShareRawLogs: Boolean get() = false
 

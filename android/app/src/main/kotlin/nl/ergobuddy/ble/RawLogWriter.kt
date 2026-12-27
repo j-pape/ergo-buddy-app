@@ -39,6 +39,9 @@ class RawLogWriter(val file: File, header: String) : AutoCloseable {
 
     fun note(phoneNanos: Long, text: String) = enqueue(RawLogFormat.note(phoneNanos, text))
 
+    /** A line that is already in the format of the log (see [RawLogFormat]); the exploration of an unknown device writes its own kinds. */
+    fun line(text: String) = enqueue(text)
+
     private fun enqueue(line: String) {
         if (closed) return
         executor.execute { writeLine(line) }

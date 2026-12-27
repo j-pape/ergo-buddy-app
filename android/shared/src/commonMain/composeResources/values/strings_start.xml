@@ -27,4 +27,17 @@
     <string name="bingo_level_a11y">%1$s, split %2$s tot %3$s, tempo %4$d tot %5$d</string>
     <string name="dev_share_logs">Deel ruwe logs</string>
     <string name="dev_share_logs_sub">Alleen in de testversie: deelt de laatste ruwe Bluetooth-logs van je roeimachine (geen hartslag, geen account- of profielgegevens), zodat je ze kunt doorsturen.</string>
+    <string name="explore_title">Onbekend apparaat onderzoeken</string>
+    <string name="explore_sub">Alleen in de testversie: zoekt apparaten in de buurt, verbindt met het apparaat dat je kiest (alleen lezen en luisteren, er wordt niets naar geschreven) en bewaart een minuut lang alles wat het zegt in een log.</string>
+    <string name="explore_scanning">Zoeken naar apparaten…</string>
+    <string name="explore_list">Apparaten in de buurt: tik op het apparaat dat je wilt onderzoeken.</string>
+    <string name="explore_none">Geen apparaten gevonden. Zet het apparaat aan en probeer het opnieuw.</string>
+    <string name="explore_no_name">Zonder naam</string>
+    <string name="explore_connecting">Verbinden…</string>
+    <string name="explore_listening">Verbonden, roei een minuut door. Nog %1$s seconden.</string>
+    <string name="explore_done">Klaar, deel het log.</string>
+    <string name="explore_failed">Verbinden is niet gelukt. Kom dichterbij en probeer het opnieuw.</string>
+    <string name="explore_scan">Zoek apparaten</string>
+    <string name="explore_again">Opnieuw</string>
+    <string name="explore_stop">Stop</string>
 </resources>
