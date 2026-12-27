@@ -84,7 +84,7 @@ class SoloGameTest {
     }
 
     @Test fun theBestAndThePreviousGameAreKeptPerOption() {
-        fun with(option: String, score: Int) = GameOutcome(score, true, spec.rules, kotlinx.serialization.json.buildJsonObject { put("option", option) })
+        fun with(option: String, score: Int) = GameOutcome(score, true, spec.rules, kotlinx.serialization.json.JsonObject(mapOf("option" to kotlinx.serialization.json.JsonPrimitive(option))))
         val sessions = listOf(session(1000, with("reef", 300)), session(2000, with("cave", 900)), session(3000, with("reef", 500)), session(4000, with("cave", 700)))
         val reef = GameHistory.of(sessions, spec, "reef")
         assertEquals(500, reef.best!!.score)
