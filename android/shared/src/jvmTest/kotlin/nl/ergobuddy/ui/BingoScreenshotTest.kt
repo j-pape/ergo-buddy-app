@@ -114,8 +114,9 @@ class BingoScreenshotTest : ViewModelTestBase() {
         val attempt = BingoAttempt(BingoLevel.MEDIUM, targets, List(5) { BingoRound(it + 1, 8 + it * 3, 55, 6 + it, 3 + it % 3, false) })
         val prev = BingoAttempt(BingoLevel.MEDIUM, targets, List(5) { BingoRound(it + 1, 7 + it * 2, 55, 5, 2, false) })
         val result = BingoResultUi(attempt, 0, newRecord = true, previous = prev, best = prev, saved = false, saveFailed = false)
-        shot("eind-solo-700x330", 700, 330) { BingoResultScreen(result, {}, {}) }
-        shot("eind-solo-tekst200", 700, 330, 2f) { BingoResultScreen(result, {}, {}) }
+        shot("eind-solo-700x330", 700, 330) { BingoResultScreen(result, {}, {}, onAgain = {}) }
+        shot("eind-solo-iphone-852x393", 852, 393) { androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(start = 59.dp, end = 59.dp, bottom = 21.dp)) { BingoResultScreen(result, {}, {}, onAgain = {}) } }
+        shot("eind-solo-tekst200", 700, 330, 2f) { BingoResultScreen(result, {}, {}, onAgain = {}) }
         shot("start-700x330", 700, 330) {
             androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().padding(16.dp)) { BingoPage(BingoLevel.HARD, prev, true, {}, {}, {}) }
         }

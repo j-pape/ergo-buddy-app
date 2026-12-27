@@ -41,7 +41,7 @@ private val BarBest = Color(0xFFFFC84A)
 
 /** The end of a game, solo: the total, the ten shots, and how it went against the previous attempt and the own best. */
 @Composable
-fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier) {
+fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDiscard: () -> Unit, modifier: Modifier = Modifier, onAgain: (() -> Unit)? = null) {
     val a = result.attempt
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFE5F0FF), Color(0xFFFFF1DE))))) {
         val wide = maxWidth > 560.dp
@@ -54,8 +54,9 @@ fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDisca
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { Right(result) }
             } else Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) { Left(result); Right(result) }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                PillButton(stringResource(Res.string.slingshot_save), onSave, Modifier.weight(1f), ButtonStyle.PRIMARY, height = 40.dp)
-                PillButton(stringResource(Res.string.slingshot_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = 40.dp)
+                if (onAgain != null) PillButton(stringResource(Res.string.game_again), onAgain, Modifier.weight(1.7f), ButtonStyle.PRIMARY, height = 48.dp)
+                PillButton(stringResource(Res.string.slingshot_save), onSave, Modifier.weight(1f), if (onAgain != null) ButtonStyle.OUTLINE else ButtonStyle.PRIMARY, height = if (onAgain != null) 48.dp else 40.dp)
+                PillButton(stringResource(Res.string.slingshot_discard), onDiscard, Modifier.weight(1f), ButtonStyle.OUTLINE, height = if (onAgain != null) 48.dp else 40.dp)
             }
         }
     }

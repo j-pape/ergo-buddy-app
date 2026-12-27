@@ -135,3 +135,17 @@ fun GameMarked(mark: GameMark, text: String, size: Float, s: Float, color: Color
         if (!markFirst) GameMarkIcon(mark, (size * .8f * s).dp, color)
     }
 }
+
+/**
+ * The orientation of a game screen: landscape from the moment it opens, also on the result, and free again only when the screen is left (save, discard, back,
+ * the group ended, the app closed). Playing is the only thing that keeps the screen on and immersive; on the result it is released but the phone stays turned.
+ * A game that follows a game ("Nog een keer!") stays inside the same screen, so the phone does not turn in between.
+ */
+@Composable
+fun GameOrientation(host: nl.ergobuddy.AppHost, playing: Boolean) {
+    androidx.compose.runtime.LaunchedEffect(playing) {
+        host.onWorkoutActive(playing)
+        host.lockLandscape(true)
+    }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
+}

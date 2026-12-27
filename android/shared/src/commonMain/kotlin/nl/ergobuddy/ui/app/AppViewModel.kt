@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
@@ -298,6 +299,26 @@ class AppViewModel(
     /** After a race: back to the page where it was chosen (the best times are there). */
     fun leaveRace() { _screen.value = Screen.Race }
 
+    /**
+     * "Nog een keer!" after a game, alone: the finished game is stored first ([save] says whether something was stored), then a new one starts with the same
+     * settings. The screen stays the same kind, so the phone is not turned in between, and the connected machine stays connected. The next game looks at the
+     * stored games when it is made, so it waits (briefly) until the one that was just stored is among them: a new best is the opponent at once.
+     */
+    private fun again(save: suspend () -> Boolean, next: () -> Unit) {
+        if (againBusy) return
+        againBusy = true
+        viewModelScope.launch {
+            try {
+                val before = sessions.value.size
+                if (save()) kotlinx.coroutines.withTimeoutOrNull(3_000) { sessions.first { it.size > before } }
+                next()
+            } finally { againBusy = false }
+        }
+    }
+    private var againBusy = false
+
+    fun againRace(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.RaceRun(runs, demo) }
+
     // ---- Bingo
     private val _bingoLevel = MutableStateFlow(nl.ergobuddy.core.group.BingoLevel.MEDIUM)
     val bingoLevel: StateFlow<nl.ergobuddy.core.group.BingoLevel> = _bingoLevel.asStateFlow()
@@ -323,6 +344,9 @@ class AppViewModel(
     fun leavePairBingo() { _screen.value = Screen.Bingo }
     fun leaveBingo() { _screen.value = Screen.Bingo }
 
+    /** A new game of Bingo at the same level: the draw is new. */
+    fun againBingo(demo: Boolean, level: nl.ergobuddy.core.group.BingoLevel, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.BingoRun(runs, demo, level) }
+
     // ---- Slingshot
     /** The previous attempt and the best of the rower, from the stored games. */
     val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
@@ -344,6 +368,8 @@ class AppViewModel(
 
     /** After a game: back to its start page. */
     fun leaveSlingshot() { _screen.value = Screen.Slingshot }
+
+    fun againSlingshot(demo: Boolean, save: suspend () -> Boolean) = again(save) { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo) }
 
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }

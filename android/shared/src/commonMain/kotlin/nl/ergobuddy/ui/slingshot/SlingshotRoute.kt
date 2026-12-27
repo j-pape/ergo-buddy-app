@@ -32,7 +32,7 @@ class GroupSlingshotView(
 /** A game of Slingshot from the countdown to the result: landscape and awake while it is on, the same for every way of leaving it. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, group: GroupSlingshotView? = null) {
+fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, onAgain: ((suspend () -> Boolean) -> Unit)? = null, group: GroupSlingshotView? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }
@@ -43,11 +43,7 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, gr
         host.watchForeground(vm::setInForeground)
         onDispose { host.watchForeground(null) }
     }
-    LaunchedEffect(playing) {
-        host.onWorkoutActive(playing)
-        if (playing) host.lockLandscape(true) else host.releaseLandscapeWhenUpright()
-    }
-    DisposableEffect(Unit) { onDispose { host.onWorkoutActive(false); host.lockLandscape(false) } }
+    nl.ergobuddy.ui.game.GameOrientation(host, playing)
     // back: before the start it leaves, during the game only the held Stop button stops, on the result it keeps a complete game and leaves
     BackHandler(enabled = ui.phase == SlingshotUiPhase.WAITING || ui.phase == SlingshotUiPhase.COUNTDOWN) { group?.onStop?.invoke(); vm.discard() }
     BackHandler(enabled = result != null) { if (result?.attempt?.complete == true) vm.save(); onExit() }
@@ -56,7 +52,7 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, gr
         Box(Modifier.fillMaxSize().background(Palette.bg).padding(appInsets().safeDrawing.asPaddingValues())) {
             val save = { vm.save(); onExit() }
             if (group != null) group.result(result, save, vm::discard)
-            else SlingshotResultScreen(result, onSave = save, onDiscard = vm::discard)
+            else SlingshotResultScreen(result, onSave = save, onDiscard = vm::discard, onAgain = if (onAgain != null && result.attempt.complete) ({ onAgain { vm.saveNow() } }) else null)
         }
     } else {
         Box(Modifier.fillMaxSize()) {

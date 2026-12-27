@@ -41,8 +41,8 @@ class SlingshotScreenshotTest : ViewModelTestBase() {
 
     /** A previous game with the round totals of the design (round 5: 331 m). */
     private val previous = SlingshotAttempt(
-        List(10) { i -> RoundScore(i + 1, if (i == 4) 3310 else 3000 + i * 20, 14, false) },
-        List(10) { i -> val k = if (i == 4) 3310 else 3000 + i * 20; List(30) { s -> k * (s + 1) / 30 } },
+        List(5) { i -> RoundScore(i + 1, if (i == 4) 3310 else 3000 + i * 20, 14, false) },
+        List(5) { i -> val k = if (i == 4) 3310 else 3000 + i * 20; List(30) { s -> k * (s + 1) / 30 } },
     )
 
     private class Sim(val previous: SlingshotAttempt?, val go: Long) {
@@ -132,17 +132,18 @@ class SlingshotScreenshotTest : ViewModelTestBase() {
     }
 
     private val finished = SlingshotAttempt(
-        List(10) { i -> RoundScore(i + 1, 3000 + (i % 5) * 120 + if (i == 9) 160 else 0, 14, false) },
-        List(10) { List(30) { 0 } },
+        List(5) { i -> RoundScore(i + 1, 3000 + (i % 5) * 120 + if (i == 4) 160 else 0, 14, false) },
+        List(5) { List(30) { 0 } },
     )
 
     @Test fun startPageAndResult() {
         shot("start-700x330", 700, 330) { Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { SlingshotPage(previous, true, {}, {}) } }
         shot("start-staand", 380, 780) { Box(Modifier.fillMaxSize().background(Palette.bg).padding(16.dp)) { SlingshotPage(null, false, {}, {}) } }
         val result = SlingshotResultUi(finished, 0, newRecord = true, previous = previous, best = previous, saved = false, saveFailed = false)
-        shot("eind-solo-700x330", 700, 330) { SlingshotResultScreen(result, {}, {}) }
-        shot("eind-solo-822x369", 822, 369) { SlingshotResultScreen(result, {}, {}) }
-        shot("eind-solo-tekst200", 700, 330, 2f) { SlingshotResultScreen(result, {}, {}) }
+        shot("eind-solo-700x330", 700, 330) { SlingshotResultScreen(result, {}, {}, onAgain = {}) }
+        shot("eind-solo-iphone-852x393", 852, 393) { androidx.compose.foundation.layout.Box(Modifier.padding(start = 59.dp, end = 59.dp, bottom = 21.dp)) { SlingshotResultScreen(result, {}, {}, onAgain = {}) } }
+        shot("eind-solo-822x369", 822, 369) { SlingshotResultScreen(result, {}, {}, onAgain = {}) }
+        shot("eind-solo-tekst200", 700, 330, 2f) { SlingshotResultScreen(result, {}, {}, onAgain = {}) }
         val stopped = SlingshotResultUi(SlingshotAttempt(finished.rounds.take(4), finished.curves.take(4)), 0, newRecord = false, previous = previous, best = previous, saved = false, saveFailed = false)
         shot("gestopt-700x330", 700, 330) { SlingshotResultScreen(stopped, {}, {}) }
     }
