@@ -251,4 +251,64 @@ class RealGamesTrialTest {
             apps.close()
         }
     }
+
+    /**
+     * Touwtrekken with two real apps: two teams of one, the rope stands still for the first 8 s on both, both ropes are the same, the verdict of the round is one
+     * and the same on both phones (the first one stands), the rope does not run away (a round takes at least 25 s of pulling), and "Nog een keer!" starts clean.
+     */
+    @Test
+    fun twoAppsPullOneRopeAndAgreeOnTheRound() = runBlocking {
+        val p = properties ?: return@runBlocking println("RealGamesTrialTest: no servers, skipped")
+        val apps = twoApps(p, GroupWorkoutRef.Game("tug"), "Touwtrekken", "tug")
+        val (starter, guest) = apps.starter to apps.guest
+        try {
+            assertEquals(nl.ergobuddy.core.group.Game.Tug, starter.board.value?.game)
+            await("both are in a team", 15) { listOf(starter, guest).all { c -> c.board.value!!.rowers.all { it.team != null } } }
+            val teamOf = { c: GroupController -> c.board.value!!.rowers.first { it.you }.team!! }
+            assertNotEquals(teamOf(starter), teamOf(guest), "one rower in each team")
+            fun run(c: GroupController) = nl.ergobuddy.core.tug.TugRun(nl.ergobuddy.ui.group.BoardTugTeams({ c.board.value }, teamOf(c)) { step, value -> c.decide(step, value) })
+            val a = run(starter)
+            val b = run(guest)
+            var strokesA = 0
+            var strokesB = 0
+            val moved = HashMap<String, Long>()
+            var decidedAt = -1L
+            var t0 = -1L
+            while (true) {
+                val sa = starter.startsInMs() ?: break
+                val sb = guest.startsInMs() ?: break
+                val ea = -sa
+                val eb = -sb
+                if (t0 < 0) t0 = ea
+                // Anna rows at 150 percent, Bram at 100: the rope goes to Anna, at a limited speed
+                strokesA = (ea / 2_500).toInt(); strokesB = (eb / 2_500).toInt()
+                a.update(ea, Effort(150.0, 300.0, 150.0, strokesA, false, ea % 2_500))
+                b.update(eb, Effort(100.0, 200.0, 100.0, strokesB, false, eb % 2_500))
+                starter.live(a.view.ownEffort)
+                guest.live(b.view.ownEffort)
+                if (ea in 0 until 7_500) assertTrue(a.view.advantage == 0.0 && b.view.advantage == 0.0, "the rope moved before the 8 s at $ea")
+                if (moved["a"] == null && a.view.advantage != 0.0) moved["a"] = ea
+                if (moved["b"] == null && b.view.advantage != 0.0) moved["b"] = eb
+                if (decidedAt < 0 && !a.view.state.pulling) decidedAt = ea
+                if (decidedAt >= 0 && !b.view.state.pulling && ea - decidedAt > 3_000) break
+                if (ea > 150_000) break
+                delay(100)
+            }
+            println("RealGamesTrialTest tug: rope moved at $moved, the round was decided at $decidedAt ms")
+            assertTrue(decidedAt in 25_000..100_000, "a round of $decidedAt ms")
+            assertTrue((moved["a"] ?: 0) >= 8_000 && (moved["b"] ?: 0) >= 8_000, "the rope starts after the 8 s: $moved")
+            await("the same verdict on both", 15) { starter.board.value!!.verdicts.map { it.value } == guest.board.value!!.verdicts.map { it.value } && starter.board.value!!.verdicts.isNotEmpty() }
+            assertEquals(1, starter.board.value!!.verdicts.size, "one verdict for the round")
+            val run0 = starter.run.value
+            starter.again()
+            await("the new start on both", 30) { starter.run.value != run0 && guest.run.value == starter.run.value }
+            await("a clean board", 10) { listOf(starter, guest).all { c -> c.board.value!!.verdicts.isEmpty() } }
+            guest.leave()
+            starter.leave()
+            delay(1_000)
+        } finally {
+            job.cancelAndJoin()
+            apps.close()
+        }
+    }
 }
