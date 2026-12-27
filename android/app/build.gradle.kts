@@ -20,12 +20,12 @@ val groupsEnabled = accountEnabled && (project.findProperty("groupsEnabled") as 
 // the account, so without it there are no schedules either.
 val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled") as String?) != "false"
 
-// Race (the game) is off in a release build until it is switched on: -PraceEnabled=true. A debug build has it, unless -PraceEnabled=false.
-val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) == "true"
+// The games (Race, Slingshot) are on in a release build, unless -PraceEnabled=false. A debug build has them too.
+val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) != "false"
 val raceEnabledDebug = (project.findProperty("raceEnabled") as String?) != "false"
 
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
-val appVersion = (project.findProperty("appVersion") as String?) ?: "0.5.1"
+val appVersion = (project.findProperty("appVersion") as String?) ?: "0.6.0"
 
 // Signing of the release build: an untracked keystore.properties (see tools/release/create-keystore.sh). Looked up in android/signing/ (git ignores that
 // folder; tools/release/build-release.sh puts the signing files there for the build and removes them afterwards) and then next to this project; the

@@ -31,7 +31,7 @@ internal object IosGraph {
     const val GROUPS_ENABLED = true
 
     /** Switch for the Race game, as `-PraceEnabled` on Android: off in what is released until it is switched on. */
-    const val RACE_ENABLED = false
+    const val RACE_ENABLED = true
 
     /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */
     const val SCHEDULES_ENABLED = true
