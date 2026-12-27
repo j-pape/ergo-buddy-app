@@ -173,7 +173,7 @@ private fun TargetBoxes(t: BingoTarget, x: Float, y: Float, w: Float, h: Float, 
 @Composable
 private fun Explain(ui: BingoUi, target: BingoTarget, s: Float) {
     At(24f, 8f, s) { GameText(stringResource(Res.string.bingo_how_title), 24f, s, weight = FontWeight.Bold) }
-    At(190f, 14f, s) { GameText(stringResource(Res.string.bingo_how_begins, ui.countdownSec ?: 0), 14f, s, color = Mute) }
+    At(250f, 14f, s) { GameText(stringResource(Res.string.bingo_how_begins, ui.countdownSec ?: 0), 14f, s, color = Mute) }
     val titles = listOf(Res.string.bingo_how_1, Res.string.bingo_how_2, Res.string.bingo_how_3)
     val captions = listOf(Res.string.bingo_how_1_note, Res.string.bingo_how_2_note, Res.string.bingo_how_3_note)
     for (i in 0 until 3) {
@@ -202,7 +202,7 @@ private fun Explain(ui: BingoUi, target: BingoTarget, s: Float) {
                 }
                 Box(Modifier.align(Alignment.Center).size((176 * s).dp, (110 * s).dp)) {
                     when (i) {
-                        0 -> { At(14f, 40f, s) { GameText(splitText(target.splitSec), 18f, s, weight = FontWeight.Bold) }; At(112f, 40f, s) { GameText(target.spm.toString(), 20f, s, weight = FontWeight.Bold) } }
+                        0 -> { At(20f, 40f, s) { GameText(splitText(target.splitSec), 18f, s, weight = FontWeight.Bold) }; At(116f, 40f, s) { GameText(target.spm.toString(), 20f, s, weight = FontWeight.Bold) } }
                         2 -> for (k in 0 until 3) At(14f + k * 58f, 40f, s) { GameText("+" + (k + 1), 20f, s, weight = FontWeight.Bold) }
                         else -> {}
                     }
@@ -265,13 +265,13 @@ private fun Round(ui: BingoUi, s: Float, now: () -> Long?) {
     ui.flash?.let { f ->
         val age = t - f.atMs
         if (f.bingo && st.streak == f.streak && age in 0..BURST_MS) {
-            val size = 20f + 3f * min(f.streak, 6)
+            val size = 16f + 2f * min(f.streak, 5)
             val text = if (f.streak <= 1) stringResource(Res.string.bingo_bingo_1, f.points) else stringResource(Res.string.bingo_bingo_n, f.streak)
-            Box(Modifier.offset((300 * s).dp, (200 * s).dp).rotate(-5f).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((262 * s).dp, (286 * s).dp).rotate(-3f).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFD5F2E3)).border((3 * s).dp, Good, RoundedCornerShape((10 * s).dp)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
                 GameText(text, size, s, weight = FontWeight.Bold, color = Good)
             }
         } else if (!f.bingo && st.streak == 0 && last?.hit == false && age in 0..BROKEN_MS) {
-            Box(Modifier.offset((300 * s).dp, (200 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
+            Box(Modifier.offset((282 * s).dp, (286 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(Color(0xFFFFE2BD)).padding(horizontal = (12 * s).dp, vertical = (5 * s).dp)) {
                 GameText(stringResource(Res.string.bingo_row_broken, f.brokenFrom), 18f, s, weight = FontWeight.Bold, color = Warn)
             }
         }

@@ -103,13 +103,13 @@ class BingoDrum(val seed: Long) {
     }
 
     private fun steer(i: Int, dt: Double) {
-        val k = min(1.0, (time - STEER_FROM_S) / .6) * 2600.0
+        val k = min(1.0, (time - STEER_FROM_S) / .4) * 3600.0
         var dx = GATE_X - x[i]; var dy = GATE_Y - y[i]
         val d = max(1.0, sqrt(dx * dx + dy * dy))
         dx /= d; dy /= d
         vx[i] += dx * k * dt; vy[i] += dy * k * dt
         // damping, so that it does not swing past the gate
-        vx[i] *= 1 - 2.0 * dt; vy[i] *= 1 - 2.0 * dt
+        vx[i] *= 1 - 3.0 * dt; vy[i] *= 1 - 3.0 * dt
     }
 
     private fun wall(i: Int, w: Double) {
