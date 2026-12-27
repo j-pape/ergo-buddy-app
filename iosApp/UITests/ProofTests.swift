@@ -127,4 +127,47 @@ final class ProofTests: XCTestCase {
         record(app, "end")
         XCTAssertEqual(app.state, .runningForeground, "the app is not running at the end")
     }
+
+    /// Walks through the welcome steps (as in [testWalkThrough]) up to the home screen.
+    private func welcome(_ app: XCUIApplication) {
+        for _ in 0..<10 {
+            fill(app)
+            let last = app.buttons["Naar het hoofdscherm"].exists
+            guard tapButton(app, ["Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            Thread.sleep(forTimeInterval: 1.5)
+            if last { break }
+        }
+        Thread.sleep(forTimeInterval: 2)
+    }
+
+    /// Opens one of the games from the Games block on the Workouts tab, starts it on the demo rower and records the first seconds. The app is started with
+    /// `-ergoGames YES`, which switches the games on in a build that has them off.
+    private func game(_ name: String, open: String, start: String) {
+        let app = XCUIApplication()
+        app.launchArguments += ["-ergoGames", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app does not come to the foreground")
+        Thread.sleep(forTimeInterval: 6)
+        welcome(app)
+        XCTAssertTrue(tapButton(app, ["Workouts"], wait: 5), "no Workouts tab")
+        Thread.sleep(forTimeInterval: 1.5)
+        record(app, "\(name)-workouts")
+        XCTAssertTrue(tapButton(app, [open], wait: 8), "no entry '\(open)' in the Games block")
+        Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
+        XCTAssertTrue(tapButton(app, [start], wait: 5), "no button '\(start)'")
+        Thread.sleep(forTimeInterval: 2); record(app, "\(name)-pairing")
+        XCTAssertTrue(tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 5), "no demo button")
+        Thread.sleep(forTimeInterval: 3); record(app, "\(name)-countdown")
+        // the game asks for landscape itself; when the simulator does not follow, turn it
+        if app.frame.width < app.frame.height { XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2) }
+        XCTAssertGreaterThan(app.frame.width, app.frame.height, "the game did not turn the screen to landscape")
+        Thread.sleep(forTimeInterval: 9); record(app, "\(name)-go")
+        Thread.sleep(forTimeInterval: 8); record(app, "\(name)-running")
+        Thread.sleep(forTimeInterval: 8); record(app, "\(name)-running-later")
+        XCTAssertEqual(app.state, .runningForeground, "the app crashed in \(name)")
+        XCUIDevice.shared.orientation = .portrait
+    }
+
+    func testSlingshotOnTheDemoRower() { game("slingshot", open: "Kies Slingshot", start: "Start Slingshot") }
 }
+
