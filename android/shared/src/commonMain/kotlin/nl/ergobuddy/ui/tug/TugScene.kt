@@ -199,7 +199,8 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
                 for (i in order.indices) if (!order[i].back) body(order[i], ropeY, ui, reduced)
                 rope(ropeY, ui)
                 for (i in order.indices) arm(order[i])
-                badges()
+                mudSurface(ui, reduced)
+                badges(ui)
                 flag(ui, flagX, ropeY)
                 if (!reduced) {
                     dust(dt)
@@ -211,8 +212,8 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
 
     private fun DrawScope.ground(extra: Float) {
         val deep = DESIGN_H - GROUND
-        drawRect(Grass, Offset(-extra, GROUND), Size(PIT_LEFT + extra, deep))
-        drawRect(Grass, Offset(PIT_RIGHT, GROUND), Size(DESIGN_W - PIT_RIGHT + extra, deep))
+        // one stretch of grass, the pit dug into it: its round bottom has grass behind it
+        drawRect(Grass, Offset(-extra, GROUND), Size(DESIGN_W + 2 * extra, deep))
         drawRect(GrassEdge, Offset(-extra, GROUND), Size(PIT_LEFT + extra, 6f))
         drawRect(GrassEdge, Offset(PIT_RIGHT, GROUND), Size(DESIGN_W - PIT_RIGHT + extra, 6f))
         if (mudHeight != deep) {
@@ -300,9 +301,9 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
             if (lost) {
                 // the losers go head first into the pit, one after the other
                 val t = smooth(if (reduced) 1f else (ui.sinceRoundMs - at * 60) / FALL_MS)
-                val landing = if (r.team == 0) PIT_LEFT + 46f - (at % 5) * 14f else PIT_RIGHT - 46f + (at % 5) * 14f
+                val landing = if (r.team == 0) PIT_LEFT + 66f - (at % 3) * 24f else PIT_RIGHT - 66f + (at % 3) * 24f
                 x += (landing - x) * t
-                y += 20f * t
+                y += 28f * t
             }
             p.x = x
             p.ground = y
@@ -313,7 +314,7 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
             if (!reduced) p.stroke.advance(dt.toDouble(), r.strokes, if (ui.round == TugRound.PULLING) r.rate else 0)
             p.footing.advance(dt.toDouble(), x.toDouble(), unit.toDouble())
             if (reduced || ui.round == TugRound.COUNTDOWN || lost) p.footing.place(x.toDouble())
-            if (p.footing.slipping && ui.round == TugRound.PULLING) p.dust = 0.45f
+            if (p.footing.slipping && ui.round == TugRound.PULLING && !p.back) p.dust = 0.45f
             order.add(p)
         }
     }
@@ -432,9 +433,22 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
         drawCircle(if (p.back) FarSkin else Skin, 3.4f * s, Offset(hx, hy))
     }
 
-    private fun DrawScope.badges() {
+    /** The mud closes over the legs of those who fell in. */
+    private fun DrawScope.mudSurface(ui: TugSceneUi, reduced: Boolean) {
+        if (ui.round != TugRound.WON_LEFT && ui.round != TugRound.WON_RIGHT) return
+        val rise = if (reduced) 1f else smooth((ui.sinceRoundMs - 300) / FALL_MS)
+        if (rise <= 0f) return
+        val top = GROUND + 30f
+        drawRect(MudTop.copy(alpha = rise), Offset(PIT_LEFT, top), Size(PIT_RIGHT - PIT_LEFT, DESIGN_H - top - 30f))
+        drawRoundRect(MudTop.copy(alpha = rise), Offset(PIT_LEFT, top), Size(PIT_RIGHT - PIT_LEFT, DESIGN_H - top), CornerRadius(30f, 30f))
+        for (n in 0 until 4) drawOval(MudLight.copy(alpha = rise), Offset(PIT_LEFT + 10f + n * 31f, top - 4f + (n % 2) * 6f), Size(24f, 7f))
+    }
+
+    private fun DrawScope.badges(ui: TugSceneUi) {
         for (i in order.indices) {
             val p = order[i]
+            // the names of those in the mud would lie on top of each other
+            if (losing(ui, p) && ui.sinceRoundMs > 300) continue
             val w = max(20f, 34f * p.unit)
             val h = max(12f, 16f * p.unit)
             val y = p.ground + if (p.back) 24f else 8f
@@ -460,7 +474,8 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
 
     /** The one measure of who is ahead: a large flag in the colour of the leader with an arrow to the side that leads, or the sign for level. */
     private fun DrawScope.flag(ui: TugSceneUi, x: Float, ropeY: Float) {
-        val top = ropeY - 66f
+        // high above the heads: the flag never hides a rower
+        val top = min(ropeY - 108f, 120f)
         drawRect(Palette.ink, Offset(x - 2f, top), Size(4f, ropeY - top + 6f))
         val colour = when {
             ui.lead < 0 -> ui.leftColour
@@ -502,7 +517,7 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
             val back = p.x + p.forward * (TugMotion.STANCE_FAR.toFloat() * p.unit - 6f)
             for (n in 0 until 3) {
                 val away = -p.forward * (n * 8f + age * 30f)
-                drawCircle(Dust.copy(alpha = alpha), (5f + n * 1.5f) * p.unit, Offset(back + away, p.ground - 3f - n * 3f - age * 12f))
+                drawCircle(Dust.copy(alpha = alpha * p.unit), (5f + n * 1.5f) * p.unit, Offset(back + away, p.ground - 3f - n * 3f - age * 12f))
             }
         }
     }
