@@ -25,6 +25,8 @@ object GroupConfig {
      */
     const val PROGRESS_BURST = 5
     const val PROGRESS_EVERY_MS = 400L
+    /** An unfinished leg or round with nothing newer for this long is repeated too: its sender stopped, and whoever missed it would never know. */
+    const val REPEAT_STILL_AFTER_MS = 5_000L
 
     // ---- clock
     const val PINGS_PER_BURST = 8
