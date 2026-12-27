@@ -93,7 +93,7 @@ class TugMotionTest {
         assertTrue(abs(feet.footAt(1, body) - TugMotion.STANCE_NEAR) < 12)
     }
 
-    @Test fun `a team that is pulled slides with its heels, on both sides`() {
+    @Test fun `a team that is pulled slides with its heels on both sides`() {
         for (forward in listOf(1.0, -1.0)) {
             val feet = TugFooting(forward)
             var body = 200.0
