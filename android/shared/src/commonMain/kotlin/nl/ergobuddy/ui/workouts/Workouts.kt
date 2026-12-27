@@ -124,10 +124,19 @@ fun WorkoutsScreen(
             }
         }
         // one compact block with a line per game, below Samen roeien; no menu item
-        if (extras.onRace != null) {
+        if (extras.onRace != null || extras.onSlingshot != null) {
             item(key = "games") {
                 Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                     Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
+                    extras.onSlingshot?.let { open ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.slingshot_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.slingshot_entry), size = 12)
+                            }
+                            PillButton(stringResource(Res.string.slingshot_open), open, style = ButtonStyle.DARK)
+                        }
+                    }
                     extras.onRace?.let { open ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -233,6 +242,8 @@ data class LibraryExtras(
     val onGroup: (() -> Unit)? = null,
     /** Opens the Race game; null where it is not built in (off in a release build until it is switched on). */
     val onRace: (() -> Unit)? = null,
+    /** Opens the Slingshot game; null where the games are not built in. */
+    val onSlingshot: (() -> Unit)? = null,
     /** Own and shared workouts that this app cannot read. */
     val unusable: List<OwnWorkout> = emptyList(),
 )

@@ -77,6 +77,15 @@ sealed interface Screen {
     /** A race being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
     data class RaceRun(val run: Int, val demo: Boolean) : Screen
 
+    /** The Slingshot game: its start page. Only where the games are built in. */
+    data object Slingshot : Screen
+
+    /** The pairing screen before a game of Slingshot that starts without a connected rower. */
+    data object SlingshotPair : Screen
+
+    /** A game of Slingshot being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
+    data class SlingshotRun(val run: Int, val demo: Boolean) : Screen
+
     /** The training plan wizard, also used to change a plan; its answers and steps live in the plan view model. */
     data class Wizard(val changing: Boolean = false) : Screen
 
@@ -275,6 +284,28 @@ class AppViewModel(
     /** After a race: back to the page where it was chosen (the best times are there). */
     fun leaveRace() { _screen.value = Screen.Race }
 
+    // ---- Slingshot
+    /** The previous attempt and the best of the rower, from the stored games. */
+    val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
+        sessions.map { list -> nl.ergobuddy.core.slingshot.SlingshotHistory.of(list.map { it.record }) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, nl.ergobuddy.core.slingshot.SlingshotHistory(null, null))
+
+    fun openSlingshot() { _screen.value = Screen.Slingshot }
+
+    /** "Start Slingshot": a connected rower goes straight to the game, without one the pairing screen comes first. */
+    fun startSlingshot() {
+        if (!rowerConnected()) { _screen.value = Screen.SlingshotPair; return }
+        runs += 1
+        _screen.value = Screen.SlingshotRun(runs, demo = false)
+    }
+
+    fun startSlingshotPaired() { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo = false) }
+    fun startSlingshotWithDemo() { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo = true) }
+    fun leavePairSlingshot() { _screen.value = Screen.Slingshot }
+
+    /** After a game: back to its start page. */
+    fun leaveSlingshot() { _screen.value = Screen.Slingshot }
+
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }
 
@@ -449,6 +480,9 @@ data class ResolvedWorkout(val workout: Workout, val workoutId: String, val ftp:
  */
 fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.Workout -> null
+    Screen.Slingshot -> Screen.Tab(NavItem.WORKOUTS)
+    Screen.SlingshotPair -> Screen.Slingshot
+    is Screen.SlingshotRun -> null
     Screen.Race -> Screen.Tab(NavItem.WORKOUTS)
     Screen.RacePair -> Screen.Race
     is Screen.RaceRun -> null

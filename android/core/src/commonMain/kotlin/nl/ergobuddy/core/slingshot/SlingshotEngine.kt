@@ -46,6 +46,16 @@ data class SlingshotAttempt(val rounds: List<RoundScore>, val curves: List<List<
     val interrupted: Boolean get() = rounds.any { it.interrupted }
     val complete: Boolean get() = rounds.size == SlingshotConfig.ROUNDS
 
+    /** The running total of [round] (1-based) at [elapsedMs] into it, between the whole seconds on a straight line (for the drawn ghost). */
+    fun totalAtSmooth(round: Int, elapsedMs: Long): Double {
+        val curve = curves.getOrNull(round - 1) ?: return 0.0
+        val seconds = (elapsedMs / 1000).toInt().coerceIn(0, curve.size)
+        val from = if (seconds <= 0) 0 else curve[seconds - 1]
+        if (seconds >= curve.size) return from.toDouble()
+        val frac = (elapsedMs % 1000) / 1000.0
+        return from + (curve[seconds] - from) * frac
+    }
+
     /** The running total of [round] (1-based) at [elapsedMs] into it, as it was at the last whole second; 0 in the first second. */
     fun totalAt(round: Int, elapsedMs: Long): Int {
         val curve = curves.getOrNull(round - 1) ?: return 0

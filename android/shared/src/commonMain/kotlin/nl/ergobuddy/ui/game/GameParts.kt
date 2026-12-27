@@ -1,0 +1,73 @@
+package nl.ergobuddy.ui.game
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
+import nl.ergobuddy.ui.theme.Palette
+
+/** A text of a game screen: [size] in design units times [s], never scaled by the font size of the system (the screen is read at a glance). */
+@Composable
+fun GameText(text: String, size: Float, s: Float, modifier: Modifier = Modifier, weight: FontWeight = FontWeight.Normal, color: Color = Palette.ink, maxLines: Int = 1) {
+    nl.ergobuddy.ui.components.Txt(text, modifier = modifier, weight = weight, color = color, maxLines = maxLines, lineHeight = 1.05f, sizeSp = size * s)
+}
+
+/** The Stop button of a game: it only stops when it is held for two seconds, so that a rower with sweaty hands does not end the game by accident. */
+@Composable
+fun GameHoldButton(label: String, s: Float, onHold: () -> Unit, holdMs: Long = 2000L) {
+    val scope = rememberCoroutineScope()
+    var progress by remember { mutableStateOf(0f) }
+    val shape = RoundedCornerShape((14 * s).dp)
+    Box(
+        Modifier.height((32 * s).dp).clip(shape).background(Palette.softHigh)
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val job = scope.launch {
+                        val t0 = androidx.compose.runtime.withFrameMillis { it }
+                        while (true) {
+                            val now = androidx.compose.runtime.withFrameMillis { it }
+                            progress = ((now - t0) / holdMs.toFloat()).coerceAtMost(1f)
+                            if (progress >= 1f) { onHold(); break }
+                        }
+                    }
+                    tryAwaitRelease()
+                    job.cancel()
+                    progress = 0f
+                })
+            }
+            .semantics { contentDescription = label; onLongClick(label) { onHold(); true } }.padding(horizontal = (14 * s).dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Box(Modifier.fillMaxHeight().fillMaxWidth(progress).background(Color(0x44E8472B)))
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
+            Box(Modifier.size((11 * s).dp).clip(RoundedCornerShape(2.dp)).background(Palette.high))
+            GameText(label, 15f, s, weight = FontWeight.Bold, color = Palette.high)
+        }
+    }
+}

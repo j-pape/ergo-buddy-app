@@ -179,4 +179,18 @@ class SlingshotModelTest {
         var k = 0
         for ((i, w) in listOf(100, 100, 100, 200).withIndex()) { p.onStroke(1000L + i * 2000, k, w); if (i == 3) assertTrue(p.strong) else assertFalse(p.strong); k += w }
     }
+
+    @Test fun aLongShotGetsALongerRulerSoThatTheLandingStaysInView() {
+        assertEquals(350, SlingshotModel.rulerFor(344.0))
+        assertEquals(350, SlingshotModel.rulerFor(100.0))
+        assertEquals(650, SlingshotModel.rulerFor(600.0))
+        val long = Shot(SlingshotModel.pxOf(6000.0), 600.0)
+        val f = Flight(long, reduced = false)
+        val cam = Camera(); val st = Stone()
+        f.camera(4.0, cam)
+        SlingshotModel.stoneAt(long, 4.0, false, st)
+        val x = SlingshotModel.screenX(cam, st.x)
+        assertTrue(x in 100.0..780.0, "the stone rests at $x dp")
+        assertEquals(SlingshotModel.FORK_SX1, SlingshotModel.screenX(cam, 0.0), 1.0)
+    }
 }

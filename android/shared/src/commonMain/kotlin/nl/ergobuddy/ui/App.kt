@@ -300,6 +300,25 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
             nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
         }
+        Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val history by vm.slingshotHistory.collectAsState()
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.slingshot.SlingshotPage(history.best, landscape, onStart = vm::startSlingshot, onBack = { vm.open(NavItem.WORKOUTS) })
+            }
+        }
+        Screen.SlingshotPair -> nl.ergobuddy.ui.pairing.PairingScreen(
+            host, stringResource(Res.string.slingshot_title), 9, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
+        )
+        is Screen.SlingshotRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val svm: nl.ergobuddy.ui.slingshot.SlingshotViewModel = viewModel(key = "slingshot-${s.run}") {
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.slingshot.SlingshotViewModel(
+                    vm.slingshotHistory.value, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                )
+            }
+            nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot)
+        }
         is Screen.GroupWorkout -> {
             val controller = host.groups
             if (controller == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }

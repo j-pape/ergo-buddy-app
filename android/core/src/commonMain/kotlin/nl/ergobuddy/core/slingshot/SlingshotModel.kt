@@ -45,6 +45,15 @@ object SlingshotModel {
     const val SX_END = 720.0
     const val FINAL_CX = (SCR_CX - FORK_SX1) / Z1
 
+    /** The ruler of the design runs to 350 m; a longer shot gets a ruler that is just as long as the next whole 50 m past the landing. */
+    const val RULER_M = 350
+
+    /** The ruler length for a shot of [d] metres: 350, or longer when the shot goes further. */
+    fun rulerFor(d: Double): Int = max(RULER_M, (kotlin.math.ceil((d + 4) / 50) * 50).toInt())
+
+    /** Screen dp per world unit in the ruler view for a ruler of [ruler] metres (350 m over 660 dp, as in the design). */
+    fun z1For(ruler: Int): Double = if (ruler == RULER_M) Z1 else 660.0 / ruler
+
     /** The pull of a round never gets past this many dp behind the fork (the end of the stroke is 358). */
     const val MAX_PULL_PX = 354.0
     const val MIN_JERK_PX = 12.0
@@ -129,9 +138,9 @@ object SlingshotModel {
         return out
     }
 
-    fun zoomAt(t: Double): Double {
+    fun zoomAt(t: Double, z1: Double = Z1): Double {
         val sz = smoother((t - CAM_T0) / CAM_DUR)
-        return exp(lerp(ln(Z0), ln(Z1), sz))
+        return exp(lerp(ln(Z0), ln(z1), sz))
     }
 
     /** What the camera sees at one moment; [k] = 1 is the pulling view, 0 the ruler view, [rs] the stone radius on screen. */
@@ -148,6 +157,10 @@ object SlingshotModel {
      * [sx0] is the screen x of the stone in the pulling view.
      */
     class Flight(val shot: Shot, val reduced: Boolean) {
+        /** The length of the ruler in the end view, in metres, and the zoom of that view. */
+        val rulerMetres: Int = rulerFor(shot.d)
+        private val z1 = z1For(rulerMetres)
+        private val finalCx = (SCR_CX - FORK_SX1) / z1
         private val sx0 = FORK_SX0 + Z0 * (-shot.px / 10)
         private val dt = 1.0 / 480
         private val t0 = -1.5
@@ -163,9 +176,9 @@ object SlingshotModel {
                 table[i] = cx
                 var target = cx0
                 if (t > 0) {
-                    val z = zoomAt(t); val xs = stoneAt(shot, t, false, probe).x; val sxT = lerp(sx0, SX_END, smoother(t / 2.0))
+                    val z = zoomAt(t, z1); val xs = stoneAt(shot, t, false, probe).x; val sxT = lerp(sx0, SX_END, smoother(t / 2.0))
                     val follow = xs - (sxT - SCR_CX) / z
-                    target = lerp(follow, FINAL_CX, smoother((t - 1.6) / 1.0))
+                    target = lerp(follow, finalCx, smoother((t - 1.6) / 1.0))
                 }
                 val a = CAM_W * CAM_W * (target - cx) - 2 * CAM_W * v
                 v += a * dt; cx += v * dt
@@ -174,8 +187,8 @@ object SlingshotModel {
 
         /** The camera at [t] (seconds after the release), written into [out]. */
         fun camera(t: Double, out: Camera): Camera {
-            val z = zoomAt(t)
-            val k = (ln(z) - ln(Z1)) / (ln(Z0) - ln(Z1))
+            val z = zoomAt(t, z1)
+            val k = (ln(z) - ln(z1)) / (ln(Z0) - ln(z1))
             var cx = (SCR_CX - FORK_SX0) / Z0
             if (t > 0) {
                 val f = (t - t0) / dt; val i = min(n - 1, f.toInt())

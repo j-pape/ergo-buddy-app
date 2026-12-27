@@ -27,6 +27,9 @@ class SlingshotPull(var reduced: Boolean = false) {
     var strong = false
         private set
 
+    /** Where the pouch will be when the jerk that runs has finished (the pull that a shot starts from). */
+    val targetPx: Double get() = toPx
+
     private var fromPx = px
     private var toPx = px
     private var fromF = 0.0
