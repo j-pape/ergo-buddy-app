@@ -1,0 +1,119 @@
+package nl.ergobuddy.core.command
+
+import nl.ergobuddy.core.workout.WorkoutSample
+import java.io.File
+import kotlin.math.max
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertTrue
+
+/**
+ * Simulated rowers who always do the right thing, on a machine like a PM5 (every stroke reported at once, a little late) and like a WaterRower (a packet a
+ * second: the stroke is seen up to a second late and the power is a smoothed figure with noise). Nobody here makes a mistake, so every verdict that puts
+ * a rower out is a wrong one. The numbers go to `build/command-simulation.txt`.
+ */
+class CommandSimulationTest {
+    private enum class Machine { PM5, WATERROWER }
+
+    private class Behaviour(var rate: Double, var power: Double)
+
+    /** One game of one rower; returns (calls judged, calls wrongly judged out, outcomes that were not the right ones). */
+    private fun play(machine: Machine, seed: Long, baseRate: Double, basePower: Double, maxCalls: Int = 40): Pair<Int, Int> {
+        val rnd = Random(seed)
+        val engine = CommandEngine(CommandSeries(seed))
+        fun gauss(): Double = (0 until 12).sumOf { rnd.nextDouble() } - 6.0
+        var t = 0L
+        var count = 0
+        // what the rower does now, and when the next real stroke happens
+        val now = Behaviour(baseRate, basePower)
+        var nextStrokeAt = 1500L
+        var lastStrokePower = basePower
+        var pending: Triple<CommandCall, Long, Boolean>? = null // the order that was given, when the rower starts reacting, reacting yet
+        var stopUntil = 0L
+        var packetAt = 1000L
+        var pm5Pending = ArrayList<Pair<Long, Double>>() // (reported at, power) of strokes not yet reported
+        var calls = 0
+        var wrong = 0
+        engine.onSample(WorkoutSample(0, strokeCount = 0))
+        var strokesSincePacket = 0
+        val endAt = 25 * 60_000L
+        while (t < endAt && calls < maxCalls) {
+            t += 10
+            // the rower reacts to an order after a human reaction time
+            pending?.let { (call, reactAt, _) ->
+                if (t >= reactAt && call.withCommand) {
+                    when (call.order) {
+                        CommandOrder.FASTER -> now.rate = baseRate + 6
+                        CommandOrder.SLOWER -> now.rate = baseRate - 6
+                        CommandOrder.STRONGER -> now.power = basePower * 1.3
+                        CommandOrder.SOFTER -> now.power = basePower * 0.7
+                        CommandOrder.FASTER_AND_STRONGER -> { now.rate = baseRate + 6; now.power = basePower * 1.3 }
+                        CommandOrder.FULL_POWER -> now.power = basePower * 1.4
+                        CommandOrder.STOP -> stopUntil = Long.MAX_VALUE
+                        CommandOrder.HOLD -> Unit
+                    }
+                    pending = Triple(call, reactAt, true)
+                }
+            }
+            if (t >= nextStrokeAt && t >= stopUntil) {
+                val power = max(20.0, now.power * (1 + 0.045 * gauss() / 1.0 * 0.5))
+                lastStrokePower = power
+                count++
+                strokesSincePacket++
+                if (machine == Machine.PM5) pm5Pending += (t + 50 + rnd.nextInt(250)) to power
+                val interval = 60_000.0 / now.rate * (1 + 0.04 * gauss() * 0.5)
+                nextStrokeAt = t + interval.toLong()
+            } else if (t >= nextStrokeAt && stopUntil != 0L) {
+                nextStrokeAt = t + 200
+            }
+            // what the machine reports
+            var judgment: CommandJudgment? = null
+            if (machine == Machine.PM5) {
+                val due = pm5Pending.filter { it.first <= t }
+                for ((at, power) in due) {
+                    pm5Pending.remove(at to power)
+                    judgment = judgment ?: engine.onSample(WorkoutSample(at.coerceAtMost(t), powerW = power, strokeCount = count - pm5Pending.size)).judgment
+                }
+            } else if (t >= packetAt) {
+                packetAt = t + 950 + rnd.nextInt(100)
+                val shown = lastStrokePower * (1 + 0.06 * gauss() * 0.5)
+                judgment = engine.onSample(WorkoutSample(t, powerW = shown, strokeCount = count)).judgment
+                strokesSincePacket = 0
+            }
+            judgment = judgment ?: engine.tick(t).judgment
+            if (engine.nextCall() != null && pending == null) {
+                val call = engine.issueNext(t)!!
+                pending = Triple(call, t + 400 + rnd.nextInt(700), false)
+            }
+            if (judgment != null) {
+                calls++
+                if (judgment.out) { wrong++; break }
+                // back to normal after a verdict
+                now.rate = baseRate; now.power = basePower; stopUntil = 0L
+                nextStrokeAt = max(nextStrokeAt, t + 800)
+                pending = null
+            }
+        }
+        return calls to wrong
+    }
+
+    private fun rate(machine: Machine, baseRate: Double, basePower: Double, games: Int = 300): Pair<Double, Int> {
+        var calls = 0
+        var wrong = 0
+        for (s in 1..games) { val (c, w) = play(machine, s.toLong(), baseRate, basePower); calls += c; wrong += w }
+        return wrong / calls.toDouble() to calls
+    }
+
+    @Test fun aRowerWhoDoesItRightIsNotWronglyPutOut() {
+        val lines = ArrayList<String>()
+        val limits = mapOf(Machine.PM5 to 0.02, Machine.WATERROWER to 0.06)
+        for (machine in Machine.entries) for ((rateS, power) in listOf(24.0 to 150.0, 18.0 to 110.0, 28.0 to 230.0)) {
+            val (r, calls) = rate(machine, rateS, power)
+            lines += "$machine at $rateS spm, $power W: ${"%.1f".format(r * 100)} % of $calls calls wrongly out"
+            assertTrue(r <= limits.getValue(machine), lines.last())
+        }
+        File("build").mkdirs()
+        File("build/command-simulation.txt").writeText(lines.joinToString("\n") + "\n")
+        println(lines.joinToString("\n"))
+    }
+}
