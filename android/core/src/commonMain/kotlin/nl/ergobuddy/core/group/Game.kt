@@ -45,7 +45,7 @@ sealed class Game(val type: String, private val identity: String) {
     }
 
     /** Commando: the number of the order reached or fallen on, and nothing else. */
-    data object Command : Live("command", "command:1", null, 5) {
+    data object Command : Live("command", "command:2", null, 8) {
         override fun allowed(value: Int, score: Int) = value.coerceIn(0, 999) to 0
     }
 
