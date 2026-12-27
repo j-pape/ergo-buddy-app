@@ -183,7 +183,7 @@ private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: Comm
         rate = CommandMeterUi(t.rate, rate, base?.rate, rate?.let { "${it.roundToInt()} $unitRate" } ?: "–", rateFrom, rateTo),
         power = CommandMeterUi(t.power, powerW, base?.powerW?.let { it * ftp / 100.0 }, powerW?.let { "${it.roundToInt()} $unitPower" } ?: "–", powerFrom, powerTo),
         strokesLabel = t.strokes, note = if (mood == CommandMood.MEASURING) t.measureNote else "", sub = sub,
-        strokesAllowed = if (mood == CommandMood.ORDER) state.strokesAllowed else 0, strokesUsed = state.strokesUsed, players = players, footer = footer, lives = run.lives,
+        strokesAllowed = if (mood == CommandMood.ORDER) state.strokesAllowed else 0, strokesUsed = state.strokesUsed, players = players, footer = footer, lives = run.lives, livesTotal = CommandEngine.LIVES,
     )
 }
 

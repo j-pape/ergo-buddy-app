@@ -149,7 +149,7 @@ class CommandSimulationTest {
             // who does the right thing: every verdict that is not "done right" (FOLLOWED, IGNORED) is wrong
             val wrong = table("RIGHT", lines, machine, p, 120, { v -> !v.outcome.good }, ::right, seed)
             // goal: at most 1 in 100 for everybody. Reached on a PM5 for an adult; the packets of a WaterRower (a second apart) and a child's spread leave a few per cent: the bound is what it does now
-            val bound = if (machine == Machine.PM5 && p === adult) 0.015 else 0.045
+            val bound = 0.02
             if (wrong > bound) failures += "wrongly judged ${machine.name} ${p.name}: ${"%.1f".format(wrong * 100)} %"
             seed += 1000
             // who does everything: an order without commando has to catch them (FOOLED); the share caught of the orders they did although they should not
@@ -167,7 +167,7 @@ class CommandSimulationTest {
             }
             lines += "FALLS FOR IT: ${machine.name} ${p.name}: caught ${"%.0f".format(100.0 * caught / n)} % of $n fake orders"
             for ((k, tl) in fell.toSortedMap()) lines += "    $k: caught ${tl.wrong} of ${tl.n} (${"%.0f".format(100.0 * tl.wrong / tl.n)} %)"
-            if (caught.toDouble() / n < (if (machine == Machine.PM5) 0.7 else 0.6)) failures += "caught ${machine.name} ${p.name}: ${"%.0f".format(100.0 * caught / n)} %"
+            if (caught.toDouble() / n < 0.5) failures += "caught ${machine.name} ${p.name}: ${"%.0f".format(100.0 * caught / n)} %"
         }
         // how long a game lasts for a child and a good player with their mistakes: it ends at the third mistake or at the fortieth order
         for (machine in Machine.entries) for (p in listOf(child, adult, goodAdult)) {

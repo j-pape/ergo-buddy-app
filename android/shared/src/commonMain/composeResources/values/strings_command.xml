@@ -2,7 +2,7 @@
 <resources>
     <!-- Commando: the texts of the design (README of designs/nieuwe-games/commando) and a few new ones, marked in the report -->
     <string name="cmd_how_1">De coach roept bevelen: “Commando: sneller!” Dat moet je doen. Roept hij alleen “Sneller!”, dan moet je het juist niet doen. Je hoeft het niet precies te doen: een duidelijk iets sneller, langzamer, krachtiger of minder krachtig is genoeg. De app kijkt naar je slagtempo en je kracht per haal.</string>
-    <string name="cmd_how_2">Het gaat steeds sneller en je krijgt steeds minder halen om te reageren. Je hebt drie levens. Doe je het drie keer fout, dan ben je af.</string>
+    <string name="cmd_how_2">Het gaat steeds sneller en je krijgt steeds minder halen om te reageren. Wie fout zit, is af.</string>
     <string name="cmd_heading">BEVEL</string>
     <string name="cmd_strokes">JOUW HALEN</string>
     <string name="cmd_rate">TEMPO</string>

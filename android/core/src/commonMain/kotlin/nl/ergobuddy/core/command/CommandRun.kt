@@ -19,14 +19,15 @@ import nl.ergobuddy.core.workout.WorkoutSample
  * Pace: the first order comes after the normal level has been measured; after a verdict the reaction stays for [REACTION_MS] and the next order is given as
  * soon as the engine says the normal level is right again.
  */
-class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes: Boolean = true) : GameRun {
+class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes: Boolean = true, previous: CommandBaseline? = CommandCarry.baseline) : GameRun {
     /** The FTP the effort is measured against, for showing power in watts. */
     val ftpW: Int get() = ftpWatts
 
-    val engine = CommandEngine(CommandSeries(seed))
+    val engine = CommandEngine(CommandSeries(seed), previous)
     override val durationMs: Long = 30 * 60_000L
     override var over: Boolean = false; private set
-    override val endHoldMs: Long = 3_500L
+    // out: "Nog een keer!" comes soon; the reaction is seen for a moment only
+    override val endHoldMs: Long = 2_000L
 
     /** The order that is on, when it was given, and the verdict on the last one with the moment it came (for the reaction on the screen). */
     var call: CommandCall? = null; private set
@@ -86,6 +87,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
     }
 
     private fun verdict(j: CommandJudgment, at: Long) {
+        CommandCarry.baseline = j.baseline
         reaction = j; reactionAtMs = at; call = null
         // a mistake that costs a life only gets "Gefopt!" (a missed order nothing); "Je bent af!" only when the last life is gone
         val cue = when (j.outcome) {
@@ -180,4 +182,9 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
             CommandOrder.HOLD -> CommandWord.HOLD
         }
     }
+}
+
+/** The normal level of the last game, so that "Nog een keer!" can start with fewer strokes to measure it. In memory only; never stored or sent. */
+object CommandCarry {
+    var baseline: CommandBaseline? = null
 }

@@ -287,7 +287,7 @@ private class CommandPainter(private val measurer: TextMeasurer, private val fon
                     scale(layout.sergeant, layout.sergeant, Offset.Zero) { sergeant.draw(this, pose, time) }
                 }
                 head(ui, layout)
-                hearts.draw(this, HEARTS_X, HEARTS_Y, HEART_STEP, ui.lives, ui.livesTotal, nowMs, reduced)
+                if (ui.livesTotal > 1) hearts.draw(this, HEARTS_X, HEARTS_Y, HEART_STEP, ui.lives, ui.livesTotal, nowMs, reduced)
                 balloon(ui, layout, nowMs, reduced)
                 val ease = if (reduced) 1f else (dt * 8f).coerceAtMost(1f)
                 rateAt += ((CommandMeters.rate(ui.rate.value, ui.rate.normal) ?: 0f) - rateAt) * ease

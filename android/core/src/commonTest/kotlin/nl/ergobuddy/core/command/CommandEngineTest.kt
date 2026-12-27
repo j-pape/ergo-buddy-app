@@ -14,8 +14,8 @@ class CommandEngineTest {
         override fun restStrokes(index: Int) = 3
     }
 
-    private inner class Row(vararg calls: CommandCall) {
-        val engine = CommandEngine(Forced(calls.toList()))
+    private inner class Row(vararg calls: CommandCall, lives: Int = CommandEngine.LIVES) {
+        val engine = CommandEngine(Forced(calls.toList()), startLives = lives)
         var t = 0L
         var count = 0
 
@@ -72,8 +72,18 @@ class CommandEngineTest {
         assertEquals(1, row.engine.state().good)
     }
 
-    @Test fun withCommandoDoingNothingIsMissedAfterTheWindowAndCostsALife() {
+    @Test fun withCommandoDoingNothingIsMissedAfterTheWindowAndWithOneLifeTheRowerIsOut() {
         val row = Row(call(1, CommandOrder.STRONGER, true))
+        row.toFirstOrder()
+        val v = row.react(4, 2500, 150.0)
+        assertNotNull(v)
+        assertEquals(CommandOutcome.MISSED, v.outcome)
+        assertTrue(v.out && row.engine.state().out)
+        assertEquals(CommandPhase.OVER, row.engine.state().phase)
+    }
+
+    @Test fun withThreeLivesAMissedOrderCostsOneAndTheGameGoesOn() {
+        val row = Row(call(1, CommandOrder.STRONGER, true), lives = 3)
         row.toFirstOrder()
         val v = row.react(4, 2500, 150.0)
         assertNotNull(v)
@@ -95,14 +105,14 @@ class CommandEngineTest {
         assertEquals(1, row.engine.state().good)
     }
 
-    @Test fun withoutCommandoTwoStrokesInARowThatMeetTheCriterionCostALife() {
+    @Test fun withoutCommandoTwoStrokesInARowThatMeetTheCriterionPutTheRowerOut() {
         val row = Row(call(1, CommandOrder.STRONGER, false))
         row.toFirstOrder()
         val v = row.react(4, 2500, 190.0)
         assertNotNull(v)
         assertEquals(CommandOutcome.FOOLED, v.outcome)
-        assertEquals(2, v.livesLeft)
-        assertTrue(!v.out)
+        assertEquals(0, v.livesLeft)
+        assertTrue(v.out)
     }
 
     @Test fun withoutCommandoOneStrongStrokeIsNotEnough() {
@@ -255,7 +265,7 @@ class CommandEngineTest {
     }
 
     @Test fun threeMistakesEndTheGameAndAGoodOrderBetweenDoesNotGiveALifeBack() {
-        val row = Row(call(1, CommandOrder.STRONGER, true), call(2, CommandOrder.STRONGER, true), call(3, CommandOrder.STRONGER, false), call(4, CommandOrder.STRONGER, true))
+        val row = Row(call(1, CommandOrder.STRONGER, true), call(2, CommandOrder.STRONGER, true), call(3, CommandOrder.STRONGER, false), call(4, CommandOrder.STRONGER, true), lives = 3)
         row.toFirstOrder()
         assertEquals(2, row.react(4, 2500, 150.0)!!.livesLeft)
         var guard = 0

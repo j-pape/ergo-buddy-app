@@ -93,7 +93,7 @@ data class CommandUpdate(val state: CommandState, val judgment: CommandJudgment?
  * strokes follows. With commando the order has to be done: the criterion has to hold in two strokes in a row (from the sixth call: in the last stroke).
  * Without commando it must not be done: two strokes in a row that meet the criterion put the rower out.
  */
-class CommandEngine(private val series: CommandSeriesSource) {
+class CommandEngine(private val series: CommandSeriesSource, private val previous: CommandBaseline? = null, private val startLives: Int = LIVES) {
     private val strokes = ArrayList<CommandStroke>()
     private val clean = ArrayList<CommandStroke>()
     private var lastCount: Int? = null
@@ -102,7 +102,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
     private var broken = 0
     private var phase = CommandPhase.WAITING
     private var good = 0
-    private var lives = LIVES
+    private var lives = startLives
     private var strokeNo = 0
     private var last: CommandJudgment? = null
     private var restStrokes = 0
@@ -172,13 +172,17 @@ class CommandEngine(private val series: CommandSeriesSource) {
         if (phase == CommandPhase.MEASURING || phase == CommandPhase.READY) {
             restStrokes++
             // the first strokes of a machine (their power is not known yet) and the first stroke after an order (still in the order) are not the normal level
-            if (stroke.rate != null && stroke.powerW != null && strokeNo > SESSION_SKIP && restStrokes > POST_SKIP) clean += stroke
-            if (clean.size >= MIN_BASELINE_STROKES && restStrokes >= requiredRest()) phase = CommandPhase.READY
+            if (stroke.rate != null && stroke.powerW != null && strokeNo > sessionSkip && restStrokes > POST_SKIP) clean += stroke
+            if (clean.size >= minBaseline && restStrokes >= requiredRest()) phase = CommandPhase.READY
         }
         return null
     }
 
-    private fun requiredRest(): Int = if (nextIndex == 1) FIRST_ORDER_AFTER_STROKES else series.restStrokes(nextIndex)
+    // a second game ("Nog een keer!") starts from the level of the game before: the machine is warm and the level is known, so it needs fewer strokes
+    private val sessionSkip = if (previous != null) 0 else SESSION_SKIP
+    private val minBaseline = if (previous != null) MIN_BASELINE_AGAIN else MIN_BASELINE_STROKES
+
+    private fun requiredRest(): Int = if (nextIndex == 1) (if (previous != null) FIRST_ORDER_AGAIN else FIRST_ORDER_AFTER_STROKES) else series.restStrokes(nextIndex)
 
     /** The stroke rate at the latest stroke: strokes per minute over the last [RATE_SPAN] intervals; null without that many strokes in a row. */
     private fun estimateRate(timeMs: Long): Double? {
@@ -190,10 +194,20 @@ class CommandEngine(private val series: CommandSeriesSource) {
 
     private fun baseline(): CommandBaseline? {
         val recent = clean.takeLast(BASELINE_STROKES)
-        if (recent.size < MIN_BASELINE_STROKES) return null
-        val rates = recent.mapNotNull { it.rate }
-        val powers = recent.mapNotNull { it.powerW }
-        if (rates.size < MIN_BASELINE_STROKES || powers.size < MIN_BASELINE_STROKES) return null
+        if (recent.size < minBaseline) return null
+        var rates = recent.mapNotNull { it.rate }
+        var powers = recent.mapNotNull { it.powerW }
+        if (rates.size < minBaseline || powers.size < minBaseline) return null
+        // few strokes of this game: the level of the game before counts with them, unless this rower is clearly somewhere else (somebody else on the machine)
+        val before = previous
+        if (before != null && recent.size < BASELINE_STROKES) {
+            val near = kotlin.math.abs(median(powers) - before.powerW) <= 0.3 * before.powerW
+            if (near) {
+                val fill = BASELINE_STROKES - recent.size
+                rates = rates + List(fill) { before.rate }
+                powers = powers + List(fill) { before.powerW }
+            }
+        }
         val mr = median(rates)
         val mp = median(powers)
         // the own spread: 1.48 times the median absolute deviation, as a share of the normal power for the power
@@ -309,12 +323,14 @@ class CommandEngine(private val series: CommandSeriesSource) {
         const val BASELINE_STROKES = 10
         const val MIN_BASELINE_STROKES = 5
         const val FIRST_ORDER_AFTER_STROKES = 8
+        const val FIRST_ORDER_AGAIN = 4
+        const val MIN_BASELINE_AGAIN = 3
         const val STOP_QUIET_MS = 3_000L
         const val NO_STROKES_MS = 8_000L
         const val SAFETY_NET_MS = 20_000L
 
         /** Three lives: a mistake (fooled, or an order with "Commando" not done) costs one; the game ends with the third. */
-        const val LIVES = 3
+        const val LIVES = 1
 
         /** The game ends here for whoever still has a life: they have made it. */
         const val MAX_ORDERS = 40
@@ -324,14 +340,14 @@ class CommandEngine(private val series: CommandSeriesSource) {
         const val POST_SKIP = 1
 
         /** Doing an order with "Commando" is right from this far: strokes per minute, and a share of the normal power ("Vol kracht" more). */
-        const val DO_RATE = 2.0
-        const val DO_POWER = 0.10
-        const val DO_FULL = 0.15
+        const val DO_RATE = 1.5
+        const val DO_POWER = 0.08
+        const val DO_FULL = 0.12
 
         /** Being fooled, by doing an order without "Commando", only from this far (two strokes in a row): clear, not a matter of noise. */
-        const val FOOL_RATE = 4.0
-        const val FOOL_POWER = 0.20
-        const val FOOL_FULL = 0.30
+        const val FOOL_RATE = 5.0
+        const val FOOL_POWER = 0.25
+        const val FOOL_FULL = 0.35
 
         /** "Houd vast" is right when nothing changes clearly: the mean rate within this many strokes per minute and the mean power within this share. */
         const val HOLD_RATE = 4.0
@@ -339,7 +355,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
 
         /** The bands are never narrower than this many times the own spread of the rower (the median absolute deviation of the normal strokes, scaled). */
         const val K_DO = 0.5
-        const val K_FOOL = 2.2
+        const val K_FOOL = 3.0
 
         /** Whether [stroke] meets what [order] asks against [base]: with the margins of doing it, or (for [fooled]) of being fooled by it. */
         fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline, fooled: Boolean = false, strokes: Int = 1): Boolean {
