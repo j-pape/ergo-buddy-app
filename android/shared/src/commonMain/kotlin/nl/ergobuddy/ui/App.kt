@@ -271,10 +271,11 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val groups = host.groups
             val games = groups?.games?.collectAsState()?.value.orEmpty()
             LaunchedEffect(groups) { groups?.askGames() }
-            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+            nl.ergobuddy.ui.components.BarPage {
                 nl.ergobuddy.ui.race.RacePage(
                     setup, bests, profile.ftpW, landscape, vm::utcOffsetMinutes, vm::setRaceSetup, onStart = vm::startRace, onBack = { vm.open(NavItem.WORKOUTS) },
-                    onGroup = if ("race" in games) vm::openGroup else null,
+                    onGroup = if (groups != null && host.raceEnabled) ({ vm.openGroupMake("race-${setup.course.id}", Screen.Race) }) else null,
+                    groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
                 )
             }
         }
@@ -309,8 +310,12 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val level by vm.bingoLevel.collectAsState()
             val sessionCount by vm.bingoSessions.collectAsState()
             val best = remember(level, sessionCount) { vm.bingoHistory(level).best }
-            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                nl.ergobuddy.ui.bingo.BingoPage(level, best, landscape, vm::setBingoLevel, onStart = vm::startBingo, onBack = { vm.open(NavItem.WORKOUTS) })
+            nl.ergobuddy.ui.components.BarPage {
+                nl.ergobuddy.ui.bingo.BingoPage(
+                    level, best, landscape, vm::setBingoLevel, onStart = vm::startBingo, onBack = { vm.open(NavItem.WORKOUTS) },
+                    onGroup = if (host.groups != null) ({ vm.openGroupMake("bingo-${level.id}", Screen.Bingo) }) else null,
+                    groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
+                )
             }
         }
         Screen.BingoPair -> nl.ergobuddy.ui.pairing.PairingScreen(
@@ -329,8 +334,12 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         }
         Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
             val history by vm.slingshotHistory.collectAsState()
-            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
-                nl.ergobuddy.ui.slingshot.SlingshotPage(history.best, landscape, onStart = vm::startSlingshot, onBack = { vm.open(NavItem.WORKOUTS) })
+            nl.ergobuddy.ui.components.BarPage {
+                nl.ergobuddy.ui.slingshot.SlingshotPage(
+                    history.best, landscape, onStart = vm::startSlingshot, onBack = { vm.open(NavItem.WORKOUTS) },
+                    onGroup = if (host.groups != null) ({ vm.openGroupMake("slingshot", Screen.Slingshot) }) else null,
+                    groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
+                )
             }
         }
         Screen.SlingshotPair -> nl.ergobuddy.ui.pairing.PairingScreen(
@@ -366,6 +375,15 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupBingoRoute(vm, host, controller, profile, s.run)
         }
+        is Screen.GroupMake -> {
+            val controller = host.groups
+            if (controller == null) LaunchedEffect(Unit) { vm.navigateTo(s.back) }
+            else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+                Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                    nl.ergobuddy.ui.group.GroupRoute(vm, host, controller, profile, landscape, nl.ergobuddy.ui.group.GroupEntry.Make(s.choiceId), s.back)
+                }
+            }
+        }
         Screen.Group -> {
             val controller = host.groups
             if (controller == null) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) }
@@ -399,7 +417,18 @@ private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         if (!(tab.item == NavItem.SETTINGS && tab.page == SettingsPage.ACCOUNT)) held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY)
     }
     androidx.compose.runtime.DisposableEffect(Unit) { onDispose { held?.values?.remove(nl.ergobuddy.ui.account.ACCOUNT_CODE_KEY) } }
-    NavShell(tab.item, vm::open) { landscape ->
+    // a workout page has its own bar at the bottom with the two start buttons: no menu bar under it
+    val onWorkoutPage = tab.item == NavItem.WORKOUTS && tab.detail != null
+    NavShell(tab.item, vm::open, showBar = !onWorkoutPage) { landscape ->
+        // the start bar of a workout page reaches over the padding of the page to the edges of the screen
+        val ins = nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()
+        val dir = androidx.compose.ui.unit.LayoutDirection.Ltr
+        val bleed = when {
+            !onWorkoutPage -> nl.ergobuddy.ui.components.BarBleed()
+            landscape -> nl.ergobuddy.ui.components.BarBleed(0.dp, 16.dp + ins.calculateRightPadding(dir), 16.dp + ins.calculateBottomPadding())
+            else -> nl.ergobuddy.ui.components.BarBleed(16.dp + ins.calculateLeftPadding(dir), 16.dp + ins.calculateRightPadding(dir), 14.dp + ins.calculateBottomPadding())
+        }
+        androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.components.LocalBarBleed provides bleed) {
         Box(Modifier.fillMaxSize().pagePadding(landscape)) {
             when (tab.item) {
                 NavItem.SETTINGS -> if (landscape) {
@@ -425,6 +454,7 @@ private fun Tabs(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 }
                 NavItem.SCHEMA -> PlanTabRoute(vm, plan, profile, landscape)
             }
+        }
         }
     }
 }

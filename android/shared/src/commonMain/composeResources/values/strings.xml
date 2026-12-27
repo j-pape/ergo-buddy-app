@@ -367,7 +367,6 @@
     <string name="dash_recent">RECENT</string>
     <string name="dash_all">Alles</string>
     <string name="dash_recent_empty">Nog geen workouts. Je eerste staat klaar op deze pagina.</string>
-    <string name="wk_lib_sub">Kies een training en start.</string>
     <string name="filter_all">Alles</string>
     <string name="cat_duur">Duur</string>
     <string name="cat_drempel">Drempel</string>
@@ -591,14 +590,11 @@
 
     <!-- Group workouts (samen roeien) -->
     <string name="grp_title">Samen roeien</string>
-    <string name="grp_entry">Roei dezelfde blokken op hetzelfde moment, ieder op je eigen niveau.</string>
-    <string name="grp_open">Samen roeien</string>
     <string name="grp_name">Je roepnaam</string>
     <string name="grp_name_note">Anderen zien alleen je roepnaam en hoe goed je in je doel blijft. Geen hartslag, gewicht of watt.</string>
     <string name="grp_join_title">Meedoen</string>
     <string name="grp_code">Code of link</string>
     <string name="grp_look">Zoek groep</string>
-    <string name="grp_make_title">Maak een groep</string>
     <string name="grp_make_account">Een groep maken kan met een gekoppeld account. Meedoen kan zonder.</string>
     <string name="grp_to_account">Account koppelen</string>
     <string name="grp_workout">Workout</string>
@@ -724,7 +720,7 @@
     <string name="grp_err_off">Samen roeien staat nog niet aan.</string>
     <string name="grp_code_letters">Code met letters?</string>
     <string name="grp_code_digits">Code met cijfers?</string>
-    <string name="grp_err_code">Deze code klopt niet. Een code heeft 8 cijfers.</string>
+    <string name="grp_err_code">Deze code klopt niet. Een code heeft 8 tekens.</string>
     <string name="grp_err_closed">Deze groep bestaat niet meer: de uitnodiging is verlopen of gesloten, of de code klopt niet.</string>
     <string name="grp_err_linked">De koppeling met je account werkt niet meer. Koppel opnieuw.</string>
     <string name="grp_err_forbidden">Je account mag geen groepen maken.</string>

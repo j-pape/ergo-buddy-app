@@ -2,8 +2,6 @@
 <resources>
     <!-- Bingo, solo. Texts of designs/bingo/definitief; lines marked (proposal) are not in the design. -->
     <string name="bingo_title">Bingo</string>
-    <string name="bingo_entry">Raak het doel</string>
-    <string name="bingo_open">Kies Bingo</string>
     <string name="bingo_sub">5 rondes, elke ronde een nieuw doel.</string>
     <string name="bingo_rules">5 rondes van 2 minuten. Elke ronde trekt de tombola een doel: een split en een slagtempo. Raak je beide precies, dan is het bingo. Meer op rij is meer punten.</string>
     <string name="bingo_level_caps">NIVEAU</string>
@@ -16,8 +14,7 @@
     <string name="bingo_level_now">Niveau %1$s</string>
     <string name="bingo_best_line">Je beste op dit niveau: %1$d punten</string>
     <string name="bingo_best_none">Nog geen eerdere keer op dit niveau.</string>
-    <string name="bingo_start">Start Bingo</string>
-    <string name="bingo_back">Workouts</string>
+    <string name="bingo_back">Games</string>
 
     <string name="bingo_asked">GEVRAAGD</string>
     <string name="bingo_you">JIJ</string>

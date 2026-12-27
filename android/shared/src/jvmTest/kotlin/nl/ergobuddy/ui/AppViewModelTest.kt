@@ -180,6 +180,28 @@ class AppViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun theWorkoutsTabRemembersItsSideAndStartGroupComesBackToWhereItWasPressed() {
+        val vm = newVm()
+        assertEquals(nl.ergobuddy.ui.app.WorkoutsSide.WORKOUTS, vm.workoutsSide.value)
+        vm.setWorkoutsSide(nl.ergobuddy.ui.app.WorkoutsSide.GAMES)
+        // a game page and back: the same side
+        vm.openRace()
+        assertEquals(Screen.Tab(NavItem.WORKOUTS), backTarget(vm.screen.value, true))
+        vm.open(NavItem.WORKOUTS)
+        assertEquals(nl.ergobuddy.ui.app.WorkoutsSide.GAMES, vm.workoutsSide.value)
+        // "Start groep" on a workout: the group page with that workout, and Back returns to its detail
+        val detail = Screen.Tab(NavItem.WORKOUTS, null, "duur-45")
+        vm.openGroupMake("duur-45", detail)
+        assertEquals(Screen.GroupMake("duur-45", detail), vm.screen.value)
+        assertEquals(detail, backTarget(vm.screen.value, false))
+        // and on a game page it returns to that page; "Code invullen" has no choice and returns to the Workouts tab
+        vm.openGroupMake("race-2000", Screen.Race)
+        assertEquals(Screen.Race, backTarget(vm.screen.value, false))
+        vm.openGroup()
+        assertEquals(Screen.Tab(NavItem.WORKOUTS), backTarget(vm.screen.value, false))
+    }
+
+    @Test
     fun navigation() {
         val vm = newVm()
         assertEquals(Screen.Tab(NavItem.DASHBOARD), vm.screen.value)
