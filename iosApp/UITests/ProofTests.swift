@@ -66,7 +66,7 @@ final class ProofTests: XCTestCase {
         // the welcome steps; the last one has "Naar het hoofdscherm"
         for _ in 0..<10 {
             fill(app)
-            let last = app.buttons["Klaar"].exists || app.buttons["Naar het hoofdscherm"].exists
+            let last = app.buttons["Naar het hoofdscherm"].exists
             guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
@@ -133,7 +133,7 @@ final class ProofTests: XCTestCase {
     private func welcome(_ app: XCUIApplication) {
         for _ in 0..<10 {
             fill(app)
-            let last = app.buttons["Klaar"].exists || app.buttons["Naar het hoofdscherm"].exists
+            let last = app.buttons["Naar het hoofdscherm"].exists
             guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
