@@ -271,4 +271,25 @@ class SlingshotEngineTest {
         assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(10) { 1000 }, demo = true)))
         assertFalse(SlingshotRecords.isPreviousAttempt(attempt(List(4) { 1000 })))
     }
+
+    @Test fun theGroupLayerGetsTheFiguresOfTheRoundAndTheFinalOnce() {
+        val calls = ArrayList<List<Any>>()
+        val e = SlingshotEngine(report = { round, points, streak, over -> calls += listOf(round, points, streak, over) })
+        e.start(go)
+        e.onSample(sample(go, 0, power = 100.0))
+        e.onSample(sample(go + 1000, 1, power = 100.0))
+        e.onSample(sample(go + 3000, 2, power = 200.0))
+        e.onSample(sample(go + 31_000, 3, power = 200.0)) // in the rest: not for the round
+        e.tick(go + 60_000)
+        assertEquals(listOf(0, 100, 0, false), calls.first())
+        assertEquals(listOf(0, 300, 0, true), calls.first { it[3] == true && it[0] == 0 })
+        assertEquals(1, calls.count { it[0] == 0 && it[3] == true })
+    }
+
+    @Test fun theScheduleIsTheOneOfTheGroupGame() {
+        assertEquals(10, SlingshotConfig.ROUNDS)
+        assertEquals(30_000L, SlingshotConfig.ROUND_MS)
+        assertEquals(20_000L, SlingshotConfig.REST_MS)
+        assertEquals(343, SlingshotConfig.metres(3436))
+    }
 }

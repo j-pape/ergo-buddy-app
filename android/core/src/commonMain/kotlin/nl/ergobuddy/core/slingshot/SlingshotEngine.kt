@@ -1,17 +1,18 @@
 package nl.ergobuddy.core.slingshot
 
+import nl.ergobuddy.core.group.Game
 import nl.ergobuddy.core.workout.WorkoutSample
 import kotlin.math.floor
 import kotlin.math.min
 
-/** The fixed rules of Slingshot (docs/games.md). */
+/** The rules of Slingshot (docs/games.md). The schedule is the one of the group game (`Game.Slingshot`), so solo and group never differ. */
 object SlingshotConfig {
-    const val ROUNDS = 10
-    const val ROUND_MS = 30_000L
-    const val REST_MS = 20_000L
+    val ROUNDS: Int get() = Game.Slingshot.rounds
+    val ROUND_MS: Long get() = Game.Slingshot.roundMs
+    val REST_MS: Long get() = Game.Slingshot.restMs
 
     /** Time from the start of one round to the start of the next. */
-    const val CYCLE_MS = ROUND_MS + REST_MS
+    val CYCLE_MS: Long get() = Game.Slingshot.periodMs
 
     /** A packet credits at most this many strokes: a bigger jump of the counter is a glitch, not rowing. */
     const val MAX_STROKES_PER_PACKET = 3
@@ -20,7 +21,7 @@ object SlingshotConfig {
     const val SILENCE_MS = 5_000L
 
     /** Metres from the total of a round or of the game: the tenths are cut off. */
-    fun metres(total: Int): Int = total / 10
+    fun metres(total: Int): Int = Game.Slingshot.metres(total)
 }
 
 enum class SlingshotPhase { WAITING, PULLING, REST, FINISHED }
@@ -80,7 +81,11 @@ data class SlingshotUpdate(val state: SlingshotState, val credits: List<StrokeCr
  * device, not by events: each packet credits d x power for the d strokes the counter went up (at most 3); over a gap (d > 1) the mean of the power before and
  * after is used. A stroke counts in the round in which it is reported. Pure: the app feeds it samples and the time.
  */
-class SlingshotEngine(private val ghost: SlingshotAttempt? = null) {
+class SlingshotEngine(
+    private val ghost: SlingshotAttempt? = null,
+    /** The group layer: `report(round (0-based), points, streak, over)`, called whenever the figures of a round change and once more when it is over. */
+    private val report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
+) {
     private var startMs: Long? = null
     private var stopped = false
 
@@ -148,6 +153,7 @@ class SlingshotEngine(private val ghost: SlingshotAttempt? = null) {
         // a silence at the end of the round counts as well
         if (roundEnd(current) - lastSampleInRound >= SlingshotConfig.SILENCE_MS) interrupted = true
         val score = RoundScore(current + 1, total, strokes, interrupted)
+        report?.invoke(current, total, 0, true)
         ended += score
         curves += curve.toList()
         current = -1
@@ -181,6 +187,7 @@ class SlingshotEngine(private val ghost: SlingshotAttempt? = null) {
                 total += d * each
                 strokes += d
                 lastStrokeW = each
+                report?.invoke(current, total, 0, false)
             }
         }
         if (power != null) lastPower = power
