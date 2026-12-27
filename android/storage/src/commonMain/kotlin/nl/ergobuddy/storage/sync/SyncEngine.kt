@@ -223,7 +223,7 @@ class SyncEngine(
             pushSchedules(run, force)
             pushDeletions(run, force)
             // a game named for the first time (or after an update): the sessions that went without it go again
-            gameMarker(run.games, device.appVersion)?.let { dao.requeueGameSessions(accountId, it) }
+            gameMarker(run.games, device.appVersion)?.let { dao.requeueGameSessions(accountId, it, "%\"type\":\"race\"%") }
             pushSessions(run, force)
             update { it.copy(failures = 0, notBefore = 0, lastSyncAt = clock(), lastError = null, upgradeBlockedVersion = null) }
             SyncResult.Done(run.sent, run.deleted, run.received, run.rejected)
@@ -545,7 +545,8 @@ class SyncEngine(
                 is ApiResult.Success -> {
                     dao.finish(run.accountId, item.kind, item.entityId, SyncState.PENDING_UPSERT, SyncState.SENT, null, null)
                     // remember that it went with its game, so that it is not sent again for the same announcement
-                    dao.setSentValue(run.accountId, item.kind, item.entityId, if (upload.game != null) gameMarker(run.games, device.appVersion) else null)
+                    dao.setSentValue(run.accountId, item.kind, item.entityId, // also for a race that has no result to send (stopped): it was looked at under this announcement, so it is not queued again and again
+                    if (stored.record.game?.type == "race") gameMarker(run.games, device.appVersion) else null)
                     run.sent++
                 }
                 is ApiResult.Failure ->

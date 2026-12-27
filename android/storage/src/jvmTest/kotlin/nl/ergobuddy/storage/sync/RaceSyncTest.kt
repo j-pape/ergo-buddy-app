@@ -150,4 +150,34 @@ class RaceSyncTest {
         sync()
         assertEquals("ONBEKEND", server.account().profile!!.sex)
     }
+
+    @Test fun aStoppedRaceASlingshotAndABingoAreSentOnceOverThreeSyncsNotEveryTime() = runTest {
+        link()
+        server.account().games = mapOf("race" to 1)
+        val stopped = saveRace(race(complete = false), startedAt = 1_798_000_001_000)
+        val slingshot = data.sessions.save(testRecord("Slingshot", 1_798_000_002_000).copy(workoutId = null, game = nl.ergobuddy.core.session.GameRecord("slingshot", 1, "{\"type\":\"slingshot\",\"v\":1}"))).let { db.sessions().get(it)!!.uuid }
+        val bingo = data.sessions.save(testRecord("Bingo", 1_798_000_003_000).copy(workoutId = null, game = nl.ergobuddy.core.session.GameRecord("bingo", 1, "{\"type\":\"bingo\",\"v\":1}"))).let { db.sessions().get(it)!!.uuid }
+        assertEquals(3, sync().sent, "each goes once")
+        assertEquals(0, sync().sent)
+        assertEquals(0, sync().sent)
+        assertNull(server.account().sessions[stopped]!!.game)
+        assertNull(server.account().sessions[slingshot]!!.game)
+        assertNull(server.account().sessions[bingo]!!.game)
+    }
+
+    @Test fun aRaceGoesAgainAfterTheFirstAnnouncementAndAfterAnUpdateOnce() = runTest {
+        link()
+        val race = saveRace(race(), startedAt = 1_798_000_001_000)
+        saveRace(race(complete = false), startedAt = 1_798_000_002_000)
+        assertEquals(2, sync().sent, "sent before the game was announced")
+        server.account().games = mapOf("race" to 1)
+        // both go once under the announcement: the finished race with its game, the stopped one (no result) without
+        assertEquals(2, sync().sent, "both once under the announcement")
+        assertNotNull(server.account().sessions[race]!!.game)
+        assertEquals(0, sync().sent)
+        appVersion = "0.6.1"
+        assertEquals(2, sync().sent, "once after an update")
+        assertEquals(0, sync().sent)
+        assertEquals(0, sync().sent)
+    }
 }

@@ -250,13 +250,16 @@ interface SyncDao {
     )
     suspend fun queueSessions(accountId: String)
 
-    /** Sessions with a game that went out without it (or with an older marker) are queued again; a PUT replaces the session. */
+    /**
+     * Sessions of the game the server names that went out before it was named (or under an older marker) are queued again; a PUT replaces the session.
+     * Only that type: other games are not the server's to know, and are never queued for this.
+     */
     @Query(
         "UPDATE sync_items SET state = 'PENDING_UPSERT', attempts = 0, nextAttemptAt = 0 " +
             "WHERE accountId = :accountId AND kind = 'SESSION' AND state = 'SENT' AND (sentValue IS NULL OR sentValue != :marker) " +
-            "AND entityId IN (SELECT uuid FROM sessions WHERE game IS NOT NULL AND demo = 0)",
+            "AND entityId IN (SELECT uuid FROM sessions WHERE game LIKE :typePattern AND demo = 0)",
     )
-    suspend fun requeueGameSessions(accountId: String, marker: String): Int
+    suspend fun requeueGameSessions(accountId: String, marker: String, typePattern: String): Int
 
     @Query("UPDATE sync_items SET sentValue = :value WHERE accountId = :accountId AND kind = :kind AND entityId = :entityId")
     suspend fun setSentValue(accountId: String, kind: String, entityId: String, value: String?)
