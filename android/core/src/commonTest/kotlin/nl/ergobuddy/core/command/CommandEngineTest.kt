@@ -132,7 +132,8 @@ class CommandEngineTest {
             return row.stroke(powerW = second)!!.outcome
         }
         assertEquals(CommandOutcome.FOLLOWED, run(first = 150.0, second = 200.0), "the earlier stroke does not matter")
-        assertEquals(CommandOutcome.MISSED, run(first = 200.0, second = 150.0), "the last one decides")
+        assertEquals(CommandOutcome.FOLLOWED, run(first = 200.0, second = 150.0), "a good first stroke makes a good mean, which is enough too")
+        assertEquals(CommandOutcome.MISSED, run(first = 150.0, second = 150.0))
         assertEquals(CommandOutcome.FOLLOWED, run(first = 200.0, second = 200.0))
     }
 
@@ -241,9 +242,12 @@ class CommandEngineTest {
         assertEquals(CommandEngine.DO_POWER, steady.doPower)
         assertEquals(CommandEngine.FOOL_POWER, steady.foolPower)
         val wild = CommandBands(CommandBaseline(24.0, 150.0, rateSpread = 3.0, powerSpread = 0.25))
-        assertEquals(0.25 * CommandEngine.K_FOOL, wild.foolPower, 1e-9)
-        assertEquals(3.0 * CommandEngine.K_FOOL, wild.foolRate, 1e-9)
+        val f = kotlin.math.sqrt(1.0 + 1.0 / CommandEngine.BASELINE_STROKES) // one stroke, and the error of the normal level
+        assertEquals(0.25 * CommandEngine.K_FOOL * f, wild.foolPower, 1e-9)
+        assertEquals(3.0 * CommandEngine.K_FOOL * f, wild.foolRate, 1e-9)
         assertTrue(wild.holdPower >= 0.25 * CommandEngine.K_FOOL)
+        // a mean of four strokes spreads half as much: narrower, but still never below the fixed band
+        assertTrue(CommandBands(CommandBaseline(24.0, 150.0, powerSpread = 0.25), strokes = 4).foolPower >= CommandEngine.FOOL_POWER)
     }
 
     @Test fun threeMistakesEndTheGameAndAGoodOrderBetweenDoesNotGiveALifeBack() {
