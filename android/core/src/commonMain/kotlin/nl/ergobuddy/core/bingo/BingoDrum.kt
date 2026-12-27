@@ -56,7 +56,7 @@ class BingoDrum(val seed: Long) {
         }
         for (i in 0 until n) { r[i] = 10 + rnd() * 3; z[i] = rnd(); vx[i] = (rnd() - .5) * 60; vy[i] = (rnd() - .5) * 60 }
         target = (rnd() * n).toInt().coerceIn(0, n - 1)
-        r[target] = 12.0; z[target] = 1.0
+        // the drawn ball is like every other ball: same size range, same depth, same collisions; only when it has left the drum does it get emphasis
         repeat((RUN_IN_S * STEP_HZ).toInt()) { step() }
         time = 0.0
     }
@@ -88,7 +88,6 @@ class BingoDrum(val seed: Long) {
         }
         for (i in 0 until n) for (j in i + 1 until n) {
             if (out && (i == target || j == target)) continue
-            if (time >= STEER_FROM_S && (i == target || j == target)) continue
             collide(i, j)
         }
         time += dt
@@ -103,13 +102,13 @@ class BingoDrum(val seed: Long) {
     }
 
     private fun steer(i: Int, dt: Double) {
-        val k = min(1.0, (time - STEER_FROM_S) / .4) * 3600.0
+        val k = min(1.0, (time - STEER_FROM_S) / .8) * STEER_G
         var dx = GATE_X - x[i]; var dy = GATE_Y - y[i]
         val d = max(1.0, sqrt(dx * dx + dy * dy))
         dx /= d; dy /= d
         vx[i] += dx * k * dt; vy[i] += dy * k * dt
         // damping, so that it does not swing past the gate
-        vx[i] *= 1 - 3.0 * dt; vy[i] *= 1 - 3.0 * dt
+        vx[i] *= 1 - 1.5 * dt; vy[i] *= 1 - 1.5 * dt
     }
 
     private fun wall(i: Int, w: Double) {
@@ -176,9 +175,12 @@ class BingoDrum(val seed: Long) {
         const val OMEGA = 1.7
         const val V_MAX = 850.0
         const val RUN_IN_S = 0.5
-        const val STEER_FROM_S = 2.6
+        const val STEER_FROM_S = 2.2
         const val FORCE_EXIT_S = 4.9
-        const val GATE_R = 26.0
+        const val GATE_R = 44.0
+
+        /** How hard the drawn ball is pushed to the gate: it keeps colliding with the others, so it has to be strong enough to work its way there. */
+        const val STEER_G = 6000.0
         const val FRONT = 0.45
 
         /** The gate in the wall at the bottom of the drum (100 degrees, y down). */

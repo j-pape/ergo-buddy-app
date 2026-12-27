@@ -102,7 +102,7 @@ class BingoScreenshotTest : ViewModelTestBase() {
         repeat(3) { stroke(e, go + 20_000L + it * 2000, t.splitSec, t.spm) }
         val restStart = go + 120_000
         e.tick(restStart)
-        for ((name, sec) in listOf("rust-stand" to 3.0, "tombola-split" to 10.0, "tombola-split-landt" to 13.0, "tombola-slagen" to 16.5, "nieuw-doel" to 23.0, "nieuw-doel-laatste" to 28.0)) {
+        for ((name, sec) in listOf("rust-stand" to 3.0, "tombola-split-begin" to 8.4, "tombola-split-midden" to 10.2, "tombola-split-eind" to 12.9, "tombola-slagen-begin" to 14.4, "tombola-slagen-midden" to 16.2, "tombola-slagen-eind" to 18.9, "nieuw-doel" to 23.0, "nieuw-doel-laatste" to 28.0)) {
             val at = restStart + (sec * 1000).toLong()
             e.tick(at)
             val u = ui(e, at)

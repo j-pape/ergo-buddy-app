@@ -531,6 +531,9 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStandin
         standing?.Show(compact = true, st.round, ui.lastRoundPoints, s)
         // the two boxes: bottom left, or under the drum when the standing has the left side
         val boxes = if (standing == null) SOLO_BOXES else GROUP_BOXES
+        // the drums are made here: a box shows its value only when the ball has really reached it, never before the drawn ball has left the drum
+        val drumSplit = remember(next) { BingoDrum(drumSeed(next, true)) }
+        val drumRate = remember(next) { BingoDrum(drumSeed(next, false)) }
         for (i in 0..1) {
             val split = i == 0
             Box(
@@ -538,12 +541,12 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStandin
                     .border((2 * s).dp, Color(0xFFDDD0B4), RoundedCornerShape((14 * s).dp)),
             ) {
                 GameText(stringResource(if (split) Res.string.bingo_split_box else Res.string.bingo_rate_box), 12f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding((8 * s).dp))
-                val shown = if (split) !first || local >= DRAW_LAND_S else !first && local >= DRAW_LAND_S
+                val shown = if (split) !first || drumSplit.landedAt(local) else !first && drumRate.landedAt(local)
                 if (shown) GameText(if (split) splitText(next.splitSec) else next.spm.toString(), boxes.digits, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding(horizontal = (8 * s).dp, vertical = (4 * s).dp))
             }
         }
         // over the boxes: the drawn ball is seen on its way into its box
-        TombolaView(next, ui.level, first, local, frame, s, splitFilled = !first, boxes = boxes)
+        TombolaView(next, ui.level, first, if (first) drumSplit else drumRate, local, frame, s, boxes = boxes)
         return
     }
     // the new target, large; the last seconds are the time to find the pace
@@ -554,7 +557,13 @@ private fun Rest(ui: BingoUi, s: Float, now: () -> Long?, standing: GroupStandin
     At(0f, 246f, s) { Box(Modifier.width((700 * s).dp), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.bingo_exact_is_bingo), 15f, s, color = Mute) } }
 }
 
-private const val DRAW_LAND_S = 4.3
+/** The ball takes this long from the gate into its box. */
+private const val LAND_TWEEN_S = 0.9
+
+private fun drumSeed(target: BingoTarget, split: Boolean): Long = (target.splitSec * 1000L + target.spm) * 2 + if (split) 0 else 1
+
+/** True when the drawn ball has left the drum and has reached its box at [local] seconds into the draw. */
+private fun BingoDrum.landedAt(local: Double): Boolean = exitedAtS?.let { local >= it + LAND_TWEEN_S } == true
 
 /** How long the burst and the stamp of a bingo stay, and the note of a broken row. */
 private const val BURST_MS = 1800L
@@ -574,9 +583,8 @@ private fun Ring(seconds: Int, total: Int, s: Float) {
 
 /** The drum with the balls and the drawn ball rolling out of it into the box. One simulation per draw, moved to the time of the screen each frame. */
 @Composable
-private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.BingoLevel, split: Boolean, local: Double, frame: Long, s: Float, splitFilled: Boolean, boxes: DrawBoxes) {
-    val seed = remember(target, split) { (target.splitSec * 1000L + target.spm) * 2 + if (split) 0 else 1 }
-    val drum = remember(seed) { BingoDrum(seed) }
+private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.BingoLevel, split: Boolean, drum: BingoDrum, local: Double, frame: Long, s: Float, boxes: DrawBoxes) {
+    val seed = remember(target, split) { drumSeed(target, split) }
     val measurer = rememberTextMeasurer()
     val font = nl.ergobuddy.ui.theme.LocalFont.current
     val cache = remember(measurer, font, split) { HashMap<Int, TextLayoutResult>() }
@@ -595,41 +603,39 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
             drawLine(ink, Offset(cx + kotlin.math.cos(a).toFloat() * (BingoDrum.R - BingoDrum.PADDLE).toFloat() * u, cy + kotlin.math.sin(a).toFloat() * (BingoDrum.R - BingoDrum.PADDLE).toFloat() * u), Offset(cx + kotlin.math.cos(a).toFloat() * BingoDrum.R.toFloat() * u, cy + kotlin.math.sin(a).toFloat() * BingoDrum.R.toFloat() * u), strokeWidth = 5 * u)
         }
         val exited = drum.exitedAtS
-        // back balls first, then the front ones, then the drawn ball
+        // every ball of the drum is drawn the same way, the drawn one included: back balls first, then the front ones; no border, no emphasis, no number
+        // on a back ball. Only the ball that has left the drum is bigger and gets its border.
+        val base = if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF)
         for (pass in 0..1) for (i in 0 until drum.n) {
-            if (i == drum.target) continue
+            if (i == drum.target && exited != null) continue
             val front = drum.z[i] > BingoDrum.FRONT
             if ((pass == 1) != front) continue
             val bx = cx + drum.x[i].toFloat() * u; val by = cy + drum.y[i].toFloat() * u
-            val base = if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF)
             drawCircle(if (front) base else base.copy(alpha = .45f), (drum.r[i] * (if (front) 1.0 else .8)).toFloat() * u, Offset(bx, by))
             if (front) {
-                val h = (((i + 1) * 2654435761L + seed * 40503L) ushr 7).toInt() and 0x7fffffff
-                val v = values[h % values.size].let { if (it == value) values[(h + 1) % values.size] else it }
+                val v = if (i == drum.target) value else values[((((i + 1) * 2654435761L + seed * 40503L) ushr 7).toInt() and 0x7fffffff) % values.size]
                 val lay = cache.getOrPut(v) { measurer.measure(if (split) splitText(v) else v.toString(), TextStyle(fontFamily = font, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = ink)) }
                 drawText(textLayoutResult = lay, topLeft = Offset(bx - lay.size.width / 2f, by - lay.size.height / 2f))
             }
         }
         val t = drum.target
-        val fromX: Float; val fromY: Float; val rad: Float
-        if (exited == null) {
-            fromX = cx + drum.x[t].toFloat() * u; fromY = cy + drum.y[t].toFloat() * u; rad = 14 * u
-        } else {
-            // out of the gate and into its box, in 0.9 s, growing
-            val k = ((local - exited) / 0.9).coerceIn(0.0, 1.0).toFloat()
-            val e = k * k * (3 - 2 * k)
-            val sx = cx + drum.exitX.toFloat() * u; val sy = cy + drum.exitY.toFloat() * u
-            val box = if (split) 0 else 1
-            val tx = (boxes.x[box] + boxes.width / 2) * u; val ty = (boxes.y + boxes.height / 2) * u
-            fromX = sx + (tx - sx) * e; fromY = sy + (ty - sy) * e + kotlin.math.sin(k * 3.1416f) * -18f * u
-            rad = (14 + 20 * e) * u
-            if (k >= 1f) return@Canvas
-        }
-        drawCircle(if (split) Color(0xFFFFC84A) else Color(0xFF7DB8FF), rad, Offset(fromX, fromY))
-        drawCircle(ink, rad, Offset(fromX, fromY), style = Stroke(2 * u))
-        val lay = cache.getOrPut(1000 + value) { measurer.measure(if (split) splitText(value) else value.toString(), TextStyle(fontFamily = font, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ink)) }
-        // the number grows with its ball: this is what everybody looks at
-        scale(rad / (14 * u), Offset(fromX, fromY)) { drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f)) }
+        if (exited == null) return@Canvas
+        // out of the gate and into its box, in 0.9 s, growing, from the look it had in the drum: only now it gets the border and the large number
+        val k = ((local - exited) / LAND_TWEEN_S).coerceIn(0.0, 1.0).toFloat()
+        val e = k * k * (3 - 2 * k)
+        val sx = cx + drum.exitX.toFloat() * u; val sy = cy + drum.exitY.toFloat() * u
+        val box = if (split) 0 else 1
+        val tx = (boxes.x[box] + boxes.width / 2) * u; val ty = (boxes.y + boxes.height / 2) * u
+        val fromX = sx + (tx - sx) * e; val fromY = sy + (ty - sy) * e + kotlin.math.sin(k * 3.1416f) * -18f * u
+        val front = drum.z[t] > BingoDrum.FRONT
+        val own = (drum.r[t] * (if (front) 1.0 else .8)).toFloat()
+        val rad = (own + (34f - own) * e) * u
+        if (k >= 1f) return@Canvas
+        drawCircle(base.copy(alpha = if (front) 1f else .45f + .55f * e), rad, Offset(fromX, fromY))
+        drawCircle(ink.copy(alpha = e), rad, Offset(fromX, fromY), style = Stroke(2 * u))
+        // the number of the ball as it was in the drum (the same text style), growing with the ball; a back ball only shows it while it comes out
+        val lay = cache.getOrPut(value) { measurer.measure(if (split) splitText(value) else value.toString(), TextStyle(fontFamily = font, fontSize = 9.sp, fontWeight = FontWeight.Bold, color = ink)) }
+        scale(rad / (own * u), Offset(fromX, fromY)) { drawText(textLayoutResult = lay, topLeft = Offset(fromX - lay.size.width / 2f, fromY - lay.size.height / 2f), alpha = if (front) 1f else e) }
     }
 }
 

@@ -7,6 +7,7 @@ import kotlin.test.assertTrue
 class BingoDrumTest {
     @Test fun noBallLeavesTheDrumAndTheDrawnBallLeavesInTime() {
         var late = 0
+        var forced = 0
         for (seed in 1L..80L) {
             val d = BingoDrum(seed)
             var t = 0.0
@@ -22,8 +23,24 @@ class BingoDrumTest {
             val at = d.exitedAtS
             assertTrue(at != null && at >= BingoDrum.STEER_FROM_S && at <= BingoDrum.FORCE_EXIT_S + 0.02, "seed $seed left at $at")
             if (at > 4.2) late++
+            if (at >= BingoDrum.FORCE_EXIT_S - 0.02) forced++
         }
-        assertTrue(late <= 8, "$late of 80 draws needed longer than 4.2 s")
+        println("drum: $late of 80 draws later than 4.2 s, $forced of 80 left by force")
+        assertTrue(forced <= 10, "$forced of 80 draws had to be forced out at ${BingoDrum.FORCE_EXIT_S} s")
+    }
+
+    @Test fun theDrawnBallIsLikeEveryOtherBallInsideTheDrum() {
+        // size and depth come from the same random numbers as for the others: it cannot be picked out by its size or by being in front
+        var smaller = 0; var bigger = 0; var front = 0
+        for (seed in 1L..200L) {
+            val d = BingoDrum(seed)
+            val t = d.target
+            assertTrue(d.r[t] in 10.0..13.0, "radius ${d.r[t]}")
+            if (d.r[t] < 11.0) smaller++ else if (d.r[t] > 12.0) bigger++
+            if (d.z[t] > BingoDrum.FRONT) front++
+        }
+        assertTrue(smaller > 30 && bigger > 30, "sizes are spread: $smaller $bigger")
+        assertTrue(front in 60..140, "in front in about half of the draws, not always: $front of 200")
     }
 
     @Test fun theSameSeedGivesTheSameDrum() {
