@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Race: the card under Workouts. Texts of the approved designs (designs/race/schermen); the ones marked (proposal) are new. -->
+    <string name="games_title">Games</string>
     <string name="race_title">Race</string>
     <string name="race_entry">Roei zo snel mogelijk een afstand. Alleen tegen je eigen beste tijd, of met een groep.</string>
     <string name="race_open">Kies een race</string>

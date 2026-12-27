@@ -114,23 +114,26 @@ fun WorkoutsScreen(
     val columns = if (landscape) (maxWidth / 220.dp).toInt().coerceIn(1, 3) else 1
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") { PageHeader(stringResource(Res.string.nav_workouts), stringResource(Res.string.wk_lib_sub), landscape) }
-        if (extras.onGroup != null || extras.onRace != null) {
-            item(key = "entries") {
-                // Samen roeien and Race stand next to each other, or alone when only one is built in
-                Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    extras.onGroup?.let { open ->
-                        Card(Modifier.weight(1f).fillMaxHeight(), radius = 22.dp) {
-                            Txt(stringResource(Res.string.grp_title), 17, weight = FontWeight.Bold)
-                            Muted(stringResource(Res.string.grp_entry), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 13)
-                            Spacer1()
-                            PillButton(stringResource(Res.string.grp_open), open, style = ButtonStyle.DARK)
-                        }
-                    }
+        extras.onGroup?.let { open ->
+            item(key = "group") {
+                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
+                    Txt(stringResource(Res.string.grp_title), 17, weight = FontWeight.Bold)
+                    Muted(stringResource(Res.string.grp_entry), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 13)
+                    PillButton(stringResource(Res.string.grp_open), open, style = ButtonStyle.DARK)
+                }
+            }
+        }
+        // one compact block with a line per game, below Samen roeien; no menu item
+        if (extras.onRace != null) {
+            item(key = "games") {
+                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
+                    Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
                     extras.onRace?.let { open ->
-                        Card(Modifier.weight(1f).fillMaxHeight(), radius = 22.dp) {
-                            Txt(stringResource(Res.string.race_title), 17, weight = FontWeight.Bold)
-                            Muted(stringResource(Res.string.race_entry), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 13)
-                            Spacer1()
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.race_entry), size = 12)
+                            }
                             PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
                         }
                     }
