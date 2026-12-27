@@ -18,7 +18,7 @@ class CommandSimulationTest {
     private class Behaviour(var rate: Double, var power: Double)
 
     /** One game of one rower; returns (calls judged, calls wrongly judged out, outcomes that were not the right ones). */
-    private fun play(machine: Machine, seed: Long, baseRate: Double, basePower: Double, maxCalls: Int = 40): Pair<Int, Int> {
+    private fun play(machine: Machine, seed: Long, baseRate: Double, basePower: Double, maxCalls: Int = 40, log: MutableMap<String, IntArray>? = null): Pair<Int, Int> {
         val rnd = Random(seed)
         val engine = CommandEngine(CommandSeries(seed))
         fun gauss(): Double = (0 until 12).sumOf { rnd.nextDouble() } - 6.0
@@ -87,6 +87,8 @@ class CommandSimulationTest {
             }
             if (judgment != null) {
                 calls++
+                val key = "${judgment.call.order}${if (judgment.call.withCommand) " (commando)" else " (no commando)"}"
+                log?.getOrPut(key) { IntArray(2) }?.let { it[0]++; if (judgment.out) it[1]++ }
                 if (judgment.out) { wrong++; break }
                 // back to normal after a verdict
                 now.rate = baseRate; now.power = basePower; stopUntil = 0L
@@ -97,23 +99,27 @@ class CommandSimulationTest {
         return calls to wrong
     }
 
-    private fun rate(machine: Machine, baseRate: Double, basePower: Double, games: Int = 300): Pair<Double, Int> {
+    private fun rate(machine: Machine, baseRate: Double, basePower: Double, log: MutableMap<String, IntArray>, games: Int = 300): Pair<Double, Int> {
         var calls = 0
         var wrong = 0
-        for (s in 1..games) { val (c, w) = play(machine, s.toLong(), baseRate, basePower); calls += c; wrong += w }
+        for (s in 1..games) { val (c, w) = play(machine, s.toLong(), baseRate, basePower, log = log); calls += c; wrong += w }
         return wrong / calls.toDouble() to calls
     }
 
     @Test fun aRowerWhoDoesItRightIsNotWronglyPutOut() {
         val lines = ArrayList<String>()
         val limits = mapOf(Machine.PM5 to 0.02, Machine.WATERROWER to 0.06)
+        val failures = ArrayList<String>()
         for (machine in Machine.entries) for ((rateS, power) in listOf(24.0 to 150.0, 18.0 to 110.0, 28.0 to 230.0)) {
-            val (r, calls) = rate(machine, rateS, power)
+            val log = HashMap<String, IntArray>()
+            val (r, calls) = rate(machine, rateS, power, log)
             lines += "$machine at $rateS spm, $power W: ${"%.1f".format(r * 100)} % of $calls calls wrongly out"
-            assertTrue(r <= limits.getValue(machine), lines.last())
+            for ((k, v) in log.toSortedMap()) lines += "    $k: ${v[1]} of ${v[0]} wrongly out"
+            if (r > limits.getValue(machine)) failures += lines.first { it.startsWith("$machine at $rateS") }
         }
         File("build").mkdirs()
         File("build/command-simulation.txt").writeText(lines.joinToString("\n") + "\n")
         println(lines.joinToString("\n"))
+        assertTrue(failures.isEmpty(), failures.joinToString("; "))
     }
 }

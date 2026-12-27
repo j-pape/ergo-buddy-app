@@ -128,6 +128,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
         // the counter jumped by more than one: a stroke was missed (a packet got lost), so what follows has no clean interval for a while
         broken = RATE_SPAN + 1
         lastStrokeMs = timeMs
+        rate = null
     }
 
     private fun onStroke(timeMs: Long, powerW: Double?): CommandJudgment? {
