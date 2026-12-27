@@ -59,12 +59,12 @@ fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, gr
             else SlingshotResultScreen(result, onSave = save, onDiscard = vm::discard)
         }
     } else {
-        Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
+        Box(Modifier.fillMaxSize()) {
             SlingshotScreen(
                 ui, vm.visual, now = vm::sourceNow, startMs = vm::startMs, onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo,
-                onRetry = vm::retrySearch, groupPlace = group?.place,
+                onRetry = vm::retrySearch, groupPlace = group?.place, insets = appInsets().safeDrawing.asPaddingValues(),
             )
-            group?.overlay?.invoke()
+            Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) { group?.overlay?.invoke() }
         }
     }
 }

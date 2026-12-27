@@ -183,7 +183,7 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
         if (fl != null) fl.camera(t, cam) else { cam.z = SlingshotModel.Z0; cam.cx = (SlingshotModel.SCR_CX - SlingshotModel.FORK_SX0) / SlingshotModel.Z0; cam.gy = SlingshotModel.GYS0; cam.k = 1.0; cam.rs = 22.0 }
         val z = cam.z; val k = cam.k; val sc = (z / SlingshotModel.Z0).toFloat()
         // the sky fills the whole area; the scene of 822 x 369 design units sits in the middle of it
-        drawRect(Brush.verticalGradient(listOf(Color(0xFFCFE6FF), Color(0xFFEAF3FF), Color(0xFFFFF1DE)), oy, oy + 369f * u))
+        drawRect(Brush.verticalGradient(listOf(Color(0xFFCFE6FF), Color(0xFFEAF3FF), Color(0xFFFFF1DE)), oy, oy + 369f * u), Offset(-3000f, -3000f), Size(size.width + 6000f, size.height + 6000f))
         translate(ox, oy) {
         scale(u, u, Offset.Zero) {
             val gy = cam.gy.toFloat()

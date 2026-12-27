@@ -84,6 +84,8 @@ fun SlingshotScreen(
     modifier: Modifier = Modifier,
     /** In a group: the place of the shot, shown at the landing instead of the own running total. */
     groupPlace: String? = null,
+    /** The safe area of the device: the sky and the ground run to the edges of the screen, the texts and tiles stay inside this. */
+    insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val reduced = !LocalAnimationsEnabled.current
     visual.reduced = reduced
@@ -101,14 +103,20 @@ fun SlingshotScreen(
         val font = nl.ergobuddy.ui.theme.LocalFont.current
         val painter = remember(measurer, font) { SlingshotPainter(measurer, font) }
         BoxWithConstraints(modifier.fillMaxSize()) {
-            val s = min(maxWidth.value / 822f, maxHeight.value / 369f)
+            val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
+            val left = insets.calculateLeftPadding(ld); val right = insets.calculateRightPadding(ld)
+            val top = insets.calculateTopPadding(); val bottom = insets.calculateBottomPadding()
+            val s = min((maxWidth - left - right).value / 822f, (maxHeight - top - bottom).value / 369f)
             Canvas(Modifier.fillMaxSize()) {
                 frameNs.let { }
                 val nowMs = now() ?: 0L
                 fill(frame, ui, visual, nowMs, startMs() ?: Long.MAX_VALUE / 2, reduced)
-                with(painter) { paint(frame) }
+                // the scene is fitted to the safe area, the sky and the ground go on to the edges of the screen
+                androidx.compose.ui.graphics.drawscope.inset(left.toPx(), top.toPx(), right.toPx(), bottom.toPx()) { with(painter) { paint(frame) } }
             }
-            Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
+            Box(Modifier.fillMaxSize().padding(insets)) {
+                Box(Modifier.size((822 * s).dp, (369 * s).dp).align(Alignment.Center)) { Hud(ui, visual, now, s, onStop, onUseDemo, onRetry, groupPlace) }
+            }
         }
     }
 }

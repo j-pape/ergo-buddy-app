@@ -77,10 +77,10 @@ fun RaceRoute(
             }
         }
     } else {
-        Box(Modifier.fillMaxSize().padding(appInsets().safeDrawing.asPaddingValues())) {
+        Box(Modifier.fillMaxSize()) {
             RaceScreen(
                 ui, group?.lanes?.invoke(ui) ?: soloLanes(ui), onToggleVoice = vm::toggleVoice, onStop = { vm.stop(); group?.onStop?.invoke() },
-                onUseDemo = vm::useDemo, onRetry = vm::retrySearch, group = group?.line,
+                onUseDemo = vm::useDemo, onRetry = vm::retrySearch, group = group?.line, insets = appInsets().safeDrawing.asPaddingValues(),
             )
         }
     }

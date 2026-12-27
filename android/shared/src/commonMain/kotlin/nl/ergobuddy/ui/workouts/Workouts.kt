@@ -128,6 +128,15 @@ fun WorkoutsScreen(
             item(key = "games") {
                 Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                     Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
+                    extras.onRace?.let { open ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.race_entry), size = 12)
+                            }
+                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
+                        }
+                    }
                     extras.onSlingshot?.let { open ->
                         Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             Column(Modifier.weight(1f)) {
@@ -144,15 +153,6 @@ fun WorkoutsScreen(
                                 Muted(stringResource(Res.string.bingo_entry), size = 12)
                             }
                             PillButton(stringResource(Res.string.bingo_open), open, style = ButtonStyle.DARK)
-                        }
-                    }
-                    extras.onRace?.let { open ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
-                                Muted(stringResource(Res.string.race_entry), size = 12)
-                            }
-                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
                         }
                     }
                 }

@@ -60,6 +60,9 @@ import kotlin.math.min
 import kotlin.math.sqrt
 
 private val Paper = Color(0xFFFFF0DC)
+
+/** The paper colour of the Bingo screens: the route paints it to the edges of the screen, behind the safe area. */
+internal val BingoPaper = Paper
 private val Mute = Color(0xFF5F5A7E)
 private val Good = Color(0xFF0E7C45)
 private val Warn = Color(0xFFB4561C)

@@ -118,12 +118,17 @@ fun RaceScreen(
     onUseDemo: () -> Unit = {},
     onRetry: () -> Unit = {},
     group: GroupRaceLine? = null,
+    /** The safe area of the device: the background runs to the edges of the screen, the texts and tiles stay inside this. */
+    insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
 ) {
     val mood = mood(ui)
     BoxWithConstraints(modifier.fillMaxSize().background(Palette.bg)) {
-        val s = minOf(maxWidth.value / 822f, maxHeight.value / 369f).coerceIn(0.55f, 1.8f)
+        val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
+        val inW = maxWidth - insets.calculateLeftPadding(ld) - insets.calculateRightPadding(ld)
+        val inH = maxHeight - insets.calculateTopPadding() - insets.calculateBottomPadding()
+        val s = minOf(inW.value / 822f, inH.value / 369f).coerceIn(0.55f, 1.8f)
         val bg = when (mood) { Mood.SPRINT -> Sprint; Mood.EASY -> EasyBg; Mood.FINISH -> FinishBg; Mood.PLAIN -> Palette.bg }
-        Box(Modifier.fillMaxSize().background(bg).padding(horizontal = (14 * s).dp, vertical = (10 * s).dp)) {
+        Box(Modifier.fillMaxSize().background(bg).padding(insets).padding(horizontal = (14 * s).dp, vertical = (10 * s).dp)) {
             Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy((12 * s).dp)) {
                 Column(Modifier.weight(0.69f).fillMaxHeight()) {
                     Header(ui, mood, s, group)
