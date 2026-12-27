@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.platform.LocalDensity
@@ -90,7 +91,7 @@ fun DiveScene(input: SceneInput) {
             val sinceUpdate = ((el - run.updatedMs).coerceIn(0L, 120L)) / 1000f
             val depth = (run.depth + run.depthRate * sinceUpdate).coerceIn(DiveRun.MIN_DEPTH, DiveRun.MAX_DEPTH)
             val originX = ox.toPx(); val originY = oy.toPx()
-            drawScene(this, run, course.route, input, pool, u, originX, originY, dist, depth, el, cave)
+            clipRect(right = originX + 590f * u) { drawScene(this, run, course.route, input, pool, u, originX, originY, dist, depth, el, cave) }
         }
         // the score and the messages, on top
         Box(Modifier.offset(ox + (62 * s).dp, oy + (30 * s).dp)) {
