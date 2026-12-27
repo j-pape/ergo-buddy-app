@@ -2,6 +2,7 @@ package nl.ergobuddy.core.group
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 class BingoRangesTest {
     @Test fun theRangesOfTheLevelsAreWhatTheStartPageShows() {
@@ -15,7 +16,7 @@ class BingoRangesTest {
 
     @Test fun everyDrawnTargetLiesInItsLevelsRanges() {
         for (level in BingoLevel.entries) for (seed in 1L..200L) for (t in BingoDraw.targets(level, "g", seed, seed * 1000)) {
-            assert(t.splitSec in BingoDraw.splits(level) && t.spm in BingoDraw.rateRange(level)) { "$level $t" }
+            assertTrue(t.splitSec in BingoDraw.splits(level) && t.spm in BingoDraw.rateRange(level), "$level $t")
         }
     }
 }
