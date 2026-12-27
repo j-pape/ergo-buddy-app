@@ -223,32 +223,30 @@ class CommandEngineTest {
     @Test fun doingIsRightEarlyAndBeingFooledNeedsAClearChange() {
         val base = CommandBaseline(24.0, 150.0)
         val s = CommandStroke(0, 150.0, 24.0)
-        // doing: rate 2 strokes per minute, power 10 %, "Vol kracht" from 1.15
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 26.0), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 25.9), base))
-        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 22.0), base))
-        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 165.0), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 164.0), base))
-        assertTrue(CommandEngine.meets(CommandOrder.SOFTER, s.copy(powerW = 135.0), base))
-        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 172.5), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 170.0), base))
-        // being fooled: rate 4, power 20 %, "Vol kracht" 30 %
-        // exactly at the edge is not being fooled (in favour of the player), and doing counts from the edge
-        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 28.1), base, fooled = true))
-        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 180.5), base, fooled = true))
-        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 195.5), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 22.0), base))
-        assertTrue(!CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 20.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 19.9), base, fooled = true))
+        // doing: rate 1 stroke per minute, power 8 %, "Vol kracht" 12 %, from the edge
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 25.0), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 24.9), base))
+        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 23.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 162.5), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 161.5), base))
+        assertTrue(CommandEngine.meets(CommandOrder.SOFTER, s.copy(powerW = 138.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 168.5), base))
+        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 167.5), base))
+        // being fooled: rate 5.5, power 25 %, "Vol kracht" 35 %, and exactly at the edge is not being fooled
+        assertTrue(!CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 29.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER, s.copy(rate = 29.6), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 187.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.STRONGER, s.copy(powerW = 188.0), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 202.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FULL_POWER, s.copy(powerW = 203.0), base, fooled = true))
+        assertTrue(!CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 18.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.SLOWER, s.copy(rate = 18.4), base, fooled = true))
         // the combined order: doing needs both the right way and one of them clearly; being fooled needs both clearly
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 26.0), base))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 25.5), base))
         assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 166.0, 24.6), base))
         assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 140.0, 28.0), base), "power went the wrong way")
         assertTrue(!CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 156.0, 25.0), base, fooled = true))
-        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 181.0, 28.5), base, fooled = true))
+        assertTrue(CommandEngine.meets(CommandOrder.FASTER_AND_STRONGER, CommandStroke(0, 190.0, 30.0), base, fooled = true))
     }
 
     @Test fun theBandsAreNeverNarrowerThanTheOwnSpreadOfTheRower() {

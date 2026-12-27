@@ -156,7 +156,7 @@ class CommandDemoTest {
         p.play(limitMs = 60 * 60_000L)
         assertTrue(p.run.over && p.run.madeIt, "made it")
         assertEquals(CommandEngine.MAX_ORDERS, p.run.good)
-        assertEquals(3, p.run.lives)
+        assertEquals(CommandEngine.LIVES, p.run.lives)
         val o = p.run.outcome(true)
         assertEquals(CommandEngine.MAX_ORDERS, o.score)
         assertEquals("true", (o.detail["madeIt"] as kotlinx.serialization.json.JsonPrimitive).content)

@@ -264,8 +264,8 @@ class CommandEngine(private val series: CommandSeriesSource, private val previou
                 else -> null
             }
         } else {
+            // being fooled only at the end of the window and on the mean: with one life a verdict has to be sure, and every extra look at noisy strokes is another chance to be wrong
             when {
-                twoInARow -> finish(r, CommandOutcome.FOOLED, stroke.timeMs)
                 windowDone -> finish(r, if (k >= 2 && meets(call.order, mean, r.baseline, fooled = true, strokes = k)) CommandOutcome.FOOLED else CommandOutcome.IGNORED, stroke.timeMs)
                 else -> null
             }
@@ -340,12 +340,12 @@ class CommandEngine(private val series: CommandSeriesSource, private val previou
         const val POST_SKIP = 1
 
         /** Doing an order with "Commando" is right from this far: strokes per minute, and a share of the normal power ("Vol kracht" more). */
-        const val DO_RATE = 1.5
+        const val DO_RATE = 1.0
         const val DO_POWER = 0.08
         const val DO_FULL = 0.12
 
         /** Being fooled, by doing an order without "Commando", only from this far (two strokes in a row): clear, not a matter of noise. */
-        const val FOOL_RATE = 5.0
+        const val FOOL_RATE = 5.5
         const val FOOL_POWER = 0.25
         const val FOOL_FULL = 0.35
 
