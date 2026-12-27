@@ -20,6 +20,9 @@ object SlingshotConfig {
     /** No sample for this long inside a round: the round counts in the game, but is never a record. */
     const val SILENCE_MS = 5_000L
 
+    /** The version of these rules, stored with a game: version 1 was 10 rounds of 30 s. */
+    const val RULES_VERSION = Game.Slingshot.rulesVersion
+
     /** Metres from the total of a round or of the game: the tenths are cut off. */
     fun metres(total: Int): Int = Game.Slingshot.metres(total)
 }
@@ -38,13 +41,20 @@ data class RoundScore(val round: Int, val total: Int, val strokes: Int, val inte
  * One attempt at a game, as kept for "your previous attempt" and "your best": the round scores and, per round, the running total at the end of every
  * second of the 30 (the ghost, shown with words only).
  */
-data class SlingshotAttempt(val rounds: List<RoundScore>, val curves: List<List<Int>>, val demo: Boolean = false) {
+data class SlingshotAttempt(
+    val rounds: List<RoundScore>,
+    val curves: List<List<Int>>,
+    val demo: Boolean = false,
+    /** The version of the rules it was rowed under: a game of the first rules (10 rounds) can be shown but never is a previous attempt or a record. */
+    val rules: Int = SlingshotConfig.RULES_VERSION,
+) {
     val total: Int get() = rounds.sumOf { it.total }
 
     /** The distance of the whole game: the sum of the round totals, then divided (not the sum of the round distances). */
     val metres: Int get() = SlingshotConfig.metres(total)
     val interrupted: Boolean get() = rounds.any { it.interrupted }
-    val complete: Boolean get() = rounds.size == SlingshotConfig.ROUNDS
+    val ofCurrentRules: Boolean get() = rules == SlingshotConfig.RULES_VERSION
+    val complete: Boolean get() = ofCurrentRules && rounds.size == SlingshotConfig.ROUNDS
 
     /** The running total of [round] (1-based) at [elapsedMs] into it, between the whole seconds on a straight line (for the drawn ghost). */
     fun totalAtSmooth(round: Int, elapsedMs: Long): Double {

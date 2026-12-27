@@ -24,7 +24,7 @@ class GameTest {
 
     @Test
     fun theRoundsAreTheScheduleAndEveryGameHasItsOwnFingerprint() {
-        assertEquals(480_000, Game.Slingshot.plan.totalMs)
+        assertEquals(230_000, Game.Slingshot.plan.totalMs)
         assertEquals(720_000, Game.Bingo(BingoLevel.EASY).plan.totalMs)
         val games = RaceCourse.ALL.map { Game.Race(it) } + Game.Slingshot + BingoLevel.entries.map { Game.Bingo(it) }
         assertEquals(games.size, games.map { it.plan.fingerprint }.toSet().size)

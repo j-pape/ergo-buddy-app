@@ -5,13 +5,13 @@
     <string name="slingshot_entry">Zo ver mogelijk</string>
     <string name="slingshot_open">Kies Slingshot</string>
     <string name="slingshot_sub">30 seconden vol gas, dan vliegt je schot.</string>
-    <string name="slingshot_rules">Roei 30 seconden zo hard je kunt: elke haal trekt de katapult verder terug. Daarna vliegt je steen. 10 rondes, de score is het totaal.</string>
+    <string name="slingshot_rules">Roei 30 seconden zo hard je kunt: elke haal trekt de katapult verder terug. Daarna vliegt je steen. 5 rondes van 30 seconden, de score is het totaal.</string>
     <string name="slingshot_surprise">Hoe ver je schiet, zie je pas als je steen landt.</string>
     <string name="slingshot_ghost_note">Je schiet tegen je vorige poging: je ziet alleen of je verder zit, nog niet hoeveel.</string>
     <string name="slingshot_start">Start Slingshot</string>
     <string name="slingshot_back">Workouts</string>
     <!-- (proposal) the line about the record on the start page -->
-    <string name="slingshot_best_line">Je verste: %1$s m in 10 rondes</string>
+    <string name="slingshot_best_line">Je verste: %1$s m in 5 rondes</string>
     <string name="slingshot_best_none">Nog geen record: roei een heel spel uit.</string>
 
     <!-- in the game -->
