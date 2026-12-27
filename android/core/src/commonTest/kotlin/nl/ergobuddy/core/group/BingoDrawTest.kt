@@ -1,11 +1,14 @@
 package nl.ergobuddy.core.group
 
+import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 class BingoDrawTest {
-    private fun games(level: BingoLevel) = (0L until 500L).map { BingoDraw.targets(level, "group", it, 1_800_000_000_000 + it) }
+    private fun games(level: BingoLevel) = (0L until 2_000L).map { BingoDraw.targets(level, "group", it, 1_800_000_000_000 + it) }
+
+    private fun pairs(level: BingoLevel) = BingoDraw.splits(level).flatMap { split -> BingoDraw.rates(level, split).map { BingoTarget(split, it) } }
 
     @Test
     fun everyPhoneDrawsTheSameFromTheSameStart() {
@@ -13,21 +16,35 @@ class BingoDrawTest {
     }
 
     @Test
-    fun aGameHasFiveRoundsAndNeverTheSameTargetTwiceInARow() {
+    fun noSplitTwiceInAGameAndEveryRoundIsAtLeastThreeSecondsFromTheOneBefore() {
         BingoLevel.entries.forEach { level ->
             games(level).forEach { game ->
                 assertEquals(BingoDraw.ROUNDS, game.size)
-                assertTrue(game.zipWithNext().none { (a, b) -> a == b }, "$level $game")
-                assertTrue(BingoDraw.table(level).containsAll(game))
+                assertEquals(BingoDraw.ROUNDS, game.map { it.splitSec }.toSet().size, "$level $game")
+                assertTrue(game.zipWithNext().all { (a, b) -> abs(a.splitSec - b.splitSec) >= BingoDraw.MIN_STEP_S }, "$level $game")
             }
         }
     }
 
     @Test
-    fun everyTargetOfALevelCanComeUpAndNoneIsTooFastForAWaterRower() {
+    fun everySecondOfALevelAndEveryRateThatGoesWithItCanComeUp() {
         BingoLevel.entries.forEach { level ->
-            assertEquals(BingoDraw.table(level).toSet(), games(level).flatten().toSet(), level.id)
-            assertTrue(BingoDraw.table(level).all { it.spm in 18..BingoDraw.MAX_SPM }, level.id)
+            assertEquals(pairs(level).toSet(), games(level).flatten().toSet(), level.id)
+            assertTrue(BingoDraw.splits(level).all { BingoDraw.rates(level, it).size in 2..3 }, level.id)
+            assertTrue(pairs(level).all { it.spm in BingoDraw.MIN_SPM..BingoDraw.MAX_SPM }, level.id)
+        }
+    }
+
+    /** The work of one stroke, watts of the split (Concept2) times the seconds of a stroke: no pair asks for an odd way of rowing. */
+    @Test
+    fun everyPairAsksForANormalStrokeForItsLevel() {
+        val joules = mapOf(BingoLevel.EASY to 220.0..400.0, BingoLevel.MEDIUM to 300.0..480.0, BingoLevel.HARD to 420.0..670.0)
+        BingoLevel.entries.forEach { level ->
+            pairs(level).forEach { (split, spm) ->
+                val pace = split / 500.0
+                val work = 2.8 / (pace * pace * pace) * 60 / spm
+                assertTrue(work in joules.getValue(level), "$level $split at $spm: $work J")
+            }
         }
     }
 
