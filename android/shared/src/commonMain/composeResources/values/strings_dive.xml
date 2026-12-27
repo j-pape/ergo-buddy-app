@@ -21,4 +21,12 @@
     <string name="dive_route_reef_sub">4 minuten · rustig begin, daarna dieper</string>
     <string name="dive_route_cave">Diepe grot</string>
     <string name="dive_route_cave_sub">6 minuten · smalle gangen, meer rotsen</string>
+    <string name="board_title">STAND · %1$d ROEIERS</string>
+    <string name="board_others">· · · %1$d anderen</string>
+    <string name="board_done_title">Klaar! Je schatten: %1$s punten</string>
+    <string name="board_provisional">Nog niet iedereen is klaar: de stand kan nog veranderen.</string>
+    <string name="board_wait_starter">Wacht tot de starter nog een keer begint, of sla je spel op.</string>
+    <string name="board_spm">SPM</string>
+    <string name="board_hr">HART</string>
+    <string name="board_split">SPLIT</string>
 </resources>

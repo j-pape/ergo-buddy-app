@@ -75,6 +75,35 @@ class DiveScreenshotTest {
         } finally { scene.close() }
     }
 
+    @Test fun groupOf20() {
+        val names = listOf("Yara", "Noor", "Milan", "Daan", "Lotte", "Sem", "Fenna", "Tijn", "Saar", "Bram", "Eva", "Luuk", "Mila", "Jens", "Roos", "Finn", "Lisa", "Thijs", "Anna")
+        val rowers = names.mapIndexed { i, n ->
+            nl.ergobuddy.group.BoardRower("m$i", n, n.take(2).uppercase(), i, false, 25 + (i * 17) % 60, 400 - i * 17, false, false, false, null)
+        } + nl.ergobuddy.group.BoardRower("me", "Jij", null, null, true, 50, 180, false, false, false, null)
+        val board = nl.ergobuddy.group.GameBoard(nl.ergobuddy.core.group.Game.Dive(nl.ergobuddy.core.group.DiveRoute.REEF), 1, "g|1|0", false, rowers, emptyList())
+        val course = DiveCourse.of(DiveRoute.REEF)
+        val run = sailed(DiveRoute.REEF, 45_000) { r, t -> course.pathDepth(r.distance(t) + 120f) }
+        val ui = FrameUi(
+            FramePhase.PLAYING, null, 45_000, run.durationMs - 45_000, effort(run.depth), spm = 24, heartRate = 150, heartRateZone = 3, heartRateBar = 0.5f, splitSec = 125, watts = 170,
+            ergLabel = ErgLabel.PM5, ergDot = ConnectionDot.CONNECTED, hrDot = ConnectionDot.CONNECTED,
+        )
+        for ((n, w, h) in listOf(Triple("group20-700x330", 700, 330), Triple("group20-iphone", 844, 390))) {
+            val scene = ImageComposeScene(w * 3, h * 3, Density(3f, 1f)) {
+                ErgoTheme(1f) {
+                    Box(Modifier.fillMaxSize()) {
+                        GameFrameScreen(ui, run, DiveBuild.scene, now = { 45_000L }, startMs = { 0L }, effort = { ui.effort }, onStop = {}, onUseDemo = {}, onRetry = {})
+                        nl.ergobuddy.ui.group.DiveOthers(board, 24, 150, 125)
+                    }
+                }
+            }
+            try {
+                var nanos = scene.settle()
+                nanos = scene.settle(nanos, steps = 4)
+                File(dir, "$n.png").writeBytes(scene.render(nanos).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } })
+            } finally { scene.close() }
+        }
+    }
+
     @Test fun startPage() {
         page("start-700x330", 700, 330, true)
         page("start-360x740", 360, 740, false)

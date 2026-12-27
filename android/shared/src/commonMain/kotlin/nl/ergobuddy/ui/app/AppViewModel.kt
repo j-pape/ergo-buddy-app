@@ -88,6 +88,10 @@ sealed interface Screen {
     data class GroupSlingshot(val run: Int) : Screen
     data class GroupBingo(val run: Int) : Screen
 
+    /** A live game of a group on the shared frame: Schatduiken and Commando (Touwtrekken, Bergop and the Afvalrace have their own). */
+    data class GroupDive(val run: Int) : Screen
+    data class GroupCommand(val run: Int) : Screen
+
     /** The Race game: choose a distance and an opponent. Only where the game is built in. */
     data object Race : Screen
 
@@ -424,6 +428,8 @@ class AppViewModel(
     fun openGroupSlingshot() { _screen.value = Screen.GroupSlingshot(++runs) }
     fun openGroupClimb() { _screen.value = Screen.GroupClimb(++runs) }
     fun openGroupBingo() { _screen.value = Screen.GroupBingo(++runs) }
+    fun openGroupDive() { _screen.value = Screen.GroupDive(++runs) }
+    fun openGroupCommand() { _screen.value = Screen.GroupCommand(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
 
@@ -616,6 +622,8 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.GroupSlingshot -> null
     is Screen.GroupClimb -> null
     is Screen.GroupBingo -> null
+    is Screen.GroupDive -> null
+    is Screen.GroupCommand -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
         screen.item == NavItem.DASHBOARD -> null

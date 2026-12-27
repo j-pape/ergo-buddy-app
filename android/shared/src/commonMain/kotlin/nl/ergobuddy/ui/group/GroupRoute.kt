@@ -61,6 +61,11 @@ fun GroupRoute(
             GroupChoice("bingo-${it.id}", "${stringResource(Res.string.bingo_title)} ${bingoLevelName(it)}", 0, GroupWorkoutRef.Game("bingo", level = it.id))
         }
     } else emptyList()
+    val dive = if ("dive" in games && host.raceEnabled) {
+        nl.ergobuddy.core.group.DiveRoute.entries.map {
+            GroupChoice("dive-${it.id}", "${stringResource(Res.string.gnew_dive_title)} ${stringResource(if (it.id == "cave") Res.string.dive_route_cave else Res.string.dive_route_reef)}", 0, GroupWorkoutRef.Game("dive", route = it.id))
+        }
+    } else emptyList()
     val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
@@ -68,7 +73,7 @@ fun GroupRoute(
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + slingshot + climb + bingo + workouts,
+        choices = races + slingshot + climb + bingo + dive + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
@@ -113,6 +118,8 @@ fun GroupRoute(
     LaunchedEffect(climbing) { if (climbing) vm.openGroupClimb() }
     val drawing = game is nl.ergobuddy.core.group.Game.Bingo && lobby?.startsInSec != null
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
+    val diving = game is nl.ergobuddy.core.group.Game.Dive && lobby?.startsInSec != null
+    LaunchedEffect(diving) { if (diving) vm.openGroupDive() }
     GroupPage(state, context, actions, landscape, entry)
 }
 
