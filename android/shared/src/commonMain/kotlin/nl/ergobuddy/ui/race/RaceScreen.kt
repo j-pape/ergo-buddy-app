@@ -293,23 +293,23 @@ private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, 
     val course = ui.course
     val total = course.totalMetres
     val timeMode = lanes.any { it.behindS != null }
-    val window = if (timeMode) {
-        val span = (ceil((lanes.maxOf { it.behindS ?: 0.0 } * 1.25 + 1) / 5) * 5).coerceAtLeast(10.0)
-        RaceCamera.Window(-span, 1.0)
-    } else RaceCamera.window(lanes.map { it.courseMetres }, total)
+    val own = lanes.firstOrNull { it.you }
+    // with other boats the camera follows the own one
+    val window = if (timeMode) RaceCamera.timeWindow(lanes.map { it.behindS ?: 0.0 }, own?.behindS ?: 0.0)
+    else RaceCamera.window(lanes.map { it.courseMetres }, total, own = own?.courseMetres)
     val rows = rowsFor(lanes)
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val axisH = 24f * s
+        val axisH = 32f * s
         val dotsRows = rows.count { it is LaneRow.Dots }
         val laneRows = rows.size - dotsRows
         val dotsH = 12f * s
         val gap = 4f * s
         val avail = maxHeight.value - axisH - gap * (rows.size) - dotsRows * dotsH
         val cap = if (laneRows == 1) 150f * s else 104f * s
-        val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(34f * s, cap)
+        val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(22f * s, cap)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             for (row in rows) when (row) {
-                is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1)
+                is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1, own)
                 is LaneRow.Dots -> DotsRow(row.lanes, window, total, dotsH, s, timeMode)
             }
             Axis(window, total, s, timeMode, Modifier.weight(1f))
@@ -319,11 +319,18 @@ private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, 
 
 private const val LABEL_FRACTION = 0.16f
 
+/** How long a boat is for its width. */
+private const val BOAT_LENGTHS = 4.9f
+
 @Composable
-private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean, alone: Boolean) {
+private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean, alone: Boolean, own: RaceLane?) {
+    val at = if (timeMode) -(lane.behindS ?: 0.0) else lane.courseMetres
+    // out of the picture: pinned at that edge, with how far away
+    val pinnedLeft = !lane.you && at < window.lo
+    val pinnedRight = !lane.you && at > window.hi
     val shape = RoundedCornerShape((14 * s).dp)
     val label = lane.label
-    Box(
+    BoxWithConstraints(
         Modifier.fillMaxWidth().height(height.dp).clip(shape).background(if (lane.you) Color.White else Water)
             .then(if (lane.you) Modifier.border((2.5 * s).dp, Palette.accent, shape) else Modifier).semantics { contentDescription = label },
     ) {
@@ -338,12 +345,33 @@ private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: 
                 val startX = x(0.0)
                 if (startX in left..size.width) drawLine(Palette.ink, Offset(startX, 0f), Offset(startX, size.height), strokeWidth = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * density, 5f * density)))
             }
-            val pos = if (timeMode) -(lane.behindS ?: 0.0) else lane.courseMetres
             val hull = minOf(size.height * (if (alone) 0.3f else 0.4f), 22f * density * (if (alone) 1.5f else 1f))
-            boat(x(pos), size.height / 2, hull, lane)
+            val bow = when {
+                pinnedLeft -> left + hull * BOAT_LENGTHS + 4f * density
+                pinnedRight -> size.width - 6f * density
+                else -> x(at)
+            }
+            boat(bow, size.height / 2, hull, lane)
         }
-        Column(Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp)) {
-            val tight = height < 58f * s
+        if ((pinnedLeft || pinnedRight) && own != null) {
+            val boat = minOf(height * (if (alone) 0.3f else 0.4f), 22f * (if (alone) 1.5f else 1f)) * BOAT_LENGTHS
+            val away = abs((if (timeMode) -(own.behindS ?: 0.0) else own.courseMetres) - at).roundToInt()
+            val words = stringResource(
+                if (pinnedLeft) (if (timeMode) Res.string.grace_pinned_behind_s else Res.string.grace_pinned_behind)
+                else if (timeMode) Res.string.grace_pinned_ahead_s else Res.string.grace_pinned_ahead,
+                away,
+            )
+            val where = if (pinnedLeft) Modifier.align(Alignment.CenterStart).padding(start = maxWidth * LABEL_FRACTION + (boat + 12f).dp)
+            else Modifier.align(Alignment.CenterEnd).padding(end = (boat + 14f).dp)
+            Box(where.clip(CircleShape).background(Palette.ink).padding(horizontal = (8 * s).dp, vertical = (1 * s).dp)) { T(words, 11f, s, weight = FontWeight.Bold, color = Color.White) }
+        }
+        val tight = height < 58f * s
+        if (height < 40f * s) {
+            // a very low lane: the name and the second line next to each other
+            Row(Modifier.align(Alignment.CenterStart).padding(start = (8 * s).dp), horizontalArrangement = Arrangement.spacedBy((4 * s).dp), verticalAlignment = Alignment.CenterVertically) {
+                T(label, 11f, s, weight = FontWeight.Bold, color = if (lane.ghost) Palette.subtle else Palette.ink)
+            }
+        } else Column(Modifier.align(Alignment.CenterStart).padding(start = (10 * s).dp)) {
             T(label, if (tight) 13f else 15f, s, weight = FontWeight.Bold, color = if (lane.ghost) Palette.subtle else Palette.ink)
             lane.sub?.let { T(it, if (tight) 10f else 11f, s, weight = FontWeight.Medium, color = Palette.subtle) }
         }
@@ -385,7 +413,7 @@ private fun DrawScope.chequered(x: Float, h: Float) {
  * blade). The ghost is dashed. [h] is the width of the hull.
  */
 private fun DrawScope.boat(bowX: Float, cy: Float, h: Float, lane: RaceLane) {
-    val len = h * 4.9f
+    val len = h * BOAT_LENGTHS
     val x0 = bowX - len
     val hull = Path().apply {
         moveTo(x0, cy)
@@ -407,7 +435,8 @@ private fun DrawScope.boat(bowX: Float, cy: Float, h: Float, lane: RaceLane) {
         drawPath(hull, Color(0xFFCFCADE))
         drawPath(hull, ink, style = Stroke(width = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * density, 3f * density))))
     } else {
-        drawPath(hull, lane.colour)
+        // the own boat is always the dark one, as in the design, whatever colour the lane has
+        drawPath(hull, if (lane.you) ink else lane.colour)
         drawPath(hull, if (lane.you) Palette.accent else ink, style = Stroke(width = (if (lane.you) 2.4f else 1.6f) * density))
     }
     val rx = x0 + len * 0.52f

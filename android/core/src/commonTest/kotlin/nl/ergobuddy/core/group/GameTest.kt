@@ -107,6 +107,32 @@ class GameTest {
     }
 
     @Test
+    fun theOwnFinishIsOneAndTheSameEverywhere() {
+        val race = Game.Race(RaceCourse.M500)
+        val session = session(race)
+        val game = GroupRace(session, race)
+        session.start(2_000)
+        val start = session.startAtMs!!
+        val engine = nl.ergobuddy.core.race.RaceEngine(RaceCourse.M500)
+        engine.start(10_000)
+        game.rowing(engine.track)
+        var t = 10_000L
+        var strokes = 0
+        while (engine.tick(t).status == nl.ergobuddy.core.race.RaceStatus.RUNNING) {
+            t += 700
+            strokes++
+            engine.onSample(nl.ergobuddy.core.workout.WorkoutSample(t, 263.0, 30.0, null, null, strokes))
+            session.tick(start + (t - 10_000))
+        }
+        session.tick(start + (t - 10_000) + 2_000)
+        // the screen reads the engine, the lane and the standing what was sent, and what is saved is the engine's run
+        val shown = engine.tick(t).finishMs
+        val row = game.ranking(start + (t - 10_000) + 2_000).rows.single()
+        assertEquals(shown, row.finishMs)
+        assertEquals(engine.run().scoredMs, row.scoredMs)
+    }
+
+    @Test
     fun whoJoinsAfterTheStartSendsNothingAndIsNotInTheRace() {
         val race = Game.Race(RaceCourse.M500)
         val starter = session(race)

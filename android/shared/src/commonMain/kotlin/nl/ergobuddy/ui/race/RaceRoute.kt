@@ -116,7 +116,7 @@ internal fun soloLanes(ui: RaceUiState): List<RaceLane> {
     val target = ui.opponent.kind == nl.ergobuddy.core.race.RaceOpponent.TARGET
     val ghostName = stringResource(if (target) Res.string.race_target_lane else Res.string.race_ghost)
     // before the go the ghost waits on the start line next to the own boat
-    val ghostAt = ui.race.ghostCourseMetres ?: if (ui.ghostPresent) 0.0 else null
+    val ghostAt = if (!ui.ghostPresent) null else ui.race.ghostCourseMetres ?: 0.0
     val seconds = if (ui.course.isBroken && ui.race.leg >= 1) ui.race.ghostGap?.seconds else null
     return buildList {
         add(RaceLane("you", stringResource(Res.string.race_you), ui.race.courseMetres, you = true, behindS = seconds?.let { if (it < 0) -it else 0.0 }))

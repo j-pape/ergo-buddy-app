@@ -66,14 +66,15 @@ final class ProofTests: XCTestCase {
         // the welcome steps; the last one has "Naar het hoofdscherm"
         for _ in 0..<10 {
             fill(app)
-            let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            let last = app.buttons["Klaar"].exists || app.buttons["Naar het hoofdscherm"].exists
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
             record(app, "welcome")
         }
         Thread.sleep(forTimeInterval: 2)
         record(app, "home")
+        XCTAssertTrue(app.buttons["Workouts"].waitForExistence(timeout: 10), "the welcome steps did not end at the home screen (no Workouts tab)")
 
         // the same screen turned: the safe areas of the notch side and the home indicator in landscape
         XCUIDevice.shared.orientation = .landscapeLeft
@@ -132,12 +133,13 @@ final class ProofTests: XCTestCase {
     private func welcome(_ app: XCUIApplication) {
         for _ in 0..<10 {
             fill(app)
-            let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            let last = app.buttons["Klaar"].exists || app.buttons["Naar het hoofdscherm"].exists
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
         }
         Thread.sleep(forTimeInterval: 2)
+        XCTAssertTrue(app.buttons["Workouts"].waitForExistence(timeout: 10), "the welcome steps did not end at the home screen (no Workouts tab)")
     }
 
     /// Opens one of the games from the Games block on the Workouts tab, starts it on the demo rower and records the first seconds. The app is started with

@@ -37,4 +37,9 @@
     <string name="grace_averages">Jouw gemiddelden</string>
     <string name="grace_won_by">%1$s, %2$s voor %3$s</string>
     <string name="grace_lost_by">%1$s, %2$s achter %3$s</string>
+    <!-- a boat too far away for the picture, pinned at its edge (designs/race/definitief, max) -->
+    <string name="grace_pinned_behind">« %1$d m achter</string>
+    <string name="grace_pinned_ahead">%1$d m voor »</string>
+    <string name="grace_pinned_behind_s">« +%1$d s</string>
+    <string name="grace_pinned_ahead_s">−%1$d s »</string>
 </resources>
