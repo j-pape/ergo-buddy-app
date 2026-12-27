@@ -72,6 +72,8 @@ data class GroupContext(
     /** The time at the moment of a tap; [nowMs] is from when the screen was drawn. */
     val clock: () -> Long = { nowMs },
     val utcOffsetMinutes: (Long) -> Int,
+    /** What a game adds to the lobby (the teams of Touwtrekken). */
+    val lobbyExtra: (@Composable () -> Unit)? = null,
 )
 
 data class GroupActions(

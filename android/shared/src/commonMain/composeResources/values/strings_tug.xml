@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Touwtrekken (designs/nieuwe-games/touwtrekken). -->
+<resources>
+    <string name="tug_round_of">RONDE %1$d VAN %2$d</string>
+    <string name="tug_lead_ahead">Jullie liggen voor</string>
+    <string name="tug_lead_behind">Jullie liggen achter</string>
+    <string name="tug_level">Gelijk op</string>
+    <string name="tug_almost">Bijna!</string>
+    <!-- alone against the app (proposal, after the approved spoken lines) -->
+    <string name="tug_you_ahead">Je ligt voor</string>
+    <string name="tug_you_behind">Je ligt achter</string>
+    <string name="tug_rounds">RONDES</string>
+    <string name="tug_score">%1$d – %2$d</string>
+    <string name="tug_team_blue">Team Blauw</string>
+    <string name="tug_team_orange">Team Oranje</string>
+    <string name="tug_blue_wins">BLAUW WINT</string>
+    <string name="tug_orange_wins">ORANJE WINT</string>
+    <string name="tug_round_won">Ronde %1$d: %2$s wint</string>
+    <string name="tug_next_round">Volgende ronde over %1$d s</string>
+    <string name="tug_match_won">%1$s wint met %2$d – %3$d</string>
+    <string name="tug_app_team">De app</string>
+    <string name="tug_intro">Elke haal trekt het touw naar jouw kant. Meer vermogen trekt harder. Wie het touw over de streep trekt, wint de ronde. Best van 3 rondes, elke ronde hooguit 60 seconden.</string>
+    <string name="tug_solo">SOLO TEGEN DE APP</string>
+    <string name="tug_easy">Makkelijk</string>
+    <string name="tug_normal">Normaal</string>
+    <string name="tug_hard">Zwaar</string>
+    <string name="tug_level_note">De app trekt met %1$d procent van jouw FTP</string>
+    <string name="tug_teams">Teams</string>
+    <string name="tug_teams_drawn">Geloot: de starter kan mensen verplaatsen</string>
+    <string name="tug_redraw">Loot opnieuw</string>
+    <string name="tug_rowers">%1$d roeiers</string>
+    <string name="tug_rower_one">1 roeier</string>
+    <string name="tug_your_pull">JOUW TREKKRACHT</string>
+    <string name="tug_percent_ftp">% FTP</string>
+    <string name="tug_team_average">Je team trok gemiddeld %1$d procent</string>
+    <string name="tug_strongest">Je was de sterkste trekker van je team</string>
+    <string name="tug_wait_starter">De starter kan nog een keer starten</string>
+</resources>

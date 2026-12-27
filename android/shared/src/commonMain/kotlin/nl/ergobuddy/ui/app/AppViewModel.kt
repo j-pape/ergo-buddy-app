@@ -84,6 +84,7 @@ sealed interface Screen {
     /** Slingshot of a group, from its countdown to the standing. */
     data class GroupSlingshot(val run: Int) : Screen
     data class GroupBingo(val run: Int) : Screen
+    data class GroupTug(val run: Int) : Screen
 
     /** The Race game: choose a distance and an opponent. Only where the game is built in. */
     data object Race : Screen
@@ -420,6 +421,7 @@ class AppViewModel(
 
     fun openGroupSlingshot() { _screen.value = Screen.GroupSlingshot(++runs) }
     fun openGroupBingo() { _screen.value = Screen.GroupBingo(++runs) }
+    fun openGroupTug() { _screen.value = Screen.GroupTug(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
 
@@ -611,6 +613,7 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.GroupRace -> null
     is Screen.GroupSlingshot -> null
     is Screen.GroupBingo -> null
+    is Screen.GroupTug -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
         screen.item == NavItem.DASHBOARD -> null

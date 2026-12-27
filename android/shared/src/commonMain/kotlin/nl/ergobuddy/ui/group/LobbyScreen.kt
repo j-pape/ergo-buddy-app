@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.group
 
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.clickable
 import kotlinx.coroutines.delay
 import androidx.compose.ui.text.AnnotatedString
@@ -103,6 +105,9 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
                 trouble?.let { Trouble(it) }
                 StartPart(lobby, start)
             }
+            context.lobbyExtra?.let { extra ->
+                Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp) { Column(Modifier.verticalScroll(rememberScrollState())) { extra() } }
+            }
             Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 RoomHead(lobby) { askLeave = true }
                 Invite(lobby, share, portrait = false) { shareApp = true }
@@ -128,6 +133,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
                 if (shareFailed) Txt(stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.grp_share_failed_ios else Res.string.grp_share_failed), 12, color = Palette.high)
                 for (member in lobby.members) Member(member, canRemove(lobby, member)) { askRemove = member }
             }
+            context.lobbyExtra?.let { extra -> Card(Modifier.fillMaxWidth(), radius = 22.dp) { extra() } }
         }
     }
     if (shareApp) nl.ergobuddy.ui.share.ShareAppDialog(landscape, actions.onShare) { shareApp = false }

@@ -31,7 +31,7 @@ val DiveGame = SoloGameDef(
 /** Touwtrekken: two teams, one rope; solo against the app, the score is the number of rounds won. */
 val TugGame = SoloGameDef(
     GameSpec("tug", "Touwtrekken", durationSec = 180), GamePicture.TUG, Color(0xFFF1E6FF), Res.string.gnew_tug_title, Res.string.games_tug_text,
-    groupChoice = "tug", minutes = 3, formatScore = { it.toString() },
+    groupChoice = "tug", minutes = 3, formatScore = { it.toString() }, build = nl.ergobuddy.ui.tug.TugBuild,
 )
 
 /** Commando: eight orders, only the ones with "commando" are to be done; the score is the order reached. */

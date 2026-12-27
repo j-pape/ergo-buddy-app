@@ -58,17 +58,24 @@ fun GroupRoute(
             GroupChoice("bingo-${it.id}", "${stringResource(Res.string.bingo_title)} ${bingoLevelName(it)}", 0, GroupWorkoutRef.Game("bingo", level = it.id))
         }
     } else emptyList()
+    val tug = if ("tug" in games && host.raceEnabled) {
+        listOf(GroupChoice("tug", stringResource(Res.string.gnew_tug_title), 0, GroupWorkoutRef.Game("tug")))
+    } else emptyList()
     val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }
     }
+    val board by controller.board.collectAsState()
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + slingshot + bingo + workouts,
+        choices = races + slingshot + bingo + tug + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
+        lobbyExtra = if (board?.game == nl.ergobuddy.core.group.Game.Tug) {
+            { TugTeamsCard(board, controller::drawTeams, controller::assign) }
+        } else null,
     )
     val actions = GroupActions(
         onLookup = controller::lookup,
@@ -108,6 +115,8 @@ fun GroupRoute(
     LaunchedEffect(slinging) { if (slinging) vm.openGroupSlingshot() }
     val drawing = game is nl.ergobuddy.core.group.Game.Bingo && lobby?.startsInSec != null
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
+    val tugging = game == nl.ergobuddy.core.group.Game.Tug && lobby?.startsInSec != null
+    LaunchedEffect(tugging) { if (tugging) vm.openGroupTug() }
     GroupPage(state, context, actions, landscape, entry)
 }
 

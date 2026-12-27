@@ -217,7 +217,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     host.groups?.let { groups ->
         val state by groups.state.collectAsState()
         // never away from a running workout: the screen follows once that is over
-        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot || screen is Screen.GroupBingo
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot || screen is Screen.GroupBingo || screen is Screen.GroupTug
         LaunchedEffect(state.linkOpened, rowing) {
             if (state.linkOpened && !rowing) {
                 groups.linkShown()
@@ -409,6 +409,11 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val controller = host.groups
             if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupSlingshotRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupTug -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupTugRoute(vm, host, controller, profile, s.run)
         }
         is Screen.GroupBingo -> {
             val controller = host.groups

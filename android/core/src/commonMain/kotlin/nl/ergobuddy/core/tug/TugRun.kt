@@ -5,6 +5,9 @@ import kotlinx.serialization.json.put
 import nl.ergobuddy.core.game.Effort
 import nl.ergobuddy.core.game.GameOutcome
 import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.voice.TugCue
+import nl.ergobuddy.core.voice.Utterance
+import nl.ergobuddy.core.voice.VoiceTemplates
 import kotlin.math.roundToInt
 
 /** Who pulls in a match: the other rowers of the group, or the team of the app. The teams are 0 and 1; [own] is this phone's. */
@@ -44,6 +47,43 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private var pulledMs = 0L
     private var effortSum = 0.0
     private var teamSum = 0.0
+    private val solo = teams is SoloTugTeams
+    private val lines = ArrayList<Utterance>()
+    private var saidPull = -1
+    private var saidTen = -1
+    private var saidRounds = 0
+    private var saidEnd = false
+    private var saidWord = TugLead.Word.LEVEL
+    private var saidWordAt = 0L
+
+    override fun spoken(): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.toList().also { lines.clear() }
+
+    private fun say(cue: TugCue) { lines += VoiceTemplates.tug(cue) }
+
+    private fun coach(elapsedMs: Long, view: TugView) {
+        val state = view.state
+        if (state.pulling) {
+            if (saidPull != state.round) { saidPull = state.round; saidWord = TugLead.Word.LEVEL; say(TugCue.PULL) }
+            if (saidTen != state.round && state.leftMs in 1..10_000) { saidTen = state.round; say(TugCue.TEN_SECONDS) }
+            if (view.word != saidWord && (view.word == TugLead.Word.AHEAD || view.word == TugLead.Word.BEHIND) && elapsedMs - saidWordAt >= WORDS_EVERY_MS) {
+                saidWord = view.word
+                saidWordAt = elapsedMs
+                val ahead = view.word == TugLead.Word.AHEAD
+                say(if (solo) { if (ahead) TugCue.SOLO_AHEAD else TugCue.SOLO_BEHIND } else { if (ahead) TugCue.TEAM_AHEAD else TugCue.TEAM_BEHIND })
+            }
+        }
+        val rounds = view.ownWins + view.otherWins
+        if (state.over && !saidEnd) {
+            saidEnd = true
+            saidRounds = rounds
+            val won = view.ownWins > view.otherWins
+            say(if (won) { if (solo) TugCue.SOLO_WON else TugCue.TEAM_WON } else TugCue.TEAM_LOST)
+        } else if (rounds > saidRounds) {
+            val won = teams.results[rounds - 1].winner == teams.own
+            saidRounds = rounds
+            say(if (won) TugCue.ROUND_WON else TugCue.ROUND_LOST)
+        }
+    }
 
     var view = TugView(TugMatch.state(emptyList(), 0), 0.0, TugLead.Word.LEVEL, 0, 0, 0)
         private set
@@ -81,6 +121,7 @@ class TugRun(private val teams: TugTeams) : GameRun {
         val position = if (!after.pulling && teams.results.size > after.round) if (teams.results[after.round].winner == 0) 1.0 else -1.0 else rope.position
         val advantage = if (teams.own == 0) position else -position
         view = TugView(after, advantage, lead.update(elapsedMs, advantage), mine.roundToInt(), after.wins[teams.own], after.wins[1 - teams.own])
+        coach(elapsedMs, view)
     }
 
     /** The score is the number of rounds won; a match stopped early keeps what was won. */
@@ -98,5 +139,6 @@ class TugRun(private val teams: TugTeams) : GameRun {
 
     private companion object {
         const val RULES = 1
+        const val WORDS_EVERY_MS = 10_000L
     }
 }

@@ -730,6 +730,8 @@ class GroupController(
             plannedStartLocalMs = startAt?.let { running.client.clock.localAt(it) }
             val started = startAt?.takeIf { now >= it }
             _run.value = if (startAt != null) session.startSeq ?: 0 else 0
+            // Touwtrekken: whoever comes into the lobby gets a team from the starter's phone
+            if (joined && startAt == null && running.live?.game == Game.Tug) teams(running, session.members(now).map { it.id }, all = false)
             running.live?.let { _board.value = boardOf(running, it, now) }
             if (started != null) {
                 startLocalMs = running.client.clock.localAt(started)
