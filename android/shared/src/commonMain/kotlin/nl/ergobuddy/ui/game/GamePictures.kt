@@ -29,17 +29,34 @@ enum class GamePicture(val tint: Color) {
     RACE(Color(0xFFFFC84A)),
     SLINGSHOT(Color(0xFF8ECBFF)),
     BINGO(Color(0xFFFF9A4A)),
+    CLIMB(Color(0xFFB9D99A)),
+    DIVE(Color(0xFF6FB4EE)),
+    TUG(Color(0xFF8FCBFF)),
+    COMMAND(Color(0xFFFF9A4A)),
 }
 
 /** The picture tile of a game on its card: a rounded square in the colour of the game with an ink edge, and the picture drawn as shapes in it. */
 @Composable
 fun GameTile(picture: GamePicture, size: Dp = 64.dp, modifier: Modifier = Modifier) {
+    // the icons of 0.7.0 are drawn with their own coloured frame
+    val icon: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = when (picture) {
+        GamePicture.CLIMB -> { { with(GameIcons) { climb() } } }
+        GamePicture.DIVE -> { { with(GameIcons) { dive() } } }
+        GamePicture.TUG -> { { with(GameIcons) { tug() } } }
+        GamePicture.COMMAND -> { { with(GameIcons) { command() } } }
+        else -> null
+    }
+    if (icon != null) {
+        Canvas(modifier.size(size).clearAndSetSemantics { }) { icon() }
+        return
+    }
     val shape = RoundedCornerShape(size * 0.25f)
     Box(modifier.size(size).clip(shape).background(picture.tint).border(size * 0.04f, Palette.ink, shape).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
         when (picture) {
             GamePicture.RACE -> Flag(size)
             GamePicture.SLINGSHOT -> Slingshot(size)
             GamePicture.BINGO -> Ball(size)
+            else -> Unit
         }
     }
 }

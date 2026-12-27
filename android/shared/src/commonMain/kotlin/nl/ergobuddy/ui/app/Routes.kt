@@ -106,6 +106,9 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
             onRace = if (host.raceEnabled) vm::openRace else null,
             onSlingshot = if (host.raceEnabled) vm::openSlingshot else null,
             onBingo = if (host.raceEnabled) vm::openBingo else null,
+            newGames = if (host.raceEnabled) nl.ergobuddy.ui.game.frame.SoloGames.playable.map { def ->
+                nl.ergobuddy.ui.workouts.NewGameEntry(def, gameBest(vm, def)) { vm.openNewGame(def.id) }
+            } else emptyList(),
             unusable = ownWorkouts.filter { it.id !in readable },
         )
         WorkoutsScreen(views, filter, vm::setWorkoutFilter, duration, vm::setDurationFilter, vm::resetWorkoutFilters, landscape, onOpen = vm::openWorkoutDetail, extras = extras)
@@ -136,6 +139,13 @@ fun HistoryRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscap
             onOpen = { vm.openSession(it) }, onToWorkouts = { vm.open(NavItem.WORKOUTS) }, header = header,
         )
     }
+}
+
+/** The own best of a game of the frame, as the text of its badge (null = not played yet). */
+@Composable
+private fun gameBest(vm: AppViewModel, def: nl.ergobuddy.ui.game.frame.SoloGameDef): String? {
+    val sessions by vm.sessions.collectAsState()
+    return remember(sessions, def) { vm.newGameHistory(def).best?.let { def.formatScore(it.score) } }
 }
 
 /** The own best of each game for the cards on the Games side. */
