@@ -100,6 +100,7 @@ class EffortMeter(
                 recent += e
                 val w = st.watts
                 if (w != null) list += credit(st.timeMs, w)
+                else { strokes++; lastStrokeMs = st.timeMs } // counted at once (the rower has started); it gets its power a moment later
             }
             out = list
         }
@@ -108,7 +109,6 @@ class EffortMeter(
             val wasKnown = e.watts != null
             e.watts = c.watts
             // an estimate that was not possible at the count: the stroke counts now, in its place
-            if (!wasKnown) { strokes++; lastStrokeMs = maxOf(lastStrokeMs, e.timeMs) }
             replay(e)
         }
         return out
