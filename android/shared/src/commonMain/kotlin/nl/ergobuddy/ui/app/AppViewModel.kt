@@ -308,6 +308,9 @@ class AppViewModel(
 
     val bingoSessions: StateFlow<Int> = sessions.map { it.size }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
+    /** Whether a game of Bingo is stored: the explanation of the first countdown is for who has not played it. */
+    fun hasPlayedBingo(): Boolean = sessions.value.any { nl.ergobuddy.core.bingo.BingoNames.isBingo(it.record.workoutId) }
+
     fun openBingo() { _screen.value = Screen.Bingo }
     fun startBingo() {
         if (!rowerConnected()) { _screen.value = Screen.BingoPair; return }

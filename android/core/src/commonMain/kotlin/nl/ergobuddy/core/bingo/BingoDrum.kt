@@ -66,7 +66,7 @@ class BingoDrum(val seed: Long) {
         while (time + DT <= toS) step()
     }
 
-    private val omega: Double get() = if (time < 2.4) 3.2 else max(0.7, 3.2 - 1.8 * (time - 2.4))
+    private val omega: Double get() = if (time < 2.4) OMEGA else max(0.6, OMEGA - 1.0 * (time - 2.4))
 
     private fun step() {
         val dt = DT
@@ -168,9 +168,12 @@ class BingoDrum(val seed: Long) {
         const val PADDLE = 40.0
         const val STEP_HZ = 120.0
         const val DT = 1.0 / STEP_HZ
-        const val G = 900.0
+        const val G = 1100.0
         const val E = 0.55
-        const val DRAG = 0.06
+        const val DRAG = 0.015
+
+        /** The turning speed of the drum: slow enough (omega squared times the radius below gravity) that the paddles lift the balls and they fall back. */
+        const val OMEGA = 1.7
         const val V_MAX = 850.0
         const val RUN_IN_S = 0.5
         const val STEER_FROM_S = 2.6

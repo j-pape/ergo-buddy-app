@@ -56,6 +56,14 @@
     <string name="bingo_bingo_n">BINGO! %1$d op rij · +%1$d</string>
     <string name="bingo_row_broken">Reeks van %1$d verbroken</string>
 
+    <string name="bingo_how_title">Zo werkt Bingo</string>
+    <string name="bingo_how_begins">de eerste ronde begint over %1$d s</string>
+    <string name="bingo_how_1">Dit vraagt de tombola</string>
+    <string name="bingo_how_2">Volg de pijl</string>
+    <string name="bingo_how_3">Raak = bingo</string>
+    <string name="bingo_how_1_note">Elke ronde een nieuw doel</string>
+    <string name="bingo_how_2_note">Breng je stip naar het midden</string>
+    <string name="bingo_how_3_note">Meer op rij is meer punten</string>
     <string name="bingo_get_ready">Maak je klaar, het eerste doel</string>
     <string name="bingo_first_target">Het doel voor ronde 1</string>
     <string name="bingo_rest_title">Rust · de stand</string>

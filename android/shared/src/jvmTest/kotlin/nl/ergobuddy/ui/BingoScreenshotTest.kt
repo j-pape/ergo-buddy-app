@@ -42,10 +42,10 @@ class BingoScreenshotTest : ViewModelTestBase() {
     private fun engine(): BingoEngine = BingoEngine(BingoLevel.MEDIUM, targets).also { it.start(go) }
     private var count = 0
 
-    private fun ui(e: BingoEngine, t: Long, phase: BingoUiPhase = BingoUiPhase.PLAYING, countdown: Int? = null, flash: BingoFlash? = null, hr: Int? = 172): BingoUi {
+    private fun ui(e: BingoEngine, t: Long, phase: BingoUiPhase = BingoUiPhase.PLAYING, countdown: Int? = null, flash: BingoFlash? = null, hr: Int? = 172, bar: Float? = 0.9f): BingoUi {
         val st = e.state(t)
         return BingoUi(
-            phase, countdown, st, BingoLevel.MEDIUM, hr, 5, 0.72f, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, flash, 11, 24, null,
+            phase, countdown, st, BingoLevel.MEDIUM, hr, 5, if (hr == null) null else bar, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, flash, 11, 24, null,
         )
     }
 
@@ -62,7 +62,8 @@ class BingoScreenshotTest : ViewModelTestBase() {
 
     private fun stroke(e: BingoEngine, t: Long, split: Int, spm: Int) { e.onSample(WorkoutSample(t, watts(split), spm.toDouble(), 150.0, null, ++count)) }
 
-    private fun round(name: String, split: Int, spm: Int, fontScale: Float = 1f, streak: Int = 0) {
+    private fun round(name: String, split: Int, spm: Int, fontScale: Float = 1f, streak: Int = 0, hr: Int? = 172, bar: Float = 0.9f) {
+        count = 0
         val e = engine()
         e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
         val t = targets[0]
@@ -72,8 +73,9 @@ class BingoScreenshotTest : ViewModelTestBase() {
         val at = go + 48_000
         e.tick(at)
         val flash = if (streak > 0 && split == t.splitSec && spm == t.spm) BingoFlash(1, true, streak + 1, streak + 1, 0) else null
-        val u = ui(e, at, flash = flash)
-        shot("$name-700x330", 700, 330, fontScale) { BingoScreen(u, now = { at }, onStop = {}, onUseDemo = {}, onRetry = {}) }
+        val u = ui(e, at, flash = flash?.copy(atMs = time), hr = hr, bar = bar)
+        val nowMs = time + 400
+        shot("$name-700x330", 700, 330, fontScale) { BingoScreen(u, now = { nowMs }, onStop = {}, onUseDemo = {}, onRetry = {}) }
     }
 
     @Test fun roundStates() {
@@ -83,12 +85,14 @@ class BingoScreenshotTest : ViewModelTestBase() {
         round("ronde-rustiger", 132, 28)
         round("ronde-beide", 138, 21)
         round("reeks-3", 132, 24, streak = 2)
+        round("reeks-6", 132, 24, streak = 5)
+        round("ronde-zonder-band", 135, 22, hr = null)
         round("ronde-meer-kracht-tekst200", 135, 24, fontScale = 2f)
         val e = engine()
-        val before = ui(e, go - 3000, BingoUiPhase.COUNTDOWN, countdown = 3)
+        val before = ui(e, go - 3000, BingoUiPhase.COUNTDOWN, countdown = 3).copy(explain = true)
+        val plain = ui(e, go - 3000, BingoUiPhase.COUNTDOWN, countdown = 8)
+        shot("aftellen-doel-700x330", 700, 330) { BingoScreen(plain, now = { go - 3000 }, onStop = {}, onUseDemo = {}, onRetry = {}) }
         shot("aftellen-700x330", 700, 330) { BingoScreen(before, now = { go - 3000 }, onStop = {}, onUseDemo = {}, onRetry = {}) }
-        val noBand = ui(e, go + 1000, hr = null)
-        shot("ronde-zonder-band-700x330", 700, 330) { BingoScreen(noBand, now = { go + 1000 }, onStop = {}, onUseDemo = {}, onRetry = {}) }
     }
 
     @Test fun restStates() {

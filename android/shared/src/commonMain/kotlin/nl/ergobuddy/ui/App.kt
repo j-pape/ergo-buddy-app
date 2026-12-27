@@ -322,6 +322,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 nl.ergobuddy.ui.bingo.BingoViewModel(
                     s.level, vm.bingoHistory(s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
                     sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                    explain = !vm.hasPlayedBingo(),
                 )
             }
             nl.ergobuddy.ui.bingo.BingoRoute(bvm, host, onExit = vm::leaveBingo)

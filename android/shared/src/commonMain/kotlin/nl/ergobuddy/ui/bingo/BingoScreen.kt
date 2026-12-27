@@ -144,6 +144,7 @@ private fun NotFound(ui: BingoUi, s: Float, onRetry: () -> Unit, onDemo: () -> U
 @Composable
 private fun Countdown(ui: BingoUi, s: Float) {
     val target = ui.state.target ?: return
+    if (ui.explain) { Explain(ui, target, s); return }
     At(48f, 18f, s) { GameText(stringResource(Res.string.bingo_get_ready), 20f, s, weight = FontWeight.Bold, color = Mute) }
     ui.countdownSec?.let { At(48f, 46f, s) { GameText(it.toString(), 64f, s, weight = FontWeight.Bold, color = Palette.high) } }
     At(150f, 70f, s) { GameText(stringResource(Res.string.bingo_target_for, 1), 18f, s, weight = FontWeight.Bold, color = Mute) }
@@ -165,6 +166,49 @@ private fun TargetBoxes(t: BingoTarget, x: Float, y: Float, w: Float, h: Float, 
         ) {
             GameText(head, 14f, s, weight = FontWeight.Bold, color = Mute, modifier = Modifier.padding((12 * s).dp))
             GameText(value, digits, s, weight = FontWeight.Bold, modifier = Modifier.align(Alignment.BottomEnd).padding((12 * s).dp))
+        }
+    }
+}
+
+@Composable
+private fun Explain(ui: BingoUi, target: BingoTarget, s: Float) {
+    At(24f, 8f, s) { GameText(stringResource(Res.string.bingo_how_title), 24f, s, weight = FontWeight.Bold) }
+    At(190f, 14f, s) { GameText(stringResource(Res.string.bingo_how_begins, ui.countdownSec ?: 0), 14f, s, color = Mute) }
+    val titles = listOf(Res.string.bingo_how_1, Res.string.bingo_how_2, Res.string.bingo_how_3)
+    val captions = listOf(Res.string.bingo_how_1_note, Res.string.bingo_how_2_note, Res.string.bingo_how_3_note)
+    for (i in 0 until 3) {
+        val x = 24f + i * 216f
+        Card(x, 48f, 204f, 266f, s) {
+            Box(Modifier.fillMaxSize().padding((12 * s).dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy((8 * s).dp), verticalAlignment = Alignment.Top) {
+                    Box(Modifier.size((26 * s).dp).clip(CircleShape).background(Ink), contentAlignment = Alignment.Center) { GameText((i + 1).toString(), 14f, s, weight = FontWeight.Bold, color = Color.White) }
+                    GameText(stringResource(titles[i]), 16f, s, weight = FontWeight.Bold, maxLines = 2)
+                }
+                Canvas(Modifier.align(Alignment.Center).size((176 * s).dp, (110 * s).dp)) {
+                    val u = s * density
+                    when (i) {
+                        0 -> {
+                            drawCircle(Arrow, 34 * u, Offset(44 * u, 55 * u)); drawCircle(Ink, 34 * u, Offset(44 * u, 55 * u), style = Stroke(3 * u))
+                            drawCircle(Color(0xFF8CC8FF), 34 * u, Offset(130 * u, 55 * u)); drawCircle(Ink, 34 * u, Offset(130 * u, 55 * u), style = Stroke(3 * u))
+                        }
+                        1 -> {
+                            drawLine(Ink, Offset(8 * u, 55 * u), Offset(168 * u, 55 * u), strokeWidth = 3 * u); drawLine(Ink, Offset(88 * u, 4 * u), Offset(88 * u, 106 * u), strokeWidth = 3 * u)
+                            drawCircle(Color(0xFFBFE8CF), 14 * u, Offset(88 * u, 55 * u)); drawCircle(Good, 14 * u, Offset(88 * u, 55 * u), style = Stroke(3 * u))
+                            drawLine(Arrow, Offset(40 * u, 85 * u), Offset(70 * u, 66 * u), strokeWidth = 6 * u, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+                            drawCircle(Arrow, 9 * u, Offset(36 * u, 88 * u)); drawCircle(Ink, 9 * u, Offset(36 * u, 88 * u), style = Stroke(2.5f * u))
+                        }
+                        else -> for (k in 0 until 3) { drawCircle(Color(0xFFFFC84A), 26 * u, Offset((30 + k * 58) * u, 55 * u)); drawCircle(Ink, 26 * u, Offset((30 + k * 58) * u, 55 * u), style = Stroke(3 * u)) }
+                    }
+                }
+                Box(Modifier.align(Alignment.Center).size((176 * s).dp, (110 * s).dp)) {
+                    when (i) {
+                        0 -> { At(14f, 40f, s) { GameText(splitText(target.splitSec), 18f, s, weight = FontWeight.Bold) }; At(112f, 40f, s) { GameText(target.spm.toString(), 20f, s, weight = FontWeight.Bold) } }
+                        2 -> for (k in 0 until 3) At(14f + k * 58f, 40f, s) { GameText("+" + (k + 1), 20f, s, weight = FontWeight.Bold) }
+                        else -> {}
+                    }
+                }
+                GameText(stringResource(captions[i]), 14f, s, weight = FontWeight.Bold, maxLines = 2, modifier = Modifier.align(Alignment.BottomStart))
+            }
         }
     }
 }
@@ -506,7 +550,7 @@ private fun TombolaView(target: BingoTarget, level: nl.ergobuddy.core.group.Bing
     val measurer = rememberTextMeasurer()
     val font = nl.ergobuddy.ui.theme.LocalFont.current
     val cache = remember(measurer, font, split) { HashMap<Int, TextLayoutResult>() }
-    val values: List<Int> = remember(split, level) { if (split) BingoDraw.splits(level).toList() else (18..28).toList() }
+    val values: List<Int> = remember(split, level) { if (split) BingoDraw.splits(level).toList() else (BingoDraw.MIN_SPM..BingoDraw.MAX_SPM).toList() }
     val value = if (split) target.splitSec else target.spm
     Canvas(Modifier.fillMaxSize()) {
         frame.let { }
