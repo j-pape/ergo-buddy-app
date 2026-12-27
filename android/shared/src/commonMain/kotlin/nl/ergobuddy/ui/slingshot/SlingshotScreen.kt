@@ -80,9 +80,6 @@ fun SlingshotScreen(
 ) {
     val reduced = !LocalAnimationsEnabled.current
     visual.reduced = reduced
-    val measurer = rememberTextMeasurer()
-    val font = nl.ergobuddy.ui.theme.LocalFont.current
-    val painter = remember(measurer, font) { SlingshotPainter(measurer, font) }
     val frame = remember { SlingshotFrameInput() }
     val st = ui.state
     val animating = (st.phase == SlingshotPhase.REST || st.phase == SlingshotPhase.FINISHED) || st.phase == SlingshotPhase.PULLING
@@ -92,6 +89,10 @@ fun SlingshotScreen(
     // the screen is read at a glance: the size of the text of the system does not change the layout
     val density = LocalDensity.current
     androidx.compose.runtime.CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
+        // made inside the provider: the labels of the scene are measured with the same density, not with the font size of the system
+        val measurer = rememberTextMeasurer()
+        val font = nl.ergobuddy.ui.theme.LocalFont.current
+        val painter = remember(measurer, font) { SlingshotPainter(measurer, font) }
         BoxWithConstraints(modifier.fillMaxSize()) {
             val s = min(maxWidth.value / 822f, maxHeight.value / 369f)
             Canvas(Modifier.fillMaxSize()) {
@@ -271,7 +272,7 @@ private fun AfterShot(ui: SlingshotUi, visual: SlingshotVisual, now: () -> Long?
                 GameText(stringResource(if (diff >= 0) Res.string.slingshot_further_than else Res.string.slingshot_less_far_than, prev.toString()), 26f, s, color = Mute)
             }
         }
-        if (st.phase == SlingshotPhase.REST) At(385f, 92f, s) {
+        if (st.phase == SlingshotPhase.REST) At(385f, 112f, s) {
             GameText(stringResource(Res.string.slingshot_next_in, ceil(st.msLeftInPhase / 1000.0).toInt()), 20f, s, color = Mute)
         }
     }
@@ -281,7 +282,7 @@ private fun flightEnd(v: SlingshotVisual): Double = v.flight?.shot?.landingT ?: 
 
 @Composable
 private fun NotFound(s: Float, onRetry: () -> Unit, onDemo: () -> Unit) {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxSize().padding(start = (56 * s).dp, top = (150 * s).dp), contentAlignment = Alignment.TopStart) {
         Row(Modifier.clip(RoundedCornerShape((18 * s).dp)).background(Palette.dark).padding((14 * s).dp), horizontalArrangement = Arrangement.spacedBy((12 * s).dp), verticalAlignment = Alignment.CenterVertically) {
             nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_retry), onRetry, style = nl.ergobuddy.ui.components.ButtonStyle.ACCENT, height = 36.dp)
             nl.ergobuddy.ui.components.PillButton(stringResource(Res.string.wk_use_demo), onDemo, style = nl.ergobuddy.ui.components.ButtonStyle.OUTLINE, height = 36.dp)
