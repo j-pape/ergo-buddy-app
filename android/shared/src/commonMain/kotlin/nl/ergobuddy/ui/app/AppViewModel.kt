@@ -5,6 +5,13 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import nl.ergobuddy.core.race.RaceBest
+import nl.ergobuddy.core.race.RaceCourse
+import nl.ergobuddy.core.race.RaceGame
+import nl.ergobuddy.core.race.RaceRecordItem
+import nl.ergobuddy.core.race.RaceRecords
+import nl.ergobuddy.core.race.RaceTrack
+import nl.ergobuddy.core.session.isDemo
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -37,7 +44,7 @@ import nl.ergobuddy.ui.onboarding.ProfileDraft
 import nl.ergobuddy.ui.plan.PlanContent
 import nl.ergobuddy.ui.plan.PlanController
 
-/** The five items of the menu; Games is a filter chip under Workouts, not a menu item. */
+/** The five items of the menu; Samen roeien and Race are cards under Workouts, not menu items. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
 enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
@@ -60,6 +67,30 @@ sealed interface Screen {
 
     /** A group workout being rowed: the workout screen on the group's clock. [run] makes every start a fresh view model. */
     data class GroupWorkout(val run: Int) : Screen
+
+    /** A race of a group, from its countdown to the standing. */
+    data class GroupRace(val run: Int) : Screen
+
+    /** Slingshot of a group, from its countdown to the standing. */
+    data class GroupSlingshot(val run: Int) : Screen
+
+    /** The Race game: choose a distance and an opponent. Only where the game is built in. */
+    data object Race : Screen
+
+    /** The pairing screen before a race that starts without a connected rower. */
+    data object RacePair : Screen
+
+    /** A race being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
+    data class RaceRun(val run: Int, val demo: Boolean) : Screen
+
+    /** The Slingshot game: its start page. Only where the games are built in. */
+    data object Slingshot : Screen
+
+    /** The pairing screen before a game of Slingshot that starts without a connected rower. */
+    data object SlingshotPair : Screen
+
+    /** A game of Slingshot being rowed, from the countdown to the result. [run] makes every start a fresh view model; [demo] forces the simulated rower. */
+    data class SlingshotRun(val run: Int, val demo: Boolean) : Screen
 
     /** The training plan wizard, also used to change a plan; its answers and steps live in the plan view model. */
     data class Wizard(val changing: Boolean = false) : Screen
@@ -228,8 +259,66 @@ class AppViewModel(
 
     fun openGroup() { _screen.value = Screen.Group }
 
+    // ---- Race
+    private val _raceSetup = MutableStateFlow(RaceSetup())
+    val raceSetup: StateFlow<RaceSetup> = _raceSetup.asStateFlow()
+
+    /** The best time per course (a record counts only when it was rowed to the end, without a gap and not on the demo rower). */
+    val raceBests: StateFlow<Map<String, RaceBest>> = sessions.map { raceBestsOf(it) }.stateIn(viewModelScope, SharingStarted.Eagerly, emptyMap())
+
+    fun openRace() { _screen.value = Screen.Race }
+    fun setRaceSetup(change: (RaceSetup) -> RaceSetup) { _raceSetup.update(change) }
+
+    /** The ghost of the own best time on [course], or null when there is none (or it was stored without checkpoints). */
+    fun bestTrack(course: RaceCourse): RaceTrack? {
+        val key = raceBests.value[course.id]?.key ?: return null
+        val game = sessions.value.firstOrNull { it.uuid == key }?.let { RaceGame.from(it.record.game) } ?: return null
+        return RaceTrack.fromCheckpoints(course, game.checkpointsMs)
+    }
+
+    /** "Start race": a connected rower goes straight to the race, without one the pairing screen comes first. */
+    fun startRace() {
+        if (!rowerConnected()) { _screen.value = Screen.RacePair; return }
+        runs += 1
+        _screen.value = Screen.RaceRun(runs, demo = false)
+    }
+
+    fun startRacePaired() { runs += 1; _screen.value = Screen.RaceRun(runs, demo = false) }
+    fun startRaceWithDemo() { runs += 1; _screen.value = Screen.RaceRun(runs, demo = true) }
+    fun leavePairRace() { _screen.value = Screen.Race }
+
+    /** After a race: back to the page where it was chosen (the best times are there). */
+    fun leaveRace() { _screen.value = Screen.Race }
+
+    // ---- Slingshot
+    /** The previous attempt and the best of the rower, from the stored games. */
+    val slingshotHistory: StateFlow<nl.ergobuddy.core.slingshot.SlingshotHistory> =
+        sessions.map { list -> nl.ergobuddy.core.slingshot.SlingshotHistory.of(list.map { it.record }) }
+            .stateIn(viewModelScope, SharingStarted.Eagerly, nl.ergobuddy.core.slingshot.SlingshotHistory(null, null))
+
+    fun openSlingshot() { _screen.value = Screen.Slingshot }
+
+    /** "Start Slingshot": a connected rower goes straight to the game, without one the pairing screen comes first. */
+    fun startSlingshot() {
+        if (!rowerConnected()) { _screen.value = Screen.SlingshotPair; return }
+        runs += 1
+        _screen.value = Screen.SlingshotRun(runs, demo = false)
+    }
+
+    fun startSlingshotPaired() { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo = false) }
+    fun startSlingshotWithDemo() { runs += 1; _screen.value = Screen.SlingshotRun(runs, demo = true) }
+    fun leavePairSlingshot() { _screen.value = Screen.Slingshot }
+
+    /** After a game: back to its start page. */
+    fun leaveSlingshot() { _screen.value = Screen.Slingshot }
+
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }
+
+    /** The countdown of a group race has begun. */
+    fun openGroupRace() { _screen.value = Screen.GroupRace(++runs) }
+
+    fun openGroupSlingshot() { _screen.value = Screen.GroupSlingshot(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
 
@@ -402,9 +491,17 @@ data class ResolvedWorkout(val workout: Workout, val workoutId: String, val ftp:
  */
 fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.Workout -> null
+    Screen.Slingshot -> Screen.Tab(NavItem.WORKOUTS)
+    Screen.SlingshotPair -> Screen.Slingshot
+    is Screen.SlingshotRun -> null
+    Screen.Race -> Screen.Tab(NavItem.WORKOUTS)
+    Screen.RacePair -> Screen.Race
+    is Screen.RaceRun -> null
     is Screen.Pair -> Screen.Tab(NavItem.WORKOUTS, null, screen.workoutId)
     Screen.Group -> Screen.Tab(NavItem.WORKOUTS)
     is Screen.GroupWorkout -> null
+    is Screen.GroupRace -> null
+    is Screen.GroupSlingshot -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
         screen.item == NavItem.DASHBOARD -> null

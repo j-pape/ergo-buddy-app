@@ -21,6 +21,12 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import nl.ergobuddy.core.group.Connection
+import nl.ergobuddy.core.group.Game
+import nl.ergobuddy.core.group.GroupRace
+import nl.ergobuddy.core.group.GroupRounds
+import nl.ergobuddy.core.race.RaceGap
+import nl.ergobuddy.core.race.RaceRanking
+import nl.ergobuddy.core.race.RaceTrack
 import nl.ergobuddy.core.group.GroupClient
 import nl.ergobuddy.core.group.GroupCode
 import nl.ergobuddy.core.group.GroupCodec
@@ -77,7 +83,32 @@ data class GroupPreview(
     val libraryId: String? = null,
     /** The whole workout as it came, to keep it; null when the server named one of the library only. */
     val document: String? = null,
+    /** Set when the group plays a game; then there are no blocks. */
+    val game: Game? = null,
 )
+
+/** One rower of a group race as the screen shows them: [metres] along the course now (drawn a little past the last report). */
+data class RaceRower(
+    val id: String,
+    val name: String,
+    val letters: String?,
+    val colour: Int?,
+    val you: Boolean,
+    val metres: Double,
+    /** Seconds behind the fastest over the same hard metres; 0 for the fastest. */
+    val behindS: Double = 0.0,
+    /** The durations of the finished parts of the course. */
+    val legsMs: List<Long> = emptyList(),
+)
+
+/** A row of a standing of a game in rounds; [points] null = no score in that round. */
+data class RoundsRow(val name: String, val place: Int, val you: Boolean, val points: Int?)
+
+/** A game in rounds while it is rowed and after it: the round that is rowed or just was ([round], from 1), and everybody's totals. */
+data class GroupRoundsUi(val round: Int, val ofRound: List<RoundsRow>, val totals: List<RoundsRow>, val final: Boolean)
+
+/** A group race while it is rowed and after it. */
+data class GroupRaceUi(val rowers: List<RaceRower>, val ranking: RaceRanking)
 
 data class Lobby(
     val code: String,
@@ -151,6 +182,36 @@ class GroupController(
     private val _state = MutableStateFlow(GroupUiState())
     val state: StateFlow<GroupUiState> = _state.asStateFlow()
 
+    private val _games = MutableStateFlow<List<String>>(emptyList())
+    /** The games a group can play now, as the server says and this app can; empty until [askGames]. */
+    val games: StateFlow<List<String>> = _games.asStateFlow()
+
+    private val _race = MutableStateFlow<GroupRaceUi?>(null)
+    /** The group race, from its start; stays after leaving, for the result, until the next group. */
+    val race: StateFlow<GroupRaceUi?> = _race.asStateFlow()
+
+    /** Only for a linked app, which talks to the server already. */
+    fun askGames() {
+        scope.launch {
+            if (own.deviceToken() == null) return@launch
+            (api.games() as? GroupResult.Ok)?.let { answer -> _games.value = answer.value.filter { it in PLAYABLE } }
+        }
+    }
+
+    /** The own track of the group race: the race engine's. */
+    fun rowing(track: RaceTrack) {
+        scope.launch { group?.race?.rowing(track) }
+    }
+
+    private val _rounds = MutableStateFlow<GroupRoundsUi?>(null)
+    /** The standings of a game in rounds, from its start; stays after leaving, for the result. */
+    val rounds: StateFlow<GroupRoundsUi?> = _rounds.asStateFlow()
+
+    /** The own figures of a round, from the round engine. */
+    fun report(round: Int, points: Int, streak: Int, over: Boolean) {
+        scope.launch { group?.played?.report(round, points, streak, over) }
+    }
+
     private var group: Running? = null
     /** Writes and removals of the saved place happen one after another, in the order they were asked for. */
     private val storing = Mutex()
@@ -159,6 +220,12 @@ class GroupController(
 
     /** The common start on the own monotonic clock, once the group has started; read from the workout's thread. */
     @Volatile private var startLocalMs: Long? = null
+
+    /** The common start on the own monotonic clock as soon as it is set, also before it has come. */
+    @Volatile private var plannedStartLocalMs: Long? = null
+
+    /** How long until the common start (negative once it has passed); null while there is none or the clock is not set. */
+    fun startsInMs(): Long? = plannedStartLocalMs?.let { it - monotonicMs() }
 
     /** Milliseconds since the common start; negative before it, 0 when there is none. */
     fun elapsedMs(): Long = startLocalMs?.let { monotonicMs() - it } ?: 0
@@ -187,6 +254,10 @@ class GroupController(
         var lobby: Lobby,
     ) {
         val presenter = PelotonPresenter(session)
+        /** Set for a group race. */
+        var race: GroupRace? = null
+        /** Set for a game in rounds. */
+        var played: GroupRounds? = null
         /** The workout has started and this phone is no longer connected to the others: it goes on alone. */
         var alone = false
         var keptAtMs: Long? = null
@@ -428,6 +499,11 @@ class GroupController(
      */
     private suspend fun read(ref: GroupWorkoutRef): Readable? {
         val profile = own.profile() ?: return null
+        if (ref is GroupWorkoutRef.Game) {
+            // a game this version cannot play is refused, as a workout it cannot read is
+            val game = Game.of(ref.type, ref.course, ref.level)?.takeIf { it.type in PLAYABLE } ?: return null
+            return Readable(game.plan, GroupPreview("", "", emptyList(), 0, false, game = game))
+        }
         val context = ResolveContext(profile.effectiveFtp(), profile.heartRateZones(own.currentYear))
         val ftp = context.ftp.value
         return try {
@@ -437,6 +513,7 @@ class GroupController(
             var libraryId: String? = null
             var document: String? = null
             when (ref) {
+                is GroupWorkoutRef.Game -> return null
                 is GroupWorkoutRef.Library -> {
                     val template = WorkoutLibrary.byId(ref.id) ?: return null
                     solo = template.resolve(context)
@@ -493,7 +570,12 @@ class GroupController(
         )
         val running = Running(seat, name, { ticket }, session, connection, client, job, lobby)
         group = running
+        running.race = (lobby.preview?.game as? Game.Race)?.let { GroupRace(session, it) }
+        running.played = (lobby.preview?.game as? Game.InRounds)?.let { GroupRounds(session, it) }
+        _race.value = null
+        _rounds.value = null
         startLocalMs = null
+        plannedStartLocalMs = null
         rowing = RowingStatus.NO_DATA
         _peloton.value = null
         _state.update { it.copy(step = GroupStep.InLobby(lobby)) }
@@ -522,11 +604,18 @@ class GroupController(
             )
             // before the clock is set "now" is this phone's own time: not to be held against the group's start
             val startAt = session.startAtMs?.takeIf { running.client.clock.isSet }
+            plannedStartLocalMs = startAt?.let { running.client.clock.localAt(it) }
             val started = startAt?.takeIf { now >= it }
             if (started != null) {
                 startLocalMs = running.client.clock.localAt(started)
                 session.observe(now, rowing)
-                if (!running.alone) _peloton.value = running.presenter.frame(now)
+                val race = running.race
+                val played = running.played
+                when {
+                    race != null -> _race.value = raceOf(running, race, now, started)
+                    played != null -> _rounds.value = roundsOf(running, played, now)
+                    !running.alone -> _peloton.value = running.presenter.frame(now)
+                }
             }
             if (started != null && !running.alone && over(running, now) != null) {
                 // nobody stops rowing because the group is lost: only the others disappear from the screen
@@ -564,6 +653,37 @@ class GroupController(
         }
     }
 
+    private fun raceOf(running: Running, race: GroupRace, now: Long, startAt: Long): GroupRaceUi {
+        val ranking = race.ranking(now)
+        val names = members(running, now).associateBy { it.id }
+        val leader = ranking.rows.firstOrNull()?.let { race.track(MemberId(it.id)) }
+        val behind = ranking.rows.associate { row ->
+            val track = race.track(MemberId(row.id))
+            val seconds = if (track == null || leader == null) null else RaceGap.between(track, track.lastElapsedMs, leader, RaceTrack.MAX_EXTRAPOLATE_MS).seconds
+            row.id to -(seconds ?: 0.0)
+        }
+        val fastest = behind.values.minOrNull() ?: 0.0
+        val rowers = ranking.rows.mapNotNull { row ->
+            val member = names[row.id] ?: return@mapNotNull null
+            val track = race.track(MemberId(row.id))
+            val metres = track?.courseMetresAt(now - startAt, RaceTrack.MAX_EXTRAPOLATE_MS) ?: 0.0
+            RaceRower(row.id, member.name, member.letters, member.colour, member.self, metres, (behind[row.id] ?: 0.0) - fastest, track?.legTimesMs().orEmpty())
+        }
+        return GroupRaceUi(rowers, ranking)
+    }
+
+    private fun roundsOf(running: Running, played: GroupRounds, now: Long): GroupRoundsUi {
+        val names = members(running, now).associateBy { it.id }
+        fun row(id: MemberId, place: Int, points: Int?) = RoundsRow(names[id.value]?.name.orEmpty(), place, id == running.session.self, points)
+        val round = played.currentRound(now) ?: 0
+        return GroupRoundsUi(
+            round + 1,
+            played.roundStanding(round, now).map { row(it.id, it.place, it.points) },
+            played.totalStanding(now).map { row(it.id, it.place, it.points) },
+            played.isFinal(now),
+        )
+    }
+
     private fun over(running: Running, now: Long): GroupOver? {
         when (running.session.phase(now)) {
             GroupPhase.REMOVED -> return GroupOver.REMOVED
@@ -598,6 +718,8 @@ class GroupController(
 
     private companion object {
         const val TICK_MS = 100L
+        /** The games this version of the app has screens for. */
+        val PLAYABLE = setOf("race", "slingshot")
         /** How often the place is written down during a group, and how long one is worth going back to. */
         const val KEEP_EVERY_MS = 3_000L
         const val KEEP_MS = 6 * 3_600_000L

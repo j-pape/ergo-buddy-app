@@ -98,7 +98,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             Card(Modifier.weight(1f).fillMaxSize(), radius = 22.dp) {
                 WorkoutHead(lobby, context)
                 Box(Modifier.weight(1f).fillMaxWidth().padding(vertical = 8.dp), contentAlignment = Alignment.BottomCenter) {
-                    lobby.preview?.let { WorkoutPreview(it) }
+                    lobby.preview?.takeIf { it.game == null }?.let { WorkoutPreview(it) }
                 }
                 trouble?.let { Trouble(it) }
                 StartPart(lobby, start)
@@ -119,7 +119,7 @@ internal fun LobbyScreen(lobby: Lobby, trouble: GroupTrouble?, context: GroupCon
             trouble?.let { Trouble(it) }
             Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                 WorkoutHead(lobby, context)
-                lobby.preview?.let { WorkoutPreview(it, Modifier.padding(top = 12.dp).height(if (it.blocks.size == 1) 68.dp else 130.dp)) }
+                lobby.preview?.takeIf { it.game == null }?.let { WorkoutPreview(it, Modifier.padding(top = 12.dp).height(if (it.blocks.size == 1) 68.dp else 130.dp)) }
                 Box(Modifier.padding(top = 12.dp)) { Column { StartPart(lobby, start) } }
             }
             Card(Modifier.fillMaxWidth(), radius = 22.dp) {
@@ -156,7 +156,15 @@ private fun canRemove(lobby: Lobby, member: LobbyMember) = lobby.starter && !mem
 @Composable
 private fun WorkoutHead(lobby: Lobby, context: GroupContext) {
     Txt(lobby.workoutName, 22, weight = FontWeight.Bold, maxLines = 2)
-    Txt("${stringResource(Res.string.grp_minutes, (lobby.seconds + 30) / 60)} · ${stringResource(Res.string.grp_own_target)}", 15, color = Palette.good)
+    val game = lobby.preview?.game
+    if (game != null) {
+        val texts = gameTexts(game)
+        Txt(texts.winner, 15, color = Palette.good)
+        Txt(texts.rules, 14, maxLines = 3)
+        Muted(stringResource(Res.string.grace_machines), size = 13)
+    } else {
+        Txt("${stringResource(Res.string.grp_minutes, (lobby.seconds + 30) / 60)} · ${stringResource(Res.string.grp_own_target)}", 15, color = Palette.good)
+    }
     if (lobby.plannedAtMs != null) Txt(plannedText(lobby.plannedAtMs, context), 17, weight = FontWeight.Bold)
     Muted(stringResource(Res.string.grp_warm_up), size = 13)
 }

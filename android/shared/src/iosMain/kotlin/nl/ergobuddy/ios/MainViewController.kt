@@ -17,6 +17,7 @@ import platform.Foundation.NSDate
 import platform.Foundation.NSTimeZone
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localTimeZone
+import platform.Foundation.NSUserDefaults
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
@@ -29,8 +30,17 @@ internal object IosGraph {
     /** Switch for the group workouts, as `-PgroupsEnabled` on Android (on by default there too). */
     const val GROUPS_ENABLED = true
 
+    /** Switch for the Race game, as `-PraceEnabled` on Android: off in what is released until it is switched on. */
+    const val RACE_ENABLED = true
+
     /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */
     const val SCHEDULES_ENABLED = true
+
+    /**
+     * The games are on when the build says so ([RACE_ENABLED]) or when the app was started with `-ergoGames YES` (iOS puts a launch argument in the user
+     * defaults): the simulator test opens the games with it, a build from the store never gets that argument.
+     */
+    private fun gamesEnabled(): Boolean = RACE_ENABLED || NSUserDefaults.standardUserDefaults.boolForKey("ergoGames")
 
     fun host(version: String): IosAppHost = host ?: build(version).also { host = it }
 
@@ -53,7 +63,7 @@ internal object IosGraph {
         )
         // on app start; does nothing while no account is linked
         account.requestSync()
-        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null)
+        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, gamesEnabled())
     }
 
     /** The data stays on this phone: the folder with the database and the sample files is not part of an iCloud or computer backup. */

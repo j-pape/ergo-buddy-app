@@ -146,10 +146,7 @@
     <string name="pair_starting">Je workout start zo…</string>
     <string name="pair_starting_sub">Start automatisch over een paar seconden.</string>
     <string name="pair_demo">Doorgaan met demo</string>
-    <string name="nav_games">Games</string>
     <string name="nav_settings">Instellingen</string>
-    <string name="nav_soon">Binnenkort</string>
-    <string name="games_soon">Games komen later. Binnenkort meer.</string>
     <string name="home_hello">Hallo, %1$s</string>
     <string name="home_placeholder">Kies een workout om te starten. Zolang er geen roeimachine gekoppeld kan worden, draait elke workout op de gesimuleerde roeimachine.</string>
     <string name="set_profile">Profiel</string>

@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -106,8 +107,6 @@ fun WorkoutsScreen(
         if (extras.showOwn) add(LibrarySource.OWN)
         if (extras.showShared) add(LibrarySource.SHARED)
     }
-    // Games is a filter chip (no menu item): nothing to show yet, "Binnenkort"
-    var games by remember { mutableStateOf(false) }
     // a new choice starts at the top of the results
     val list = rememberSaveable(filter, duration, source, saver = LazyListState.Saver) { LazyListState() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -117,42 +116,59 @@ fun WorkoutsScreen(
         item(key = "header") { PageHeader(stringResource(Res.string.nav_workouts), stringResource(Res.string.wk_lib_sub), landscape) }
         extras.onGroup?.let { open ->
             item(key = "group") {
-                Card(radius = 22.dp) {
+                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
                     Txt(stringResource(Res.string.grp_title), 17, weight = FontWeight.Bold)
                     Muted(stringResource(Res.string.grp_entry), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 13)
                     PillButton(stringResource(Res.string.grp_open), open, style = ButtonStyle.DARK)
                 }
             }
         }
+        // one compact block with a line per game, below Samen roeien; no menu item
+        if (extras.onRace != null || extras.onSlingshot != null) {
+            item(key = "games") {
+                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
+                    Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
+                    extras.onSlingshot?.let { open ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.slingshot_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.slingshot_entry), size = 12)
+                            }
+                            PillButton(stringResource(Res.string.slingshot_open), open, style = ButtonStyle.DARK)
+                        }
+                    }
+                    extras.onRace?.let { open ->
+                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Column(Modifier.weight(1f)) {
+                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
+                                Muted(stringResource(Res.string.race_entry), size = 12)
+                            }
+                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
+                        }
+                    }
+                }
+            }
+        }
         stickyHeader(key = "filters") {
             Column(Modifier.fillMaxWidth().background(Palette.bg).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val chosen = when {
-                    games -> 1 + sources.size + WorkoutCategory.entries.size
                     source != null -> 1 + sources.indexOf(source).coerceAtLeast(0)
                     filter != null -> 1 + sources.size + filter.ordinal
                     else -> 0
                 }
                 ChipRow(chosen) {
-                    item { FilterChip(stringResource(Res.string.filter_all), filter == null && source == null && !games) { games = false; onFilter(null) } }
-                    items(sources) { s -> FilterChip(s.label(), source == s && !games, if (s == LibrarySource.FAVORITES) Glyph.STAR else null) { games = false; extras.onSource(s) } }
-                    items(WorkoutCategory.entries) { c -> FilterChip(c.localized(), filter == c && !games) { games = false; onFilter(c) } }
-                    item { FilterChip(stringResource(Res.string.nav_games) + " · " + stringResource(Res.string.nav_soon), games) { games = true } }
+                    item { FilterChip(stringResource(Res.string.filter_all), filter == null && source == null) { onFilter(null) } }
+                    items(sources) { s -> FilterChip(s.label(), source == s, if (s == LibrarySource.FAVORITES) Glyph.STAR else null) { extras.onSource(s) } }
+                    items(WorkoutCategory.entries) { c -> FilterChip(c.localized(), filter == c) { onFilter(c) } }
                 }
-                if (!games) ChipRow(duration.ordinal) {
+                ChipRow(duration.ordinal) {
                     items(DurationFilter.entries) { d -> FilterChip(d.label(), duration == d) { onDuration(d) } }
                 }
                 val count = shown.size + unusable.size
-                if (!games) Muted(if (count == 1) stringResource(Res.string.wk_result_one) else stringResource(Res.string.wk_results, count), size = 12)
+                Muted(if (count == 1) stringResource(Res.string.wk_result_one) else stringResource(Res.string.wk_results, count), size = 12)
             }
         }
-        if (games) {
-            item(key = "games") {
-                Card(radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(20.dp)) {
-                    Txt(stringResource(Res.string.nav_games), 20, weight = FontWeight.Bold)
-                    Muted(stringResource(Res.string.games_soon), Modifier.padding(top = 6.dp), size = 14)
-                }
-            }
-        } else if (shown.isEmpty() && unusable.isEmpty()) {
+        if (shown.isEmpty() && unusable.isEmpty()) {
             item(key = "empty") {
                 // nothing at all of this kind yet, or nothing that passes the other filters
                 val noFavorites = source == LibrarySource.FAVORITES && views.none { it.template.id in extras.favorites }
@@ -165,7 +181,7 @@ fun WorkoutsScreen(
                 }
             }
         }
-        if (!games) items(shown.chunked(columns), key = { it.first().template.id }) { row ->
+        items(shown.chunked(columns), key = { it.first().template.id }) { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (v in row) Box(Modifier.weight(1f)) {
                     val id = v.template.id
@@ -174,7 +190,7 @@ fun WorkoutsScreen(
                 repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
-        if (!games) items(unusable, key = { "unusable-" + it.id }) { UnusableCard(it) }
+        items(unusable, key = { "unusable-" + it.id }) { UnusableCard(it) }
     }
     }
 }
@@ -224,6 +240,10 @@ data class LibraryExtras(
     val onFavorite: (String) -> Unit = {},
     /** Opens samen roeien; null where group workouts are not built in. */
     val onGroup: (() -> Unit)? = null,
+    /** Opens the Race game; null where it is not built in (off in a release build until it is switched on). */
+    val onRace: (() -> Unit)? = null,
+    /** Opens the Slingshot game; null where the games are not built in. */
+    val onSlingshot: (() -> Unit)? = null,
     /** Own and shared workouts that this app cannot read. */
     val unusable: List<OwnWorkout> = emptyList(),
 )

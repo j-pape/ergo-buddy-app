@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slingshot. Texts of the approved design (designs/slingshot/definitief/README.md, "Teksten ter goedkeuring"); the ones marked (proposal) are new. -->
+    <string name="slingshot_title">Slingshot</string>
+    <string name="slingshot_entry">Trek de katapult met elke haal verder terug en schiet hem zo ver mogelijk weg. 10 rondes. Hoe ver je schiet, zie je pas als hij landt.</string>
+    <string name="slingshot_open">Kies Slingshot</string>
+    <string name="slingshot_sub">30 seconden vol gas, dan vliegt je schot.</string>
+    <string name="slingshot_rules">Roei 30 seconden zo hard je kunt: elke haal trekt de katapult verder terug. Daarna vliegt je steen. 10 rondes, de score is het totaal.</string>
+    <string name="slingshot_surprise">Hoe ver je schiet, zie je pas als je steen landt.</string>
+    <string name="slingshot_ghost_note">Je schiet tegen je vorige poging: je ziet alleen of je verder zit, nog niet hoeveel.</string>
+    <string name="slingshot_start">Start Slingshot</string>
+    <string name="slingshot_back">Workouts</string>
+    <!-- (proposal) the line about the record on the start page -->
+    <string name="slingshot_best_line">Je beste: %1$s m in 10 rondes</string>
+    <string name="slingshot_best_none">Nog geen record: roei een heel spel uit.</string>
+
+    <!-- in the game -->
+    <string name="slingshot_left">NOG</string>
+    <string name="slingshot_round_of">RONDE %1$d VAN %2$d</string>
+    <string name="slingshot_left_round">NOG · RONDE %1$d VAN %2$d</string>
+    <string name="slingshot_last_stroke">LAATSTE HAAL</string>
+    <string name="slingshot_ahead">verder dan vorige keer</string>
+    <string name="slingshot_behind">nog iets achter</string>
+    <string name="slingshot_last_time">vorige keer</string>
+    <string name="slingshot_release">LOS!</string>
+    <string name="slingshot_get_ready">Maak je klaar, de ronde begint</string>
+    <string name="slingshot_seconds_unit">s</string>
+    <string name="slingshot_watt_unit">W</string>
+    <string name="slingshot_spm">SPM</string>
+    <string name="slingshot_spm_unit">/min</string>
+    <string name="slingshot_hr">HARTSLAG</string>
+    <string name="slingshot_hr_unit">bpm</string>
+    <string name="slingshot_no_band">geen band, koppel een band</string>
+
+    <!-- flight and landing -->
+    <string name="slingshot_your_shot">jouw schot · ronde %1$d van %2$d</string>
+    <string name="slingshot_round_total">ronde %1$d van %2$d · totaal %3$s m</string>
+    <string name="slingshot_further_than">verder dan vorige keer (%1$s m)</string>
+    <string name="slingshot_less_far_than">minder ver dan vorige keer (%1$s m)</string>
+    <string name="slingshot_metre_unit">m</string>
+    <!-- (proposal) the next round, in the rest -->
+    <string name="slingshot_next_in">volgende ronde over %1$d s</string>
+    <string name="slingshot_interrupted_note">De verbinding was even weg: deze ronde telt mee, maar niet voor een record.</string>
+
+    <!-- the end -->
+    <string name="slingshot_done_solo">Klaar! Je totaal na %1$d ronden</string>
+    <string name="slingshot_total_caps">TOTAAL</string>
+    <string name="slingshot_new_record">nieuw record!</string>
+    <string name="slingshot_your_shots">JE %1$d SCHOTEN</string>
+    <string name="slingshot_furthest_note">verste schot: %1$s m in ronde %2$d</string>
+    <string name="slingshot_vs_previous">TEGEN VORIGE KEER</string>
+    <string name="slingshot_vs_best">TEGEN JE BESTE</string>
+    <string name="slingshot_total_row">Totaal</string>
+    <string name="slingshot_furthest_row">Verste schot</string>
+    <string name="slingshot_save">Opslaan</string>
+    <string name="slingshot_discard">Weggooien</string>
+    <!-- (proposal) a game that was stopped -->
+    <string name="slingshot_stopped_title">Gestopt na %1$d ronden</string>
+    <string name="slingshot_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
+    <string name="slingshot_stop">Stop</string>
+    <string name="slingshot_stop_hold">houd 2 s vast</string>
+</resources>

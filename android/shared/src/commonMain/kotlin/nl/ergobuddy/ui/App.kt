@@ -33,6 +33,7 @@ import nl.ergobuddy.shared.resources.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import nl.ergobuddy.ui.app.OnboardingStep
+import nl.ergobuddy.ui.app.stored
 import nl.ergobuddy.ui.app.backTarget
 import nl.ergobuddy.ui.components.AdaptiveBox
 import nl.ergobuddy.storage.AccountStatus
@@ -216,7 +217,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     host.groups?.let { groups ->
         val state by groups.state.collectAsState()
         // never away from a running workout: the screen follows once that is over
-        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout
+        val rowing = screen is Screen.Workout || screen is Screen.GroupWorkout || screen is Screen.GroupRace || screen is Screen.GroupSlingshot
         LaunchedEffect(state.linkOpened, rowing) {
             if (state.linkOpened && !rowing) {
                 groups.linkShown()
@@ -263,10 +264,80 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             if (justPlanned) nl.ergobuddy.ui.fitness.TestPlannedNotice(stringResource(testPlannedText(plan)), vm.fitness::noticeShown)
         }
         is Screen.Wizard -> PlanWizardRoute(vm, plan, profile)
+        Screen.Race -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val setup by vm.raceSetup.collectAsState()
+            val bests by vm.raceBests.collectAsState()
+            // with a group only when the server has the race on; asked only of a linked app, which talks to it already
+            val groups = host.groups
+            val games = groups?.games?.collectAsState()?.value.orEmpty()
+            LaunchedEffect(groups) { groups?.askGames() }
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.race.RacePage(
+                    setup, bests, profile.ftpW, landscape, vm::utcOffsetMinutes, vm::setRaceSetup, onStart = vm::startRace, onBack = { vm.open(NavItem.WORKOUTS) },
+                    onGroup = if ("race" in games) vm::openGroup else null,
+                )
+            }
+        }
+        Screen.RacePair -> {
+            val setup by vm.raceSetup.collectAsState()
+            nl.ergobuddy.ui.pairing.PairingScreen(
+                host, stringResource(nl.ergobuddy.ui.race.raceNameRes(setup.course)), (setup.course.totalMetres / 4.4 / 60 + 0.5).toInt().coerceAtLeast(1),
+                onBack = vm::leavePairRace, onStart = vm::startRacePaired, onDemo = vm::startRaceWithDemo, onForget = vm::forgetDevice,
+            )
+        }
+        is Screen.RaceRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val rvm: nl.ergobuddy.ui.race.RaceViewModel = viewModel(key = "race-${s.run}") {
+                val setup = vm.raceSetup.value
+                val bests = vm.raceBests.value
+                val best = bests[setup.course.id]
+                val choice = setup.effectiveChoice(best)
+                val target = setup.target(profile.ftpW)
+                val (ghost, opponent) = when (choice) {
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.BEST -> vm.bestTrack(setup.course) to choice.stored(best?.scoredMs)
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.TARGET -> target?.let { nl.ergobuddy.core.race.RaceTrack.constantPace(setup.course, it) } to choice.stored(target)
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.NONE -> null to choice.stored(null)
+                }
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.race.RaceViewModel(
+                    setup.course, ghost, opponent, bests, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                )
+            }
+            nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
+        }
+        Screen.Slingshot -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val history by vm.slingshotHistory.collectAsState()
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.slingshot.SlingshotPage(history.best, landscape, onStart = vm::startSlingshot, onBack = { vm.open(NavItem.WORKOUTS) })
+            }
+        }
+        Screen.SlingshotPair -> nl.ergobuddy.ui.pairing.PairingScreen(
+            host, stringResource(Res.string.slingshot_title), 9, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
+        )
+        is Screen.SlingshotRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val svm: nl.ergobuddy.ui.slingshot.SlingshotViewModel = viewModel(key = "slingshot-${s.run}") {
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.slingshot.SlingshotViewModel(
+                    vm.slingshotHistory.value, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                )
+            }
+            nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot)
+        }
         is Screen.GroupWorkout -> {
             val controller = host.groups
             if (controller == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.group.GroupWorkoutRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupRace -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupRaceRoute(vm, host, controller, profile, s.run)
+        }
+        is Screen.GroupSlingshot -> {
+            val controller = host.groups
+            if (controller == null || !host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }
+            else nl.ergobuddy.ui.group.GroupSlingshotRoute(vm, host, controller, profile, s.run)
         }
         Screen.Group -> {
             val controller = host.groups
