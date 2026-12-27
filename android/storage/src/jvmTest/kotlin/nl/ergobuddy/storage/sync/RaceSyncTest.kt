@@ -88,7 +88,7 @@ class RaceSyncTest {
         assertEquals("WATERROWER", machine("WATERROWER").machine)
         assertEquals("PM5", machine("PM5").machine)
         assertEquals("OTHER", machine(null).machine)
-        assertTrue(machine("PM5").gap)
+        assertTrue(machine("PM5").gap == true)
     }
 
     @Test fun onlyADeviceThatIsRecognisablyAWaterRowerIsOne() {

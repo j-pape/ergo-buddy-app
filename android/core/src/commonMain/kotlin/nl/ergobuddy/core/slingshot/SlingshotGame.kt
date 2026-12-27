@@ -33,6 +33,7 @@ object SlingshotGameJson {
             put("complete", a.complete)
             put("interrupted", a.interrupted)
             put("total", a.total)
+            a.machine?.let { put("machine", it) }
             put(
                 "rounds",
                 buildJsonArray {
@@ -57,7 +58,7 @@ object SlingshotGameJson {
             }
             val curves = (o["curves"] as JsonArray).map { c -> (c as JsonArray).map { (it as JsonPrimitive).intOrNull ?: return null } }
             // a game without a rules field is one of the first test builds (10 rounds): it can be shown, it never counts
-            SlingshotAttempt(rounds, curves, demo, o.int("rules") ?: 1)
+            SlingshotAttempt(rounds, curves, demo, o.int("rules") ?: 1, (o["machine"] as? JsonPrimitive)?.takeIf { it.isString }?.content)
         } catch (e: Exception) {
             null
         }

@@ -87,12 +87,28 @@ internal object SyncJson {
                 buildJsonObject {
                     put("type", g.type)
                     put("v", g.v)
-                    put("course", g.course)
-                    put("timeMs", g.timeMs)
-                    g.legs?.let { l -> put("legs", JsonArray(l.map { JsonPrimitive(it) })) }
-                    put("completed", g.completed)
-                    put("gap", g.gap)
-                    opt("machine", g.machine)
+                    if (g.type == "slingshot") {
+                        put("rules", g.rules ?: 0)
+                        put("complete", g.completed)
+                        put("interrupted", g.interrupted ?: false)
+                        put("total", g.total ?: 0)
+                        put(
+                            "rounds",
+                            JsonArray(
+                                g.rounds.orEmpty().map { r ->
+                                    buildJsonObject { put("points", r.points); put("strokes", r.strokes); put("interrupted", r.interrupted) }
+                                },
+                            ),
+                        )
+                        opt("machine", g.machine)
+                    } else {
+                        put("course", g.course)
+                        put("timeMs", g.timeMs)
+                        g.legs?.let { l -> put("legs", JsonArray(l.map { JsonPrimitive(it) })) }
+                        put("completed", g.completed)
+                        put("gap", g.gap)
+                        opt("machine", g.machine)
+                    }
                 },
             )
         }

@@ -6,6 +6,7 @@ import nl.ergobuddy.core.profile.Sex
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
 import nl.ergobuddy.core.race.RaceMachine
+import nl.ergobuddy.core.slingshot.SlingshotGameJson
 import nl.ergobuddy.core.profile.PowerZones
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.civilDateOf
@@ -62,14 +63,32 @@ fun sessionUpload(record: SessionRecord, samples: List<SamplePoint>, heartRateCo
     )
 }
 
-/** The marker that says a session went out with its game: what the server announced and the app that sent it (an update sends it again once). */
-fun gameMarker(games: Map<String, Int>, appVersion: String): String? = games["race"]?.takeIf { it >= 1 }?.let { "race:$it@$appVersion" }
+/** The games this version sends a result of; every other game stays on the phone. */
+val SENT_GAMES = listOf("race", "slingshot")
 
 /**
- * The game of a session for the server, or null: when the server did not announce the game, for a race that was not rowed to the end (it has no time),
- * or for something this version cannot map. Only the result goes: not the names of others, the group rows or the checkpoints.
+ * The marker that says a session went out with its game ([type]): what the server announced for that game and the app that sent it (an update sends it again
+ * once). Null when the server did not name the game. The marker of a race is the one of the first version that sent races, so that a phone that sent its
+ * races then does not send them again for this change.
  */
-fun gameUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
+fun gameMarker(games: Map<String, Int>, appVersion: String, type: String = "race"): String? =
+    games[type]?.takeIf { it >= 1 && type in SENT_GAMES }?.let { "$type:$it@$appVersion" }
+
+/** The game of a stored session as the type of [SENT_GAMES], or null for a session that is not one of them. */
+fun sentGameType(record: SessionRecord): String? = record.game?.type?.takeIf { it in SENT_GAMES }
+
+/**
+ * The game of a session for the server, or null: when the server did not announce the game, for a race that was not rowed to the end (it has no time), for a
+ * Slingshot that is not a whole game of the current rules, or for something this version cannot map. Only the result goes: not the names of others, the group
+ * rows, the checkpoints or the curves.
+ */
+fun gameUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? = when (record.game?.type) {
+    "race" -> raceUpload(record, games)
+    "slingshot" -> slingshotUpload(record, games)
+    else -> null
+}
+
+private fun raceUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
     if ((games["race"] ?: 0) < 1) return null
     val race = RaceGame.from(record.game) ?: return null
     val course = RaceCourse.byId(race.course) ?: return null
@@ -82,6 +101,18 @@ fun gameUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
         type = "race", v = 1, course = course.id, timeMs = time, legs = legs, completed = true, gap = race.dataGap,
         // kept with the race when it was rowed; a race from before that has no name to tell a WaterRower by, so it is OTHER
         machine = race.machine ?: RaceMachine.OTHER,
+    )
+}
+
+/** A whole game of Slingshot of the current rules (rules version 2, five rounds), not on the demo rower; the machine comes from how it was recorded. */
+private fun slingshotUpload(record: SessionRecord, games: Map<String, Int>): GameUpload? {
+    if ((games["slingshot"] ?: 0) < 1) return null
+    val attempt = SlingshotGameJson.of(record) ?: return null
+    if (!attempt.complete || attempt.demo) return null
+    return GameUpload(
+        type = "slingshot", v = SlingshotGameJson.VERSION, completed = true, machine = attempt.machine ?: RaceMachine.OTHER,
+        rules = attempt.rules, interrupted = attempt.interrupted, total = attempt.total,
+        rounds = attempt.rounds.map { RoundUpload(it.total, it.strokes, it.interrupted) },
     )
 }
 
