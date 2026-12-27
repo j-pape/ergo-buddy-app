@@ -34,13 +34,12 @@ import nl.ergobuddy.ui.components.Txt
 import nl.ergobuddy.ui.game.frame.GameBuild
 import nl.ergobuddy.ui.game.frame.ResultInfo
 import nl.ergobuddy.ui.game.frame.SceneInput
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /** What the group adds to the scene: who is in the game and the line under the water. Solo has none. */
-class CommandCrowd(val players: () -> List<CommandPlayerUi>, val footer: suspend (left: Int, total: Int) -> String)
+class CommandCrowd(val players: () -> List<CommandPlayerUi>)
 
 /** Commando for the frame. A rower alone gets a series from the clock; a group brings its own seed (the same on every phone). */
 val CommandBuild: GameBuild = commandBuild(seed = null, crowd = null)
@@ -75,13 +74,35 @@ private fun CommandResultExtra(info: ResultInfo) {
     }
 }
 
+/** The texts of the scene, fetched once while composing; a text with numbers has them put in with [fill] (the resources can only be formatted in composition). */
+private class Texts(
+    val heading: String, val strokes: String, val rate: String, val power: String, val unitRate: String, val unitPower: String, val measureWords: String, val measureNote: String,
+    val done: String, val heard: String, val fooled: String, val out: String, val fooledSub: String, val missedSub: String, val footerGroup: String, val held: String, val heldOne: String,
+) {
+    fun fill(template: String, vararg values: String): String {
+        var out = template
+        for ((i, v) in values.withIndex()) out = out.replace("\u0001$i\u0001", v)
+        return out
+    }
+}
+
+@Composable
+private fun rememberTexts(): Texts = Texts(
+    stringResource(Res.string.cmd_heading), stringResource(Res.string.cmd_strokes), stringResource(Res.string.cmd_rate), stringResource(Res.string.cmd_power),
+    stringResource(Res.string.cmd_unit_rate), stringResource(Res.string.cmd_unit_power), stringResource(Res.string.cmd_measure_words), stringResource(Res.string.cmd_measure_note),
+    stringResource(Res.string.cmd_done), stringResource(Res.string.cmd_heard), stringResource(Res.string.cmd_fooled), stringResource(Res.string.cmd_out),
+    stringResource(Res.string.cmd_fooled_sub), stringResource(Res.string.cmd_missed_sub), stringResource(Res.string.cmd_footer_group, "\u00010\u0001", "\u00011\u0001"),
+    stringResource(Res.string.cmd_held, "\u00010\u0001"), stringResource(Res.string.cmd_held_one),
+)
+
 /** The numbers of the screen, rounded the way the screen shows them. Used to see when the picture has to be made again. */
 private data class Key(val mood: CommandMood, val call: Int, val sinceMs: Long, val used: Int, val rate: Int?, val power: Int?, val outs: Int, val total: Int)
 
 @Composable
 private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
     val run = input.run as CommandRun
-    var ui by remember { mutableStateOf<CommandSceneUi?>(null) }
+    val texts = rememberTexts()
+    var ui by remember { mutableStateOf(buildUi(run, crowd?.players?.invoke().orEmpty(), crowd, texts)) }
     LaunchedEffect(run) {
         var last: Key? = null
         while (true) {
@@ -90,11 +111,11 @@ private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
             val key = keyOf(run, players)
             if (key != last) {
                 last = key
-                ui = buildUi(run, players, crowd)
+                ui = buildUi(run, players, crowd, texts)
             }
         }
     }
-    ui?.let { CommandScene(it, { input.elapsedMs() }, input.insets, reducedMotion = input.reduced) }
+    CommandScene(ui, { input.elapsedMs() }, input.insets, reducedMotion = input.reduced)
 }
 
 private fun keyOf(run: CommandRun, players: List<CommandPlayerUi>): Key {
@@ -123,7 +144,7 @@ private fun since(run: CommandRun, mood: CommandMood): Long = when (mood) {
     else -> run.reactionAtMs
 }
 
-private suspend fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: CommandCrowd?): CommandSceneUi {
+private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: CommandCrowd?, t: Texts): CommandSceneUi {
     val mood = moodOf(run)
     val state = run.engine.state()
     val call = run.call ?: run.reaction?.call
@@ -133,31 +154,31 @@ private suspend fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, cro
     val powerW = run.powerW
     val judged = mood != CommandMood.ORDER && mood != CommandMood.MEASURING
     val (rateFrom, rateTo, powerFrom, powerTo) = if (judged && call != null && base != null) zones(call.order, base, ftp) else Zones.NONE
-    val heading = getString(Res.string.cmd_heading) + " " + (call?.index ?: (run.good + 1))
+    val heading = t.heading + " " + (call?.index ?: (run.good + 1))
     val words: String
     var sub = ""
     when (mood) {
-        CommandMood.MEASURING -> words = getString(Res.string.cmd_measure_words)
+        CommandMood.MEASURING -> words = t.measureWords
         CommandMood.ORDER -> words = VoiceTemplates.commandOrderLine(CommandRun.word(call!!.order), call.withCommand).orEmpty()
-        CommandMood.DONE -> words = getString(Res.string.cmd_done)
-        CommandMood.HEARD -> words = getString(Res.string.cmd_heard)
-        CommandMood.FOOLED -> { words = getString(Res.string.cmd_fooled); sub = getString(Res.string.cmd_fooled_sub) }
-        CommandMood.MISSED -> { words = getString(Res.string.cmd_out); sub = getString(Res.string.cmd_missed_sub) }
+        CommandMood.DONE -> words = t.done
+        CommandMood.HEARD -> words = t.heard
+        CommandMood.FOOLED -> { words = t.fooled; sub = t.fooledSub }
+        CommandMood.MISSED -> { words = t.out; sub = t.missedSub }
     }
     val left = players.count { !it.out }
     val footer = when {
-        crowd != null && players.isNotEmpty() -> crowd.footer(left, players.size)
-        run.over && run.good == 1 -> getString(Res.string.cmd_held_one)
-        run.over -> getString(Res.string.cmd_held, run.good.toString())
+        crowd != null && players.isNotEmpty() -> t.fill(t.footerGroup, left.toString(), players.size.toString())
+        run.over && run.good == 1 -> t.heldOne
+        run.over -> t.fill(t.held, run.good.toString())
         else -> ""
     }
-    val unitRate = getString(Res.string.cmd_unit_rate)
-    val unitPower = getString(Res.string.cmd_unit_power)
+    val unitRate = t.unitRate
+    val unitPower = t.unitPower
     return CommandSceneUi(
         mood = mood, sinceMs = since(run, mood), heading = heading, words = words,
-        rate = CommandMeterUi(getString(Res.string.cmd_rate), rate, base?.rate, rate?.let { "${it.roundToInt()} $unitRate" } ?: "–", rateFrom, rateTo),
-        power = CommandMeterUi(getString(Res.string.cmd_power), powerW, base?.powerW?.let { it * ftp / 100.0 }, powerW?.let { "${it.roundToInt()} $unitPower" } ?: "–", powerFrom, powerTo),
-        strokesLabel = getString(Res.string.cmd_strokes), note = if (mood == CommandMood.MEASURING) getString(Res.string.cmd_measure_note) else "", sub = sub,
+        rate = CommandMeterUi(t.rate, rate, base?.rate, rate?.let { "${it.roundToInt()} $unitRate" } ?: "–", rateFrom, rateTo),
+        power = CommandMeterUi(t.power, powerW, base?.powerW?.let { it * ftp / 100.0 }, powerW?.let { "${it.roundToInt()} $unitPower" } ?: "–", powerFrom, powerTo),
+        strokesLabel = t.strokes, note = if (mood == CommandMood.MEASURING) t.measureNote else "", sub = sub,
         strokesAllowed = if (mood == CommandMood.ORDER) state.strokesAllowed else 0, strokesUsed = state.strokesUsed, players = players, footer = footer,
     )
 }

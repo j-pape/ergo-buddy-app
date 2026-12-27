@@ -48,7 +48,6 @@ import nl.ergobuddy.ui.game.frame.GroupGameView
 import nl.ergobuddy.ui.game.frame.SoloGameRoute
 import nl.ergobuddy.ui.game.frame.SoloGameViewModel
 import nl.ergobuddy.ui.theme.Palette
-import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** The same text gives the same number on every phone, on every platform (FNV-1a over the characters). */
@@ -79,10 +78,7 @@ fun GroupCommandRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
     val build = remember(seedText) {
         commandBuild(
             seedOf(seedText),
-            CommandCrowd(
-                players = { controller.board.value?.rowers.orEmpty().filter { it.you || !it.gone }.map { CommandPlayerUi(it.id, it.name, it.you, it.out) } },
-                footer = { left, total -> getString(Res.string.cmd_footer_group, left.toString(), total.toString()) },
-            ),
+            CommandCrowd(players = { controller.board.value?.rowers.orEmpty().filter { it.you || !it.gone }.map { CommandPlayerUi(it.id, it.name, it.you, it.out) } }),
         )
     }
     val gvm: SoloGameViewModel = viewModel(key = "group-command-$run") {
