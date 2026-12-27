@@ -158,7 +158,10 @@ final class ProofTests: XCTestCase {
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-page")
         XCTAssertTrue(tapButton(app, [start], wait: 5), "no button '\(start)'")
         Thread.sleep(forTimeInterval: 2); record(app, "\(name)-pairing")
-        XCTAssertTrue(tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 5), "no demo button")
+        // the simulator has no Bluetooth, so the pairing page offers the demo as a text link ("Doorgaan met demo"), which is not always a button for iOS
+        let demoText = app.staticTexts["Doorgaan met demo"]
+        let tapped = tapButton(app, ["Demo gebruiken", "Demo-roeimachine", "Doorgaan met demo"], wait: 5)
+        if !tapped { XCTAssertTrue(demoText.waitForExistence(timeout: 5), "no demo link on the pairing page"); demoText.tap() }
         Thread.sleep(forTimeInterval: 3); record(app, "\(name)-countdown")
         // the game asks for landscape itself; when the simulator does not follow, turn it
         if app.frame.width < app.frame.height { XCUIDevice.shared.orientation = .landscapeLeft; Thread.sleep(forTimeInterval: 2) }
