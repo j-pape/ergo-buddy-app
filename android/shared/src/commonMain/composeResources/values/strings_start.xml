@@ -9,7 +9,7 @@
     <string name="games_race_text">Roei zo snel mogelijk een afstand.</string>
     <string name="games_slingshot_text">Trek de katapult terug en schiet zo ver mogelijk.</string>
     <string name="games_bingo_text">Roei het doel van de tombola. Raak je het, dan is het bingo.</string>
-    <string name="games_best_race">Jouw beste 2 km: %1$s</string>
+    <string name="games_best_race">Jouw beste %1$s: %2$s</string>
     <string name="games_best_slingshot">Jouw beste: %1$s m</string>
     <string name="games_best_bingo">Jouw beste: %1$s punten</string>
     <string name="games_not_played">Nog niet gespeeld</string>
@@ -20,4 +20,9 @@
     <string name="grp_have_code">Heb je al een code?</string>
     <string name="grp_join_intro">Vul de code of de link in die je hebt gekregen.</string>
     <string name="grp_join_no_account">Meedoen kan zonder gekoppeld account.</string>
+    <string name="race_distance_label">AFSTAND</string>
+    <string name="race_against_label">SOLO TEGEN</string>
+    <string name="race_group_note">Met een groep start iedereen tegelijk. De snelste wint.</string>
+    <string name="bingo_level_range">Split %1$s–%2$s · tempo %3$d–%4$d</string>
+    <string name="bingo_level_a11y">%1$s, split %2$s tot %3$s, tempo %4$d tot %5$d</string>
 </resources>

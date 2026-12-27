@@ -56,6 +56,12 @@ object BingoDraw {
         return (natural - 1..natural + 1).filter { it in MIN_SPM..MAX_SPM }
     }
 
+    /** The stroke rates a level can draw: from the lowest rate of its slowest split to the highest rate of its fastest, for the start page's "tempo 18–22". */
+    fun rateRange(level: BingoLevel): IntRange {
+        val all = splits(level).flatMap { rates(level, it) }
+        return all.min()..all.max()
+    }
+
     /** The targets of the [ROUNDS] rounds. */
     fun targets(level: BingoLevel, group: String, startSeq: Long, startAtMs: Long): List<BingoTarget> {
         val random = SplitMix64(fnv1a("bingo|$group|$startSeq|$startAtMs"))

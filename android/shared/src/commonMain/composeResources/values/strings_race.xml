@@ -5,27 +5,24 @@
     <string name="res_race_time">Racetijd</string>
     <string name="race_title">Race</string>
     <string name="race_sub">Roei zo snel mogelijk een afstand.</string>
-    <string name="race_back">Workouts</string>
+    <string name="race_back">Games</string>
 
     <!-- the distances -->
     <string name="race_500">500 m</string>
-    <string name="race_500_sub">Sprint</string>
     <string name="race_1000">1 km</string>
-    <string name="race_1000_sub">Kort en fel</string>
     <string name="race_2000">2 km</string>
     <string name="race_2000_sub">De klassieker</string>
     <string name="race_6000">6 km</string>
-    <string name="race_6000_sub">Uithoudingsvermogen</string>
     <string name="race_broken">Broken 2k</string>
-    <string name="race_broken_sub">1000 m hard, 500 m rustig, 500 m hard. Alleen de harde stukken tellen.</string>
+    <string name="race_broken_sub">1 km, 500 m uit, 500 m</string>
 
     <!-- who against -->
     <string name="race_best">Mijn beste tijd</string>
-    <string name="race_best_sub">Je beste %1$s: %2$s, gezet op %3$s</string>
+    <string name="race_best_sub">%1$s op de %2$s</string>
     <string name="race_best_none">Nog geen tijd op de %1$s</string>
     <string name="race_best_split">split %1$s</string>
     <string name="race_target">Streeftijd</string>
-    <string name="race_target_sub">Kies zelf een tijd om te verslaan</string>
+    <string name="race_target_sub">Stel zelf een tijd in</string>
     <string name="race_target_time">Tijd</string>
     <string name="race_target_less">Kortere tijd</string>
     <string name="race_target_more">Langere tijd</string>

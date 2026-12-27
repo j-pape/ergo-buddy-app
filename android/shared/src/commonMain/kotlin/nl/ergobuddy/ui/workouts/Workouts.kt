@@ -149,7 +149,7 @@ fun WorkoutsScreen(
             extras.onRace?.let { open ->
                 item(key = "game-race") {
                     GameCard(
-                        Color(0xFFFFF3D1), Glyph.FLAG, stringResource(Res.string.race_title), stringResource(Res.string.games_race_text), extras.bests.race?.let { stringResource(Res.string.games_best_race, it) },
+                        Color(0xFFFFF3D1), Glyph.FLAG, stringResource(Res.string.race_title), stringResource(Res.string.games_race_text), extras.bests.race?.let { stringResource(Res.string.games_best_race, extras.bests.raceCourse?.let { c -> stringResource(nl.ergobuddy.ui.race.raceNameRes(c)) } ?: "", it) },
                         open,
                     )
                 }
@@ -261,7 +261,13 @@ private fun FilterChip(text: String, selected: Boolean, icon: Glyph? = null, onC
 class GroupResume(val workoutName: String, val onResume: () -> Unit, val onForget: () -> Unit)
 
 /** The own best of each game, as the text of the badge on its card (null = not played yet). */
-data class GameBests(val race: String? = null, val slingshot: String? = null, val bingo: String? = null)
+data class GameBests(
+    /** The best race: the course (the 2 km when there is a time on it, else the first of the others that has one) and its time. */
+    val raceCourse: nl.ergobuddy.core.race.RaceCourse? = null,
+    val race: String? = null,
+    val slingshot: String? = null,
+    val bingo: String? = null,
+)
 
 /** One game on the Games side: tinted card with a picture tile, name, one line, a chevron, and the badges with the own best and that it can be played alone or in a group. */
 @Composable

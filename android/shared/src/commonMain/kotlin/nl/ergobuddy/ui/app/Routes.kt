@@ -146,8 +146,11 @@ private fun gameBests(vm: AppViewModel): nl.ergobuddy.ui.workouts.GameBests {
     val level by vm.bingoLevel.collectAsState()
     val sessionCount by vm.bingoSessions.collectAsState()
     val bingo = remember(level, sessionCount) { vm.bingoHistory(level).best }
+    // the 2 km when there is a time on it, else the first other distance that has one
+    val raceCourse = listOf("2000", "1000", "500", "6000", "broken-2000").firstOrNull { it in raceBests }?.let(nl.ergobuddy.core.race.RaceCourse::byId)
     return nl.ergobuddy.ui.workouts.GameBests(
-        race = raceBests["2000"]?.let { nl.ergobuddy.core.race.RaceTime.format(it.scoredMs) },
+        raceCourse = raceCourse,
+        race = raceCourse?.let { raceBests[it.id] }?.let { nl.ergobuddy.core.race.RaceTime.format(it.scoredMs) },
         slingshot = slingshot.best?.let { nl.ergobuddy.ui.slingshot.metresText(it.metres) },
         bingo = bingo?.points?.toString(),
     )

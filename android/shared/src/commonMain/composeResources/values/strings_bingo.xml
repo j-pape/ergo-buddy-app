@@ -14,7 +14,7 @@
     <string name="bingo_level_now">Niveau %1$s</string>
     <string name="bingo_best_line">Je beste op dit niveau: %1$d punten</string>
     <string name="bingo_best_none">Nog geen eerdere keer op dit niveau.</string>
-    <string name="bingo_back">Workouts</string>
+    <string name="bingo_back">Games</string>
 
     <string name="bingo_asked">GEVRAAGD</string>
     <string name="bingo_you">JIJ</string>

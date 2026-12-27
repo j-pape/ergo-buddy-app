@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -55,13 +56,7 @@ internal fun RaceCourse.nameRes(): StringResource = when (id) {
     else -> Res.string.race_broken
 }
 
-internal fun RaceCourse.subRes(): StringResource = when (id) {
-    "500" -> Res.string.race_500_sub
-    "1000" -> Res.string.race_1000_sub
-    "2000" -> Res.string.race_2000_sub
-    "6000" -> Res.string.race_6000_sub
-    else -> Res.string.race_broken_sub
-}
+internal fun RaceCourse.subRes(): StringResource = if (isBroken) Res.string.race_broken_sub else Res.string.race_2000_sub
 
 /** `2 km` for the sentences ("Je beste 2 km", "tegen je beste 2k"): the name of the course in running text. */
 @Composable
@@ -72,6 +67,7 @@ internal fun RaceCourse.plainName(): String = if (isBroken) "broken 2k" else str
  *
  * @param ftpW the FTP for the suggestion of a target time; null = the field starts empty
  */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
 fun RacePage(
     setup: RaceSetup,
@@ -109,7 +105,7 @@ fun RacePage(
                     selected = choice == RaceOpponentChoice.BEST, enabled = best != null,
                     title = stringResource(Res.string.race_best),
                     sub = if (best != null) {
-                        stringResource(Res.string.race_best_sub, setup.course.plainName(), RaceTime.format(best.scoredMs), dateMedium(civilDateOf(best.startedAtMs, utcOffsetMinutes(best.startedAtMs))))
+                        stringResource(Res.string.race_best_sub, RaceTime.format(best.scoredMs), setup.course.plainName())
                     } else stringResource(Res.string.race_best_none, setup.course.plainName()),
                     chip = best?.let { stringResource(Res.string.race_best_split, formatSplit(RaceTargets.splitSec(setup.course, it.scoredMs))) },
                 ) { onChange { s -> s.copy(choice = RaceOpponentChoice.BEST) } }
