@@ -93,6 +93,7 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
             favorites = favorites,
             onFavorite = vm::toggleFavorite,
             onGroup = if (host.groups != null) vm::openGroup else null,
+            onRace = if (host.raceEnabled) vm::openRace else null,
             unusable = ownWorkouts.filter { it.id !in readable },
         )
         WorkoutsScreen(views, filter, vm::setWorkoutFilter, duration, vm::setDurationFilter, vm::resetWorkoutFilters, landscape, onOpen = vm::openWorkoutDetail, extras = extras)

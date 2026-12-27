@@ -27,6 +27,7 @@ internal class IosAppHost(
     override val data: AppData,
     override val account: AccountController?,
     override val groups: GroupController?,
+    override val raceEnabled: Boolean = false,
 ) : AppHost {
     override val debugTools: Boolean = false
     override val platform = nl.ergobuddy.ui.app.AppPlatform.IOS

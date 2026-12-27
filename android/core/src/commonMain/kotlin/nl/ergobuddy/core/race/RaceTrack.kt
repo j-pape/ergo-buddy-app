@@ -186,6 +186,16 @@ class RaceTrack(val course: RaceCourse) {
     /** The time that counts (the hard legs added up); null until the end of the course. */
     val scoredMs: Long? get() = if (isFinished) course.scoredMs(legTimesMs()) else null
 
+    /** The time over each stretch of [everyMetres] (a split per 500 m); null until the end. */
+    fun splitsMs(everyMetres: Int = 500): List<Long>? {
+        if (!isFinished) return null
+        var before = 0L
+        return (1..course.totalMetres / everyMetres).map { k ->
+            val at = elapsedAtCourseMetres(k * everyMetres.toDouble())!!
+            (at - before).also { before = at }
+        }
+    }
+
     /** Times at every [everyMetres] along the course, for a ghost; null until the end. */
     fun checkpointsMs(everyMetres: Int = CHECKPOINT_METRES): List<Long>? {
         if (!isFinished) return null

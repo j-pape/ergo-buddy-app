@@ -29,6 +29,9 @@ internal object IosGraph {
     /** Switch for the group workouts, as `-PgroupsEnabled` on Android (on by default there too). */
     const val GROUPS_ENABLED = true
 
+    /** Switch for the Race game, as `-PraceEnabled` on Android: off in what is released until it is switched on. */
+    const val RACE_ENABLED = false
+
     /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */
     const val SCHEDULES_ENABLED = true
 
@@ -53,7 +56,7 @@ internal object IosGraph {
         )
         // on app start; does nothing while no account is linked
         account.requestSync()
-        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null)
+        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, RACE_ENABLED)
     }
 
     /** The data stays on this phone: the folder with the database and the sample files is not part of an iCloud or computer backup. */

@@ -115,6 +115,9 @@ class RaceEngine(val course: RaceCourse, private val ghost: RaceTrack? = null) {
         ),
     )
 
+    /** What the underlying workout engine says (distance blocks, power, heart rate, stroke rate); for recording the session. Null before the go. */
+    val engineState: WorkoutState? get() = last
+
     /** This rower's own way along the course; send its latest point to the others, store its checkpoints. */
     val track = RaceTrack(course)
 

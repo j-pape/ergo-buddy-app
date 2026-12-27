@@ -33,6 +33,7 @@ import nl.ergobuddy.shared.resources.*
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.backhandler.BackHandler
 import nl.ergobuddy.ui.app.OnboardingStep
+import nl.ergobuddy.ui.app.stored
 import nl.ergobuddy.ui.app.backTarget
 import nl.ergobuddy.ui.components.AdaptiveBox
 import nl.ergobuddy.storage.AccountStatus
@@ -263,6 +264,42 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             if (justPlanned) nl.ergobuddy.ui.fitness.TestPlannedNotice(stringResource(testPlannedText(plan)), vm.fitness::noticeShown)
         }
         is Screen.Wizard -> PlanWizardRoute(vm, plan, profile)
+        Screen.Race -> if (!host.raceEnabled) LaunchedEffect(Unit) { vm.open(NavItem.WORKOUTS) } else AdaptiveBox(Modifier.fillMaxSize()) { landscape ->
+            val setup by vm.raceSetup.collectAsState()
+            val bests by vm.raceBests.collectAsState()
+            Box(Modifier.fillMaxSize().padding(nl.ergobuddy.ui.components.appInsets().safeDrawing.asPaddingValues()).padding(horizontal = 16.dp, vertical = 14.dp)) {
+                nl.ergobuddy.ui.race.RacePage(
+                    setup, bests, profile.ftpW, landscape, vm::utcOffsetMinutes, vm::setRaceSetup, onStart = vm::startRace, onBack = { vm.open(NavItem.WORKOUTS) },
+                )
+            }
+        }
+        Screen.RacePair -> {
+            val setup by vm.raceSetup.collectAsState()
+            nl.ergobuddy.ui.pairing.PairingScreen(
+                host, stringResource(nl.ergobuddy.ui.race.raceNameRes(setup.course)), (setup.course.totalMetres / 4.4 / 60 + 0.5).toInt().coerceAtLeast(1),
+                onBack = vm::leavePairRace, onStart = vm::startRacePaired, onDemo = vm::startRaceWithDemo, onForget = vm::forgetDevice,
+            )
+        }
+        is Screen.RaceRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
+            val rvm: nl.ergobuddy.ui.race.RaceViewModel = viewModel(key = "race-${s.run}") {
+                val setup = vm.raceSetup.value
+                val bests = vm.raceBests.value
+                val best = bests[setup.course.id]
+                val choice = setup.effectiveChoice(best)
+                val target = setup.target(profile.ftpW)
+                val (ghost, opponent) = when (choice) {
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.BEST -> vm.bestTrack(setup.course) to choice.stored(best?.scoredMs)
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.TARGET -> target?.let { nl.ergobuddy.core.race.RaceTrack.constantPace(setup.course, it) } to choice.stored(target)
+                    nl.ergobuddy.ui.app.RaceOpponentChoice.NONE -> null to choice.stored(null)
+                }
+                val provider = WorkoutSourceProvider(host.devices)
+                nl.ergobuddy.ui.race.RaceViewModel(
+                    setup.course, ghost, opponent, bests, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
+                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                )
+            }
+            nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace)
+        }
         is Screen.GroupWorkout -> {
             val controller = host.groups
             if (controller == null) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) }

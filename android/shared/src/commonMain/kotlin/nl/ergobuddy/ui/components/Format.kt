@@ -26,6 +26,10 @@ fun dateShort(epochMs: Long, utcOffsetMinutes: Int): String = civilDateOf(epochM
 fun dateLong(d: CivilDate, withYear: Boolean = false): String =
     "${stringResource(longWeekdays[d.weekday - 1])} ${d.day} ${stringResource(longMonths[d.month - 1])}" + if (withYear) " ${d.year}" else ""
 
+/** `14 november 2026` */
+@Composable
+fun dateMedium(d: CivilDate): String = "${d.day} ${stringResource(longMonths[d.month - 1])} ${d.year}"
+
 /** `2:00` for 7200 s: hours and minutes for totals. */
 fun formatHoursMinutes(seconds: Int): String = "${seconds / 3600}:${(seconds % 3600 / 60).toString().padStart(2, '0')}"
 

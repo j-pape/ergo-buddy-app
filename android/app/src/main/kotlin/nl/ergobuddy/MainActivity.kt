@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity(), AppHost {
     override val account: AccountController? get() = graph.account
     override val imageSharing: ImageSharing by lazy { AndroidImageSharing(this) }
     override val groups: GroupController? get() = graph.groups
+    override val raceEnabled: Boolean = BuildConfig.RACE_ENABLED
 
     override fun keepScreenOn(on: Boolean) {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
