@@ -20,6 +20,7 @@ import nl.ergobuddy.ui.game.GamePicture
 val ClimbGame = SoloGameDef(
     GameSpec("climb", "Bergop", durationSec = 600), GamePicture.CLIMB, Color(0xFFE8F4DC), Res.string.gnew_climb_title, Res.string.games_climb_text,
     groupChoice = "climb", minutes = 10, formatScore = { thousands(it) + " m" },
+    build = nl.ergobuddy.ui.climb.ClimbBuild.build,
 )
 
 /** Schatduiken: a submarine that follows the effort; the score is the points. */
