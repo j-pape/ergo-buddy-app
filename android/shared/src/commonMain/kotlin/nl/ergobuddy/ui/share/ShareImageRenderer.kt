@@ -114,21 +114,22 @@ object ShareImageRenderer {
         val k = size / 108f
         s.drawRoundRect(BG, Offset(x + 2 * k, y + 2 * k), Size(104 * k, 104 * k), CornerRadius(24 * k, 24 * k))
         s.drawRoundRect(LOGO_BORDER, Offset(x + 2 * k, y + 2 * k), Size(104 * k, 104 * k), CornerRadius(24 * k, 24 * k), style = Stroke(4 * k))
-        fun pt(px: Float, py: Float) = Offset(x + (54f + 0.94f * (px - 53.75f)) * k, y + (54f + 0.94f * (py - 55f)) * k)
-        fun sw(w: Float) = w * 0.94f * k
+        fun pt(px: Float, py: Float) = Offset(x + (54f + 0.9283f * (px - 53.75f)) * k, y + (54f + 0.9283f * (py - 54.35f)) * k)
+        fun sw(w: Float) = w * 0.9283f * k
         fun poly(color: Color, width: Float, vararg p: Pair<Float, Float>) {
             val path = Path().apply { moveTo(pt(p[0].first, p[0].second).x, pt(p[0].first, p[0].second).y); for (i in 1 until p.size) lineTo(pt(p[i].first, p[i].second).x, pt(p[i].first, p[i].second).y) }
             s.drawPath(path, color, style = Stroke(sw(width), cap = StrokeCap.Round, join = StrokeJoin.Round))
         }
         val orange = Color(0xFFFF9A4A)
-        poly(INK, 5f, 24f to 78f, 86f to 78f)
+        poly(INK, 5f, 24f to 79f, 86f to 79f)
         s.drawCircle(INK, sw(10f), pt(29f, 66f))
-        s.drawRoundRect(INK, pt(54f, 70f), Size(sw(16f), sw(5f)), CornerRadius(sw(2.5f)))
-        poly(INK, 6f, 62f to 68f, 50f to 67f, 38f to 66f)
-        poly(INK, 6.5f, 62f to 68f, 67f to 48f)
-        poly(INK, 5f, 67f to 48f, 61f to 57f, 52f to 54f)
-        poly(orange, 4.5f, 52f to 50f, 52f to 58f)
-        s.drawCircle(orange, sw(7.5f), pt(69f, 37f))
+        s.drawRoundRect(INK, pt(58f, 71f), Size(sw(16f), sw(5f)), CornerRadius(sw(2.5f)))
+        poly(INK, 6f, 66f to 69f, 50f to 61f, 39f to 69f)
+        poly(INK, 7f, 66f to 69f, 70f to 47f)
+        poly(INK, 5f, 69f to 49f, 49f to 53f)
+        poly(orange, 2.5f, 37f to 61f, 49f to 53f)
+        poly(orange, 4.5f, 49f to 49f, 49f to 57f)
+        s.drawCircle(orange, sw(7.8f), pt(72f, 35f))
     }
 
     // ---------------------------------------------------------------- header
