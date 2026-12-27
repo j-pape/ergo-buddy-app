@@ -50,7 +50,7 @@ internal fun boardLines(rowers: List<BoardRower>, key: (BoardRower) -> Long, val
 internal fun shownBoard(lines: List<BoardLine>, all: Int = 6): List<BoardShown> {
     if (lines.size <= all) return lines.map { BoardShown(it) }
     val mine = lines.indexOfFirst { it.rower.you }.coerceAtLeast(0)
-    val keep = (listOf(0, 1, 2) + listOf(mine - 1, mine, mine + 1)).filter { it in lines.indices }.toSortedSet()
+    val keep = (listOf(0, 1, 2) + listOf(mine - 1, mine, mine + 1)).filter { it in lines.indices }.distinct().sorted()
     val out = ArrayList<BoardShown>()
     var last = -1
     for (i in keep) {
