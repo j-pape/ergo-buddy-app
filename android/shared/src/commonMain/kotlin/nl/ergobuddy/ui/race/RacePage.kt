@@ -181,7 +181,7 @@ private fun TargetTime(setup: RaceSetup, ftpW: Int?, onChange: ((RaceSetup) -> R
         if (shown != null) Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             Badge(stringResource(Res.string.race_target_split, formatSplit(RaceTargets.splitSec(course, shown))))
             Badge(stringResource(Res.string.race_target_watts, RaceTargets.watts(course, shown)))
-            if (setup.targetMs == null && ftpW != null) Badge(stringResource(Res.string.race_target_ftp, RaceTargets.percentOfFtp(course), ftpW), bg = Palette.warn, fg = Palette.ink)
+            if (setup.targetMs == null && ftpW != null) Badge(stringResource(Res.string.race_target_ftp, RaceTargets.percentOfFtp(course), RaceTargets.suggestedWatts(course, ftpW) ?: 0), bg = Palette.warn, fg = Palette.ink)
         }
     }
 }
