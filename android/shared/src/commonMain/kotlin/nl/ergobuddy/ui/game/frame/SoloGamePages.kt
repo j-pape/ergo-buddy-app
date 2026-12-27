@@ -15,6 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,15 +58,21 @@ fun SoloGamePage(
     build: GameBuild,
     best: GameOutcome?,
     landscape: Boolean,
-    onStart: () -> Unit,
+    /** Starts the game; gets the selected choice of [GameBuild.options] (null for a game without). */
+    onStart: (String?) -> Unit,
     onBack: () -> Unit,
     onGroup: (() -> Unit)? = null,
     groupLinked: Boolean = true,
     extra: (@Composable () -> Unit)? = null,
+    /** The best game per choice; a game with choices shows the best of the selected one. */
+    bestFor: ((String?) -> GameOutcome?)? = null,
 ) {
-    PageBody(bottom = { StartButtons(onStart, onGroup, groupLinked = groupLinked, landscape = landscape) }) {
+    var selected by remember { mutableStateOf(build.options.firstOrNull()?.id) }
+    val shownBest = if (bestFor != null && selected != null) bestFor(selected) else best
+    PageBody(bottom = { StartButtons({ onStart(selected) }, onGroup, groupLinked = groupLinked, landscape = landscape) }) {
         PageHeader(stringResource(def.title), stringResource(def.cardText), landscape, stringResource(Res.string.slingshot_back), onBack)
         extra?.invoke()
+        if (build.options.isNotEmpty()) OptionChoice(build.options, selected, { selected = it })
         TwoPane(landscape, 1.2f, 1f, left = {
             Card(radius = 22.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -74,8 +86,8 @@ fun SoloGamePage(
         }, right = {
             Card(radius = 22.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Muted(if (best != null) stringResource(Res.string.gframe_best_line, def.formatScore(best.score)) else stringResource(Res.string.gframe_best_none), size = 14)
-                    build.side?.invoke(best)
+                    Muted(if (shownBest != null) stringResource(Res.string.gframe_best_line, def.formatScore(shownBest.score)) else stringResource(Res.string.gframe_best_none), size = 14)
+                    build.side?.invoke(shownBest)
                 }
             }
         })
@@ -143,5 +155,26 @@ private fun Compare(title: String, def: SoloGameDef, now: GameOutcome, other: Ga
             stringResource(if (diff >= 0) Res.string.gframe_diff_up else Res.string.gframe_diff_down, thousands(abs(diff))), 15,
             Modifier.width(92.dp).padding(start = 10.dp), FontWeight.Bold, if (diff >= 0) Good else Palette.high,
         )
+    }
+}
+
+/** The choices of a game (for Schatduiken the route): cards side by side, the selected one framed. */
+@Composable
+private fun OptionChoice(options: List<GameOption>, selected: String?, onSelect: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Muted(stringResource(Res.string.gframe_choose_option), size = 12)
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            for (o in options) {
+                val on = o.id == selected
+                val shape = RoundedCornerShape(18.dp)
+                Column(
+                    Modifier.weight(1f).clip(shape).background(Color.White).border(if (on) 3.dp else 1.dp, if (on) Palette.accent else Color(0x33000000), shape)
+                        .clickable { onSelect(o.id) }.padding(horizontal = 14.dp, vertical = 10.dp),
+                ) {
+                    Txt(stringResource(o.title), 16, weight = FontWeight.Bold)
+                    Muted(stringResource(o.subtitle), size = 12)
+                }
+            }
+        }
     }
 }

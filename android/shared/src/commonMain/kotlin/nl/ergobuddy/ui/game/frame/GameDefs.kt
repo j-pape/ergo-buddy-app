@@ -27,6 +27,7 @@ val ClimbGame = SoloGameDef(
 val DiveGame = SoloGameDef(
     GameSpec("dive", "Schatduiken", durationSec = 240), GamePicture.DIVE, Color(0xFFDDF1FA), Res.string.gnew_dive_title, Res.string.games_dive_text,
     groupChoice = "dive", minutes = 4, formatScore = { thousands(it) + " punten" },
+    build = nl.ergobuddy.ui.game.dive.DiveBuild,
 )
 
 /** Touwtrekken: two teams, one rope; solo against the app, the score is the number of rounds won. */

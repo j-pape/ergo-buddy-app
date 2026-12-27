@@ -117,10 +117,10 @@ sealed interface Screen {
     data class NewGame(val id: String) : Screen
 
     /** The pairing screen before such a game that starts without a connected rower. */
-    data class NewGamePair(val id: String) : Screen
+    data class NewGamePair(val id: String, val option: String? = null) : Screen
 
     /** Such a game being rowed, from the countdown to the result. */
-    data class NewGameRun(val id: String, val run: Int, val demo: Boolean, val settled: SettledSessions? = null) : Screen
+    data class NewGameRun(val id: String, val run: Int, val demo: Boolean, val settled: SettledSessions? = null, val option: String? = null) : Screen
 
     /** The training plan wizard, also used to change a plan; its answers and steps live in the plan view model. */
     data class Wizard(val changing: Boolean = false) : Screen
@@ -398,22 +398,22 @@ class AppViewModel(
 
     // ---- the games of the shared frame
     /** The previous game and the best of the rower in a game of the frame, from the stored games. */
-    fun newGameHistory(def: nl.ergobuddy.ui.game.frame.SoloGameDef): nl.ergobuddy.core.game.GameHistory =
-        nl.ergobuddy.core.game.GameHistory.of(sessions.value.map { it.record }, def.spec)
+    fun newGameHistory(def: nl.ergobuddy.ui.game.frame.SoloGameDef, option: String? = null): nl.ergobuddy.core.game.GameHistory =
+        nl.ergobuddy.core.game.GameHistory.of(sessions.value.map { it.record }, def.spec, option)
 
     fun openNewGame(id: String) { _screen.value = Screen.NewGame(id) }
 
     /** "Start solo": a connected rower goes straight to the game, without one the pairing screen comes first. */
-    fun startNewGame(id: String) {
-        if (!rowerConnected()) { _screen.value = Screen.NewGamePair(id); return }
+    fun startNewGame(id: String, option: String? = null) {
+        if (!rowerConnected()) { _screen.value = Screen.NewGamePair(id, option); return }
         runs += 1
-        _screen.value = Screen.NewGameRun(id, runs, demo = false)
+        _screen.value = Screen.NewGameRun(id, runs, demo = false, option = option)
     }
 
-    fun startNewGamePaired(id: String) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = false) }
-    fun startNewGameWithDemo(id: String) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = true) }
+    fun startNewGamePaired(id: String, option: String? = null) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = false, option = option) }
+    fun startNewGameWithDemo(id: String, option: String? = null) { runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo = true, option = option) }
     fun leaveNewGame(id: String) { _screen.value = Screen.NewGame(id) }
-    fun againNewGame(id: String, demo: Boolean, save: suspend () -> Long?) = again(save) { settled -> runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo, settled) }
+    fun againNewGame(id: String, demo: Boolean, save: suspend () -> Long?, option: String? = null) = again(save) { settled -> runs += 1; _screen.value = Screen.NewGameRun(id, runs, demo, settled, option) }
 
     /** The common start has come: to the workout screen. */
     fun openGroupWorkout() { _screen.value = Screen.GroupWorkout(++runs) }

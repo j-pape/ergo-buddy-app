@@ -82,4 +82,19 @@ class SoloGameTest {
         assertEquals("climb", s.workoutId)
         assertNull(GameRecorder().build(spec, outcome(1), 0, 600, null))
     }
+
+    @Test fun theBestAndThePreviousGameAreKeptPerOption() {
+        fun with(option: String, score: Int) = GameOutcome(score, true, spec.rules, kotlinx.serialization.json.JsonObject(mapOf("option" to kotlinx.serialization.json.JsonPrimitive(option))))
+        val sessions = listOf(session(1000, with("reef", 300)), session(2000, with("cave", 900)), session(3000, with("reef", 500)), session(4000, with("cave", 700)))
+        val reef = GameHistory.of(sessions, spec, "reef")
+        assertEquals(500, reef.best!!.score)
+        assertEquals(500, reef.previous!!.score)
+        val cave = GameHistory.of(sessions, spec, "cave")
+        assertEquals(900, cave.best!!.score)
+        assertEquals(700, cave.previous!!.score)
+        assertEquals("cave", cave.best!!.option)
+        // without an option everything counts, as before
+        assertEquals(900, GameHistory.of(sessions, spec).best!!.score)
+        assertEquals(null, GameHistory.of(sessions, spec, "other").best)
+    }
 }

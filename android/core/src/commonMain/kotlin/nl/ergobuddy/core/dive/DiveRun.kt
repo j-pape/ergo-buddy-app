@@ -1,0 +1,170 @@
+package nl.ergobuddy.core.dive
+
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import nl.ergobuddy.core.game.Effort
+import nl.ergobuddy.core.game.GameOutcome
+import nl.ergobuddy.core.game.GameRun
+import nl.ergobuddy.core.voice.DiveCue
+import nl.ergobuddy.core.voice.Utterance
+import nl.ergobuddy.core.voice.VoiceTemplates
+import kotlin.math.abs
+import kotlin.math.min
+import kotlin.math.sin
+
+/**
+ * One run of Schatduiken. The submarine sails at a fixed speed along a fixed [course]; the rower only decides the depth: the effort (the share of the own
+ * FTP, smoothed by the frame) sets the depth to go to, 45 % at the bottom and 105 % at the surface, and the submarine goes there at most [DiveCourse.MAX_RATE]
+ * depth units a second and slows down softly near it, so no single stroke can make it jump. Only rocks and walls can be touched (20 points off and half a
+ * second of blinking, in which nothing is touched), coins give 10 points and chests 50. The score is never below 0.
+ *
+ * Nothing is allocated while it runs, apart from the spoken lines when there is one. [update] keeps its own steps of 50 ms, so how often it is called does
+ * not matter for what happens.
+ */
+class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun {
+    override val durationMs: Long = course.route.durationS * 1000L
+
+    /** The depth of the submarine now (0 surface, 100 bed) and the speed it changes at, in depth units a second: a scene can go on from them between two updates. */
+    var depth = 50f; private set
+    var depthRate = 0f; private set
+    var points = 0; private set
+    var coins = 0; private set
+    var chests = 0; private set
+    var rocksHit = 0; private set
+
+    /** The moment (on the clock of the run) until which the submarine blinks after a rock, and when the last rock, coin or chest was taken. */
+    var blinkUntilMs = -1L; private set
+    var lastTakenMs = -1L; private set
+    var lastTakenChest = false; private set
+    var lastHitMs = -1L; private set
+
+    /** How much of the sailing time the submarine kept to the middle band of the water (depth 35 to 65); for the line on the result. */
+    val middleShare: Float get() = if (steps == 0) 0f else middleSteps.toFloat() / steps
+
+    private val taken = BooleanArray(course.prizes.size)
+    private var firstRock = 0
+    private var firstPrize = 0
+    private var target = 50f
+    private var lastMs = 0L
+
+    private var steps = 0
+    private var middleSteps = 0
+    private var halfwaySaid = false
+    private var thirtySaid = false
+    private var doneSaid = false
+    private var startSaid = false
+    private var lastChestSaidMs = -100_000L
+    private var lastRockSaidMs = -100_000L
+    private var chestPending = false
+    private var rockPending = false
+
+    /** The moment of the last step, on the clock of the run (a scene goes on from [depth] with [depthRate] from here). */
+    val updatedMs: Long get() = lastMs
+
+    /** The place along the route at [elapsedMs]. */
+    fun distance(elapsedMs: Long): Float = elapsedMs / 1000f * DiveCourse.SPEED
+
+    override fun update(elapsedMs: Long, effort: Effort) {
+        val e = effort.percent
+        if (e != null) target = ((105.0 - e) / 60.0 * 100.0).toFloat().coerceIn(MIN_DEPTH, MAX_DEPTH)
+        while (lastMs < elapsedMs) {
+            val stepMs = min(STEP_MS, elapsedMs - lastMs)
+            lastMs += stepMs
+            step(lastMs, stepMs / 1000f)
+        }
+    }
+
+    private fun step(t: Long, dt: Float) {
+        val d = target - depth
+        var v = d * 2.5f
+        if (v > DiveCourse.MAX_RATE) v = DiveCourse.MAX_RATE
+        if (v < -DiveCourse.MAX_RATE) v = -DiveCourse.MAX_RATE
+        depth = (depth + v * dt).coerceIn(MIN_DEPTH, MAX_DEPTH)
+        depthRate = v
+        steps++
+        if (depth in 35f..65f) middleSteps++
+        val x = distance(t)
+        // rocks: the ones that are behind are skipped for good
+        val rocks = course.rocks
+        while (firstRock < rocks.size && rocks[firstRock].x1 < x - DiveCourse.SUB_HALF_X - 100f) firstRock++
+        var i = firstRock
+        while (i < rocks.size && rocks[i].x0 < x + DiveCourse.SUB_HALF_X) {
+            val r = rocks[i++]
+            val w = if (r.x1 - r.x0 <= DiveCourse.SLAB) 0f else (r.x1 - r.x0) * DiveCourse.ROCK_EDGE
+            if (r.x0 + w < x + DiveCourse.SUB_HALF_X && r.x1 - w > x - DiveCourse.SUB_HALF_X && r.d0 < depth + DiveCourse.SUB_HALF_D && r.d1 > depth - DiveCourse.SUB_HALF_D && t >= blinkUntilMs) {
+                points = (points - ROCK_COST).coerceAtLeast(0)
+                rocksHit++
+                blinkUntilMs = t + BLINK_MS
+                lastHitMs = t
+                rockPending = true
+            }
+        }
+        val prizes = course.prizes
+        while (firstPrize < prizes.size && prizes[firstPrize].x < x - 100f) firstPrize++
+        var j = firstPrize
+        while (j < prizes.size && prizes[j].x < x + 60f) {
+            val p = prizes[j]
+            if (!taken[j]) {
+                val hx = if (p.chest) DiveCourse.CHEST_HALF_X else DiveCourse.COIN_HALF_X
+                val hd = if (p.chest) DiveCourse.CHEST_HALF_D else DiveCourse.COIN_HALF_D
+                if (abs(p.x - x) < DiveCourse.SUB_HALF_X * 0.8f + hx && abs(p.depth - depth) < DiveCourse.SUB_HALF_D + hd) {
+                    taken[j] = true
+                    if (p.chest) { points += CHEST_POINTS; chests++; chestPending = true } else { points += COIN_POINTS; coins++ }
+                    lastTakenMs = t
+                    lastTakenChest = p.chest
+                }
+            }
+            j++
+        }
+    }
+
+    /** True when prize [index] of the course has been taken (for the scene, which does not draw it any more). */
+    fun isTaken(index: Int): Boolean = taken[index]
+
+    override fun spoken(): List<Utterance> {
+        var out: ArrayList<Utterance>? = null
+        fun add(u: Utterance) { (out ?: ArrayList<Utterance>(2).also { out = it }).add(u) }
+        val t = lastMs
+        if (!startSaid && t >= 0) { startSaid = true; add(VoiceTemplates.dive(DiveCue.DIVE)) }
+        if (chestPending) {
+            chestPending = false
+            if (t - lastChestSaidMs >= MIN_GAP_MS) { lastChestSaidMs = t; add(VoiceTemplates.dive(DiveCue.TREASURE)) }
+        }
+        if (rockPending) {
+            rockPending = false
+            if (t - lastRockSaidMs >= ROCK_GAP_MS) { lastRockSaidMs = t; add(VoiceTemplates.dive(DiveCue.ROCK)) }
+        }
+        if (!halfwaySaid && t >= durationMs / 2) { halfwaySaid = true; add(VoiceTemplates.dive(DiveCue.HALFWAY)) }
+        if (!thirtySaid && t >= durationMs - 30_000L) { thirtySaid = true; add(VoiceTemplates.dive(DiveCue.THIRTY_SECONDS)) }
+        if (!doneSaid && t >= durationMs) { doneSaid = true; add(VoiceTemplates.dive(DiveCue.DONE)) }
+        return out ?: emptyList()
+    }
+
+    override fun outcome(complete: Boolean): GameOutcome {
+        val detail: JsonObject = buildJsonObject {
+            put("option", course.route.id)
+            put("coins", coins)
+            put("chests", chests)
+            put("rocks", rocksHit)
+            put("middle", (middleShare * 100f + 0.5f).toInt())
+        }
+        return GameOutcome(points, complete, RULES, detail)
+    }
+
+    /** The simulated rower rows a slow wave around the middle (a share of the FTP), a little different per run. */
+    override fun demoEffortPercent(elapsedMs: Long): Double = 75.0 + 22.0 * sin(elapsedMs / 1000.0 / 5.0 + demoPhase)
+
+    companion object {
+        const val RULES = 1
+        const val COIN_POINTS = 10
+        const val CHEST_POINTS = 50
+        const val ROCK_COST = 20
+        const val BLINK_MS = 500L
+        const val STEP_MS = 50L
+        const val MIN_DEPTH = 6f
+        const val MAX_DEPTH = 94f
+        private const val MIN_GAP_MS = 4_000L
+        private const val ROCK_GAP_MS = 8_000L
+    }
+}
