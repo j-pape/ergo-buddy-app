@@ -183,12 +183,20 @@ class CommandEngine(private val series: CommandSeriesSource) {
             // a stroke after the one to think about: the rower did not stop (a stop that was long enough has been judged by the clock already)
             return finish(r, CommandOutcome.MISSED, stroke.timeMs)
         }
-        val ok = meets(call.order, stroke, r.baseline)
-        r.ok += ok
         if (call.order == CommandOrder.HOLD) {
-            if (!ok) return finish(r, CommandOutcome.MISSED, stroke.timeMs)
-            return if (r.ok.size >= r.window) finish(r, CommandOutcome.FOLLOWED, stroke.timeMs) else null
+            // held is judged over the whole window: its mean rate (from the time over all its strokes, so that a machine that reports once a second averages
+            // out) and its mean power; one stroke that is a little off is not holding it any less
+            if (r.judged.size < r.window) return null
+            val from = r.thinkStrokeMs ?: r.atMs
+            val rate = 60_000.0 * r.window / (stroke.timeMs - from).coerceAtLeast(1)
+            val power = r.judged.mapNotNull { it.powerW }.let { if (it.isEmpty()) null else it.average() }
+            val held = power != null && rate in (r.baseline.rate - HOLD_RATE)..(r.baseline.rate + HOLD_RATE) &&
+                power in (HOLD_POWER_LOW * r.baseline.powerW)..(HOLD_POWER_HIGH * r.baseline.powerW)
+            return finish(r, if (held) CommandOutcome.FOLLOWED else CommandOutcome.MISSED, stroke.timeMs)
         }
+        // without commando the criterion is applied a quarter further out: being fooled has to be clear, not a matter of noise in the rate
+        val ok = meets(call.order, stroke, r.baseline, if (call.withCommand) 1.0 else FOOL_FACTOR)
+        r.ok += ok
         val twoInARow = r.ok.size >= 2 && r.ok[r.ok.size - 1] && r.ok[r.ok.size - 2]
         val lastOnly = r.window <= 2
         val windowDone = r.ok.size >= r.window
@@ -245,7 +253,7 @@ class CommandEngine(private val series: CommandSeriesSource) {
 
     companion object {
         /** The stroke rate is the mean of the last this many intervals (a machine that reports every second gives a stroke a second's uncertainty, which one interval cannot average out). */
-        const val RATE_SPAN = 2
+        const val RATE_SPAN = 3
         const val BASELINE_STROKES = 6
         const val MIN_BASELINE_STROKES = 4
         const val FIRST_ORDER_AFTER_STROKES = 8
@@ -258,26 +266,29 @@ class CommandEngine(private val series: CommandSeriesSource) {
         const val POWER_UP = 1.15
         const val POWER_DOWN = 0.85
         const val POWER_FULL = 1.25
-        const val HOLD_RATE = 2.0
+        const val HOLD_RATE = 2.5
+
+        /** Without commando the criterion is [FOOL_FACTOR] times as far from the normal level. */
+        const val FOOL_FACTOR = 1.25
         const val HOLD_POWER_LOW = 0.92
         const val HOLD_POWER_HIGH = 1.08
 
         /** Whether [stroke] meets what [order] asks against [base]. */
-        fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline): Boolean {
+        fun meets(order: CommandOrder, stroke: CommandStroke, base: CommandBaseline, factor: Double = 1.0): Boolean {
             val rate = stroke.rate
             val power = stroke.powerW
+            val step = rateStep(base.rate) * factor
+            val up = 1 + (POWER_UP - 1) * factor
+            val down = 1 - (1 - POWER_DOWN) * factor
             return when (order) {
-                CommandOrder.FASTER -> rate != null && rate >= base.rate + rateStep(base.rate)
-                CommandOrder.SLOWER -> rate != null && rate <= base.rate - rateStep(base.rate)
-                CommandOrder.STRONGER -> power != null && power >= POWER_UP * base.powerW
-                CommandOrder.SOFTER -> power != null && power <= POWER_DOWN * base.powerW
-                CommandOrder.FASTER_AND_STRONGER ->
-                    rate != null && power != null && rate >= base.rate + rateStep(base.rate) && power >= POWER_UP * base.powerW
-                CommandOrder.FULL_POWER -> power != null && power >= POWER_FULL * base.powerW
+                CommandOrder.FASTER -> rate != null && rate >= base.rate + step
+                CommandOrder.SLOWER -> rate != null && rate <= base.rate - step
+                CommandOrder.STRONGER -> power != null && power >= up * base.powerW
+                CommandOrder.SOFTER -> power != null && power <= down * base.powerW
+                CommandOrder.FASTER_AND_STRONGER -> rate != null && power != null && rate >= base.rate + step && power >= up * base.powerW
+                CommandOrder.FULL_POWER -> power != null && power >= (1 + (POWER_FULL - 1) * factor) * base.powerW
                 CommandOrder.STOP -> false
-                CommandOrder.HOLD ->
-                    rate != null && power != null && rate >= base.rate - HOLD_RATE && rate <= base.rate + HOLD_RATE &&
-                        power >= HOLD_POWER_LOW * base.powerW && power <= HOLD_POWER_HIGH * base.powerW
+                CommandOrder.HOLD -> false
             }
         }
 

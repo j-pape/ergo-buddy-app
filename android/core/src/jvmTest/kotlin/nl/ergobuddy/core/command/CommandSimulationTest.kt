@@ -18,7 +18,7 @@ class CommandSimulationTest {
     private class Behaviour(var rate: Double, var power: Double)
 
     /** One game of one rower; returns (calls judged, calls wrongly judged out, outcomes that were not the right ones). */
-    private fun play(machine: Machine, seed: Long, baseRate: Double, basePower: Double, maxCalls: Int = 40, log: MutableMap<String, IntArray>? = null): Pair<Int, Int> {
+    private fun play(machine: Machine, seed: Long, baseRate: Double, basePower: Double, maxCalls: Int = 40, log: MutableMap<String, IntArray>? = null, fallForIt: Boolean = false): Pair<Int, Int> {
         val rnd = Random(seed)
         val engine = CommandEngine(CommandSeries(seed))
         fun gauss(): Double = (0 until 12).sumOf { rnd.nextDouble() } - 6.0
@@ -32,6 +32,7 @@ class CommandSimulationTest {
         var stopUntil = 0L
         var packetAt = 1000L
         var pm5Pending = ArrayList<Pair<Long, Double>>() // (reported at, power) of strokes not yet reported
+        var pm5Power = basePower
         var calls = 0
         var wrong = 0
         engine.onSample(WorkoutSample(0, strokeCount = 0))
@@ -41,7 +42,7 @@ class CommandSimulationTest {
             t += 10
             // the rower reacts to an order after a human reaction time
             pending?.let { (call, reactAt, _) ->
-                if (t >= reactAt && call.withCommand) {
+                if (t >= reactAt && (call.withCommand || fallForIt)) {
                     when (call.order) {
                         CommandOrder.FASTER -> now.rate = baseRate + 6
                         CommandOrder.SLOWER -> now.rate = baseRate - 6
@@ -70,10 +71,14 @@ class CommandSimulationTest {
             var judgment: CommandJudgment? = null
             if (machine == Machine.PM5) {
                 val due = pm5Pending.filter { it.first <= t }
+                var reported = count - pm5Pending.size
                 for ((at, power) in due) {
                     pm5Pending.remove(at to power)
-                    judgment = judgment ?: engine.onSample(WorkoutSample(at.coerceAtMost(t), powerW = power, strokeCount = count - pm5Pending.size)).judgment
+                    reported++
+                    pm5Power = power
+                    judgment = judgment ?: engine.onSample(WorkoutSample(at.coerceAtMost(t), powerW = power, strokeCount = reported)).judgment
                 }
+                if (due.isEmpty() && t % 250L == 0L) judgment = engine.onSample(WorkoutSample(t, powerW = pm5Power, strokeCount = count - pm5Pending.size)).judgment
             } else if (t >= packetAt) {
                 packetAt = t + 950 + rnd.nextInt(100)
                 val shown = lastStrokePower * (1 + 0.06 * gauss() * 0.5)
@@ -99,10 +104,10 @@ class CommandSimulationTest {
         return calls to wrong
     }
 
-    private fun rate(machine: Machine, baseRate: Double, basePower: Double, log: MutableMap<String, IntArray>, games: Int = 300): Pair<Double, Int> {
+    private fun rate(machine: Machine, baseRate: Double, basePower: Double, log: MutableMap<String, IntArray>, games: Int = 300, fallForIt: Boolean = false): Pair<Double, Int> {
         var calls = 0
         var wrong = 0
-        for (s in 1..games) { val (c, w) = play(machine, s.toLong(), baseRate, basePower, log = log); calls += c; wrong += w }
+        for (s in 1..games) { val (c, w) = play(machine, s.toLong(), baseRate, basePower, log = log, fallForIt = fallForIt); calls += c; wrong += w }
         return wrong / calls.toDouble() to calls
     }
 
@@ -120,6 +125,24 @@ class CommandSimulationTest {
         File("build").mkdirs()
         File("build/command-simulation.txt").writeText(lines.joinToString("\n") + "\n")
         println(lines.joinToString("\n"))
+        assertTrue(failures.isEmpty(), failures.joinToString("; "))
+    }
+
+    /** A rower who does every order, also those without commando (falls for it): the game has to catch them, or it is no game. */
+    @Test fun aRowerWhoFallsForItIsCaught() {
+        val lines = ArrayList<String>()
+        val failures = ArrayList<String>()
+        for (machine in Machine.entries) for ((rateS, power) in listOf(24.0 to 150.0, 28.0 to 230.0)) {
+            val log = HashMap<String, IntArray>()
+            rate(machine, rateS, power, log, games = 200, fallForIt = true)
+            for ((k, v) in log.toSortedMap()) if (k.contains("no commando")) {
+                val share = v[1] / v[0].toDouble()
+                lines += "$machine at $rateS spm: $k: ${v[1]} of ${v[0]} caught (${"%.0f".format(share * 100)} %)"
+                if (share < 0.8) failures += lines.last()
+            }
+        }
+        File("build").mkdirs()
+        File("build/command-fooled.txt").writeText(lines.joinToString("\n") + "\n")
         assertTrue(failures.isEmpty(), failures.joinToString("; "))
     }
 }
