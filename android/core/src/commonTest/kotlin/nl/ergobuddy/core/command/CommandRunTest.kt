@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
 /** The run of the frame around the engine: orders, verdicts and the coach, with strokes given the way the frame gives them. */
 class CommandRunTest {
     private class Rower(seed: Long) {
-        val run = CommandRun(seed, 200)
+        val run = CommandRun(seed, 200, previous = null)
         var t = 0L
         var strokes = 0
         var lastStrokeAt = 0L
@@ -50,7 +50,7 @@ class CommandRunTest {
         assertEquals(expected, r.said.last())
     }
 
-    @Test fun aWronglyFollowedOrderCostsALifeAndTheCoachSaysGefoptButNotJeBentAf() {
+    @Test fun aWronglyFollowedOrderPutsTheRowerOutTheCoachSaysGefoptAndThenJeBentAf() {
         // find a seed whose first order is without commando, then do the order anyway
         val seed = (1L..200L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val r = Rower(seed)
@@ -58,20 +58,12 @@ class CommandRunTest {
         r.toOrder()
         assertEquals(1, r.run.call!!.index)
         repeat(8) { if (r.run.reaction == null) r.row(percent = 120.0) }
-        assertTrue(!r.run.over, "one mistake is no end")
-        assertEquals(2, r.run.lives)
-        assertEquals(0, r.run.good)
-        assertTrue("Gefopt!" in r.said)
-        assertTrue("Je bent af!" !in r.said)
-        // a rower who answers every order with a hard stroke makes three mistakes soon: only then "Je bent af!", once
-        var guard = 0
-        while (!r.run.over && guard++ < 600) r.row(percent = 130.0)
-        assertTrue(r.run.over)
+        assertTrue(r.run.over, "one life: the first mistake is the end")
         assertEquals(0, r.run.lives)
-        assertEquals("Je bent af!", r.said.last())
-        assertEquals(1, r.said.count { it == "Je bent af!" })
+        assertEquals(0, r.run.good)
+        assertEquals(listOf("Gefopt!", "Je bent af!"), r.said.filter { it == "Gefopt!" || it == "Je bent af!" })
         val o = r.run.outcome(true)
-        assertTrue((o.detail["fell"] as kotlinx.serialization.json.JsonPrimitive).content.toInt() >= 3)
+        assertEquals(1, (o.detail["fell"] as kotlinx.serialization.json.JsonPrimitive).content.toInt())
     }
 
     @Test fun anOrderWithCommandoThatIsDoneCountsAndTheNextOneComesAfterTheReaction() {
@@ -113,8 +105,8 @@ class CommandRunTest {
 class CommandDemoTest {
     private class Said(val atMs: Long, val text: String, val urgent: Boolean)
 
-    private class Play(seed: Long) {
-        val run = CommandRun(seed, 200)
+    private class Play(seed: Long, demoMistakes: Boolean = true) {
+        val run = CommandRun(seed, 200, demoMistakes, previous = null)
         val said = ArrayList<Said>()
         var t = 0L
         private var strokes = 0
@@ -153,10 +145,22 @@ class CommandDemoTest {
     @Test fun theDemoRowerFollowsTheOrdersAndFallsInTheEndOnAMistake() {
         val results = (1L..40L).map { Play(it).also { p -> p.play() }.run.good }
         assertTrue(results.all { it >= 0 })
-        assertTrue(results.count { it >= 4 } >= 30, "most games get past the first orders: $results")
+        assertTrue(results.count { it >= 3 } >= 33, "the first three orders go right, most get further: $results")
         assertTrue(results.count { it >= 120 } == 0, "the mistake comes in the end: $results")
         // it is a game: the demo is not out at the very first order
         assertTrue(results.count { it == 0 } <= 3, "too many at once: $results")
+    }
+
+    @Test fun aRowerWhoDoesEverythingRightMakesItToTheFortiethOrderAndTheGameEndsThere() {
+        val p = Play(5, demoMistakes = false)
+        p.play(limitMs = 60 * 60_000L)
+        assertTrue(p.run.over && p.run.madeIt, "made it")
+        assertEquals(CommandEngine.MAX_ORDERS, p.run.good)
+        assertEquals(CommandEngine.LIVES, p.run.lives)
+        val o = p.run.outcome(true)
+        assertEquals(CommandEngine.MAX_ORDERS, o.score)
+        assertEquals("true", (o.detail["madeIt"] as kotlinx.serialization.json.JsonPrimitive).content)
+        assertTrue("Je bent af!" !in p.said.map { it.text })
     }
 
     @Test fun anOrderIsUrgentAndNeverCloseBehindAReactionOrBeforeItsOwnVerdict() {

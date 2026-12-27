@@ -19,14 +19,15 @@ import nl.ergobuddy.core.workout.WorkoutSample
  * Pace: the first order comes after the normal level has been measured; after a verdict the reaction stays for [REACTION_MS] and the next order is given as
  * soon as the engine says the normal level is right again.
  */
-class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
+class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes: Boolean = true, previous: CommandBaseline? = CommandCarry.baseline) : GameRun {
     /** The FTP the effort is measured against, for showing power in watts. */
     val ftpW: Int get() = ftpWatts
 
-    val engine = CommandEngine(CommandSeries(seed))
+    val engine = CommandEngine(CommandSeries(seed), previous)
     override val durationMs: Long = 30 * 60_000L
     override var over: Boolean = false; private set
-    override val endHoldMs: Long = 3_500L
+    // out: "Nog een keer!" comes soon; the reaction is seen for a moment only
+    override val endHoldMs: Long = 2_000L
 
     /** The order that is on, when it was given, and the verdict on the last one with the moment it came (for the reaction on the screen). */
     var call: CommandCall? = null; private set
@@ -52,6 +53,9 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
     private var started = false
     private var measuringSaid = false
     private var fell: CommandJudgment? = null
+
+    /** The rower reached the last order with a life left. */
+    var madeIt = false; private set
     private val queue = ArrayList<Utterance>(2)
     private var urgent = false
     private var nextUrgent = false
@@ -83,6 +87,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
     }
 
     private fun verdict(j: CommandJudgment, at: Long) {
+        CommandCarry.baseline = j.baseline
         reaction = j; reactionAtMs = at; call = null
         // a mistake that costs a life only gets "Gefopt!" (a missed order nothing); "Je bent af!" only when the last life is gone
         val cue = when (j.outcome) {
@@ -92,6 +97,8 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
             CommandOutcome.MISSED -> null
         }
         cue?.let { c -> VoiceTemplates.command(c)?.let { queue += it } }
+        // the fortieth order done and a life left: made it, the game ends
+        if (!j.out && j.call.index >= CommandEngine.MAX_ORDERS) { madeIt = true; over = true }
         if (j.out) {
             fell = j; over = true
             VoiceTemplates.command(CommandCue.Out)?.let { queue += it }
@@ -116,6 +123,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
                 "fell" to JsonPrimitive(f?.call?.index ?: 0),
                 "fooled" to JsonPrimitive(f?.outcome == CommandOutcome.FOOLED),
                 "lives" to JsonPrimitive(engine.state().lives),
+                "madeIt" to JsonPrimitive(madeIt),
             ),
         )
         return GameOutcome(good, complete, RULES, detail)
@@ -127,7 +135,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
      * shown without a machine, and it ends in the end as it does for people.
      */
     private fun demoDoes(c: CommandCall): Boolean {
-        val mistake = c.index >= 4 && SplitMix(demoSeed xor (c.index * 7919L)).below(8) == 0
+        val mistake = demoMistakes && c.index >= 4 && SplitMix(demoSeed xor (c.index * 7919L)).below(8) == 0
         return c.withCommand != mistake
     }
 
@@ -174,4 +182,9 @@ class CommandRun(seed: Long, private val ftpWatts: Int) : GameRun {
             CommandOrder.HOLD -> CommandWord.HOLD
         }
     }
+}
+
+/** The normal level of the last game, so that "Nog een keer!" can start with fewer strokes to measure it. In memory only; never stored or sent. */
+object CommandCarry {
+    var baseline: CommandBaseline? = null
 }

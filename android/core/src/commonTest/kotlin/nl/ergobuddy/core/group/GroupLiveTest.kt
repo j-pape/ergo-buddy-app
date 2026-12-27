@@ -87,7 +87,7 @@ class GroupLiveTest {
     @Test
     fun aGameSaysNothingBeyondItsSentence() {
         assertEquals(1_234 to 0, Game.Climb.allowed(1_234, 77))
-        assertEquals(5 to 0, Game.Command.allowed(5, 77))
+        assertEquals(5 to 77, Game.Command.allowed(5, 77))
         assertEquals(230 to 0, Game.Knockout(KnockoutMeasure.WATT).allowed(230, 77))
         assertEquals(100 to 40, Game.Dive(DiveRoute.REEF).allowed(150, 40))
         assertEquals(999 to 999, Game.Tug.allowed(5_000, 5_000))

@@ -88,7 +88,7 @@ fun GroupCommandRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
             CommandGame, build, GameHistory(null, null), FtpBasis.of(profile, records), host.speaker,
             sourcesProvider = { scope -> provider.create(scope, false) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             zones = profile.heartRateZones(vm.currentYear), startsInMs = controller::startsInMs,
-            onTick = { _, r, _ -> (r as? CommandRun)?.let { controller.live(it.reached, it.good, out = it.over) } },
+            onTick = { _, r, _ -> (r as? CommandRun)?.let { controller.live(it.reached, it.good, out = it.over && !it.madeIt) } },
             onEnd = { o ->
                 val reached = (o.detail["reached"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0
                 controller.live(reached, o.score, out = (o.detail["fell"] as? kotlinx.serialization.json.JsonPrimitive)?.content != "0", final = true)
@@ -114,7 +114,7 @@ private fun CommandGroupResult(board: GameBoard?, own: FrameResult, onAgain: () 
     BoxWithConstraints(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFFFFE0E0), Color(0xFFFFF1DE))))) {
         val s = (if (maxWidth > maxHeight) maxWidth.value / 822f else maxWidth.value / 411f).coerceIn(0.8f, 1.6f)
         val texts = board?.rowers.orEmpty().associate { it.id to (if (it.out) stringResource(Res.string.cmd_board_out, it.value.toString()) else stringResource(Res.string.cmd_board_in)) }
-        val lines = boardLines(board?.rowers.orEmpty(), { if (it.out) 1_000L - it.value else 0L }) { texts[it.id].orEmpty() }
+        val lines = boardLines(board?.rowers.orEmpty(), { if (it.out) 1_000L - it.value else -it.score.toLong() }) { texts[it.id].orEmpty() }
         Column(Modifier.fillMaxSize().padding(horizontal = (24 * s).dp, vertical = (10 * s).dp), verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy((6 * s).dp)) {
                 GameText(stringResource(Res.string.cmd_board_title), 24f, s, weight = FontWeight.Bold, maxLines = 2)
