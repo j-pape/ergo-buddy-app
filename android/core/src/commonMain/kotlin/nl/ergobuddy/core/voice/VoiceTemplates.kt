@@ -412,6 +412,47 @@ object VoiceTemplates {
         WorkoutLibrary.all.filterNot { it.openEnded }.flatMap { t -> t.blocks.map { it.name } }.distinct().filterNot { '.' in it }
     }
 
+    // ---- race
+
+    private val toGoWords = mapOf(
+        500 to "vijfhonderd meter", 1000 to "duizend meter", 2000 to "tweeduizend meter", 3000 to "drieduizend meter",
+        4000 to "vierduizend meter", 5000 to "vijfduizend meter",
+    )
+
+    /** The sentence of a race cue, one clip each. */
+    private fun raceText(cue: nl.ergobuddy.core.race.RaceCue): String? = when (cue.kind) {
+        nl.ergobuddy.core.race.RaceCue.Kind.RHYTHM -> "Zoek je ritme."
+        nl.ergobuddy.core.race.RaceCue.Kind.QUARTER -> "Een kwart zit erop!"
+        nl.ergobuddy.core.race.RaceCue.Kind.HALFWAY -> "Halverwege."
+        nl.ergobuddy.core.race.RaceCue.Kind.HALFWAY_TO_GO -> toGoWords[cue.metres]?.let { "Halverwege, nog $it." }
+        nl.ergobuddy.core.race.RaceCue.Kind.TO_GO -> toGoWords[cue.metres]?.let { "Nog $it." }
+        nl.ergobuddy.core.race.RaceCue.Kind.OVERTAKE -> "Je haalt je spook in!"
+        nl.ergobuddy.core.race.RaceCue.Kind.FALLBACK -> "Je spook komt terug."
+        nl.ergobuddy.core.race.RaceCue.Kind.FINISH -> "Finish! Roei rustig uit."
+        nl.ergobuddy.core.race.RaceCue.Kind.RECORD -> "Nieuw persoonlijk record!"
+        nl.ergobuddy.core.race.RaceCue.Kind.FIRST_HARD_DONE -> "Eerste harde stuk klaar, rustig aan."
+        nl.ergobuddy.core.race.RaceCue.Kind.HUNDRED_EASY -> "Nog honderd meter rustig, dan weer hard."
+        nl.ergobuddy.core.race.RaceCue.Kind.HARD_AGAIN -> "Weer hard!"
+    }
+
+    /** What the coach says for a race cue, as one clip; null for a cue without a sentence. */
+    fun race(cue: nl.ergobuddy.core.race.RaceCue): Utterance? = raceText(cue)?.let { Utterance(listOf(fixed(it))) }
+
+    /** Every sentence a race can say: the clips to record. */
+    private fun raceTexts(): List<String> {
+        val kinds = nl.ergobuddy.core.race.RaceCue.Kind.entries
+        val out = LinkedHashSet<String>()
+        for (k in kinds) {
+            val metres = when (k) {
+                nl.ergobuddy.core.race.RaceCue.Kind.TO_GO -> toGoWords.keys
+                nl.ergobuddy.core.race.RaceCue.Kind.HALFWAY_TO_GO -> nl.ergobuddy.core.race.RaceCoach.HALFWAY_WITH_DISTANCE
+                else -> setOf(0)
+            }
+            for (m in metres) raceText(nl.ergobuddy.core.race.RaceCue(k, m))?.let { out += it }
+        }
+        return out.toList()
+    }
+
     /** Everything that has to be recorded: clip id to the text to speak. Deterministic order. */
     fun requiredClips(): LinkedHashMap<String, String> {
         val out = LinkedHashMap<String, String>()
@@ -434,6 +475,7 @@ object VoiceTemplates {
         for (m in 1..MAX_MINUTES) add(minutes(m))
         for (s in 1..59) add(seconds(s))
         (spmLow + spmHigh + PREVIEW_METERS + LAST_METERS + GO).forEach { add(fixed(it)) }
+        raceTexts().forEach { add(fixed(it)) }
         distanceWords.keys.forEach { add(distance(it)) }
         for (spm in SPM_TARGETS) add(spmTarget(spm))
         val names = combinedNames.toList()

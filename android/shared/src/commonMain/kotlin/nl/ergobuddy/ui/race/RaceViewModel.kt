@@ -16,6 +16,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import nl.ergobuddy.core.race.GapTrend
 import nl.ergobuddy.core.race.RaceBest
+import nl.ergobuddy.core.race.RaceCoach
+import nl.ergobuddy.core.race.RaceCue
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceEngine
 import nl.ergobuddy.core.race.RaceGame
@@ -114,6 +116,8 @@ class RaceViewModel(
     private val startsInMs: (() -> Long?)? = null,
 ) : ViewModel() {
     private val engine = RaceEngine(course, ghost)
+    // the ghost lines are for racing your own best time; a target time and a group do not get them
+    private val coach = RaceCoach(course, ghostLines = ghost != null && opponent.kind == RaceOpponent.GHOST)
 
     /** The own way along the course, for a group race. */
     val track: nl.ergobuddy.core.race.RaceTrack get() = engine.track
@@ -209,6 +213,8 @@ class RaceViewModel(
         if (engineStarted) {
             driveDemo(state)
             trend.add(state.elapsedMs, state.ghostGap?.metres)
+            // the coach: what falls due now, one line at most, and nothing while the voice is off
+            for (cue in coach.onState(state)) say(cue, interrupt = false)
         }
         publish(state, phase, countdown)
     }
@@ -233,6 +239,12 @@ class RaceViewModel(
         }
     }
 
+    /** Says a race cue with the recorded voice (or the device voice for the whole sentence); not when the voice is off. */
+    private fun say(cue: RaceCue?, interrupt: Boolean) {
+        if (cue == null || !voiceOn) return
+        VoiceTemplates.race(cue)?.let { speaker.speak(it, interrupt) }
+    }
+
     // ---- ending
 
     fun toggleVoice() {
@@ -255,7 +267,8 @@ class RaceViewModel(
         done = true
         val run = engine.run()
         val state = engine.tick(devices.sourceNow() ?: devices.lastSampleMs)
-        speaker.stop()
+        // the finish line is not cut off: only a stopped race silences the coach
+        if (!completed) speaker.stop()
         devices.stop()
         val g = RaceGame(
             course = course.id, complete = completed && run.finishMs != null, dataGap = run.dataGap, finishMs = run.finishMs, scoredMs = run.scoredMs,
@@ -270,6 +283,11 @@ class RaceViewModel(
         val best = bests[course.id]
         val scored = g.scoredMs
         val r = record
+        // after the finish line, in its turn: a stopped race says neither, a race with a gap or a demo race is no record
+        if (completed && g.complete) {
+            say(coach.finish(), interrupt = true)
+            say(RaceCoach.record(newRecord), interrupt = false)
+        }
         _ui.update {
             it.copy(
                 phase = RacePhase.RESULT, race = state, countdownSec = null,
