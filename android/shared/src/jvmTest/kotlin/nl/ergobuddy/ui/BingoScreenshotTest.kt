@@ -45,7 +45,7 @@ class BingoScreenshotTest : ViewModelTestBase() {
     private fun ui(e: BingoEngine, t: Long, phase: BingoUiPhase = BingoUiPhase.PLAYING, countdown: Int? = null, flash: BingoFlash? = null, hr: Int? = 172, bar: Float? = 0.9f): BingoUi {
         val st = e.state(t)
         return BingoUi(
-            phase, countdown, st, BingoLevel.MEDIUM, hr, 5, if (hr == null) null else bar, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, flash, 11, 24, null,
+            phase, countdown, st, BingoLevel.MEDIUM, hr, if (hr == null) null else 5, if (hr == null) null else bar, ErgLabel.PM5, ConnectionDot.CONNECTED, ConnectionDot.CONNECTED, false, flash, 11, 24, null,
         )
     }
 
