@@ -45,6 +45,6 @@
     <string name="ko_won_with">%1$d minuten · %2$d roeiers · finale gewonnen met %3$d tegen %4$d %5$s</string>
     <string name="ko_percent_word">procent</string>
     <string name="ko_watt_word">watt</string>
-    <!-- the rowers of the app, alone: buoys and ducks; to be agreed with the owner -->
-    <string name="ko_app_names">Boei,Woerd,Dobber,Kwak,Baken,Pul,Ton,Snavel,Drijver</string>
+    <!-- the rowers of the app, alone: water animals; names as the owner chose -->
+    <string name="ko_app_names">Eend,Zwaan,Reiger,Meeuw,Otter,Snoek,Karper,Bever,Kikker</string>
 </resources>
