@@ -1,6 +1,9 @@
 package nl.ergobuddy.ui
 
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
 import androidx.compose.ui.unit.Density
@@ -69,6 +72,34 @@ class RaceScreenshotTest : ViewModelTestBase() {
         } finally { scene.close() }
     }
 
+    private fun groupShot(name: String, boats: Int, w: Int = 822, h: Int = 369) {
+        val course = RaceCourse.M2000
+        val eng = rowed(course, null, 235.0) { it.courseMetres >= 1220 }
+        val state = ui(course, eng, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = 0.3)
+        val me = boats / 2
+        val lanes = (0 until boats).map { i ->
+            nl.ergobuddy.ui.race.RaceLane(
+                "b$i", if (i == me) "JIJ" else "Roeier ${i + 1}", 1250.0 - i * 9.0, you = i == me,
+                colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8], sub = if (i == 0) "snelste" else "+" + (i * 2) + " s",
+            )
+        }
+        val scene = ImageComposeScene((w * 2), (h * 2), Density(2f)) { ErgoTheme(1f) { RaceScreen(state, lanes, onToggleVoice = {}, onStop = {}) } }
+        try { File(dir, "$name.png").writeBytes(scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }) } finally { scene.close() }
+    }
+
+    @Test fun groupLanes() {
+        groupShot("groep-6", 6)
+        groupShot("groep-20", 20)
+        groupShot("groep-20-700x330", 20, 700, 330)
+    }
+
+    @Test fun againstATargetTime() {
+        val twoK = RaceCourse.M2000
+        val ghost = ghostFor(twoK, 462_000)
+        val mid = rowed(twoK, ghost, 215.0) { it.courseMetres >= 1220 }
+        shot("streeftijd", ui(twoK, mid, opponent = RaceOpponent(RaceOpponent.TARGET, 462_000)))
+    }
+
     private fun ghostFor(course: RaceCourse, ms: Long) = RaceTrack.constantPace(course, ms)
 
     @Test fun everyStateOnThreeScreens() {
@@ -84,7 +115,9 @@ class RaceScreenshotTest : ViewModelTestBase() {
             val mid = rowed(twoK, ghost, 235.0) { it.courseMetres >= 1220 }
             shot("solo-spook-$tag", ui(twoK, mid), w, h)
             shot("solo-zonder-band-$tag", ui(twoK, mid, hr = false), w, h)
-            shot("solo-zonder-tegenstander-$tag", ui(twoK, mid, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = null), w, h)
+            val alone = rowed(twoK, null, 235.0) { it.courseMetres >= 1220 }
+            shot("solo-zonder-tegenstander-$tag", ui(twoK, alone, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = null), w, h)
+            shot("solo-zonder-tegenstander-zonder-band-$tag", ui(twoK, alone, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = null, hr = false), w, h)
             // the last metres, a little behind
             val sprint = rowed(twoK, ghost, 215.0) { it.remainingMetres <= 120 }
             shot("eindsprint-$tag", ui(twoK, sprint, trend = -0.4), w, h)
@@ -107,5 +140,37 @@ class RaceScreenshotTest : ViewModelTestBase() {
         }
     }
 
-    @Suppress("unused") private fun unused(@Suppress("UNUSED_PARAMETER") a: RaceGame?, @Suppress("UNUSED_PARAMETER") b: RaceResultUi?) {}
+    private fun resultUi(course: RaceCourse, complete: Boolean, record: Boolean, first: Boolean, gap: Boolean, splits: List<Long>?) = RaceResultUi(
+        game = RaceGame(course.id, complete, gap, if (complete) 457_800 else null, if (complete) (if (course.isBroken) 339_000 else 457_800) else null, splits.orEmpty(), emptyList(), if (complete) null else 12_040),
+        startedAtMs = 1_798_000_000_000, scoredMs = if (complete) (if (course.isBroken) 339_000 else 457_800) else null, newRecord = record, firstTime = first,
+        best = if (first) null else nl.ergobuddy.core.race.RaceBest("2000", 462_000, 1_790_000_000_000, "x"), againstBestMs = if (complete && !first) -4_200 else null, splitsMs = splits,
+        avgSplitSec = 114, avgSpm = 28, avgHeartRate = 168, stoppedAtMetres = if (complete) null else 1204, saved = false, saveFailed = false,
+    )
+
+    @Test fun resultScreens() {
+        val splits = listOf(113_900L, 114_600L, 115_200L, 114_100L)
+        val cases = listOf(
+            Triple("resultaat-record", RaceCourse.M2000, resultUi(RaceCourse.M2000, true, true, false, false, splits)),
+            Triple("resultaat-eerste", RaceCourse.M2000, resultUi(RaceCourse.M2000, true, true, true, false, splits)),
+            Triple("resultaat-gat", RaceCourse.M2000, resultUi(RaceCourse.M2000, true, false, false, true, splits)),
+            Triple("resultaat-gestopt", RaceCourse.M2000, resultUi(RaceCourse.M2000, false, false, false, false, null)),
+            Triple("resultaat-broken", RaceCourse.BROKEN_2000, resultUi(RaceCourse.BROKEN_2000, true, false, false, false, listOf(228_000L, 118_000L, 111_000L))),
+        )
+        for ((landscape, size) in listOf(true to (822 to 369), false to (390 to 780), true to (700 to 330))) {
+            for ((name, course, r) in cases) {
+                val tag = if (size.first == 390) "staand" else "${size.first}x${size.second}"
+                val scene = ImageComposeScene((size.first * 2), (size.second * 2), Density(2f)) {
+                    ErgoTheme(1f) {
+                        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.fillMaxSize().background(nl.ergobuddy.ui.theme.Palette.bg).padding(16.dp)) {
+                            nl.ergobuddy.ui.race.RaceResultScreen(course, r, landscape, 60, {}, {})
+                        }
+                    }
+                }
+                try {
+                    val bytes = scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }
+                    File(dir, "$name-$tag.png").writeBytes(bytes)
+                } finally { scene.close() }
+            }
+        }
+    }
 }

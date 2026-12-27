@@ -63,6 +63,11 @@
     <string name="race_hard_standing">Stand = tijd op harde meters</string>
     <string name="race_secs_ahead">s voor je spook</string>
     <string name="race_secs_behind">s achter je spook</string>
+    <string name="race_ahead_target">voor je streeftijd</string>
+    <string name="race_behind_target">achter je streeftijd</string>
+    <string name="race_secs_ahead_target">s voor je streeftijd</string>
+    <string name="race_secs_behind_target">s achter je streeftijd</string>
+    <string name="race_target_lane">Streeftijd</string>
     <string name="race_you">JIJ</string>
     <string name="race_ghost">Spook</string>
     <string name="race_whole">HELE RACE</string>

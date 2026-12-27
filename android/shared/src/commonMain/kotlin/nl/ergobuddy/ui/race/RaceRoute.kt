@@ -77,9 +77,16 @@ fun RaceRoute(vm: RaceViewModel, host: AppHost, utcOffsetMinutes: (Long) -> Int,
     }
 }
 
-/** The own boat and, with a ghost, the ghost. */
+/** The own boat and, with a ghost (or a target time), that one. A broken 2k after its first hard part shows the standing in seconds on the hard metres. */
 @Composable
-internal fun soloLanes(ui: RaceUiState): List<RaceLane> = buildList {
-    add(RaceLane("you", stringResource(Res.string.race_you), ui.race.courseMetres, you = true))
-    ui.race.ghostCourseMetres?.let { add(RaceLane("ghost", stringResource(Res.string.race_ghost), it, ghost = true)) }
+internal fun soloLanes(ui: RaceUiState): List<RaceLane> {
+    val target = ui.opponent.kind == nl.ergobuddy.core.race.RaceOpponent.TARGET
+    val ghostName = stringResource(if (target) Res.string.race_target_lane else Res.string.race_ghost)
+    // before the go the ghost waits on the start line next to the own boat
+    val ghostAt = ui.race.ghostCourseMetres ?: if (ui.ghostPresent) 0.0 else null
+    val seconds = if (ui.course.isBroken && ui.race.leg >= 1) ui.race.ghostGap?.seconds else null
+    return buildList {
+        add(RaceLane("you", stringResource(Res.string.race_you), ui.race.courseMetres, you = true, behindS = seconds?.let { if (it < 0) -it else 0.0 }))
+        ghostAt?.let { add(RaceLane("ghost", ghostName, it, ghost = true, behindS = seconds?.let { v -> if (v > 0) v else 0.0 })) }
+    }
 }
