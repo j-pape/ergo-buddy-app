@@ -98,7 +98,7 @@ private fun rememberTexts(): Texts = Texts(
 )
 
 /** The numbers of the screen, rounded the way the screen shows them. Used to see when the picture has to be made again. */
-private data class Key(val mood: CommandMood, val call: Int, val sinceMs: Long, val used: Int, val rate: Int?, val power: Int?, val outs: Int, val total: Int)
+private data class Key(val lives: Int, val mood: CommandMood, val call: Int, val sinceMs: Long, val used: Int, val rate: Int?, val power: Int?, val outs: Int, val total: Int)
 
 @Composable
 private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
@@ -123,7 +123,7 @@ private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
 private fun keyOf(run: CommandRun, players: List<CommandPlayerUi>): Key {
     val s = run.engine.state()
     val moodKey = moodOf(run)
-    return Key(moodKey, run.call?.index ?: run.reaction?.call?.index ?: 0, since(run, moodKey), s.strokesUsed, s.rate?.roundToInt(), s.powerW?.let { run.powerW?.roundToInt() }, players.count { it.out }, players.size)
+    return Key(run.lives, moodKey, run.call?.index ?: run.reaction?.call?.index ?: 0, since(run, moodKey), s.strokesUsed, s.rate?.roundToInt(), s.powerW?.let { run.powerW?.roundToInt() }, players.count { it.out }, players.size)
 }
 
 private fun moodOf(run: CommandRun): CommandMood {
@@ -181,7 +181,7 @@ private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: Comm
         rate = CommandMeterUi(t.rate, rate, base?.rate, rate?.let { "${it.roundToInt()} $unitRate" } ?: "–", rateFrom, rateTo),
         power = CommandMeterUi(t.power, powerW, base?.powerW?.let { it * ftp / 100.0 }, powerW?.let { "${it.roundToInt()} $unitPower" } ?: "–", powerFrom, powerTo),
         strokesLabel = t.strokes, note = if (mood == CommandMood.MEASURING) t.measureNote else "", sub = sub,
-        strokesAllowed = if (mood == CommandMood.ORDER) state.strokesAllowed else 0, strokesUsed = state.strokesUsed, players = players, footer = footer,
+        strokesAllowed = if (mood == CommandMood.ORDER) state.strokesAllowed else 0, strokesUsed = state.strokesUsed, players = players, footer = footer, lives = run.lives,
     )
 }
 
