@@ -118,15 +118,12 @@ fun DiveScene(input: SceneInput) {
             clipRect(right = originX + 590f * u) { drawScene(this, run, input, pool, u, originX, originY, dist, depth, el, cave) }
         }
         // the score, the time left and the messages, on top
-        Box(Modifier.offset(ox + (92 * s).dp, oy + (28 * s).dp)) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((10 * s).dp)) {
-                GameText(points.toString(), 40f, s, weight = FontWeight.Bold, color = Color.White)
-                GameText(stringResource(Res.string.dive_points), 15f, s, weight = FontWeight.Bold, color = Color(0xE6FFFFFF), modifier = Modifier.padding(bottom = (7 * s).dp))
-            }
-        }
-        popup?.let {
-            Box(Modifier.offset(ox + (232 * s).dp, oy + (38 * s).dp)) {
-                GameText(it, 26f, s, weight = FontWeight.Bold, color = if (it.startsWith("−")) Color(0xFFFFB8A8) else Color(0xFFFFF0A0))
+        // the points stand left of the submarine (it floats up to the surface at x 150 to 230): the number with its word under it, and the message under that
+        Column(Modifier.offset(ox + (60 * s).dp, oy + (22 * s).dp)) {
+            GameText(points.toString(), 40f, s, weight = FontWeight.Bold, color = Color.White)
+            GameText(stringResource(Res.string.dive_points), 15f, s, weight = FontWeight.Bold, color = Color(0xE6FFFFFF))
+            popup?.let {
+                GameText(it, 24f, s, weight = FontWeight.Bold, color = if (it.startsWith("−")) Color(0xFFFFB8A8) else Color(0xFFFFF0A0))
             }
         }
         Box(Modifier.offset(ox + (400 * s).dp, oy + (28 * s).dp).width((140 * s).dp)) {
