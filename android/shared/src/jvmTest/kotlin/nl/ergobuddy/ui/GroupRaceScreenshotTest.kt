@@ -90,8 +90,20 @@ class GroupRaceScreenshotTest : ViewModelTestBase() {
 
     private class Field(val race: GroupRaceUi, val ownMetres: Double, val own: RaceEngine)
 
+    private var speed: (Int) -> Double = { 4.6 - it * 0.04 }
+
     private fun field(course: RaceCourse, count: Int, atMs: Long, stopped: Set<Int> = emptySet()): Field {
-        val tracks = (0 until count).map { track(course, 4.6 - it * 0.04, atMs, if (it in stopped) atMs / 2 else null) }
+        val engine = RaceEngine(course, null)
+        engine.start(10_000)
+        var t = 10_000L
+        var strokes = 0
+        while (t < 10_000 + atMs && engine.tick(t).status == nl.ergobuddy.core.race.RaceStatus.RUNNING) {
+            t += 1_000
+            if (t / 1000 % 2 == 0L) strokes++
+            engine.onSample(WorkoutSample(t, if (2 in stopped && t > 10_000 + atMs / 2) 0.0 else 262.0, 30.0, 168.0, null, strokes))
+            engine.tick(t)
+        }
+        val tracks = (0 until count).map { if (it == 2) engine.track else track(course, speed(it), atMs, if (it in stopped) atMs / 2 else null) }
         val entries = tracks.mapIndexed { i, t -> RaceEntry("m$i", i.toLong(), t, out = i in stopped) }
         val ranking = RaceRanking.rank(entries)
         val rowers = ranking.rows.map { row ->
@@ -99,15 +111,6 @@ class GroupRaceScreenshotTest : ViewModelTestBase() {
             val leader = tracks[ranking.rows.first().id.drop(1).toInt()]
             val gap = nl.ergobuddy.core.race.RaceGap.between(tracks[i], tracks[i].lastElapsedMs, leader, 3_000).seconds
             RaceRower(row.id, names[i], names[i].take(2).uppercase(), i, i == 2, tracks[i].courseMetresAt(atMs), maxOf(0.0, -(gap ?: 0.0)), tracks[i].legTimesMs())
-        }
-        val engine = RaceEngine(course, null)
-        engine.start(10_000)
-        var t = 10_000L
-        var strokes = 0
-        while (t < 10_000 + atMs && engine.tick(t).courseMetres < tracks[2].courseMetresAt(atMs)) {
-            t += 1_000
-            if (t / 1000 % 2 == 0L) strokes++
-            engine.onSample(WorkoutSample(t, 262.0, 30.0, 168.0, null, strokes))
         }
         return Field(GroupRaceUi(rowers, ranking), tracks[2].courseMetresAt(atMs), engine)
     }
@@ -154,6 +157,10 @@ class GroupRaceScreenshotTest : ViewModelTestBase() {
         race("broken-uitroeien", RaceCourse.BROKEN_2000, 6, 280_000)
         race("broken-sprint", RaceCourse.BROKEN_2000, 6, 420_000)
         race("gestopt", RaceCourse.M2000, 6, 310_000, stopped = setOf(4))
+        // one who stopped early, one very slow and one very fast: the own boat stays in the picture, those are pinned at the edge
+        speed = { listOf(7.5, 4.6, 4.52, 1.6, 4.4, 4.35)[it % 6] }
+        race("ver-uit-elkaar", RaceCourse.M2000, 6, 330_000, stopped = setOf(5))
+        speed = { 4.6 - it * 0.04 }
         result("uitslag-voorlopig", RaceCourse.M2000, 6, 450_000, stopped = setOf(5))
         result("uitslag", RaceCourse.M2000, 6, 700_000, stopped = setOf(5))
         result("uitslag-broken", RaceCourse.BROKEN_2000, 6, 700_000)

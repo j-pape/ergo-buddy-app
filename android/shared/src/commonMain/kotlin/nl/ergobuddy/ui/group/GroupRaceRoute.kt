@@ -173,7 +173,8 @@ internal fun line(course: RaceCourse, race: GroupRaceUi, own: RaceState, trend: 
         else -> null
     }
     val metres = if (seconds == null && own.status != RaceStatus.FINISHED) rival?.let { own.courseMetres - it.metres } else null
-    return GroupRaceLine(row.place, race.ranking.rows.size, rival?.name, metres, seconds, trend, hardOnly)
+    // after the own finish there is nothing left to win or lose
+    return GroupRaceLine(row.place, race.ranking.rows.size, rival?.name, metres, seconds, trend.takeIf { own.status != RaceStatus.FINISHED }, hardOnly)
 }
 
 /** The standing of a group race (designs/race/schermen 08 and 09): the table, and beside it (under it in portrait) what it was for the own rower. */
@@ -208,10 +209,12 @@ internal fun GroupRaceResult(course: RaceCourse, race: GroupRaceUi?, own: RaceRe
         val mine: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Headline(rows, people)
-                if (own.game.complete && (own.avgSplitSec != null || own.avgSpm != null)) {
+                // known from the result itself: the time over the metres it counts (a broken 2k: the hard 1500 m)
+                val split = own.avgSplitSec ?: own.scoredMs?.let { (it * 500 / course.hardMetres / 1000).toInt() }
+                if (own.game.complete && (split != null || own.avgSpm != null)) {
                     Muted(stringResource(Res.string.grace_averages), size = 12)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Average(stringResource(Res.string.race_avg_split), own.avgSplitSec?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" } ?: "–", Modifier.weight(1f))
+                        Average(stringResource(Res.string.race_avg_split), split?.let { "${it / 60}:${(it % 60).toString().padStart(2, '0')}" } ?: "–", Modifier.weight(1f))
                         Average(stringResource(Res.string.race_avg_spm), own.avgSpm?.toString() ?: "–", Modifier.weight(1f))
                         own.avgHeartRate?.let { Average(stringResource(Res.string.race_avg_hr), it.toString(), Modifier.weight(1f)) }
                     }
