@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only: next to the images of a workout, the copies of the raw logs of the rowing machine that the test build shares (`share-logs/` in the cache). -->
+<paths>
+    <cache-path name="share" path="share-images/" />
+    <cache-path name="share_logs" path="share-logs/" />
+</paths>

@@ -109,6 +109,8 @@ class MainActivity : ComponentActivity(), AppHost {
     private val rawLogDir by lazy { File(filesDir, "erg-logs") }
     override fun deleteExpiredRawLogs() { RawLogRetention.deleteExpired(rawLogDir, System.currentTimeMillis()) }
     override fun deleteAllRawLogs() { RawLogRetention.deleteAll(rawLogDir) }
+    override val canShareRawLogs: Boolean get() = RawLogShare.AVAILABLE
+    override fun shareRawLogs(): Boolean = RawLogShare.share(this, rawLogDir)
     override fun openUrl(url: String): Boolean = try {
         // a mail address goes to the mail apps only (no permission needed), a web address to the browser
         val intent = if (url.startsWith("mailto:")) Intent(Intent.ACTION_SENDTO, Uri.parse(url)) else Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)

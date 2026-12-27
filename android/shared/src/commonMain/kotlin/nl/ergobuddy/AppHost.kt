@@ -91,6 +91,12 @@ interface AppHost {
     /** Deletes every raw Bluetooth log (part of "Alle gegevens wissen"). */
     fun deleteAllRawLogs() {}
 
+    /** True only in a test build (debug): the devices page then has a button that shares the latest raw logs of the rowing machine. A release build has none. */
+    val canShareRawLogs: Boolean get() = false
+
+    /** Hands the latest raw logs of the rowing machine to the share sheet; false when there is nothing to share or no support. */
+    fun shareRawLogs(): Boolean = false
+
     /** Saving and sharing the images of a workout; null where the platform has no support (the button is then not shown). */
     val imageSharing: ImageSharing? get() = null
 

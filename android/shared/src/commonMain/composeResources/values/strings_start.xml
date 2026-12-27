@@ -25,4 +25,6 @@
     <string name="race_group_note">Met een groep start iedereen tegelijk. De snelste wint.</string>
     <string name="bingo_level_range">Split %1$s–%2$s · tempo %3$d–%4$d</string>
     <string name="bingo_level_a11y">%1$s, split %2$s tot %3$s, tempo %4$d tot %5$d</string>
+    <string name="dev_share_logs">Deel ruwe logs</string>
+    <string name="dev_share_logs_sub">Alleen in de testversie: deelt de laatste ruwe Bluetooth-logs van je roeimachine (geen hartslag, geen account- of profielgegevens), zodat je ze kunt doorsturen.</string>
 </resources>
