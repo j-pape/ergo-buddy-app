@@ -50,7 +50,7 @@ data class BingoResultUi(
 )
 
 /** The last bingo and the row that was broken, for the flash on the round screen. [seq] counts them so that the screen can tell a new one from an old one. */
-data class BingoFlash(val seq: Int, val bingo: Boolean, val points: Int, val streak: Int, val brokenFrom: Int)
+data class BingoFlash(val seq: Int, val bingo: Boolean, val points: Int, val streak: Int, val brokenFrom: Int, val atMs: Long = 0)
 
 data class BingoUi(
     val phase: BingoUiPhase,
@@ -69,6 +69,8 @@ data class BingoUi(
     val lastRoundPoints: Int,
     val totalPoints: Int,
     val result: BingoResultUi?,
+    /** The three pictures "Zo werkt Bingo" in the first countdown: for who has not played Bingo before. */
+    val explain: Boolean = false,
 )
 
 /**
@@ -87,6 +89,7 @@ class BingoViewModel(
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
     private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val explain: Boolean = false,
 ) : ViewModel() {
     val targets = BingoEngine.soloTargets(level, wallClockMs())
     private val engine = BingoEngine(level, targets, history.previous)
@@ -106,7 +109,7 @@ class BingoViewModel(
     private var lastStreak = 0
 
     private val _ui = MutableStateFlow(
-        BingoUi(BingoUiPhase.WAITING, null, engine.state(0), level, null, null, null, ErgLabel.DEMO, ConnectionDot.SEARCHING, null, false, null, 0, 0, null),
+        BingoUi(BingoUiPhase.WAITING, null, engine.state(0), level, null, null, null, ErgLabel.DEMO, ConnectionDot.SEARCHING, null, false, null, 0, 0, null, explain),
     )
     val ui: StateFlow<BingoUi> = _ui.asStateFlow()
     private val _discarded = MutableStateFlow(false)
@@ -138,8 +141,8 @@ class BingoViewModel(
             val update = engine.onSample(ws)
             recorder.onSample(ws, ws.timeMs - go, update.state.phase == BingoPhase.ROUND)
             for (j in update.judged) {
-                if (j.hit) { flashSeq++; flash = BingoFlash(flashSeq, true, update.state.streak, update.state.streak, 0) }
-                else if (lastStreak >= 2) { flashSeq++; flash = BingoFlash(flashSeq, false, 0, 0, lastStreak) }
+                if (j.hit) { flashSeq++; flash = BingoFlash(flashSeq, true, update.state.streak, update.state.streak, 0, ws.timeMs) }
+                else if (lastStreak >= 2) { flashSeq++; flash = BingoFlash(flashSeq, false, 0, 0, lastStreak, ws.timeMs) }
                 lastStreak = update.state.streak
             }
         }
@@ -169,7 +172,9 @@ class BingoViewModel(
         val state = update?.state ?: engine.state(0)
         // the demo rower rows the target of the moment, so that the screens show hits
         val aim = state.target ?: targets.last()
-        devices.demo?.setEffort(wattsFor(aim.splitSec), aim.spm.toDouble())
+        // the demo rower hits for eight seconds and misses for four, so that the arrow and the words can be seen as well
+        val missing = engineStarted && ((now - go) / 4000) % 3 == 2L
+        devices.demo?.setEffort(wattsFor(aim.splitSec + if (missing) 5 else 0), (aim.spm - if (missing) 3 else 0).toDouble())
         if (state.phase == BingoPhase.FINISHED && engineStarted) { finish(completed = true); return }
         val hrNow = devices.strapHeartRate() ?: state.heartRate
         val rounds = state.finished
