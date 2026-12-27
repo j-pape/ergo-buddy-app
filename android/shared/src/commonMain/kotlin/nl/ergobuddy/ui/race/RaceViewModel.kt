@@ -170,8 +170,15 @@ class RaceViewModel(
     /** The app went out of sight or came back: the simulated rower waits (the race does not go on unseen). */
     fun setInForeground(shown: Boolean) = devices.setInForeground(shown)
 
+    /** The own strokes, for the little rower in the lane. */
+    val strokeClock = nl.ergobuddy.core.race.StrokeClock()
+
+    /** The clock of the machine now, for the frames of the screen. */
+    fun sourceNow(): Long? = devices.sourceNow()
+
     private fun onSample(ws: WorkoutSample) {
         if (done) return
+        strokeClock.onSample(ws.timeMs, ws.strokeCount, ws.spm)
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             startEngine(go)
@@ -310,24 +317,31 @@ class RaceViewModel(
         if (ui.saved) return
         if (r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return }
         _ui.update { s -> s.copy(result = ui.copy(saved = true)) }
-        viewModelScope.launch {
+        savingJob = viewModelScope.launch {
             withContext(NonCancellable) {
-                if (runCatching { sink.save(r) }.isFailure) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
+                storedId = runCatching { sink.save(r) }.getOrNull()
+                if (storedId == null) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
             }
         }
     }
 
-    /** Saves and waits until it is stored (for "Nog een keer!", which starts the next game with this one in the history); true when something was stored. */
-    suspend fun saveNow(): Boolean {
+    private var storedId: Long? = null
+    private var savingJob: kotlinx.coroutines.Job? = null
+
+    /** Saves and waits until it is stored (for "Nog een keer!", which starts the next game with this one in the history); the id of the stored game, null when nothing was stored. */
+    suspend fun saveNow(): Long? {
         val r = record
         val sink = sessionSink
-        val ui = _ui.value.result ?: return false
-        if (ui.saved || r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return false }
+        val ui = _ui.value.result ?: return null
+        // saved already (the "Opslaan" button, or by an earlier press): wait for that save to finish and give its id
+        if (ui.saved) { savingJob?.join(); return storedId }
+        if (r == null || sink == null) { _ui.update { s -> s.copy(result = ui.copy(saved = true)) }; return null }
         _ui.update { s -> s.copy(result = ui.copy(saved = true)) }
         return withContext(NonCancellable) {
-            val ok = runCatching { sink.save(r) }.isSuccess
-            if (!ok) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
-            ok
+            val id = runCatching { sink.save(r) }.getOrNull()
+            storedId = id
+            if (id == null) _ui.update { s -> s.result?.let { x -> s.copy(result = x.copy(saved = false, saveFailed = true)) } ?: s }
+            id
         }
     }
 

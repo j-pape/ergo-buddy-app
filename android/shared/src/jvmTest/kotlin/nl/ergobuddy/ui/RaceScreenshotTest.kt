@@ -36,6 +36,7 @@ class RaceScreenshotTest : ViewModelTestBase() {
     private val dir = File(System.getProperty("ergobuddy.screenshotDir") ?: "build/screenshots", "race").apply { mkdirs() }
 
     private val go = 10_000L
+    private val NOW = 5_000L
 
     /** A rower at [watts] (a lower power in an easy leg) until [stop] says so. */
     private fun rowed(course: RaceCourse, ghost: RaceTrack?, watts: Double, stop: (RaceState) -> Boolean): RaceEngine {
@@ -61,9 +62,16 @@ class RaceScreenshotTest : ViewModelTestBase() {
         ConnectionDot.CONNECTED, if (hr) ConnectionDot.CONNECTED else null, true, false, null,
     )
 
-    private fun shot(name: String, state: RaceUiState, width: Int = 822, height: Int = 369, density: Float = 2f, fontScale: Float = 1f) {
+    /** A stroke clock whose rower is at [phase] of the stroke at the time [NOW]. */
+    private fun clockAt(phase: Float, rate: Double = 24.0) = nl.ergobuddy.core.race.StrokeClock().also { it.onSample(0, 0, rate); it.onSample(NOW - (phase * 60_000.0 / rate).toLong(), 1, rate) }
+
+    private val iphone = androidx.compose.foundation.layout.PaddingValues(start = 59.dp, top = 0.dp, end = 59.dp, bottom = 21.dp)
+
+    private fun shot(name: String, state: RaceUiState, width: Int = 822, height: Int = 369, density: Float = 2f, fontScale: Float = 1f, insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+        ownPhase: Float = 0.45f, ownRate: Double = 24.0,
+    ) {
         val scene = ImageComposeScene((width * density).toInt(), (height * density).toInt(), Density(density, fontScale)) {
-            ErgoTheme(1f) { RaceScreen(state, soloLanes(state), onToggleVoice = {}, onStop = {}) }
+            ErgoTheme(1f) { RaceScreen(state, soloLanes(state).map { if (it.you) it.copy(strokes = clockAt(ownPhase, ownRate)) else it }, onToggleVoice = {}, onStop = {}, now = { NOW }, insets = insets) }
         }
         try {
             val bytes = scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }
@@ -72,7 +80,7 @@ class RaceScreenshotTest : ViewModelTestBase() {
         } finally { scene.close() }
     }
 
-    private fun groupShot(name: String, boats: Int, w: Int = 822, h: Int = 369) {
+    private fun groupShot(name: String, boats: Int, w: Int = 822, h: Int = 369, insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp)) {
         val course = RaceCourse.M2000
         val eng = rowed(course, null, 235.0) { it.courseMetres >= 1220 }
         val state = ui(course, eng, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = 0.3)
@@ -80,10 +88,10 @@ class RaceScreenshotTest : ViewModelTestBase() {
         val lanes = (0 until boats).map { i ->
             nl.ergobuddy.ui.race.RaceLane(
                 "b$i", if (i == me) "JIJ" else "Roeier ${i + 1}", 1250.0 - i * 9.0, you = i == me,
-                colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8],
+                colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8], strokes = clockAt(((i * 0.17f) + 0.05f) % 1f),
             )
         }
-        val scene = ImageComposeScene((w * 2), (h * 2), Density(2f)) { ErgoTheme(1f) { RaceScreen(state, lanes, onToggleVoice = {}, onStop = {}) } }
+        val scene = ImageComposeScene((w * 2), (h * 2), Density(2f)) { ErgoTheme(1f) { RaceScreen(state, lanes, onToggleVoice = {}, onStop = {}, now = { NOW }, insets = insets) } }
         try { File(dir, "$name.png").writeBytes(scene.render(scene.settle()).use { img -> img.encodeToData(EncodedImageFormat.PNG)!!.use { it.bytes } }) } finally { scene.close() }
     }
 
@@ -91,6 +99,11 @@ class RaceScreenshotTest : ViewModelTestBase() {
         groupShot("groep-6", 6)
         groupShot("groep-20", 20)
         groupShot("groep-20-700x330", 20, 700, 330)
+        groupShot("groep-6-700x330", 6, 700, 330)
+        groupShot("groep-12-700x330", 12, 700, 330)
+        groupShot("groep-6-iphone", 6, 852, 393, iphone)
+        groupShot("groep-12-iphone", 12, 852, 393, iphone)
+        groupShot("groep-20-iphone", 20, 852, 393, iphone)
     }
 
     @Test fun againstATargetTime() {
@@ -172,5 +185,42 @@ class RaceScreenshotTest : ViewModelTestBase() {
                 } finally { scene.close() }
             }
         }
+    }
+
+    @Test fun soloAgainstTheGhostOnAnIphone() {
+        val twoK = RaceCourse.M2000
+        val mid = rowed(twoK, ghostFor(twoK, 462_000), 235.0) { it.courseMetres >= 1220 }
+        shot("solo-spook-iphone", ui(twoK, mid), 852, 393, insets = iphone)
+    }
+
+    /** One whole stroke of the own rower in eight frames, at 20 and at 32 strokes a minute: the frames of the movement, from the app. */
+    @Test fun oneWholeStrokeAt20And32() {
+        val twoK = RaceCourse.M2000
+        val mid = rowed(twoK, ghostFor(twoK, 462_000), 235.0) { it.courseMetres >= 1220 }
+        for (rate in listOf(20.0, 32.0)) for (i in 0 until 8) {
+            shot("slag-${rate.toInt()}-${i + 1}", ui(twoK, mid), 700, 330, ownPhase = i / 8f, ownRate = rate)
+        }
+    }
+
+    /** What drawing 20 rowers costs: the whole group screen drawn again and again, as a frame of the race is. On a desktop with software drawing, so only a measure to compare with. */
+    @Test fun timePerFrameWithTwentyRowers() {
+        val course = RaceCourse.M2000
+        val eng = rowed(course, null, 235.0) { it.courseMetres >= 1220 }
+        val state = ui(course, eng, opponent = RaceOpponent(RaceOpponent.NONE), ghost = false, trend = 0.3)
+        fun lanes(withFigures: Boolean) = (0 until 20).map { i ->
+            nl.ergobuddy.ui.race.RaceLane("b$i", "Roeier ${i + 1}", 1250.0 - i * 9.0, you = i == 10, colour = nl.ergobuddy.ui.race.RaceBoatColours[i % 8], strokes = if (withFigures) clockAt(((i * 0.17f) + 0.05f) % 1f) else null)
+        }
+        var t = 5_000L
+        val scene = ImageComposeScene(1644, 738, Density(2f)) { ErgoTheme(1f) { RaceScreen(state, lanes(true), onToggleVoice = {}, onStop = {}, now = { t }) } }
+        try {
+            var nanos = scene.settle()
+            val frames = 120
+            val from = System.nanoTime()
+            repeat(frames) { t += 16; scene.render(nanos).close(); nanos += 16_000_000 }
+            val perFrame = (System.nanoTime() - from) / 1e6 / frames
+            println("race screen with 20 rowers: $perFrame ms a frame (software drawing on the build machine)")
+            File(dir, "tijd-per-beeld.txt").writeText("20 rowers, whole screen at 822x369 dp, 2x: ${"%.1f".replace("%.1f", perFrame.toString().take(5))} ms a frame\n")
+            assertTrue(perFrame < 120.0, "$perFrame ms a frame")
+        } finally { scene.close() }
     }
 }

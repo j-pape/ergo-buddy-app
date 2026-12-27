@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.app
 
+import kotlinx.coroutines.flow.first
 import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
@@ -31,6 +32,38 @@ data class RaceSetup(
 
     /** The target time shown: the one chosen, else the suggestion for the FTP; null = an empty field. */
     fun target(ftpW: Int?): Long? = targetMs ?: nl.ergobuddy.core.race.RaceTargets.suggestedMs(course, ftpW)
+}
+
+/** The ghost of the best time on [course] among [sessions], or null when there is none (or it was stored without checkpoints). */
+internal fun bestTrackOf(sessions: List<StoredSession>, course: nl.ergobuddy.core.race.RaceCourse): nl.ergobuddy.core.race.RaceTrack? {
+    val key = raceBestsOf(sessions)[course.id]?.key ?: return null
+    val game = sessions.firstOrNull { it.uuid == key }?.let { RaceGame.from(it.record.game) } ?: return null
+    return nl.ergobuddy.core.race.RaceTrack.fromCheckpoints(course, game.checkpointsMs)
+}
+
+internal fun bingoHistoryOf(sessions: List<StoredSession>, level: nl.ergobuddy.core.group.BingoLevel): nl.ergobuddy.core.bingo.BingoHistory =
+    nl.ergobuddy.core.bingo.BingoHistory.of(sessions.map { it.record }, level)
+
+internal fun slingshotHistoryOf(sessions: List<StoredSession>): nl.ergobuddy.core.slingshot.SlingshotHistory =
+    nl.ergobuddy.core.slingshot.SlingshotHistory.of(sessions.map { it.record })
+
+/**
+ * The list of stored games as it was when the game that was just finished had been stored (identity, not content, is what counts when it is compared): the next game of
+ * "Nog een keer!" takes its opponent, best and previous game from it, so it never depends on what is derived from the list a moment later.
+ */
+class SettledSessions(val list: List<StoredSession>)
+
+/** How long "Nog een keer!" waits for the stored game to show up in the list, at most. */
+internal const val AGAIN_LIMIT_MS = 3_000L
+
+/**
+ * Waits until [sessions] holds the game with [id] and returns that list. Without an id (nothing was stored, or it already had been) it returns the list as it is. When it is
+ * not there within [limitMs] it returns the list as it is: the next game then starts without the game that was just stored (it will be in the history later) rather than
+ * not starting.
+ */
+internal suspend fun awaitStored(sessions: kotlinx.coroutines.flow.StateFlow<List<StoredSession>>, id: Long?, limitMs: Long = AGAIN_LIMIT_MS): List<StoredSession> {
+    if (id == null) return sessions.value
+    return kotlinx.coroutines.withTimeoutOrNull(limitMs) { sessions.first { list -> list.any { it.id == id } } } ?: sessions.value
 }
 
 internal fun raceBestsOf(sessions: List<StoredSession>): Map<String, RaceBest> =

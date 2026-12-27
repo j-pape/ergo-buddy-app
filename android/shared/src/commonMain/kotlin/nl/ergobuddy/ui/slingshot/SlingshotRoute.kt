@@ -32,7 +32,7 @@ class GroupSlingshotView(
 /** A game of Slingshot from the countdown to the result: landscape and awake while it is on, the same for every way of leaving it. */
 @OptIn(ExperimentalComposeUiApi::class)
 @Composable
-fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, onAgain: ((suspend () -> Boolean) -> Unit)? = null, group: GroupSlingshotView? = null) {
+fun SlingshotRoute(vm: SlingshotViewModel, host: AppHost, onExit: () -> Unit, onAgain: ((suspend () -> Long?) -> Unit)? = null, group: GroupSlingshotView? = null) {
     val ui by vm.ui.collectAsState()
     val discarded by vm.discarded.collectAsState()
     LaunchedEffect(discarded) { if (discarded) onExit() }

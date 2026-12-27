@@ -290,24 +290,26 @@ class AppViewModelTest : ViewModelTestBase() {
     }
 
     @Test
-    fun againStoresTheFinishedGameFirstAndStartsTheNextOneInTheSameKindOfScreen() {
+    fun againStoresTheFinishedGameFirstAndTheNextGameIsMadeFromTheListThatHoldsIt() {
         val host = TestHost()
         val vm = newVm(host)
         val attempt = nl.ergobuddy.core.slingshot.SlingshotAttempt(
             List(5) { nl.ergobuddy.core.slingshot.RoundScore(it + 1, 3000, 14, false) }, List(5) { List(30) { s -> 100 * (s + 1) } }, demo = false,
         )
         val record = nl.ergobuddy.core.slingshot.SlingshotRecorder().build(attempt, 1_000_000L, 480, nl.ergobuddy.core.session.RecordingSource(demo = false))!!
-        var storedBeforeTheNextGame = false
-        vm.againSlingshot(demo = false) { host.data.sessions.save(record); true }
+        var storedId = -1L
+        vm.againSlingshot(demo = false) { host.data.sessions.save(record).also { storedId = it } }
         val next = awaitValue { vm.screen.value as? nl.ergobuddy.ui.app.Screen.SlingshotRun }
-        // the stored games already hold the finished one, so the next game compares with it
-        storedBeforeTheNextGame = vm.slingshotHistory.value.previous != null
-        assertTrue(storedBeforeTheNextGame, "the next game must see the game that was just stored")
+        // the screen of the next game carries the list of stored games with THIS game in it, and the history of the next game is made from that list
+        val settled = assertNotNull(next.settled)
+        assertTrue(settled.list.any { it.id == storedId }, "the game that was just stored is in the list the next game is made from")
+        val history = nl.ergobuddy.ui.app.slingshotHistoryOf(settled.list)
+        assertNotNull(history.previous, "the next game compares with the game that was just stored")
+        assertEquals(15_000, history.best?.total)
         assertEquals(false, next.demo)
-        assertEquals(15_000, vm.slingshotHistory.value.best?.total)
         // a second press while it is busy starts nothing twice
         val run = next.run
-        vm.againSlingshot(demo = false) { false }
+        vm.againSlingshot(demo = false) { null }
         awaitValue { (vm.screen.value as? nl.ergobuddy.ui.app.Screen.SlingshotRun)?.takeIf { it.run != run } }
     }
 }
