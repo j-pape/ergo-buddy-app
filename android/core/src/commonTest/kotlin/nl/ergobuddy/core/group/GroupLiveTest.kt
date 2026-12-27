@@ -25,10 +25,24 @@ class GroupLiveTest {
             phones.forEach { send(it, it.session.join(now)) }
         }
 
+        /** Phones without a connection: what they send and what is for them is lost. */
+        private val down = HashSet<String>()
+
+        fun drop(phone: Phone) { down += phone.id }
+
+        fun rejoin(phone: Phone) {
+            down -= phone.id
+            val kept = relay.join(MemberId(phone.id))!!
+            send(phone, phone.session.reconnected(now))
+            for (delivery in kept) send(phone, phone.session.receive(delivery.from, GroupCodec.decode(delivery.bytes)!!, now))
+        }
+
         fun send(from: Phone, messages: List<GroupMessage>) {
+            if (from.id in down) return
             for (message in messages) {
                 for (delivery in relay.receive(MemberId(from.id), GroupCodec.encode(message), now)) {
                     val to = phones.first { it.id == delivery.to.value }
+                    if (to.id in down) continue
                     send(to, to.session.receive(delivery.from, GroupCodec.decode(delivery.bytes)!!, now))
                 }
             }
@@ -86,15 +100,45 @@ class GroupLiveTest {
     }
 
     @Test
-    fun theFirstDecisionStandsOnBothPhones() {
+    fun onlyTheStarterDecidesUntilTheStarterIsAway() {
         val room = Room(Game.Tug)
         room.start()
-        room.b.live.decide(0, 1)
-        room.tick(only = room.b)
-        room.a.live.decide(0, 0)
+        room.b.live.decide(0, 1, room.now)
         room.tick()
-        assertEquals(listOf(LiveVerdict(0, 1, null)), room.a.live.verdicts)
-        assertEquals(listOf(LiveVerdict(0, 1, null)), room.b.live.verdicts)
+        assertEquals(emptyList(), room.a.live.verdicts)
+        assertEquals(emptyList(), room.b.live.verdicts)
+        room.a.live.decide(0, 0, room.now)
+        room.tick()
+        assertEquals(listOf(LiveVerdict(0, 0, null)), room.b.live.verdicts)
+        // the starter goes quiet: after ten seconds the other phone takes over
+        room.tick(5_000, only = room.b)
+        room.b.live.decide(1, 1, room.now)
+        room.tick(only = room.b)
+        assertEquals(1, room.b.live.verdicts.size)
+        room.tick(6_000, only = room.b)
+        room.b.live.decide(1, 1, room.now)
+        room.tick(only = room.b)
+        assertEquals(listOf(LiveVerdict(0, 0, null), LiveVerdict(1, 1, null)), room.a.live.verdicts)
+        // back again, with another idea of that round: what was decided stands
+        room.a.live.decide(1, 0, room.now)
+        room.tick()
+        assertEquals(room.b.live.verdicts, room.a.live.verdicts)
+    }
+
+    @Test
+    fun whoComesBackAfterADecisionGetsTheSameOne() {
+        val room = Room(Game.Tug)
+        room.start()
+        room.drop(room.b)
+        room.tick(2_000)
+        room.a.live.report(120, 120, final = true)
+        room.a.live.decide(0, 0, room.now)
+        room.tick(3_000)
+        assertEquals(emptyList(), room.b.live.verdicts)
+        room.rejoin(room.b)
+        room.tick(2_000)
+        assertEquals(room.a.live.verdicts, room.b.live.verdicts)
+        assertEquals(listOf(120, 0), room.values(room.b))
     }
 
     @Test
@@ -105,7 +149,7 @@ class GroupLiveTest {
         assertEquals(listOf<Int?>(0, 1), room.b.live.players(room.now).map { it.team })
         room.start()
         room.b.live.report(95, 95, final = true)
-        room.b.live.decide(0, 1)
+        room.a.live.decide(0, 1, room.now)
         room.tick()
         val first = room.a.session.startSeq
         room.send(room.a, room.a.session.end(room.now))
