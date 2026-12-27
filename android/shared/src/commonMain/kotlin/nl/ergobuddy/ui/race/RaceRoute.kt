@@ -80,8 +80,9 @@ fun RaceRoute(
     } else {
         Box(Modifier.fillMaxSize()) {
             RaceScreen(
-                ui, group?.lanes?.invoke(ui) ?: soloLanes(ui), onToggleVoice = vm::toggleVoice, onStop = { vm.stop(); group?.onStop?.invoke() },
-                onUseDemo = vm::useDemo, onRetry = vm::retrySearch, group = group?.line, insets = appInsets().safeDrawing.asPaddingValues(),
+                ui, (group?.lanes?.invoke(ui) ?: soloLanes(ui)).map { if (it.you) it.copy(strokes = vm.strokeClock) else it }, onToggleVoice = vm::toggleVoice,
+                onStop = { vm.stop(); group?.onStop?.invoke() }, onUseDemo = vm::useDemo, onRetry = vm::retrySearch, group = group?.line,
+                insets = appInsets().safeDrawing.asPaddingValues(), now = vm::sourceNow,
             )
         }
     }

@@ -72,6 +72,8 @@ data class RaceLane(
     val colour: Color = Palette.ink,
     val sub: String? = null,
     val behindS: Double? = null,
+    /** The own stroke signal: the figure of the own lane follows the real strokes; null = it follows the rhythm of how the rower moves along (the others, the ghost). */
+    val strokes: nl.ergobuddy.core.race.StrokeClock? = null,
 )
 
 /** The colours of the other boats in a group. */
@@ -81,9 +83,6 @@ private val Sprint = Color(0xFFFFF3D3)
 private val EasyBg = Color(0xFFE9E5F6)
 private val FinishBg = Color(0xFFE2F3E8)
 private val Water = Color(0xFFE5EEFB)
-private val WaterLine = Color(0xFFB9CCEA)
-private val ChevronBlue = Color(0xFFA9C2EA)
-private val OarColour = Color(0xFFFF9A4A)
 
 /** What the screen is showing: decides the colours and the words. */
 private enum class Mood { PLAIN, SPRINT, EASY, FINISH }
@@ -120,8 +119,13 @@ fun RaceScreen(
     group: GroupRaceLine? = null,
     /** The safe area of the device: the background runs to the edges of the screen, the texts and tiles stay inside this. */
     insets: androidx.compose.foundation.layout.PaddingValues = androidx.compose.foundation.layout.PaddingValues(0.dp),
+    /** The clock of the machine, for the movement of the little rowers between the samples; without it they sit still. */
+    now: () -> Long? = { null },
 ) {
     val mood = mood(ui)
+    // a tick per frame for the figures: it is read in the draw block of the lanes, so only the canvases are drawn again
+    val frame = remember { androidx.compose.runtime.mutableLongStateOf(0L) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { while (true) androidx.compose.runtime.withFrameNanos { frame.longValue = it } }
     BoxWithConstraints(modifier.fillMaxSize().background(Palette.bg)) {
         val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
         val inW = maxWidth - insets.calculateLeftPadding(ld) - insets.calculateRightPadding(ld)
@@ -133,7 +137,7 @@ fun RaceScreen(
                 Column(Modifier.weight(0.69f).fillMaxHeight()) {
                     Header(ui, mood, s, group)
                     Spacer(Modifier.height((4 * s).dp))
-                    Lanes(ui, lanes, mood, s, Modifier.weight(1f).fillMaxWidth())
+                    Lanes(ui, lanes, mood, s, Modifier.weight(1f).fillMaxWidth(), now, frame)
                     if (ui.ghostPresent && ui.phase == RacePhase.RACING) WholeRace(ui, s)
                 }
                 Column(Modifier.weight(0.31f).fillMaxHeight(), verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
@@ -294,7 +298,7 @@ private fun rowsFor(lanes: List<RaceLane>): List<LaneRow> {
 
 /** The boats on their lanes, with the metre marks (or the seconds behind) under them and the finish and start line where they are in view. */
 @Composable
-private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, modifier: Modifier) {
+private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, modifier: Modifier, now: () -> Long?, frame: androidx.compose.runtime.State<Long>) {
     val course = ui.course
     val total = course.totalMetres
     val timeMode = lanes.any { it.behindS != null }
@@ -314,7 +318,7 @@ private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, 
         val laneH = (avail / laneRows.coerceAtLeast(1)).coerceIn(22f * s, cap)
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(gap.dp)) {
             for (row in rows) when (row) {
-                is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1, own)
+                is LaneRow.OneLane -> Lane(row.lane, window, total, laneH, s, timeMode, laneRows == 1, own, now, frame)
                 is LaneRow.Dots -> DotsRow(row.lanes, window, total, dotsH, s, timeMode)
             }
             Axis(window, total, s, timeMode, Modifier.weight(1f))
@@ -324,11 +328,17 @@ private fun Lanes(ui: RaceUiState, lanes: List<RaceLane>, mood: Mood, s: Float, 
 
 private const val LABEL_FRACTION = 0.16f
 
-/** How long a boat is for its width. */
-private const val BOAT_LENGTHS = 4.9f
+/** How wide the little rower is for the height of its lane, and at most (dp, at the design size). */
+private const val FIGURE_PER_LANE = 1.55f
+private const val FIGURE_MAX_DP = 100f
 
 @Composable
-private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean, alone: Boolean, own: RaceLane?) {
+private fun Lane(
+    lane: RaceLane, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean, alone: Boolean, own: RaceLane?, now: () -> Long?,
+    frame: androidx.compose.runtime.State<Long>,
+) {
+    val rhythm = remember(lane.key) { nl.ergobuddy.core.race.FollowedRhythm() }
+    val painter = remember { RowerPainter() }
     val at = if (timeMode) -(lane.behindS ?: 0.0) else lane.courseMetres
     // out of the picture: pinned at that edge, with how far away
     val pinnedLeft = !lane.you && at < window.lo
@@ -343,23 +353,32 @@ private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: 
             val left = size.width * LABEL_FRACTION
             val width = size.width - left
             fun x(m: Double): Float = left + ((m - window.lo) / window.width).toFloat() * width
-            if (!lane.you) wave(left, size.width, size.height * 0.84f)
             if (!timeMode) {
                 val finishX = x(total.toDouble())
                 if (finishX in left..size.width) chequered(finishX, size.height)
                 val startX = x(0.0)
                 if (startX in left..size.width) drawLine(Palette.ink, Offset(startX, 0f), Offset(startX, size.height), strokeWidth = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f * density, 5f * density)))
             }
-            val hull = minOf(size.height * (if (alone) 0.3f else 0.4f), 22f * density * (if (alone) 1.5f else 1f))
-            val bow = when {
-                pinnedLeft -> left + hull * BOAT_LENGTHS + 4f * density
+            // the little rower: the front of its machine is on the distance; out of the picture it is pinned at the edge
+            val figW = minOf(size.height * FIGURE_PER_LANE, FIGURE_MAX_DP * density * s.coerceIn(0.8f, 1.4f))
+            val anchor = when {
+                pinnedLeft -> left + figW * 0.99f + 4f * density
                 pinnedRight -> size.width - 6f * density
                 else -> x(at)
             }
-            boat(bow, size.height / 2, hull, lane)
+            frame.value // read here: every frame draws the figure again
+            val t = now() ?: 0L
+            val phase: Float
+            val rate: Float
+            when {
+                lane.strokes != null -> { phase = lane.strokes.phase(t); rate = lane.strokes.rate() }
+                timeMode -> { rhythm.rowing(t); phase = rhythm.phase(); rate = rhythm.rate() }
+                else -> { rhythm.update(t, at); phase = rhythm.phase(); rate = rhythm.rate() }
+            }
+            drawRower(painter, anchor, size.height / 2, figW, phase, rate, if (lane.you) Color.White else Water, lane.colour, lane.you, lane.ghost)
         }
         if ((pinnedLeft || pinnedRight) && own != null) {
-            val boat = minOf(height * (if (alone) 0.3f else 0.4f), 22f * (if (alone) 1.5f else 1f)) * BOAT_LENGTHS
+            val boat = minOf(height * FIGURE_PER_LANE, FIGURE_MAX_DP * s.coerceIn(0.8f, 1.4f))
             val away = abs((if (timeMode) -(own.behindS ?: 0.0) else own.courseMetres) - at).roundToInt()
             val words = stringResource(
                 if (pinnedLeft) (if (timeMode) Res.string.grace_pinned_behind_s else Res.string.grace_pinned_behind)
@@ -383,15 +402,6 @@ private fun Lane(lane: RaceLane, window: RaceCamera.Window, total: Int, height: 
     }
 }
 
-private fun DrawScope.wave(from: Float, to: Float, y: Float) {
-    val p = Path()
-    var px = from
-    p.moveTo(px, y)
-    val w = (to - from) * 0.08f
-    while (px < to) { p.relativeCubicTo(w * 0.33f, -size.height * 0.07f, w * 0.66f, size.height * 0.07f, w, 0f); px += w }
-    drawPath(p, WaterLine, style = Stroke(width = 1.4f * density))
-}
-
 @Composable
 private fun DotsRow(lanes: List<RaceLane>, window: RaceCamera.Window, total: Int, height: Float, s: Float, timeMode: Boolean) {
     Canvas(Modifier.fillMaxWidth().height(height.dp)) {
@@ -410,49 +420,6 @@ private fun DrawScope.chequered(x: Float, h: Float) {
     val rows = (h / cell).toInt() + 1
     for (r in 0 until rows) for (c in 0 until 2) {
         drawRect(if ((r + c) % 2 == 0) Palette.ink else Color.White, Offset(x - cell + c * cell, r * cell), Size(cell, cell))
-    }
-}
-
-/**
- * A single scull from above with its bow at [bowX]: a long slim hull, the rower, and two oars that start at the boat (an arm to the outrigger, then the
- * blade). The ghost is dashed. [h] is the width of the hull.
- */
-private fun DrawScope.boat(bowX: Float, cy: Float, h: Float, lane: RaceLane) {
-    val len = h * BOAT_LENGTHS
-    val x0 = bowX - len
-    val hull = Path().apply {
-        moveTo(x0, cy)
-        cubicTo(x0 + len * 0.2f, cy - h * 0.5f, x0 + len * 0.78f, cy - h * 0.5f, bowX, cy)
-        cubicTo(x0 + len * 0.78f, cy + h * 0.5f, x0 + len * 0.2f, cy + h * 0.5f, x0, cy)
-        close()
-    }
-    val ink = Palette.ink
-    val oar = if (lane.ghost) Color(0xFFB9B4CF) else OarColour
-    // the oars: an arm from the boat out and back, the blade across its end
-    val ox = x0 + len * 0.47f
-    for (side in listOf(-1f, 1f)) {
-        val from = Offset(ox + h * 0.12f, cy + side * h * 0.4f)
-        val to = Offset(ox - h * 0.25f, cy + side * h * 1.05f)
-        drawLine(ink, from, to, strokeWidth = 1.6f * density, cap = androidx.compose.ui.graphics.StrokeCap.Round)
-        drawLine(oar, Offset(to.x - h * 0.4f, to.y), Offset(to.x + h * 0.45f, to.y), strokeWidth = 3.8f * density * (h / (22f * density)).coerceIn(0.6f, 1.4f), cap = androidx.compose.ui.graphics.StrokeCap.Round)
-    }
-    if (lane.ghost) {
-        drawPath(hull, Color(0xFFCFCADE))
-        drawPath(hull, ink, style = Stroke(width = 1.6f * density, pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f * density, 3f * density))))
-    } else {
-        // the own boat is always the dark one, as in the design, whatever colour the lane has
-        drawPath(hull, if (lane.you) ink else lane.colour)
-        drawPath(hull, if (lane.you) Palette.accent else ink, style = Stroke(width = (if (lane.you) 2.4f else 1.6f) * density))
-    }
-    val rx = x0 + len * 0.52f
-    drawCircle(Color(0xFFFFF1DE), h * 0.27f, Offset(rx, cy))
-    drawCircle(ink, h * 0.27f, Offset(rx, cy), style = Stroke(width = 1.3f * density))
-    if (!lane.ghost) {
-        for (i in 0..1) {
-            val cx = x0 - h * 0.45f - i * h * 0.5f
-            val p = Path().apply { moveTo(cx, cy - h * 0.5f); lineTo(cx + h * 0.45f, cy); lineTo(cx, cy + h * 0.5f) }
-            drawPath(p, ChevronBlue, style = Stroke(width = 1.8f * density), alpha = if (i == 0) 0.95f else 0.55f)
-        }
     }
 }
 

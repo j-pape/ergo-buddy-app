@@ -170,8 +170,15 @@ class RaceViewModel(
     /** The app went out of sight or came back: the simulated rower waits (the race does not go on unseen). */
     fun setInForeground(shown: Boolean) = devices.setInForeground(shown)
 
+    /** The own strokes, for the little rower in the lane. */
+    val strokeClock = nl.ergobuddy.core.race.StrokeClock()
+
+    /** The clock of the machine now, for the frames of the screen. */
+    fun sourceNow(): Long? = devices.sourceNow()
+
     private fun onSample(ws: WorkoutSample) {
         if (done) return
+        strokeClock.onSample(ws.timeMs, ws.strokeCount, ws.spm)
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             startEngine(go)
