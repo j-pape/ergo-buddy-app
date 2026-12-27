@@ -62,6 +62,8 @@ import nl.ergobuddy.core.workout.library.WorkoutLibrary
 import nl.ergobuddy.device.ChipLabel
 import nl.ergobuddy.device.DeviceChip
 import nl.ergobuddy.shared.resources.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import nl.ergobuddy.ui.components.*
 import nl.ergobuddy.ui.app.WorkoutsSide
 import nl.ergobuddy.ui.settings.PageBody
@@ -119,7 +121,7 @@ fun WorkoutsScreen(
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item(key = "header") {
             PageHeader(
-                stringResource(Res.string.nav_workouts), stringResource(Res.string.wk_lib_sub), landscape,
+                stringResource(Res.string.nav_workouts), null, landscape,
                 action = extras.onEnterCode?.let { open -> { PillButton(stringResource(Res.string.enter_code), open, style = ButtonStyle.OUTLINE, height = 40.dp) } },
             )
         }

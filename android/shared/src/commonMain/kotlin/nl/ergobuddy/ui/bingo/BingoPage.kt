@@ -75,10 +75,10 @@ private fun LevelButton(level: BingoLevel, selected: Boolean, modifier: Modifier
     val ink = if (selected) Color.White else Palette.ink
     Column(
         modifier.heightIn(min = 52.dp).clip(shape).background(if (selected) Palette.ink else Palette.card).border(2.dp, if (selected) Palette.ink else Palette.fieldBorder, shape)
-            .clickable(role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected; contentDescription = description }.padding(horizontal = 8.dp, vertical = 6.dp),
+            .clickable(role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected; contentDescription = description }.padding(horizontal = 4.dp, vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Txt(level.nameText(), 15, weight = FontWeight.Bold, color = ink, maxLines = 1)
+        Txt(level.nameText(), 13, weight = FontWeight.Bold, color = ink, maxLines = 1)
         Txt("$a–$b", 12, color = if (selected) Palette.darkMute else Palette.mute, maxLines = 1)
     }
 }

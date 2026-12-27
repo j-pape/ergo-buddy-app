@@ -47,7 +47,7 @@ fun StartButtons(onSolo: () -> Unit, onGroup: (() -> Unit)?, soloEnabled: Boolea
             group(Modifier.fillMaxWidth())
         } else {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                solo(Modifier.weight(1.4f))
+                solo(Modifier.weight(1.2f))
                 if (onGroup != null) group(Modifier.weight(1f))
             }
         }
