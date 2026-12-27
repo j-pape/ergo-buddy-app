@@ -34,7 +34,7 @@ sealed class Game(val type: String, private val identity: String) {
     }
 
     /** The rest is longer than in Slingshot: the split and then the stroke rate are drawn in it. */
-    data class Bingo(val level: BingoLevel) : InRounds("bingo", "bingo:${level.id}", BingoDraw.ROUNDS, roundMs = 120_000, restMs = BINGO_REST_MS, live = true)
+    data class Bingo(val level: BingoLevel) : InRounds("bingo", "bingo:2:${level.id}", BingoDraw.ROUNDS, roundMs = 120_000, restMs = BINGO_REST_MS, live = true)
 
     companion object {
         private const val BINGO_REST_MS = 30_000L
