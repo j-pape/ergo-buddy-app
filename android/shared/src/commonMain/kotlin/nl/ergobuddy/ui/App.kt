@@ -321,7 +321,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
         }
         Screen.BingoPair -> nl.ergobuddy.ui.pairing.PairingScreen(
-            host, stringResource(Res.string.bingo_title), 10, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
+            host, stringResource(Res.string.bingo_title), nl.ergobuddy.core.group.Game.Bingo(vm.bingoLevel.value).minutes, onBack = vm::leavePairBingo, onStart = vm::startBingoPaired, onDemo = vm::startBingoWithDemo, onForget = vm::forgetDevice,
         )
         is Screen.BingoRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
             val bvm: nl.ergobuddy.ui.bingo.BingoViewModel = viewModel(key = "bingo-${s.run}") {
@@ -345,7 +345,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             }
         }
         Screen.SlingshotPair -> nl.ergobuddy.ui.pairing.PairingScreen(
-            host, stringResource(Res.string.slingshot_title), 9, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
+            host, stringResource(Res.string.slingshot_title), nl.ergobuddy.core.group.Game.Slingshot.minutes, onBack = vm::leavePairSlingshot, onStart = vm::startSlingshotPaired, onDemo = vm::startSlingshotWithDemo, onForget = vm::forgetDevice,
         )
         is Screen.SlingshotRun -> if (!host.raceEnabled) LaunchedEffect(s.run) { vm.open(NavItem.WORKOUTS) } else {
             val svm: nl.ergobuddy.ui.slingshot.SlingshotViewModel = viewModel(key = "slingshot-${s.run}") {
