@@ -52,6 +52,9 @@ fun GroupRoute(
     val slingshot = if ("slingshot" in games && host.raceEnabled) {
         listOf(GroupChoice("slingshot", stringResource(Res.string.slingshot_title), 0, GroupWorkoutRef.Game("slingshot")))
     } else emptyList()
+    val climb = if ("climb" in games && host.raceEnabled) {
+        listOf(GroupChoice("climb", stringResource(Res.string.gnew_climb_title), 0, GroupWorkoutRef.Game("climb")))
+    } else emptyList()
     // the starter picks the level
     val bingo = if ("bingo" in games && host.raceEnabled) {
         nl.ergobuddy.core.group.BingoLevel.entries.map {
@@ -65,7 +68,7 @@ fun GroupRoute(
     val context = GroupContext(
         name = profile.name.trim().substringBefore(' ').take(20),
         linked = linked,
-        choices = races + slingshot + bingo + workouts,
+        choices = races + slingshot + climb + bingo + workouts,
         nowMs = vm.nowMs,
         utcOffsetMinutes = vm::utcOffsetMinutes,
         clock = { vm.nowMs },
@@ -106,6 +109,8 @@ fun GroupRoute(
     LaunchedEffect(racing) { if (racing) vm.openGroupRace() }
     val slinging = game == nl.ergobuddy.core.group.Game.Slingshot && lobby?.startsInSec != null
     LaunchedEffect(slinging) { if (slinging) vm.openGroupSlingshot() }
+    val climbing = game == nl.ergobuddy.core.group.Game.Climb && lobby?.startsInSec != null
+    LaunchedEffect(climbing) { if (climbing) vm.openGroupClimb() }
     val drawing = game is nl.ergobuddy.core.group.Game.Bingo && lobby?.startsInSec != null
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
     GroupPage(state, context, actions, landscape, entry)

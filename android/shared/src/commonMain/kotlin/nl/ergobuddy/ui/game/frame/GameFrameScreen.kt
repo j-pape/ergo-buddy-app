@@ -81,7 +81,7 @@ fun GameFrameScreen(
             val s = min((maxWidth - left - right).value / FrameLayout.WIDTH, (maxHeight - top - bottom).value / FrameLayout.HEIGHT)
             // the stage is centred in the safe area
             val stageW = (FrameLayout.WIDTH * s).dp
-            val stageX = left + ((maxWidth - left - right) - stageW) / 2
+            val stageX = (left + ((maxWidth - left - right) - stageW) / 2).coerceAtLeast(0.dp)
             val input = SceneInput(run, now, startMs, effort, ui, s, PaddingValues(start = stageX, top = top, end = 0.dp, bottom = bottom), reduced)
             Box(Modifier.width(stageX + (FrameLayout.SCENE_W * s).dp).fillMaxHeight().clipToBounds()) { scene(input) }
             Box(Modifier.offset(stageX + (FrameLayout.COLUMN_X * s).dp, top + (8 * s).dp).width((FrameLayout.COLUMN_W * s).dp)) {

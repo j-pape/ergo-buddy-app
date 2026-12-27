@@ -17,4 +17,9 @@
     <string name="climb_result_last_top">Je laatste top: %1$s · gem. %2$s % FTP</string>
     <string name="climb_result_no_top">Nog geen top gehaald · gem. %1$s % FTP</string>
     <string name="climb_result_list">BEKLOMMEN (%1$s VAN 11)</string>
+    <string name="gclimb_standing">STAND · %1$s ROEIERS (M)</string>
+    <string name="gclimb_others">· · · %1$s anderen</string>
+    <string name="gclimb_you">JIJ</string>
+    <string name="gframe_hr_short">HART</string>
+    <string name="gframe_split_short">SPLIT</string>
 </resources>

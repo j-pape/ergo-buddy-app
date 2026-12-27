@@ -90,6 +90,8 @@ fun SoloGameResultScreen(
     onDiscard: () -> Unit,
     modifier: Modifier = Modifier,
     onAgain: (() -> Unit)? = null,
+    /** What a group adds to the right column under what the game shows (the standing). */
+    after: (@Composable () -> Unit)? = null,
 ) {
     val o = result.outcome
     BoxWithConstraints(modifier.fillMaxSize().background(Brush.verticalGradient(listOf(def.tint, Color(0xFFFFF1DE))))) {
@@ -103,7 +105,7 @@ fun SoloGameResultScreen(
                     result.best?.let { Compare(stringResource(Res.string.gframe_vs_best), def, o, it) }
                 }
             }
-            val right: @Composable () -> Unit = { build.resultExtra(ResultInfo(o, result)) }
+            val right: @Composable () -> Unit = { build.resultExtra(ResultInfo(o, result)); after?.invoke() }
             if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { left() }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { right() }

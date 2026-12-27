@@ -81,6 +81,9 @@ sealed interface Screen {
     /** A race of a group, from its countdown to the standing. */
     data class GroupRace(val run: Int) : Screen
 
+    /** Bergop of a group, from its countdown to the standing. A new [run] is a new game (the starter played once more). */
+    data class GroupClimb(val run: Int) : Screen
+
     /** Slingshot of a group, from its countdown to the standing. */
     data class GroupSlingshot(val run: Int) : Screen
     data class GroupBingo(val run: Int) : Screen
@@ -419,6 +422,7 @@ class AppViewModel(
     fun openGroupRace() { _screen.value = Screen.GroupRace(++runs) }
 
     fun openGroupSlingshot() { _screen.value = Screen.GroupSlingshot(++runs) }
+    fun openGroupClimb() { _screen.value = Screen.GroupClimb(++runs) }
     fun openGroupBingo() { _screen.value = Screen.GroupBingo(++runs) }
 
     fun openSettings(page: SettingsPage?) { _screen.value = Screen.Tab(NavItem.SETTINGS, page) }
@@ -610,6 +614,7 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.GroupWorkout -> null
     is Screen.GroupRace -> null
     is Screen.GroupSlingshot -> null
+    is Screen.GroupClimb -> null
     is Screen.GroupBingo -> null
     is Screen.Wizard -> Screen.Tab(if (screen.changing) NavItem.SCHEMA else NavItem.DASHBOARD)
     is Screen.Tab -> when {
