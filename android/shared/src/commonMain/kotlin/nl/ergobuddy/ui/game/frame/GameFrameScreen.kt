@@ -21,6 +21,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
@@ -82,7 +83,7 @@ fun GameFrameScreen(
             val stageW = (FrameLayout.WIDTH * s).dp
             val stageX = left + ((maxWidth - left - right) - stageW) / 2
             val input = SceneInput(run, now, startMs, effort, ui, s, PaddingValues(start = stageX, top = top, end = 0.dp, bottom = bottom), reduced)
-            Box(Modifier.width(stageX + (FrameLayout.SCENE_W * s).dp).fillMaxHeight()) { scene(input) }
+            Box(Modifier.width(stageX + (FrameLayout.SCENE_W * s).dp).fillMaxHeight().clipToBounds()) { scene(input) }
             Box(Modifier.offset(stageX + (FrameLayout.COLUMN_X * s).dp, top + (8 * s).dp).width((FrameLayout.COLUMN_W * s).dp)) {
                 Column(verticalArrangement = Arrangement.spacedBy((8 * s).dp)) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy((8 * s).dp, Alignment.End)) {

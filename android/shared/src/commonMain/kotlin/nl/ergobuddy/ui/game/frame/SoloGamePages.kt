@@ -96,14 +96,14 @@ fun SoloGameResultScreen(
         val wide = maxWidth > 560.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Txt(stringResource(if (o.complete) Res.string.gframe_done_title else Res.string.gframe_stopped_title), 24, weight = FontWeight.Bold)
-            val left: @Composable () -> Unit = { ScoreBlock(def, result) }
-            val right: @Composable () -> Unit = {
+            val left: @Composable () -> Unit = {
+                ScoreBlock(def, result)
                 if (o.complete) {
                     result.previous?.let { Compare(stringResource(Res.string.gframe_vs_previous), def, o, it) }
                     result.best?.let { Compare(stringResource(Res.string.gframe_vs_best), def, o, it) }
                 }
-                build.resultExtra(ResultInfo(o, result))
             }
+            val right: @Composable () -> Unit = { build.resultExtra(ResultInfo(o, result)) }
             if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { left() }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { right() }

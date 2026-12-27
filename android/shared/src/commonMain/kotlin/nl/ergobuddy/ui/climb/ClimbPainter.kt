@@ -35,7 +35,7 @@ import kotlin.math.sin
  * design (`duwer.js`, `teken.js`). Drawn in design units (the screens are 822 x 369); the paths are made once and reused, the texts are measured once, so a
  * frame allocates nothing. Main thread only.
  */
-class ClimbPainter(measurer: TextMeasurer, font: FontFamily?, density: Float) {
+class ClimbPainter(measurer: TextMeasurer, private val font: FontFamily?, private val density: Float) {
     private val ink = Color(0xFF1F1B3A)
     private val stone = Color(0xFFF4EFE6)
     private val edge = Color(0xFFCFC6B5)
@@ -65,7 +65,7 @@ class ClimbPainter(measurer: TextMeasurer, font: FontFamily?, density: Float) {
         val h = run.height
         val ang = run.slope * PI / 180
         val bx = 290.0
-        val by = 300.0 - 64.0 * max(0.0, sin(ang) - .2)
+        val by = 268.0 - 64.0 * max(0.0, sin(ang) - .2)
         translate(ox, oy) { scale(unit, unit, Offset.Zero) {
             scenery(run, ang, bx, by)
             translate(bx.toFloat(), by.toFloat()) { rotate((-run.slope).toFloat(), Offset.Zero) {
