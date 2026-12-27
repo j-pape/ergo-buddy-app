@@ -18,6 +18,7 @@ import nl.ergobuddy.core.session.RecordingSource
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.SessionSink
 import nl.ergobuddy.core.slingshot.SlingshotAttempt
+import nl.ergobuddy.core.slingshot.SlingshotCoach
 import nl.ergobuddy.core.slingshot.SlingshotConfig
 import nl.ergobuddy.core.slingshot.SlingshotEngine
 import nl.ergobuddy.core.slingshot.SlingshotHistory
@@ -142,6 +143,7 @@ class SlingshotViewModel(
     private val releaseHoldMs: Long = 0,
 ) : ViewModel() {
     private val engine = SlingshotEngine(history.previous, report = report)
+    private val coach = SlingshotCoach(releaseHoldMs = releaseHoldMs)
     private val recorder = SlingshotRecorder()
     private val freshness = StrokeFreshness()
     val visual = SlingshotVisual()
@@ -234,7 +236,12 @@ class SlingshotViewModel(
             startEngine(go)
         }
         val update = if (engineStarted) engine.tick(now) else null
-        if (update != null) { roundsEnded(update.roundsEnded); driveDemo(update.state.phase == SlingshotPhase.PULLING) }
+        if (update != null) {
+            roundsEnded(update.roundsEnded)
+            driveDemo(update.state.phase == SlingshotPhase.PULLING)
+            // the coach: one line at a time, late ones skipped; the countdown above is not touched
+            for (cue in coach.onState(update.state, now)) speaker.speak(VoiceTemplates.slingshot(cue), interrupt = false)
+        }
         val state = update?.state ?: engine.state(0)
         if (state.phase == SlingshotPhase.FINISHED && engineStarted && state.msInPhase >= FINISH_SHOWN_MS) { finish(completed = true); return }
         val hrNow = devices.strapHeartRate() ?: state.heartRate
@@ -277,7 +284,8 @@ class SlingshotViewModel(
         if (done) return
         done = true
         val now = devices.sourceNow() ?: devices.lastSampleMs
-        speaker.stop()
+        // the closing line of a complete game is not cut off; a stopped game is silent
+        if (!completed) speaker.stop()
         devices.stop()
         val demo = devices.demo != null
         val a = engine.attempt(demo)

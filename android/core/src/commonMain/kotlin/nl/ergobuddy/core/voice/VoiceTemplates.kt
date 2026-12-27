@@ -453,6 +453,32 @@ object VoiceTemplates {
         return out.toList()
     }
 
+    // ---- Slingshot and Bingo
+
+    private fun slingshotText(cue: nl.ergobuddy.core.slingshot.SlingshotCue): String = when (cue) {
+        nl.ergobuddy.core.slingshot.SlingshotCue.ROUND_START -> "Trek de katapult strak!"
+        nl.ergobuddy.core.slingshot.SlingshotCue.TEN_SECONDS -> "Nog tien seconden, alles eruit!"
+        nl.ergobuddy.core.slingshot.SlingshotCue.SHOT -> "Los!"
+        nl.ergobuddy.core.slingshot.SlingshotCue.REST -> "Rust even uit."
+        nl.ergobuddy.core.slingshot.SlingshotCue.LAST_ROUND_NEXT -> "Nog één ronde."
+        nl.ergobuddy.core.slingshot.SlingshotCue.DONE -> "Klaar, goed geschoten!"
+    }
+
+    private fun bingoText(cue: nl.ergobuddy.core.bingo.BingoCue): String = when (cue) {
+        nl.ergobuddy.core.bingo.BingoCue.NEW_DRAW -> "Nieuwe trekking!"
+        nl.ergobuddy.core.bingo.BingoCue.BINGO -> "Bingo!"
+        nl.ergobuddy.core.bingo.BingoCue.DOUBLE_BINGO -> "Dubbele bingo!"
+        nl.ergobuddy.core.bingo.BingoCue.THIRTY_SECONDS -> "Nog dertig seconden."
+        nl.ergobuddy.core.bingo.BingoCue.ROUND_DONE -> "Ronde klaar, volgende trekking straks."
+        nl.ergobuddy.core.bingo.BingoCue.DONE -> "Klaar, goed gespeeld!"
+    }
+
+    /** What the coach says in Slingshot, as one clip. */
+    fun slingshot(cue: nl.ergobuddy.core.slingshot.SlingshotCue): Utterance = Utterance(listOf(fixed(slingshotText(cue))))
+
+    /** What the coach says in Bingo, as one clip. */
+    fun bingo(cue: nl.ergobuddy.core.bingo.BingoCue): Utterance = Utterance(listOf(fixed(bingoText(cue))))
+
     /** Everything that has to be recorded: clip id to the text to speak. Deterministic order. */
     fun requiredClips(): LinkedHashMap<String, String> {
         val out = LinkedHashMap<String, String>()
@@ -476,6 +502,8 @@ object VoiceTemplates {
         for (s in 1..59) add(seconds(s))
         (spmLow + spmHigh + PREVIEW_METERS + LAST_METERS + GO).forEach { add(fixed(it)) }
         raceTexts().forEach { add(fixed(it)) }
+        nl.ergobuddy.core.slingshot.SlingshotCue.entries.forEach { add(fixed(slingshotText(it))) }
+        nl.ergobuddy.core.bingo.BingoCue.entries.forEach { add(fixed(bingoText(it))) }
         distanceWords.keys.forEach { add(distance(it)) }
         for (spm in SPM_TARGETS) add(spmTarget(spm))
         val names = combinedNames.toList()

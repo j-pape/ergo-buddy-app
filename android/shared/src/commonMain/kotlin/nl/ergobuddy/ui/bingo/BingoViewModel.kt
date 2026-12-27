@@ -99,6 +99,7 @@ class BingoViewModel(
     var targets = groupTargets?.invoke() ?: BingoEngine.soloTargets(level, wallClockMs())
         private set
     private var engine = newEngine()
+    private val coach = nl.ergobuddy.core.bingo.BingoCoach()
     private fun newEngine() = BingoEngine(level, targets, if (groupTargets == null) history.previous else null, report)
     private val recorder = BingoRecorder()
     private val freshness = StrokeFreshness()
@@ -147,7 +148,10 @@ class BingoViewModel(
             startEngine(go)
             val update = engine.onSample(ws)
             recorder.onSample(ws, ws.timeMs - go, update.state.phase == BingoPhase.ROUND)
+            // a line of the clock that is due goes before "Bingo!"
+            for (cue in coach.onState(update.state, ws.timeMs)) speaker.speak(VoiceTemplates.bingo(cue), interrupt = false)
             for (j in update.judged) {
+                if (j.hit) for (cue in coach.onHit(update.state.streak, 0, ws.timeMs)) speaker.speak(VoiceTemplates.bingo(cue), interrupt = false)
                 if (j.hit) { flashSeq++; flash = BingoFlash(flashSeq, true, update.state.streak, update.state.streak, 0, ws.timeMs) }
                 else if (lastStreak >= 2) { flashSeq++; flash = BingoFlash(flashSeq, false, 0, 0, lastStreak, ws.timeMs) }
                 lastStreak = update.state.streak
@@ -182,6 +186,8 @@ class BingoViewModel(
         } else startEngine(go)
         val update = if (engineStarted) engine.tick(now) else null
         val state = update?.state ?: engine.state(0)
+        // the coach's clock lines: one at a time, late ones skipped; the countdown above is not touched
+        if (update != null) for (cue in coach.onState(state, now)) speaker.speak(VoiceTemplates.bingo(cue), interrupt = false)
         // the demo rower rows the target of the moment, so that the screens show hits
         val aim = state.target ?: targets.last()
         // the demo rower hits for eight seconds and misses for four, so that the arrow and the words can be seen as well
@@ -220,7 +226,8 @@ class BingoViewModel(
         if (done) return
         done = true
         val now = devices.sourceNow() ?: devices.lastSampleMs
-        speaker.stop()
+        // the closing line of a complete game is not cut off; a stopped game is silent
+        if (!completed) speaker.stop()
         devices.stop()
         val demo = devices.demo != null
         val a = engine.attempt(demo)
