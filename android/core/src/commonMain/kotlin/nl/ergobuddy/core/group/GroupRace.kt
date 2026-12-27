@@ -1,9 +1,9 @@
 package nl.ergobuddy.core.group
 
 import nl.ergobuddy.core.race.RaceEntry
-import nl.ergobuddy.core.race.RacePoint
 import nl.ergobuddy.core.race.RaceRanking
 import nl.ergobuddy.core.race.RaceTrack
+import nl.ergobuddy.core.race.RaceWire
 
 /**
  * A race as a group. The own rowing comes from the race engine's track ([rowing]); this sends where the rower is (once a second, twice in the last
@@ -13,7 +13,7 @@ import nl.ergobuddy.core.race.RaceTrack
  * Somebody who joined after the start is not in the race. A rower who left, or has not been heard from for 20 s, stopped with what was last sent;
  * heard again, they are back in.
  */
-class RaceGame(private val session: GroupSession, val game: Game.Race) : GameLayer {
+class GroupRace(private val session: GroupSession, val game: Game.Race) : GameLayer {
     init {
         require(session.workout == game.plan) { "The session is not one of this race" }
         session.layer = this
@@ -51,32 +51,43 @@ class RaceGame(private val session: GroupSession, val game: Game.Race) : GameLay
                 keep(session.self, it)
             }
         }
-        val metres = track.lastCourseMetres
-        val every = if (course.totalMetres - metres <= CLOSE_METRES) CLOSE_EVERY_MS else EVERY_MS
+        val every = if (course.totalMetres - track.lastCourseMetres <= CLOSE_METRES) CLOSE_EVERY_MS else EVERY_MS
         val before = sentAtMs
-        if (track.isFinished || track.lastElapsedMs <= 0 || before != null && nowMs - before < every) return out
-        val leg = course.legAt(metres)
-        if (leg in sentLegs) return out
-        sentAtMs = nowMs
-        out += GroupMessage.Progress(seq(), leg, (metres * 10).toInt(), track.lastElapsedMs, final = false).also {
-            sentLast = it
-            keep(session.self, it)
+        if (before != null && nowMs - before < every) return out
+        latest(seq)?.let {
+            sentAtMs = nowMs
+            out += it
         }
         return out
     }
 
+    /** Where the own rower is now, as it is sent; null when there is nothing to say (not off yet, or the leg is already sent as finished). */
+    private fun latest(seq: () -> Long): GroupMessage.Progress? {
+        val track = own ?: return null
+        if (track.isFinished || track.lastElapsedMs <= 0 || session.isLate(session.self)) return null
+        val leg = course.legAt(track.lastCourseMetres)
+        if (leg in sentLegs) return null
+        // short of the end of the leg: only a finished leg says it is there
+        val dm = minOf(RaceWire.dm(track.lastCourseMetres), course.legStart(leg + 1) * 10 - 1)
+        return GroupMessage.Progress(seq(), leg, dm, track.lastElapsedMs, final = false).also {
+            sentLast = it
+            keep(session.self, it)
+        }
+    }
+
+    /**
+     * Also what [GroupSession.leave] sends: a rower who stops early leaves, and the others get the last place at once, the one on the own screen.
+     */
     override fun again(seq: () -> Long): List<GroupMessage> {
-        val unfinished = sentLast?.takeIf { it.leg !in sentLegs }
-        return (sentLegs.values + listOfNotNull(unfinished)).map { it.copy(seq = seq()) }
+        val now = latest(seq) ?: sentLast?.takeIf { it.leg !in sentLegs }?.copy(seq = seq())
+        return sentLegs.values.map { it.copy(seq = seq()) } + listOfNotNull(now)
     }
 
     override fun take(from: MemberId, message: GroupMessage): Boolean = message is GroupMessage.Progress && keep(from, message)
 
     private fun keep(from: MemberId, message: GroupMessage.Progress): Boolean {
-        if (message.leg !in course.legs.indices) return false
-        val metres = message.distanceDm / 10.0 - course.legStart(message.leg)
-        if (metres < 0 || metres > course.legs[message.leg].metres) return false
-        tracks.getOrPut(from) { RaceTrack(course) }.add(RacePoint(message.elapsedMs, message.leg, metres))
+        val point = RaceWire.point(course, message.leg, message.distanceDm, message.elapsedMs) ?: return false
+        tracks.getOrPut(from) { RaceTrack(course) }.add(point)
         if (message.final) ended.getOrPut(from) { HashSet() } += message.leg
         val key = from to message.leg
         if (message.seq <= (newest[key] ?: 0)) return false

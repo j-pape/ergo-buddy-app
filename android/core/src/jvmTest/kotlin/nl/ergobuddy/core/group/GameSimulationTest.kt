@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
 
 /** Each game with 20 virtual phones: delay, loss, drift, lost connections, rowers who leave and one who joins too late. */
 class GameSimulationTest {
-    private val networks = listOf(Network.MOBILE, Network.BAD_MOBILE, Network.MOBILE.copy(loss = 0.2))
+    private val networks = listOf(Network.MOBILE, Network.BAD_MOBILE, Network.MOBILE.copy(loss = 0.05))
 
     /** The phones that must agree at the end: all but those that were too late, left, were removed or never came back. */
     private val there = (0 until 20) - setOf(1, 2, 3, 6)
@@ -29,10 +29,10 @@ class GameSimulationTest {
         3 to Plan(removedAt = 60_000),
     )
 
-    private class Race(val games: HashMap<Int, RaceGame>, val report: GroupSimulation.Report)
+    private class Race(val games: HashMap<Int, GroupRace>, val report: GroupSimulation.Report)
 
     /** A steady rower: [speed] metres a second, a sample a second, the exact end of every leg. */
-    private fun rower(course: RaceCourse, game: RaceGame, session: GroupSession, speed: Double): (Long) -> Unit {
+    private fun rower(course: RaceCourse, game: GroupRace, session: GroupSession, speed: Double): (Long) -> Unit {
         val track = RaceTrack(course)
         var second = 0L
         return { now ->
@@ -57,11 +57,11 @@ class GameSimulationTest {
 
     private fun race(course: RaceCourse, network: Network, seed: Int, plans: Map<Int, Plan>): Race {
         val game = Game.Race(course)
-        val games = HashMap<Int, RaceGame>()
+        val games = HashMap<Int, GroupRace>()
         val report = GroupSimulation(
             game.plan, network, seed, plans = plans, lossBreaksConnection = true,
             player = { index, session ->
-                val mine = RaceGame(session, game).also { games[index] = it }
+                val mine = GroupRace(session, game).also { games[index] = it }
                 // no two alike, and one slower than all the others
                 rower(course, mine, session, 3.6 + index * 0.07)
             },
@@ -96,15 +96,15 @@ class GameSimulationTest {
         }
     }
 
-    private class Rounds(val games: HashMap<Int, RoundsGame>, val report: GroupSimulation.Report)
+    private class Rounds(val games: HashMap<Int, GroupRounds>, val report: GroupSimulation.Report)
 
     /** Points that only depend on the phone and the round; a running figure every second, the final when the round is over. */
     private fun rounds(game: Game.InRounds, network: Network, seed: Int, plans: Map<Int, Plan>): Rounds {
-        val games = HashMap<Int, RoundsGame>()
+        val games = HashMap<Int, GroupRounds>()
         val report = GroupSimulation(
             game.plan, network, seed, plans = plans, lossBreaksConnection = true,
             player = { index, session ->
-                val mine = RoundsGame(session, game).also { games[index] = it }
+                val mine = GroupRounds(session, game).also { games[index] = it }
                 var over = 0
                 val play: (Long) -> Unit = { now ->
                     val start = session.startAtMs

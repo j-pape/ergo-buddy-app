@@ -21,7 +21,8 @@ class RaceRankingTest {
     @Test fun finishersByTimeThenTheOthersByMetres() {
         val r = RaceRanking.rank(entries)
         assertEquals(listOf("a", "b", "c", "d", "e"), r.rows.map { it.id })
-        assertEquals(listOf(1, 2, 3, 4, 5), r.rows.map { it.place })
+        // b and c finished in the same time: one place, in the order of joining
+        assertEquals(listOf(1, 2, 2, 4, 5), r.rows.map { it.place })
         assertEquals(listOf(true, true, true, false, false), r.rows.map { it.finished })
         assertTrue(r.final)
     }
@@ -35,6 +36,9 @@ class RaceRankingTest {
     @Test fun equalTimesAreSettledByTheOrderAndThenTheId() {
         val tie = listOf(finisher("z", 1, 400_000), finisher("y", 1, 400_000), finisher("x", 0, 400_000))
         assertEquals(listOf("x", "y", "z"), RaceRanking.rank(tie).rows.map { it.id })
+        // the same time to the millisecond is the same place
+        assertEquals(listOf(1, 1, 1), RaceRanking.rank(tie).rows.map { it.place })
+        assertEquals(listOf(1, 2, 2, 4, 5), RaceRanking.rank(listOf(finisher("a", 1, 455_000), finisher("b", 2, 461_300), finisher("c", 3, 461_300), finisher("d", 4, 470_000), finisher("e", 5, 480_000))).rows.map { it.place })
     }
 
     @Test fun theExactMillisecondsDecideEvenWhenTheTenthsAreTheSame() {

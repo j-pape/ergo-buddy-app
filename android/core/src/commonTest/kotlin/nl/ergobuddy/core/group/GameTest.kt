@@ -41,7 +41,7 @@ class GameTest {
     @Test
     fun slingshotSendsNothingUntilTheRoundIsOverAndThenOnce() {
         val session = session(Game.Slingshot)
-        val game = RoundsGame(session, Game.Slingshot)
+        val game = GroupRounds(session, Game.Slingshot)
         session.start(2_000)
         val start = session.startAtMs!!
         fun rounds(at: Long) = session.tick(start + at).filterIsInstance<GroupMessage.Round>()
@@ -59,7 +59,7 @@ class GameTest {
     fun bingoSendsRunningPointsAtMostOnceASecond() {
         val bingo = Game.Bingo(BingoLevel.EASY)
         val session = session(bingo)
-        val game = RoundsGame(session, bingo)
+        val game = GroupRounds(session, bingo)
         session.start(2_000)
         val start = session.startAtMs!!
         val sent = ArrayList<Int>()
@@ -72,6 +72,41 @@ class GameTest {
     }
 
     @Test
+    fun equalPointsShareThePlaceAndStandInTheOrderOfJoining() {
+        val session = session(Game.Slingshot)
+        val game = GroupRounds(session, Game.Slingshot)
+        for ((id, joined) in listOf("c" to 3L, "b" to 2L, "d" to 4L)) {
+            session.receive(MemberId(id), GroupMessage.Presence(1, id, joined, ReadyChecks(), null, 0), 1_000)
+        }
+        session.start(2_000)
+        val start = session.startAtMs!!
+        for ((id, points) in listOf("c" to 500, "b" to 500, "d" to 900)) {
+            session.receive(MemberId(id), GroupMessage.Round(2, 0, points, 0, final = true), start + 31_000)
+        }
+        game.report(0, 100, 0, over = true)
+        session.tick(start + 31_000)
+        assertEquals(listOf("d" to 1, "b" to 2, "c" to 2, "a" to 4), game.roundStanding(0, start + 31_000).map { it.id.value to it.place })
+        assertEquals(listOf(1, 2, 2, 4), game.totalStanding(start + 31_000).map { it.place })
+    }
+
+    @Test
+    fun aRowerWhoStopsEarlySendsTheLastPlaceWithTheLeaving() {
+        val race = Game.Race(RaceCourse.M500)
+        val session = session(race)
+        val game = GroupRace(session, race)
+        session.start(2_000)
+        val start = session.startAtMs!!
+        val track = nl.ergobuddy.core.race.RaceTrack(RaceCourse.M500)
+        game.rowing(track)
+        track.add(nl.ergobuddy.core.race.RacePoint(20_000, 0, 80.0))
+        session.tick(start + 20_000)
+        track.add(nl.ergobuddy.core.race.RacePoint(20_900, 0, 84.26))
+        val last = session.leave(start + 20_900).filterIsInstance<GroupMessage.Progress>().single()
+        assertEquals(843 to 20_900L, last.distanceDm to last.elapsedMs)
+        assertEquals(84.3, game.ranking(start + 21_000).rows.single().courseMetres)
+    }
+
+    @Test
     fun whoJoinsAfterTheStartSendsNothingAndIsNotInTheRace() {
         val race = Game.Race(RaceCourse.M500)
         val starter = session(race)
@@ -81,7 +116,7 @@ class GameTest {
         late.receive(me, message, 3_000)
         late.join(starter.startAtMs!! + 1)
         assertTrue(late.isLate(MemberId("b")))
-        val game = RaceGame(late, race)
+        val game = GroupRace(late, race)
         game.rowing(nl.ergobuddy.core.race.RaceTrack.constantPace(RaceCourse.M500, 100_000)!!)
         assertTrue(late.tick(starter.startAtMs!! + 5_000).none { it is GroupMessage.Progress })
         assertTrue(game.ranking(starter.startAtMs!! + 5_000).rows.none { it.id == "b" })
