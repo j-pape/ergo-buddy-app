@@ -223,7 +223,10 @@ class GroupContractTest {
             join("c")
             // with a heartbeat only what is finished is repeated, not a place that a newer one follows
             send("c", presence(1), now = 4_500)
-            send("starter", GroupMessage.Remove(1, MemberId("b")), now = 5_000)
+            // b stopped in the second leg: after 5 s without anything newer that place is repeated as well
+            send("c", presence(2), now = 8_999)
+            send("c", presence(3), now = 9_000)
+            send("starter", GroupMessage.Remove(1, MemberId("b")), now = 9_500)
             join("starter")
         },
         scenario("a racer who sends too many places is slowed, a finished leg always arrives") {
@@ -244,7 +247,8 @@ class GroupContractTest {
             send("b", points(5, 1, 1), now = 5_000)
             join("c")
             send("c", presence(1), now = 5_500)
-            for (i in 6L..12L) send("b", points(i, 2, i.toInt()), now = 6_000)
+            send("c", presence(2), now = 10_000)
+            for (i in 6L..12L) send("b", points(i, 2, i.toInt()), now = 11_000)
         },
         scenario("repeats take turns") {
             join("starter"); join("b")

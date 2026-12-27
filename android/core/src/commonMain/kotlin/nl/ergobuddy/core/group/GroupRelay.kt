@@ -20,8 +20,8 @@ class GroupRelay(private val starter: MemberId) {
     private class Allowance(var left: Double, var atMs: Long)
 
     private val allowances = HashMap<MemberId, Allowance>()
-    /** The kept places and points that are not the end of a leg or round: never repeated, a newer one follows. */
-    private val passing = HashSet<Key>()
+    /** The kept places and points that are not the end of a leg or round, with when they came; repeated only once no newer one follows. */
+    private val passing = HashMap<Key, Long>()
 
     /** (Re)connects [id]; null when the group is full or the member was removed. Returns what they have to receive first. */
     fun join(id: MemberId): List<Delivery>? {
@@ -95,26 +95,28 @@ class GroupRelay(private val starter: MemberId) {
         if (known != null && seq <= known.first) return emptyList()
         retained[key] = seq to bytes
         val onTheWay = message is GroupMessage.Progress && !message.final || message is GroupMessage.Round && !message.final
-        if (onTheWay) passing += key else passing -= key
+        if (onTheWay) passing[key] = nowMs else passing -= key
         val out = members.filter { it != from }.map { Delivery(it, from, bytes) }.toMutableList()
         if (message is GroupMessage.Remove) {
             // the removed one still gets this message, and nothing after it
             removed += message.target
             members -= message.target
             retained.keys.removeAll { it.from == message.target }
-            passing.removeAll { it.from == message.target }
+            passing.keys.removeAll { it.from == message.target }
         }
         if (message is GroupMessage.Presence) {
             val start = retained[Key(starter, "start", "")]
             if (start != null && from != starter && message.ackStartSeq < start.first) out += Delivery(from, starter, start.second)
-            out += repeats(from)
+            out += repeats(from, nowMs)
         }
         return out
     }
 
     /** The next few of what the others sent, in turn. */
-    private fun repeats(to: MemberId): List<Delivery> {
-        val others = retained.entries.filter { it.key.from != to && it.key !in passing }
+    private fun repeats(to: MemberId, nowMs: Long): List<Delivery> {
+        val others = retained.entries.filter { entry ->
+            entry.key.from != to && passing[entry.key]?.let { nowMs - it >= GroupConfig.REPEAT_STILL_AFTER_MS } != false
+        }
         if (others.isEmpty()) return emptyList()
         val cursor = repeatCursor[to] ?: 0
         val count = minOf(REPEATS_PER_HEARTBEAT, others.size)
