@@ -25,6 +25,7 @@ import nl.ergobuddy.ui.history.ResultScreen
 import nl.ergobuddy.ui.plan.PlanController
 import nl.ergobuddy.ui.plan.dashboardPlan
 import nl.ergobuddy.ui.plan.planActions
+import nl.ergobuddy.core.workout.library.resolveContext
 import nl.ergobuddy.ui.workouts.WorkoutDetailScreen
 import nl.ergobuddy.ui.workouts.WorkoutsScreen
 import nl.ergobuddy.ui.workouts.TestPlanning
@@ -59,6 +60,7 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
     val source by vm.librarySource.collectAsState()
     val ownWorkouts by vm.ownWorkouts.collectAsState()
     val favorites by vm.favorites.collectAsState()
+    val side by vm.workoutsSide.collectAsState()
     val year = vm.currentYear
     val ownViews = remember(ownWorkouts, profile, year) { ownWorkouts.mapNotNull { it.view(profile, year) } }
     val template = detail?.let { WorkoutLibrary.byId(it) }
@@ -68,6 +70,7 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
         val connections by host.devices.connections.collectAsState()
         val known by host.data.devices.observeAll().collectAsState(emptyList())
         val chips = deviceChips(connections, known.mapNotNull { it.toKnown() })
+        val groupable = remember(profile, year, id) { nl.ergobuddy.core.group.GroupLibrary.offers(profile.resolveContext(year)).any { it.template.id == id } }
         // only the FTP tests can be planned
         val planning = if (nl.ergobuddy.core.profile.FtpTest.isTest(id)) {
             val fitness by vm.fitness.state.collectAsState()
@@ -76,6 +79,9 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
         } else null
         WorkoutDetailScreen(
             selected, chips, landscape, onBack = { vm.open(NavItem.WORKOUTS) }, onStart = { vm.startWorkout(id) },
+            // "Start groep" only for what a group can do (the library workouts it offers) and only where groups are built in
+            onGroup = if (host.groups != null && groupable) ({ vm.openGroupMake(id, Screen.Tab(NavItem.WORKOUTS, null, id)) }) else null,
+            groupLinked = nl.ergobuddy.ui.group.hostLinked(host),
             planning = planning, favorite = id in favorites, onFavorite = { vm.toggleFavorite(id) },
         )
     } else {
@@ -92,7 +98,11 @@ fun WorkoutsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landsca
             showShared = ownWorkouts.any { it.shared },
             favorites = favorites,
             onFavorite = vm::toggleFavorite,
-            onGroup = if (host.groups != null) vm::openGroup else null,
+            side = side,
+            bests = gameBests(vm),
+            resume = groupResume(vm, host),
+            onSide = vm::setWorkoutsSide,
+            onEnterCode = if (host.groups != null) vm::openGroup else null,
             onRace = if (host.raceEnabled) vm::openRace else null,
             onSlingshot = if (host.raceEnabled) vm::openSlingshot else null,
             onBingo = if (host.raceEnabled) vm::openBingo else null,
@@ -126,4 +136,28 @@ fun HistoryRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscap
             onOpen = { vm.openSession(it) }, onToWorkouts = { vm.open(NavItem.WORKOUTS) }, header = header,
         )
     }
+}
+
+/** The own best of each game for the cards on the Games side. */
+@Composable
+private fun gameBests(vm: AppViewModel): nl.ergobuddy.ui.workouts.GameBests {
+    val raceBests by vm.raceBests.collectAsState()
+    val slingshot by vm.slingshotHistory.collectAsState()
+    val level by vm.bingoLevel.collectAsState()
+    val sessionCount by vm.bingoSessions.collectAsState()
+    val bingo = remember(level, sessionCount) { vm.bingoHistory(level).best }
+    return nl.ergobuddy.ui.workouts.GameBests(
+        race = raceBests["2000"]?.let { nl.ergobuddy.core.race.RaceTime.format(it.scoredMs) },
+        slingshot = slingshot.best?.let { nl.ergobuddy.ui.slingshot.metresText(it.metres) },
+        bingo = bingo?.points?.toString(),
+    )
+}
+
+/** The card "Terug naar de groep" at the top of the Workouts tab while the app remembers a group that was running. */
+@Composable
+private fun groupResume(vm: AppViewModel, host: AppHost): nl.ergobuddy.ui.workouts.GroupResume? {
+    val groups = host.groups ?: return null
+    val state by groups.state.collectAsState()
+    val name = state.resume ?: return null
+    return nl.ergobuddy.ui.workouts.GroupResume(name, { groups.resume(); vm.openGroup() }, groups::forget)
 }

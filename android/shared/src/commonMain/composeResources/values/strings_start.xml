@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Workouts page with its two sides, and the two start buttons (placeholders until the texts of the designs are approved). -->
+    <string name="start_solo">Start solo</string>
+    <string name="start_group">Start groep</string>
+    <string name="enter_code">Code invullen</string>
+    <string name="start_group_needs_account">Een groep maken kan met een gekoppeld account.</string>
+    <string name="grp_choice_missing">Hiervoor kan nu geen groep gemaakt worden.</string>
+    <string name="games_race_text">Roei zo snel mogelijk een afstand.</string>
+    <string name="games_slingshot_text">Trek de katapult terug en schiet zo ver mogelijk.</string>
+    <string name="games_bingo_text">Roei het doel van de tombola. Raak je het, dan is het bingo.</string>
+    <string name="games_best_race">Jouw beste 2 km: %1$s</string>
+    <string name="games_best_slingshot">Jouw beste: %1$s m</string>
+    <string name="games_best_bingo">Jouw beste: %1$s punten</string>
+    <string name="games_not_played">Nog niet gespeeld</string>
+    <string name="games_solo_or_group">Solo of groep</string>
+    <string name="games_more_soon">Meer games komen later</string>
+    <string name="grp_make_page_title">Groep maken</string>
+    <string name="grp_other_workout">Andere workout</string>
+    <string name="grp_have_code">Heb je al een code?</string>
+    <string name="grp_join_intro">Vul de code of de link in die je hebt gekregen.</string>
+    <string name="grp_join_no_account">Meedoen kan zonder gekoppeld account.</string>
+</resources>

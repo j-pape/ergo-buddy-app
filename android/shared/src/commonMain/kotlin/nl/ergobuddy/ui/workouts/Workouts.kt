@@ -63,6 +63,7 @@ import nl.ergobuddy.device.ChipLabel
 import nl.ergobuddy.device.DeviceChip
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.components.*
+import nl.ergobuddy.ui.app.WorkoutsSide
 import nl.ergobuddy.ui.settings.PageBody
 import nl.ergobuddy.ui.settings.PageHeader
 import nl.ergobuddy.ui.settings.TwoPane
@@ -107,58 +108,76 @@ fun WorkoutsScreen(
         if (extras.showOwn) add(LibrarySource.OWN)
         if (extras.showShared) add(LibrarySource.SHARED)
     }
+    val hasGames = extras.onRace != null || extras.onSlingshot != null || extras.onBingo != null
+    // without games there is only the workouts side, whatever was chosen before
+    val side = if (hasGames) extras.side else WorkoutsSide.WORKOUTS
     // a new choice starts at the top of the results
     val list = rememberSaveable(filter, duration, source, saver = LazyListState.Saver) { LazyListState() }
     BoxWithConstraints(Modifier.fillMaxSize()) {
     // next to the rail a phone in landscape has room for two cards, not three: their names would be cut off
     val columns = if (landscape) (maxWidth / 220.dp).toInt().coerceIn(1, 3) else 1
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item(key = "header") { PageHeader(stringResource(Res.string.nav_workouts), stringResource(Res.string.wk_lib_sub), landscape) }
-        extras.onGroup?.let { open ->
-            item(key = "group") {
-                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
-                    Txt(stringResource(Res.string.grp_title), 17, weight = FontWeight.Bold)
-                    Muted(stringResource(Res.string.grp_entry), Modifier.padding(top = 2.dp, bottom = 10.dp), size = 13)
-                    PillButton(stringResource(Res.string.grp_open), open, style = ButtonStyle.DARK)
+        item(key = "header") {
+            PageHeader(
+                stringResource(Res.string.nav_workouts), stringResource(Res.string.wk_lib_sub), landscape,
+                action = extras.onEnterCode?.let { open -> { PillButton(stringResource(Res.string.enter_code), open, style = ButtonStyle.OUTLINE, height = 40.dp) } },
+            )
+        }
+        // a group this phone was in when the app was closed: the way back, as before on the group page
+        extras.resume?.let { r ->
+            item(key = "resume") {
+                Card(Modifier.fillMaxWidth(), color = Palette.softIn, radius = 22.dp) {
+                    Txt(stringResource(Res.string.grp_resume_title), 17, weight = FontWeight.Bold)
+                    Muted(r.workoutName, Modifier.padding(top = 4.dp, bottom = 12.dp), size = 14)
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        PillButton(stringResource(Res.string.grp_resume), r.onResume, Modifier.weight(1f), ButtonStyle.PRIMARY)
+                        PillButton(stringResource(Res.string.grp_resume_no), r.onForget, Modifier.weight(1f), ButtonStyle.OUTLINE)
+                    }
                 }
             }
+        }
+        // the two sides, each with only its own content: the workouts (with their filters) and the games
+        if (hasGames) item(key = "side") {
+            SegmentedControl(
+                listOf(stringResource(Res.string.nav_workouts), stringResource(Res.string.games_title)), if (side == WorkoutsSide.GAMES) 1 else 0,
+                { extras.onSide(if (it == 1) WorkoutsSide.GAMES else WorkoutsSide.WORKOUTS) }, Modifier.fillMaxWidth(),
+            )
         }
         // one compact block with a line per game, below Samen roeien; no menu item
-        if (extras.onRace != null || extras.onSlingshot != null || extras.onBingo != null) {
-            item(key = "games") {
-                Card(Modifier.fillMaxWidth(), radius = 22.dp) {
-                    Txt(stringResource(Res.string.games_title), 17, weight = FontWeight.Bold)
-                    extras.onRace?.let { open ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Txt(stringResource(Res.string.race_title), 15, weight = FontWeight.Bold)
-                                Muted(stringResource(Res.string.race_entry), size = 12)
-                            }
-                            PillButton(stringResource(Res.string.race_open), open, style = ButtonStyle.DARK)
-                        }
-                    }
-                    extras.onSlingshot?.let { open ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Txt(stringResource(Res.string.slingshot_title), 15, weight = FontWeight.Bold)
-                                Muted(stringResource(Res.string.slingshot_entry), size = 12)
-                            }
-                            PillButton(stringResource(Res.string.slingshot_open), open, style = ButtonStyle.DARK)
-                        }
-                    }
-                    extras.onBingo?.let { open ->
-                        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Column(Modifier.weight(1f)) {
-                                Txt(stringResource(Res.string.bingo_title), 15, weight = FontWeight.Bold)
-                                Muted(stringResource(Res.string.bingo_entry), size = 12)
-                            }
-                            PillButton(stringResource(Res.string.bingo_open), open, style = ButtonStyle.DARK)
-                        }
-                    }
+        if (side == WorkoutsSide.GAMES) {
+            // one card per game, each in its own tint; below them a quiet card that more come
+            extras.onRace?.let { open ->
+                item(key = "game-race") {
+                    GameCard(
+                        Color(0xFFFFF3D1), Glyph.FLAG, stringResource(Res.string.race_title), stringResource(Res.string.games_race_text), extras.bests.race?.let { stringResource(Res.string.games_best_race, it) },
+                        open,
+                    )
                 }
             }
+            extras.onSlingshot?.let { open ->
+                item(key = "game-slingshot") {
+                    GameCard(
+                        Color(0xFFE3EEFF), Glyph.BOLT, stringResource(Res.string.slingshot_title), stringResource(Res.string.games_slingshot_text),
+                        extras.bests.slingshot?.let { stringResource(Res.string.games_best_slingshot, it) }, open,
+                    )
+                }
+            }
+            extras.onBingo?.let { open ->
+                item(key = "game-bingo") {
+                    GameCard(
+                        Color(0xFFFFE7D6), Glyph.GAMEPAD, stringResource(Res.string.bingo_title), stringResource(Res.string.games_bingo_text),
+                        extras.bests.bingo?.let { stringResource(Res.string.games_best_bingo, it) }, open,
+                    )
+                }
+            }
+            item(key = "games-more") {
+                Box(
+                    Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).border(2.dp, Palette.fieldBorder, RoundedCornerShape(22.dp)).padding(18.dp),
+                    contentAlignment = Alignment.Center,
+                ) { Muted(stringResource(Res.string.games_more_soon), size = 14) }
+            }
         }
-        stickyHeader(key = "filters") {
+        if (side == WorkoutsSide.WORKOUTS) stickyHeader(key = "filters") {
             Column(Modifier.fillMaxWidth().background(Palette.bg).padding(vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val chosen = when {
                     source != null -> 1 + sources.indexOf(source).coerceAtLeast(0)
@@ -177,7 +196,7 @@ fun WorkoutsScreen(
                 Muted(if (count == 1) stringResource(Res.string.wk_result_one) else stringResource(Res.string.wk_results, count), size = 12)
             }
         }
-        if (shown.isEmpty() && unusable.isEmpty()) {
+        if (side == WorkoutsSide.WORKOUTS && shown.isEmpty() && unusable.isEmpty()) {
             item(key = "empty") {
                 // nothing at all of this kind yet, or nothing that passes the other filters
                 val noFavorites = source == LibrarySource.FAVORITES && views.none { it.template.id in extras.favorites }
@@ -190,7 +209,7 @@ fun WorkoutsScreen(
                 }
             }
         }
-        items(shown.chunked(columns), key = { it.first().template.id }) { row ->
+        items(if (side == WorkoutsSide.WORKOUTS) shown.chunked(columns) else emptyList(), key = { it.first().template.id }) { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (v in row) Box(Modifier.weight(1f)) {
                     val id = v.template.id
@@ -199,7 +218,7 @@ fun WorkoutsScreen(
                 repeat(columns - row.size) { Box(Modifier.weight(1f)) }
             }
         }
-        items(unusable, key = { "unusable-" + it.id }) { UnusableCard(it) }
+        items(if (side == WorkoutsSide.WORKOUTS) unusable else emptyList(), key = { "unusable-" + it.id }) { UnusableCard(it) }
     }
     }
 }
@@ -238,6 +257,38 @@ private fun FilterChip(text: String, selected: Boolean, icon: Glyph? = null, onC
     }
 }
 
+/** The group this phone was in: its workout, and the two ways out of the card. */
+class GroupResume(val workoutName: String, val onResume: () -> Unit, val onForget: () -> Unit)
+
+/** The own best of each game, as the text of the badge on its card (null = not played yet). */
+data class GameBests(val race: String? = null, val slingshot: String? = null, val bingo: String? = null)
+
+/** One game on the Games side: tinted card with a picture tile, name, one line, a chevron, and the badges with the own best and that it can be played alone or in a group. */
+@Composable
+private fun GameCard(tint: Color, glyph: Glyph, name: String, text: String, best: String?, onOpen: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(tint).clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onOpen)
+            .semantics { contentDescription = name }.padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Box(Modifier.size(64.dp).clip(RoundedCornerShape(16.dp)).background(Palette.accent).border(2.dp, Palette.ink, RoundedCornerShape(16.dp)), contentAlignment = Alignment.Center) {
+                GlyphIcon(glyph, 32.dp, Palette.ink)
+            }
+            Column(Modifier.weight(1f)) {
+                Txt(name, 22, weight = FontWeight.Bold)
+                Muted(text, size = 14)
+            }
+            GlyphIcon(Glyph.CHEVRON_RIGHT, 18.dp, Palette.mute)
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Badge(best ?: stringResource(Res.string.games_not_played), bg = Color.White, fg = Palette.ink)
+            Badge(stringResource(Res.string.games_solo_or_group), bg = Color.White, fg = Palette.subtle)
+        }
+    }
+}
+
 /** What the library shows beyond its own workouts. */
 data class LibraryExtras(
     val source: LibrarySource? = null,
@@ -247,8 +298,13 @@ data class LibraryExtras(
     /** The ids of the favourites. They work without an account; only their synchronisation needs the link. */
     val favorites: Set<String> = emptySet(),
     val onFavorite: (String) -> Unit = {},
-    /** Opens samen roeien; null where group workouts are not built in. */
-    val onGroup: (() -> Unit)? = null,
+    /** Which side of the page is shown, and the switch between the two. */
+    val bests: GameBests = GameBests(),
+    val resume: GroupResume? = null,
+    val side: WorkoutsSide = WorkoutsSide.WORKOUTS,
+    val onSide: (WorkoutsSide) -> Unit = {},
+    /** "Code invullen": the page to join a group with a code; null where groups are not built in. */
+    val onEnterCode: (() -> Unit)? = null,
     /** Opens the Race game; null where it is not built in (off in a release build until it is switched on). */
     val onRace: (() -> Unit)? = null,
     /** Opens the Slingshot game; null where the games are not built in. */
@@ -335,13 +391,16 @@ class TestPlanning(val planned: Boolean, val toggle: () -> Unit)
 @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 fun WorkoutDetailScreen(
     v: WorkoutView, chips: List<DeviceChip>, landscape: Boolean, onBack: () -> Unit, onStart: () -> Unit,
+    /** "Start groep": null = no group button (groups are not built in); without a linked account it stays tappable and the group page explains. */
+    onGroup: (() -> Unit)? = null,
+    groupLinked: Boolean = true,
     /** Only for the FTP tests. */
     planning: TestPlanning? = null,
     favorite: Boolean = false,
     onFavorite: () -> Unit = {},
 ) {
     val t = v.template
-    PageBody {
+    PageBody(bottom = { StartButtons(onStart, onGroup, groupLinked = groupLinked) }) {
         val origin = v.own?.let { stringResource(if (it.shared) Res.string.filter_shared else Res.string.filter_own) }
         val kind = listOfNotNull(origin, v.category?.localized()).joinToString(" · ")
         PageHeader(
@@ -385,7 +444,6 @@ fun WorkoutDetailScreen(
                         }
                         if (v.ctx.ftp.estimated && t.primaryTarget != PrimaryTarget.HEART_RATE) Badge(stringResource(Res.string.ftp_estimated_badge_w, powerLabel(v.ctx.ftp.value, LocalPowerDisplay.current.display)), bg = Palette.warn, fg = Palette.ink)
                     }
-                    PillButton(stringResource(Res.string.start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, height = 52.dp)
                     // "Niet meer plannen" is too long for a pill in the narrow landscape card, so it is a text that may wrap
                     if (planning?.planned == false) PillButton(stringResource(Res.string.fit_plan), planning.toggle, Modifier.fillMaxWidth().padding(top = 8.dp), ButtonStyle.OUTLINE, height = 48.dp)
                     if (planning?.planned == true) Txt(

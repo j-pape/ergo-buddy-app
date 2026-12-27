@@ -84,22 +84,27 @@ fun RacePage(
     onBack: () -> Unit,
     /** To make a group for a race; null while that cannot be done. */
     onGroup: (() -> Unit)? = null,
+    groupLinked: Boolean = true,
 ) {
     val best = bests[setup.course.id]
     val choice = setup.effectiveChoice(best)
     val target = setup.target(ftpW)
     val ready = choice != RaceOpponentChoice.TARGET || target != null
     PageBody(bottom = {
-        PillButton(stringResource(Res.string.race_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY, icon = Glyph.PLAY, enabled = ready, height = 52.dp)
-        onGroup?.let { PillButton(stringResource(Res.string.grace_with_group), it, Modifier.fillMaxWidth(), ButtonStyle.OUTLINE, height = 48.dp) }
+        nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, soloEnabled = ready, groupLinked = groupLinked)
     }) {
         PageHeader(stringResource(Res.string.race_title), stringResource(Res.string.race_sub), landscape, stringResource(Res.string.race_back), onBack)
         TwoPane(landscape, 1f, 1.1f, left = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                for (c in RaceCourse.ALL) CourseRow(c, selected = c == setup.course) { onChange { s -> if (s.course == c) s else s.copy(course = c, targetMs = null) } }
+                Muted(stringResource(Res.string.race_distance_label), size = 12)
+                // the distances as chips, two or three to a row
+                androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    for (c in RaceCourse.ALL) CourseChip(c, selected = c == setup.course) { onChange { s -> if (s.course == c) s else s.copy(course = c, targetMs = null) } }
+                }
             }
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Muted(stringResource(Res.string.race_against_label), size = 12)
                 OpponentRow(
                     selected = choice == RaceOpponentChoice.BEST, enabled = best != null,
                     title = stringResource(Res.string.race_best),
@@ -117,6 +122,10 @@ fun RacePage(
                     selected = choice == RaceOpponentChoice.NONE, enabled = true, title = stringResource(Res.string.race_nobody),
                     sub = stringResource(Res.string.race_nobody_sub), chip = null,
                 ) { onChange { s -> s.copy(choice = RaceOpponentChoice.NONE) } }
+                Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+                    GlyphIcon(Glyph.USER, 18.dp, Palette.mute)
+                    Muted(stringResource(Res.string.race_group_note), size = 13)
+                }
                 BestTimes(bests)
             }
         })
@@ -125,18 +134,20 @@ fun RacePage(
 
 internal fun formatSplit(sec: Int): String = "${sec / 60}:${(sec % 60).toString().padStart(2, '0')}"
 
+/** A distance as a chip: the name, with its short line under it for the ones that have one (the chosen one is dark). */
 @Composable
-private fun CourseRow(c: RaceCourse, selected: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+private fun CourseChip(c: RaceCourse, selected: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
     val label = stringResource(c.nameRes())
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(Palette.card).border(if (selected) 2.dp else 1.dp, if (selected) Palette.ink else Palette.fieldBorder, shape)
-            .clickable(role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected; contentDescription = label }.padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+    val sub = if (c.id == "2000" || c.isBroken) stringResource(c.subRes()) else null
+    val ink = if (selected) androidx.compose.ui.graphics.Color.White else Palette.ink
+    Column(
+        Modifier.heightIn(min = 52.dp).widthIn(min = 96.dp).clip(shape).background(if (selected) Palette.ink else Palette.card).border(2.dp, if (selected) Palette.ink else Palette.fieldBorder, shape)
+            .clickable(role = Role.RadioButton, onClick = onClick).semantics { this.selected = selected; contentDescription = label }.padding(horizontal = 16.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center,
     ) {
-        Txt(label, 18, weight = FontWeight.Bold, maxLines = 1)
-        Muted(stringResource(c.subRes()), Modifier.weight(1f), size = 12)
-        if (selected) GlyphIcon(Glyph.CHECK, 18.dp)
+        Txt(label, 16, weight = FontWeight.Bold, color = ink, maxLines = 1)
+        sub?.let { Txt(it, 11, color = if (selected) Palette.darkMute else Palette.mute, align = androidx.compose.ui.text.style.TextAlign.Center) }
     }
 }
 

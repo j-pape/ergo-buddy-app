@@ -27,7 +27,12 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The group screens wired to the controller. */
 @Composable
-fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, profile: UserProfile, landscape: Boolean) {
+fun GroupRoute(
+    vm: AppViewModel, host: AppHost, controller: GroupController, profile: UserProfile, landscape: Boolean,
+    entry: GroupEntry = GroupEntry.Join,
+    /** Where Back goes: the page that "Start groep" was pressed on, or the Workouts tab. */
+    back: nl.ergobuddy.ui.app.Screen = nl.ergobuddy.ui.app.Screen.Tab(NavItem.WORKOUTS),
+) {
     val state by controller.state.collectAsState()
     val connections by host.devices.connections.collectAsState()
     val rower = connections.values.any { it.kind != BleDeviceKind.HEART_RATE && it.state is ErgConnState.Connected }
@@ -76,7 +81,8 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
         onDismiss = controller::dismiss,
         onShare = host::shareText,
         onAccount = { vm.openSettings(SettingsPage.ACCOUNT) },
-        onBack = { vm.open(NavItem.WORKOUTS) },
+        onEnterCode = vm::openGroup,
+        onBack = { vm.navigateTo(back) },
         onResume = controller::resume,
         onForget = controller::forget,
     )
@@ -102,7 +108,7 @@ fun GroupRoute(vm: AppViewModel, host: AppHost, controller: GroupController, pro
     LaunchedEffect(slinging) { if (slinging) vm.openGroupSlingshot() }
     val drawing = game is nl.ergobuddy.core.group.Game.Bingo && lobby?.startsInSec != null
     LaunchedEffect(drawing) { if (drawing) vm.openGroupBingo() }
-    GroupPage(state, context, actions, landscape)
+    GroupPage(state, context, actions, landscape, entry)
 }
 
 /** A lobby this long before a planned start, or waiting this long, lets the screen sleep again. */

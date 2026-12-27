@@ -47,6 +47,9 @@ import nl.ergobuddy.ui.plan.PlanController
 /** The five items of the menu; Samen roeien and Race are cards under Workouts, not menu items. */
 enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 
+/** The two sides of the Workouts tab. */
+enum class WorkoutsSide { WORKOUTS, GAMES }
+
 enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
@@ -64,6 +67,12 @@ sealed interface Screen {
 
     /** Making or joining a group workout and its lobby; only where group workouts are built in. */
     data object Group : Screen
+
+    /**
+     * Making a group for one workout or game that was chosen on its own page ("Start groep"): the group page in make mode, the lobby after it.
+     * [choiceId] is a group choice id (a library workout id, `race-<course>`, `slingshot`, `bingo-<level>`); [back] is where the user came from.
+     */
+    data class GroupMake(val choiceId: String, val back: Screen) : Screen
 
     /** A group workout being rowed: the workout screen on the group's clock. [run] makes every start a fresh view model. */
     data class GroupWorkout(val run: Int) : Screen
@@ -266,6 +275,15 @@ class AppViewModel(
     fun leaveWizard(changing: Boolean) { _screen.value = Screen.Tab(if (changing) NavItem.SCHEMA else NavItem.DASHBOARD) }
 
     fun openGroup() { _screen.value = Screen.Group }
+
+    /** "Start groep" on the page of a workout or game: the group page with that choice made; Back returns to [back]. */
+    fun openGroupMake(choiceId: String, back: Screen) { _screen.value = Screen.GroupMake(choiceId, back) }
+
+    private val _workoutsSide = MutableStateFlow(WorkoutsSide.WORKOUTS)
+
+    /** Which side of the Workouts tab is shown; kept when a detail or game page is left, so that Back returns to the same side. */
+    val workoutsSide: StateFlow<WorkoutsSide> = _workoutsSide.asStateFlow()
+    fun setWorkoutsSide(side: WorkoutsSide) { _workoutsSide.value = side }
 
     // ---- Race
     private val _raceSetup = MutableStateFlow(RaceSetup())
@@ -536,6 +554,7 @@ fun backTarget(screen: Screen, landscape: Boolean): Screen? = when (screen) {
     is Screen.RaceRun -> null
     is Screen.Pair -> Screen.Tab(NavItem.WORKOUTS, null, screen.workoutId)
     Screen.Group -> Screen.Tab(NavItem.WORKOUTS)
+    is Screen.GroupMake -> screen.back
     is Screen.GroupWorkout -> null
     is Screen.GroupRace -> null
     is Screen.GroupSlingshot -> null

@@ -22,8 +22,8 @@ import org.jetbrains.compose.resources.stringResource
 
 /** The start page of Slingshot (solo): what the game is, the own best, and the button that starts it. */
 @Composable
-fun SlingshotPage(best: SlingshotAttempt?, landscape: Boolean, onStart: () -> Unit, onBack: () -> Unit) {
-    PageBody(bottom = { PillButton(stringResource(Res.string.slingshot_start), onStart, Modifier.fillMaxWidth(), ButtonStyle.PRIMARY) }) {
+fun SlingshotPage(best: SlingshotAttempt?, landscape: Boolean, onStart: () -> Unit, onBack: () -> Unit, onGroup: (() -> Unit)? = null, groupLinked: Boolean = true) {
+    PageBody(bottom = { nl.ergobuddy.ui.components.StartButtons(onStart, onGroup, groupLinked = groupLinked) }) {
         PageHeader(stringResource(Res.string.slingshot_title), stringResource(Res.string.slingshot_sub), landscape, stringResource(Res.string.slingshot_back), onBack)
         TwoPane(landscape, 1.2f, 1f, left = {
             Card(radius = 22.dp) {

@@ -4,8 +4,6 @@
     <string name="games_title">Games</string>
     <string name="res_race_time">Racetijd</string>
     <string name="race_title">Race</string>
-    <string name="race_entry">Zo snel mogelijk</string>
-    <string name="race_open">Kies een race</string>
     <string name="race_sub">Roei zo snel mogelijk een afstand.</string>
     <string name="race_back">Workouts</string>
 
@@ -37,7 +35,6 @@
     <string name="race_target_invalid">Vul een tijd in zoals 7:40.</string>
     <string name="race_nobody">Geen tegenstander</string>
     <string name="race_nobody_sub">Alleen jouw eigen tijd</string>
-    <string name="race_start">Start race</string>
     <string name="race_best_times">Jouw beste tijden</string>
     <string name="race_best_times_none">Nog geen tijd</string>
 
