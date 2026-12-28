@@ -490,7 +490,7 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
         Card(Modifier.fillMaxWidth().then(if (landscape) Modifier.fillMaxHeight() else Modifier), radius = 24.dp, padding = androidx.compose.foundation.layout.PaddingValues(22.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Box(Modifier.width(34.dp).height(34.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Palette.good), contentAlignment = Alignment.Center) { GlyphIcon(Glyph.CHECK, 18.dp, androidx.compose.ui.graphics.Color.White) }
-                Title(stringResource(Res.string.ob_ready_title, d.name.trim()), size = 22)
+                Title(if (d.name.isBlank()) stringResource(Res.string.ob_ready_title_plain) else stringResource(Res.string.ob_ready_title, d.name.trim()), size = 22)
             }
             Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val age = d.birthYearValue()?.let { ageInYears(it, year) }

@@ -65,9 +65,9 @@ fun ProfilePage(
         TwoPane(landscape, 1.15f, 1f, left = {
             Card(radius = 22.dp) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Box(Modifier.size(46.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { Txt(profile.name.take(1).uppercase(), 20, weight = FontWeight.Bold) }
+                    Box(Modifier.size(46.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { if (profile.name.isBlank()) GlyphIcon(Glyph.USER, 24.dp, androidx.compose.ui.graphics.Color.White) else Txt(profile.name.trim().take(1).uppercase(), 20, weight = FontWeight.Bold) }
                     Column(Modifier.weight(1f)) {
-                        Txt(profile.name, 20, Modifier, FontWeight.Bold, maxLines = 2)
+                        Txt(profile.name.ifBlank { stringResource(Res.string.set_profile) }, 20, Modifier, FontWeight.Bold, maxLines = 2)
                         Muted(stringResource(if (LocalAccountLinked.current) Res.string.prof_local_linked else Res.string.prof_local), size = 12)
                     }
                 }
@@ -93,7 +93,7 @@ fun ProfilePage(
     }
     when (editing) {
         null -> Unit
-        Edit.NAME -> EditValueDialog(stringResource(Res.string.ob_name), profile.name, { editing = null }, { v -> onSave { it.copy(name = v.trim()) }; editing = null }, numeric = false, validate = { if (it.isBlank()) "" else null })
+        Edit.NAME -> EditValueDialog(stringResource(Res.string.ob_name), profile.name, { editing = null }, { v -> onSave { it.copy(name = v.trim()) }; editing = null }, numeric = false, validate = { null })
         Edit.BIRTH_YEAR -> {
             val years = ProfileLimits.birthYears(currentYear)
             EditValueDialog(stringResource(Res.string.ob_birth_year), "${profile.birthYear}", { editing = null }, { v -> ProfileInput.birthYear(v, currentYear)?.let { y -> onSave { it.copy(birthYear = y) } }; editing = null },

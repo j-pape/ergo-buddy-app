@@ -58,6 +58,26 @@ class FirstStartScreenshotTest : ViewModelTestBase() {
         OnboardingScreen(OnboardingState(step, d), 2026, OnboardingActions(), connected = connected)
     }
 
+    @Test fun theNameMayStayEmptyAndTheLastPageDoesNotGreetWithoutOne() {
+        val blank = draft.copy(name = "")
+        for (p in phones) for (landscape in listOf(false, true)) {
+            val tag = if (landscape) "liggend" else "staand"
+            val about = scene(p, landscape, content = onboarding(OnboardingStep.ABOUT, blank))
+            try {
+                about.frames()
+                about.png("naam-leeg-over-jou-${p.name}-$tag")
+                assertNotNull(about.findText("Naam of bijnaam (mag leeg blijven)"))
+            } finally { about.close() }
+            val done = scene(p, landscape, content = onboarding(OnboardingStep.DONE, blank))
+            try {
+                done.frames()
+                done.png("naam-leeg-klaar-${p.name}-$tag")
+                assertNotNull(done.findText("Je bent klaar!"))
+                assertNull(done.findText("Je bent klaar, !"))
+            } finally { done.close() }
+        }
+    }
+
     @Test fun theFtpStepOpensOnNotYetAndTheFieldComesWithKnown() {
         for (p in phones) for (landscape in listOf(false, true)) {
             val tag = if (landscape) "liggend" else "staand"

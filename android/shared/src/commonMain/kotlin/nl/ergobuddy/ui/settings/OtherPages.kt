@@ -53,9 +53,9 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
         Title(stringResource(Res.string.nav_settings))
         Card(radius = 20.dp, onClick = { onOpen(SettingsPage.PROFILE) }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { Txt((profileName ?: "?").take(1).uppercase(), 18, weight = FontWeight.Bold) }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { if (profileName.isNullOrBlank()) GlyphIcon(Glyph.USER, 22.dp, androidx.compose.ui.graphics.Color.White) else Txt(profileName.trim().take(1).uppercase(), 18, weight = FontWeight.Bold) }
                 Column(Modifier.weight(1f)) {
-                    Txt(profileName ?: "", 17, weight = FontWeight.Bold)
+                    Txt(profileName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.set_profile), 17, weight = FontWeight.Bold)
                     Muted(stringResource(if (LocalAccountLinked.current) Res.string.prof_local_linked else Res.string.prof_local))
                 }
                 GlyphIcon(Glyph.CHEVRON_RIGHT, 16.dp, Palette.mute)
