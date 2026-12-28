@@ -22,7 +22,7 @@ data class CommandCall(val index: Int, val order: CommandOrder, val withCommand:
  * so the same seed gives the same series in every app version that plays it. Nothing personal is in it.
  *
  * - The share of calls without "Commando" rises from 5 % at the first call to 50 % at the [RAMP_CALLS]th (the fifteenth), and stays there. Never more than two
- *   without "Commando" in a row (so the share that is really met is a little under the nominal one).
+ *   without "Commando" in a row; the chance that is drawn is raised for that, so that the share that is really met follows the wanted one.
  * - "Stop" and "Houd vast" only come with commando.
  * - From the [COMBINED_FROM]th call "Sneller en krachtiger" is more likely (the only combined order); no other combination exists.
  * - The same order never comes twice in a row.
@@ -49,7 +49,7 @@ class CommandSeries(private val seed: Long) : CommandSeriesSource {
         val index = calls.size + 1
         // the same number of draws for every call: the chance is always drawn, and only then the rule of at most two in a row is applied
         val twoWithout = calls.size >= 2 && !calls[calls.size - 1].withCommand && !calls[calls.size - 2].withCommand
-        val without = random.unit() < shareWithoutCommand(index) && !twoWithout
+        val without = random.unit() < drawnChance(shareWithoutCommand(index)) && !twoWithout
         val previous = calls.lastOrNull()?.order
         val options = CommandOrder.entries.filter { it != previous && (!without || !it.onlyWithCommand) }
         val weights = options.map { weight(it, index) }
@@ -75,8 +75,17 @@ class CommandSeries(private val seed: Long) : CommandSeriesSource {
         const val MIN_REST = 3
         const val MAX_REST = 5
 
-        /** The chance that call [index] is without commando: 5 % rising evenly to 50 % at the [RAMP_CALLS]th call (before the rule of at most two in a row). */
+        /** The share of calls without commando that is wanted at call [index]: 5 % rising evenly to 50 % at the [RAMP_CALLS]th call, then flat. */
         fun shareWithoutCommand(index: Int): Double = 0.05 + 0.45 * (index - 1).coerceIn(0, RAMP_CALLS - 1) / (RAMP_CALLS - 1)
+
+        /**
+         * The chance to draw for a call so that, with at most two without commando in a row, the share that is really met in the long run is [wanted]:
+         * the share met is (p + p^2) / (1 + p + p^2), so p = (sqrt(1 + 4 t / (1 - t)) - 1) / 2. For 50 % that is 0.618, for 5 % about 0.05.
+         */
+        fun drawnChance(wanted: Double): Double {
+            val t = wanted.coerceIn(0.0, 0.95)
+            return (kotlin.math.sqrt(1.0 + 4.0 * t / (1.0 - t)) - 1.0) / 2.0
+        }
 
         /** Strokes to react in, after the one stroke to think: 4 for the first two calls, 3 for the third to fifth, 2 from the sixth; "Houd vast" always 4. */
         fun windowStrokes(index: Int, order: CommandOrder): Int = when {
