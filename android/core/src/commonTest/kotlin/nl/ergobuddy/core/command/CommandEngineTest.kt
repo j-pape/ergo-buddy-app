@@ -46,6 +46,19 @@ class CommandEngineTest {
 
     private fun call(i: Int, order: CommandOrder, withCommand: Boolean) = CommandCall(i, order, withCommand)
 
+    @Test fun theFirstStrokesAfterALongPauseGiveNoStrokeRate() {
+        val row = Row(call(1, CommandOrder.FASTER, true))
+        repeat(4) { row.stroke() }
+        assertEquals(24.0, row.engine.state().rate!!, 0.01)
+        // the machine was quiet for 40 s (or restarted): the interval over the pause is no stroke rate
+        row.stroke(40_000)
+        assertNull(row.engine.state().rate)
+        row.stroke(2500)
+        assertNull(row.engine.state().rate)
+        row.stroke(2500)
+        assertEquals(24.0, row.engine.state().rate!!, 0.01)
+    }
+
     @Test fun theLevelIsMeasuredBeforeTheFirstOrderAndAnOrderAppearsOnlyThen() {
         val row = Row(call(1, CommandOrder.FASTER, true))
         assertNull(row.engine.issueNext(0), "nothing is known yet")
