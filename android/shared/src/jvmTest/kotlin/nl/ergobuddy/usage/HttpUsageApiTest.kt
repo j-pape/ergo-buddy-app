@@ -43,3 +43,58 @@ class HttpUsageApiTest {
         }
     }
 }
+
+/** Every outcome means "do not retry": a connection that dies or an answer that never comes is one request, not two. */
+class HttpUsageApiRetryTest {
+    private val counts = listOf(UsageCount(UsageEvent.GAME_STARTED, "tug", 1))
+
+    /** A server that reads the request and then does what [after] says; [requests] is how many requests arrived. */
+    private class RawServer(private val after: (java.net.Socket) -> Unit) : AutoCloseable {
+        private val socket = java.net.ServerSocket(0, 50, java.net.InetAddress.getByName("127.0.0.1"))
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val url = "http://127.0.0.1:${socket.localPort}"
+        private val thread = Thread {
+            while (!socket.isClosed) {
+                val client = try { socket.accept() } catch (_: Exception) { break }
+                Thread {
+                    runCatching {
+                        val input = client.getInputStream()
+                        val buffer = ByteArray(8192)
+                        // the head and the body of one small request arrive in one or two reads
+                        if (input.read(buffer) > 0) requests.incrementAndGet()
+                        Thread.sleep(100)
+                        if (input.available() > 0) input.read(buffer)
+                        after(client)
+                    }
+                }.start()
+            }
+        }.apply { isDaemon = true; start() }
+
+        override fun close() = socket.close()
+    }
+
+    @Test fun aConnectionThatIsClosedWithoutAnAnswerIsNotTriedAgain() = runBlocking {
+        RawServer { it.close() }.use { server ->
+            val failed = runCatching { HttpUsageApi(server.url).send(counts) }
+            assertTrue(failed.isFailure)
+            Thread.sleep(500)
+            assertEquals(1, server.requests.get())
+        }
+    }
+
+    @Test fun anAnswerThatNeverComesIsNotTriedAgain() = runBlocking {
+        RawServer { Thread.sleep(3_000) }.use { server ->
+            val failed = runCatching { HttpUsageApi(server.url, socketMs = 500).send(counts) }
+            assertTrue(failed.isFailure)
+            Thread.sleep(500)
+            assertEquals(1, server.requests.get())
+        }
+    }
+
+    @Test fun theRequestAsksForNoReusedConnection() = runBlocking {
+        TestServer { Response(204) }.use { server ->
+            HttpUsageApi(server.url).send(counts)
+            assertEquals("close", server.requests.single().headers["connection"])
+        }
+    }
+}
