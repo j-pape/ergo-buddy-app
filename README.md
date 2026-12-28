@@ -6,6 +6,8 @@ _A training app for indoor rowing, in Dutch. For Android and iPhone, both in tes
 
 De app kan gekoppeld worden aan een account op [ergo-buddy.nl](https://ergo-buddy.nl) (alleen op uitnodiging). Zonder account blijft alles op de telefoon. De website en de server staan niet in deze repository.
 
+Het internet gebruikt de app voor drie dingen en niet voor meer: het account, groepsworkouts, en anonieme tellingen van hoeveel workouts en games worden gestart en afgemaakt. Die tellingen gaan alleen weg na een ja in de eerste start (of in Instellingen > Privacy & data), zonder naam, account, installatie-id of tijd; wat ze bevatten staat in `contracts/usage/`. Zonder dat ja verstuurt de app er niets van.
+
 ## Bouwen en testen
 
 Zonder Android Studio, met Docker (vanuit `android/`):

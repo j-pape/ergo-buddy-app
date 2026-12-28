@@ -3,6 +3,7 @@ package nl.ergobuddy.account
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.runBlocking
 import nl.ergobuddy.storage.AppData
 import nl.ergobuddy.storage.inMemoryErgoDatabase
@@ -72,12 +73,14 @@ class PlatformAccountTest {
 
     @Test fun theFactoryPassesTheSwitchAndTheOffsetOn() = runBlocking {
         val db = inMemoryErgoDatabase()
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
         try {
             val data = AppData(db, FakeFileSystem(), "/s".toPath())
-            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
             assertTrue(createAccountController(data, "http://127.0.0.1:9", DeviceInfo("p", "ios", "0.5.0"), true, { 1L }, { 60 }, scope).schedulesEnabled)
             assertTrue(!createAccountController(data, "http://127.0.0.1:9", DeviceInfo("p", "ios", "0.5.0"), false, { 1L }, { 60 }, scope).schedulesEnabled)
         } finally {
+            // the controllers watch the database on this scope: they end first, or the CI run fails some tests later with "Database is closed" in the next runTest
+            scope.coroutineContext[kotlinx.coroutines.Job]!!.cancelAndJoin()
             db.close()
         }
     }

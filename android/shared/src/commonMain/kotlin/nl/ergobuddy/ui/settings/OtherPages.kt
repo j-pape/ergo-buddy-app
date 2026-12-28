@@ -53,9 +53,9 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
         Title(stringResource(Res.string.nav_settings))
         Card(radius = 20.dp, onClick = { onOpen(SettingsPage.PROFILE) }) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { Txt((profileName ?: "?").take(1).uppercase(), 18, weight = FontWeight.Bold) }
+                Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { if (profileName.isNullOrBlank()) GlyphIcon(Glyph.USER, 22.dp, androidx.compose.ui.graphics.Color.White) else Txt(profileName.trim().take(1).uppercase(), 18, weight = FontWeight.Bold) }
                 Column(Modifier.weight(1f)) {
-                    Txt(profileName ?: "", 17, weight = FontWeight.Bold)
+                    Txt(profileName?.takeIf { it.isNotBlank() } ?: stringResource(Res.string.set_profile), 17, weight = FontWeight.Bold)
                     Muted(stringResource(if (LocalAccountLinked.current) Res.string.prof_local_linked else Res.string.prof_local))
                 }
                 GlyphIcon(Glyph.CHEVRON_RIGHT, 16.dp, Palette.mute)
@@ -114,8 +114,13 @@ fun PrivacyPage(
     onImport: () -> Unit = {},
     /** Opens the website's privacy statement; false when there is no browser. */
     onStatement: () -> Boolean = { false },
+    /** The switch for the anonymous usage counts: null where the build cannot send them (then there is none). */
+    counting: Boolean? = null,
+    onCounting: (Boolean) -> Unit = {},
 ) {
     val linked = LocalAccountLinked.current
+    // a tracker (the counts) or an account means that the app uses the internet
+    val internet = LocalAccountAvailable.current || counting != null
     PageBody {
         PageHeader(stringResource(Res.string.set_privacy), stringResource(Res.string.set_privacy_sub), landscape, stringResource(Res.string.nav_settings), onBack)
         TwoPane(landscape, 1.4f, 1f, left = {
@@ -166,8 +171,9 @@ fun PrivacyPage(
                             when {
                                 linked && LocalSchedulesEnabled.current -> Res.string.priv_footer_linked_schedules
                                 linked -> Res.string.priv_footer_linked
-                                LocalAccountAvailable.current && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
-                                LocalAccountAvailable.current -> Res.string.priv_footer_account
+                                internet && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
+                                internet -> Res.string.priv_footer_account
+                                // only a build without internet: "geen analytics" and "verlaten je toestel niet" are not true where something can be counted and sent
                                 else -> Res.string.priv_footer
                             },
                         ),
@@ -178,6 +184,15 @@ fun PrivacyPage(
             }
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (counting != null) Card(radius = 22.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Txt(stringResource(Res.string.usage_switch_title), 16, weight = FontWeight.Bold)
+                            Muted(stringResource(Res.string.usage_switch_text), Modifier.padding(top = 2.dp), size = 12)
+                        }
+                        nl.ergobuddy.ui.components.Toggle(counting, onCounting)
+                    }
+                }
                 Card(radius = 22.dp) {
                     Txt(stringResource(Res.string.priv_your_data), 16, weight = FontWeight.Bold)
                     Muted(stringResource(if (linked) Res.string.priv_your_data_text_linked else Res.string.priv_your_data_text), Modifier.padding(top = 2.dp, bottom = 12.dp), size = 12)

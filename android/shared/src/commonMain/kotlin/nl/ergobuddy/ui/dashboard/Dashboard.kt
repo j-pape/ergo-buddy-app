@@ -66,13 +66,18 @@ fun DashboardScreen(
         in 12..17 -> Res.string.dash_afternoon
         else -> Res.string.dash_evening
     }
+    val greetingPlain = when (hourOfDay(nowMs, utcOffsetMinutes)) {
+        in 5..11 -> Res.string.dash_morning_plain
+        in 12..17 -> Res.string.dash_afternoon_plain
+        else -> Res.string.dash_evening_plain
+    }
     PageBody {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Title(stringResource(greeting, name), size = if (landscape) 28 else 24)
+                Title(if (name.isBlank()) stringResource(greetingPlain) else stringResource(greeting, name.trim()), size = if (landscape) 28 else 24)
                 Muted(dateLong(date), size = 13)
             }
-            Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { Txt(name.take(1).uppercase(), 17, weight = FontWeight.Bold) }
+            Box(Modifier.size(40.dp).clip(CircleShape).background(Palette.accent), contentAlignment = Alignment.Center) { if (name.isBlank()) GlyphIcon(Glyph.USER, 20.dp, Color.White) else Txt(name.trim().take(1).uppercase(), 17, weight = FontWeight.Bold) }
         }
         val suggested: @Composable () -> Unit = plan?.hero ?: { SuggestedCard(suggestion, ftpEstimated, onStart, onRemoveTest) }
         val schedule: @Composable () -> Unit = plan?.week ?: { PlanCard(onChooseGoal, stacked = landscape) }

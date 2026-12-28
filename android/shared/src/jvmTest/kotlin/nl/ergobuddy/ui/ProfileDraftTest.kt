@@ -20,9 +20,16 @@ class ProfileDraftTest {
     @Test fun validAboutHasNoErrors() = assertTrue(ok.aboutErrors(2026).isEmpty())
 
     @Test fun aboutErrors() {
-        assertEquals(setOf(DraftField.NAME, DraftField.BIRTH_YEAR, DraftField.WEIGHT), ProfileDraft().aboutErrors(2026))
+        // the name is optional
+        assertEquals(setOf(DraftField.BIRTH_YEAR, DraftField.WEIGHT), ProfileDraft().aboutErrors(2026))
         assertEquals(setOf(DraftField.BIRTH_YEAR), ok.copy(birthYear = "2024").aboutErrors(2026))
         assertEquals(setOf(DraftField.WEIGHT), ok.copy(weightKg = "7").aboutErrors(2026))
+    }
+
+    @Test fun aProfileWithoutANameIsValidAndStoresAnEmptyName() {
+        val blank = ok.copy(name = "  ")
+        assertTrue(blank.aboutErrors(2026).isEmpty())
+        assertEquals("", blank.toProfile(2026, 0).name)
     }
 
     @Test fun decimalCommaIsAccepted() = assertEquals(78.5, ok.toProfile(2026, 0).weightKg)

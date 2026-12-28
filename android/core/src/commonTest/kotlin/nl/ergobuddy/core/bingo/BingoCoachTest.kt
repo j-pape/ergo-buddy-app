@@ -52,14 +52,54 @@ class BingoCoachTest {
         assertTrue(l.none { it.first in 85..175 }, "$l")
     }
 
-    @Test fun bingoAndDoubleBingoThenSilentUntilTheStreakBreaks() {
+    @Test fun aStreakGivesBingoDubbeleTripleAndThenBingoOnEveryHitUntilItBreaks() {
+        val c = BingoCoach()
+        var t = 10_000L
+        val said = (1..6).map { streak -> c.onHit(streak, 0, t).also { t += 2_000 } }
+        assertEquals(
+            listOf(BingoCue.BINGO, BingoCue.DOUBLE_BINGO, BingoCue.TRIPLE_BINGO, BingoCue.BINGO, BingoCue.BINGO, BingoCue.BINGO).map { listOf(it) },
+            said,
+        )
+    }
+
+    @Test fun aMissAndThenAHitStartsAgainWithBingo() {
         val c = BingoCoach()
         assertEquals(listOf(BingoCue.BINGO), c.onHit(1, 0, 10_000))
         assertEquals(listOf(BingoCue.DOUBLE_BINGO), c.onHit(2, 0, 14_000))
-        assertTrue(c.onHit(3, 0, 18_000).isEmpty())
-        assertTrue(c.onHit(4, 0, 22_000).isEmpty())
-        // broken, and a new streak: Bingo! again
-        assertEquals(listOf(BingoCue.BINGO), c.onHit(1, 0, 40_000))
+        // a miss breaks the streak (no line for a miss); the next hit is the first of a new one
+        assertEquals(listOf(BingoCue.BINGO), c.onHit(1, 0, 20_000))
+        assertTrue(c.onHit(0, 0, 21_000).isEmpty())
+    }
+
+    @Test fun atThirtyStrokesAMinuteEveryHitGetsItsLineAndNothingIsQueued() {
+        val c = BingoCoach()
+        // a hit every 2 s: the longest clip of a hit is 1.0 s, so each fits before the next; and a hit whose line cannot start in time is dropped
+        var t = 5_000L
+        val said = ArrayList<BingoCue>()
+        for (streak in 1..30) { said += c.onHit(streak, 0, t); t += 2_000 }
+        assertEquals(30, said.size)
+        // never two lines closer than the clip of the first one plus the margin: (the coach would have dropped it)
+        var last = Long.MIN_VALUE
+        var lastCue: BingoCue? = null
+        t = 5_000L
+        val c2 = BingoCoach()
+        for (streak in 1..30) {
+            val cue = c2.onHit(streak, 0, t).firstOrNull()
+            if (cue != null) {
+                lastCue?.let { assertTrue(t - last >= BingoCoach.clipMs(it), "queued: $it then $cue after ${t - last} ms") }
+                last = t; lastCue = cue
+            }
+            t += 2_000
+        }
+        // too fast for the clip (a hit 600 ms after a "Dubbele bingo!"): dropped
+        val d = BingoCoach()
+        assertEquals(listOf(BingoCue.DOUBLE_BINGO), d.onHit(2, 0, 10_000))
+        assertTrue(d.onHit(3, 0, 10_600).isEmpty())
+        // the clock lines of the longest clips are heard: after "Ronde klaar" (2.5 s) a hit is not squeezed in behind it
+        val e = BingoCoach()
+        assertEquals(listOf(BingoCue.ROUND_DONE), e.onState(state(BingoPhase.REST, 1, 1_000), 1_000))
+        assertTrue(e.onHit(1, 0, 3_000).isEmpty(), "still speaking")
+        assertEquals(listOf(BingoCue.BINGO), e.onHit(1, 0, 3_700))
     }
 
     @Test fun aHitComesPromptlyOrNotAtAllAndAClockLineGoesFirst() {
@@ -81,7 +121,7 @@ class BingoCoachTest {
     @Test fun theTextsAreTheApprovedOnesAndAllHaveClips() {
         val clips = VoiceTemplates.requiredClips().values.toSet()
         val expected = mapOf(
-            BingoCue.NEW_DRAW to "Nieuwe trekking!", BingoCue.BINGO to "Bingo!", BingoCue.DOUBLE_BINGO to "Dubbele bingo!", BingoCue.THIRTY_SECONDS to "Nog dertig seconden.",
+            BingoCue.NEW_DRAW to "Nieuwe trekking!", BingoCue.BINGO to "Bingo!", BingoCue.DOUBLE_BINGO to "Dubbele bingo!", BingoCue.TRIPLE_BINGO to "Triple bingo!", BingoCue.THIRTY_SECONDS to "Nog dertig seconden.",
             BingoCue.ROUND_DONE to "Ronde klaar, volgende trekking straks.", BingoCue.DONE to "Klaar, goed gespeeld!",
         )
         for ((cue, text) in expected) { assertEquals(text, VoiceTemplates.bingo(cue).text); assertTrue(text in clips) }

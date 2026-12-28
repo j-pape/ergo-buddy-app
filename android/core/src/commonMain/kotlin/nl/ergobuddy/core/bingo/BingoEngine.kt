@@ -153,6 +153,7 @@ class BingoEngine(
         val judged = ArrayList<BingoStroke>(1)
         val count = sample.strokeCount
         val step = feed.onSample(sample)
+        val previous0 = lastCount
         if (current >= 0 && !stopped) {
             if (sample.timeMs - lastSampleInRound >= SILENCE_MS) interrupted = true
             lastSampleInRound = sample.timeMs
@@ -160,11 +161,27 @@ class BingoEngine(
             if (count != null && previous != null && count > previous) {
                 // a stroke whose power the machine does not know yet (its first strokes, and again after a rest) is no hit and no miss: it is not judged
                 val unknown = step.strokes.any { it.estimated }
-                if (count - previous == 1) { if (!unknown) judged += judge(sample, split, spm) else strokes++ } else { strokes += count - previous; breakRow() }
+                // the stroke rate of the machine is made from the time since the stroke before: after a rest (or a restart) the first ones are nonsense (46, 41 or 1 a minute)
+                val rateKnown = plausibleRate(sample.timeMs)
+                if (count - previous == 1) { if (!unknown && rateKnown) judged += judge(sample, split, spm) else strokes++ } else { strokes += count - previous; breakRow() }
             }
         }
+        if (count != null && previous0 != null && count > previous0) lastStrokeMs = sample.timeMs
+        // the counter went back: the machine restarted, what it counts from now has no stroke before it
+        if (count != null && previous0 != null && count < previous0) lastStrokeMs = null
         if (count != null) lastCount = count
         return BingoUpdate(state(sample.timeMs), judged, ends)
+    }
+
+    private var lastStrokeMs: Long? = null
+
+    /**
+     * The stroke rate of a machine is made from the time since the stroke before: the first stroke of a machine, and the one after a long pause or a restart (the RP3
+     * gave 46, 41 and 1 a minute there), carry a rate that is nonsense. Such a stroke is not judged; the one after it has a stroke 12 s or less before it.
+     */
+    private fun plausibleRate(timeMs: Long): Boolean {
+        val before = lastStrokeMs ?: return false
+        return timeMs - before <= MAX_STROKE_GAP_MS
     }
 
     private fun breakRow() { if (streak != 0) { streak = 0; reportNow() } }
@@ -231,6 +248,7 @@ class BingoEngine(
 
     companion object {
         const val SILENCE_MS = 5_000L
+        const val MAX_STROKE_GAP_MS = 12_000L
 
         /** How a stroke was off the target; for a stroke that is not a bingo. */
         fun missOf(split: Int, rate: Int, target: BingoTarget): BingoMiss {

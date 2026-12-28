@@ -76,7 +76,7 @@ fun GroupRaceRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
         RaceViewModel(
             course, ghost = null, RaceOpponent(RaceOpponent.NONE, null), bests = vm.raceBests.value, host.speaker,
             sourcesProvider = { scope -> provider.create(scope, false) },
-            sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+            usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
             startsInMs = controller::startsInMs,
         )
     }

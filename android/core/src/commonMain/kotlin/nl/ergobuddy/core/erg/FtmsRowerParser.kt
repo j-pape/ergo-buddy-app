@@ -80,7 +80,15 @@ object FtmsRowerParser {
         var ePerHour: Int? = null
         var ePerMin: Int? = null
         if (has(8)) {
-            take(2)?.let { eTotal = b.u16(it).takeIf { v -> v != 0xFFFF } }
+            // the total is two bytes in the specification; the RP3 sends four (total, then per hour and per minute as usual). The length of the packet says which, when
+            // what comes after the block is known: seven bytes of room means a four byte total, anything else is read as before
+            val after = (if (has(9)) 1 else 0) + (if (has(10)) 1 else 0) + (if (has(11)) 2 else 0) + (if (has(12)) 2 else 0)
+            val room = b.size - pos - after
+            if (room == 7) {
+                take(4)?.let { eTotal = (b.u16(it) + b.u16(it + 2) * 65536).takeIf { v -> v != 0xFFFF && v != -1 } }
+            } else {
+                take(2)?.let { eTotal = b.u16(it).takeIf { v -> v != 0xFFFF } }
+            }
             take(2)?.let { ePerHour = b.u16(it).takeIf { v -> v != 0xFFFF } }
             take(1)?.let { ePerMin = b.u8(it).takeIf { v -> v != 0xFF } }
         }

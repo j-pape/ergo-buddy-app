@@ -87,7 +87,7 @@ fun GroupClimbRoute(vm: AppViewModel, host: AppHost, controller: GroupController
         val build = ClimbBuild.build
         SoloGameViewModel(
             ClimbGame, build, GameHistory(null, null), FtpBasis.of(profile, vm.sessions.value.map { it.record }), host.speaker,
-            sourcesProvider = { scope -> provider.create(scope, false) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+            sourcesProvider = { scope -> provider.create(scope, false) }, usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             zones = profile.heartRateZones(vm.currentYear), startsInMs = controller::startsInMs,
             onTick = { _, r, _ -> controller.live((r as ClimbRun).height.toInt()) },
             onEnd = { o -> controller.live(o.score, final = true) },

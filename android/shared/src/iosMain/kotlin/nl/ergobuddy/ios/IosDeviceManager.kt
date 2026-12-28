@@ -17,6 +17,7 @@ import nl.ergobuddy.erg.ErgometerSource
 import nl.ergobuddy.erg.HeartRateSource
 import nl.ergobuddy.shared.resources.Res
 import nl.ergobuddy.shared.resources.ble_err_wait_timeout
+import nl.ergobuddy.shared.resources.ble_err_wait_timeout_strap
 import platform.Foundation.NSDate
 import platform.Foundation.timeIntervalSince1970
 
@@ -35,7 +36,7 @@ internal class IosDeviceManager(
         override fun ergometer(address: String, name: String, kind: ErgDeviceKind, autoConnect: Boolean): ErgometerSource = IosErgometerSource(address, name, kind)
         override fun heartRate(address: String, name: String, autoConnect: Boolean): HeartRateSource = IosHeartRateSource(address, name)
     }
-    private val coordinator = ConnectionCoordinator(scope, scanner, factory, store, { str(Res.string.ble_err_wait_timeout) }, clock)
+    private val coordinator = ConnectionCoordinator(scope, scanner, factory, store, { kind -> str(if (kind == nl.ergobuddy.core.ble.BleDeviceKind.HEART_RATE) Res.string.ble_err_wait_timeout_strap else Res.string.ble_err_wait_timeout) }, clock)
 
     override val scanState: StateFlow<ErgConnState> = scanner.state
     override val scanResults: StateFlow<List<ScannedDevice>> = scanner.results

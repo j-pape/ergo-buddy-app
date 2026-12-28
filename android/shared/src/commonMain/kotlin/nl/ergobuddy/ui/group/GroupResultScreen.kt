@@ -119,7 +119,7 @@ private fun Head(result: FinalResult?, me: FinalRow?, title: String, ownName: St
             result == null -> Txt(stringResource(Res.string.grp_res_waiting), 24, Modifier.padding(top = 4.dp), weight = FontWeight.Bold)
             else -> {
                 Txt(
-                    if (behind) stringResource(Res.string.grp_res_well_done_name, ownName) else stringResource(Res.string.grp_res_place, rank!!, of),
+                    if (behind) (if (ownName.isBlank()) stringResource(Res.string.grp_res_well_done) else stringResource(Res.string.grp_res_well_done_name, ownName.trim())) else stringResource(Res.string.grp_res_place, rank!!, of),
                     if (compact) 22 else 30, Modifier.padding(top = 2.dp), weight = FontWeight.Bold,
                 )
                 Txt(

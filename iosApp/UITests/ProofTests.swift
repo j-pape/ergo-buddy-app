@@ -34,6 +34,14 @@ final class ProofTests: XCTestCase {
         return false
     }
 
+    /// The question about counting (one page, just before the last one): two buttons, and "Nee, liever niet" goes on as easily as "Ja, prima".
+    private func checkQuestion(_ app: XCUIApplication) {
+        guard app.staticTexts["Mogen we meetellen?"].exists else { return }
+        record(app, "meetellen")
+        XCTAssertTrue(app.buttons["Ja, prima"].exists, "no yes button on the question page")
+        XCTAssertTrue(app.buttons["Nee, liever niet"].exists, "no no button on the question page")
+    }
+
     /// Fills the text fields of the profile step with made-up values; the heart rate step uses its estimate button.
     private func fill(_ app: XCUIApplication) {
         if app.staticTexts["Je hartslag"].exists {
@@ -41,7 +49,8 @@ final class ProofTests: XCTestCase {
             if estimate.exists && estimate.isHittable { estimate.tap(); Thread.sleep(forTimeInterval: 1) }
             return
         }
-        guard app.staticTexts["Naam of bijnaam"].exists else { return }
+        // the name is optional since 0.7.1: the label says so after the words that this looks for
+        guard app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Naam of bijnaam'")).firstMatch.exists else { return }
         let values = ["Test", "1985", "75"]
         let fields = app.textViews.allElementsBoundByIndex
         for (i, field) in fields.enumerated() where i < values.count && field.exists && field.isHittable {
@@ -66,8 +75,9 @@ final class ProofTests: XCTestCase {
         // the welcome steps; the last one has "Naar het hoofdscherm"
         for _ in 0..<10 {
             fill(app)
+            checkQuestion(app)
             let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Nee, liever niet", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
             record(app, "welcome")
@@ -130,8 +140,9 @@ final class ProofTests: XCTestCase {
     private func welcome(_ app: XCUIApplication) {
         for _ in 0..<10 {
             fill(app)
+            checkQuestion(app)
             let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Nee, liever niet", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
         }

@@ -10,6 +10,7 @@ import nl.ergobuddy.core.ble.SetupPlan
 import nl.ergobuddy.erg.ErgConnState
 import nl.ergobuddy.shared.resources.Res
 import nl.ergobuddy.shared.resources.ble_err_auth
+import nl.ergobuddy.shared.resources.ble_err_auth_pm5
 import nl.ergobuddy.shared.resources.ble_err_bt_error
 import nl.ergobuddy.shared.resources.ble_err_cannot_connect
 import nl.ergobuddy.shared.resources.ble_err_connect_start
@@ -131,7 +132,7 @@ internal class IosGattLink(
         // a failed notification is fatal for this link: without it there is no data
         if (step is GattStep.Notify) {
             // CBATTError insufficientAuthentication (5) or insufficientEncryption (15): the device wants a secure, bonded link
-            if (lastCode == 5 || lastCode == 15) fail(str(Res.string.ble_err_auth)) else fail(str(Res.string.ble_err_bt_error, lastCode))
+            if (lastCode == 5 || lastCode == 15) fail(str(if (nl.ergobuddy.core.ble.BleServices.detectKindByName(deviceName) == nl.ergobuddy.core.ble.BleDeviceKind.PM5) Res.string.ble_err_auth_pm5 else Res.string.ble_err_auth)) else fail(str(Res.string.ble_err_bt_error, lastCode))
         }
     }
 

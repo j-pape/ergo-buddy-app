@@ -23,6 +23,12 @@ class BingoEngineTest {
     private fun wattsFor(split: Int): Double = 2.80 / (split / 500.0).pow(3.0)
 
     private var count = 0
+    /** The machine counts one stroke before the game: the first stroke of a machine has no rate to be judged by. */
+    private fun seed(e: BingoEngine) {
+        e.onSample(WorkoutSample(go - 3000, 100.0, 20.0, null, null, 0))
+        e.onSample(WorkoutSample(go - 1500, 100.0, 20.0, null, null, 1))
+        count = 1
+    }
     private fun stroke(e: BingoEngine, t: Long, split: Int, spm: Int) = e.onSample(WorkoutSample(t, wattsFor(split), spm.toDouble(), 140.0, null, ++count))
 
     @Test fun theDrawnTargetOfTheMachineIsReallyShownAsThatSplit() {
@@ -31,7 +37,7 @@ class BingoEngineTest {
 
     @Test fun aStrokeWithExactlyTheTargetIsABingoAndTheRowCountsUp() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         val p = (1..3).map { stroke(e, go + it * 2000L, 130, 22).state.points }
         assertEquals(listOf(1, 3, 6), p)
         assertEquals(3, e.state(go + 7000).streak)
@@ -44,7 +50,7 @@ class BingoEngineTest {
 
     @Test fun aRightSplitWithAWrongRateIsNotABingo() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         assertFalse(stroke(e, go + 1000, 130, 23).judged.single().hit)
         assertFalse(stroke(e, go + 2000, 129, 22).judged.single().hit)
         assertTrue(stroke(e, go + 3000, 130, 22).judged.single().hit)
@@ -52,14 +58,14 @@ class BingoEngineTest {
 
     @Test fun theRateIsRoundedToWholeStrokes() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
-        assertTrue(e.onSample(WorkoutSample(go + 1000, wattsFor(130), 22.4, null, null, 1)).judged.single().hit)
-        assertFalse(e.onSample(WorkoutSample(go + 3000, wattsFor(130), 22.6, null, null, 2)).judged.single().hit)
+        seed(e)
+        assertTrue(e.onSample(WorkoutSample(go + 1000, wattsFor(130), 22.4, null, null, 2)).judged.single().hit)
+        assertFalse(e.onSample(WorkoutSample(go + 3000, wattsFor(130), 22.6, null, null, 3)).judged.single().hit)
     }
 
     @Test fun aJumpOfTheCounterEndsTheRowAndIsNotJudged() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         stroke(e, go + 1000, 130, 22)
         e.onSample(WorkoutSample(go + 5000, wattsFor(130), 22.0, null, null, count + 2)); count += 2
         assertEquals(0, e.state(go + 5000).streak)
@@ -69,13 +75,14 @@ class BingoEngineTest {
 
     @Test fun strokesInTheRestDoNotCountAndTheNextRoundStartsAtZero() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         stroke(e, go + 1000, 130, 22)
         val rest = stroke(e, go + 125_000, 130, 22)
         assertEquals(listOf(1), rest.roundsEnded.map { it.points })
         assertTrue(rest.judged.isEmpty())
         assertEquals(BingoPhase.REST, rest.state.phase)
         assertEquals(targets[1], rest.state.target)
+        stroke(e, go + 149_000, 130, 22)
         val next = stroke(e, go + 150_000 + 1000, 135, 23)
         assertTrue(next.judged.single().hit)
         assertEquals(1, next.state.points)
@@ -112,7 +119,7 @@ class BingoEngineTest {
     @Test fun theGroupLayerGetsPointsStreakAndTheEndOfEveryRound() {
         val seen = ArrayList<List<Any>>()
         val e = engine { r, p, s, o -> seen += listOf(r, p, s, o) }
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         stroke(e, go + 1000, 130, 22); stroke(e, go + 3000, 130, 22)
         e.tick(go + 121_000)
         assertEquals(listOf<List<Any>>(listOf(0, 0, 0, false), listOf(0, 1, 1, false), listOf(0, 3, 2, false), listOf(0, 3, 2, true)), seen)
@@ -134,7 +141,7 @@ class BingoEngineTest {
 
     @Test fun stoppingKeepsWhatWasRowedButNeverAsARecord() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         stroke(e, go + 1000, 130, 22)
         e.stop(go + 30_000)
         val a = e.attempt()
@@ -146,7 +153,7 @@ class BingoEngineTest {
 
     @Test fun theGameIsStoredAndReadBackPerLevel() {
         val e = engine()
-        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        seed(e)
         stroke(e, go + 1000, 130, 22)
         e.tick(go + 5 * 150_000L)
         val a = e.attempt()
@@ -197,4 +204,26 @@ class BingoEngineTest {
     }
 
     private object Math2 { fun round(v: Double) = kotlin.math.floor(v + 0.5).toInt() }
+
+    @Test fun theFirstStrokeOfAMachineAndTheOneAfterARestartAreNotJudged() {
+        val e = engine()
+        e.onSample(WorkoutSample(go - 1000, 100.0, 20.0, null, null, 0))
+        // an RP3 gave 46 a minute for its first stroke
+        val first = e.onSample(WorkoutSample(go + 1000, wattsFor(130), 46.0, null, null, 1))
+        assertTrue(first.judged.isEmpty())
+        assertEquals(1, e.state(go + 1000).strokes)
+        assertTrue(e.onSample(WorkoutSample(go + 3000, wattsFor(130), 22.0, null, null, 2)).judged.single().hit)
+        // the machine restarts: the counter goes back, and the first stroke of the new count is not judged either
+        e.onSample(WorkoutSample(go + 8000, 0.0, 0.0, null, null, 0))
+        assertTrue(e.onSample(WorkoutSample(go + 10_000, wattsFor(130), 1.0, null, null, 1)).judged.isEmpty())
+        assertTrue(e.onSample(WorkoutSample(go + 12_000, wattsFor(130), 22.0, null, null, 2)).judged.single().hit)
+    }
+
+    @Test fun aStrokeAfterALongPauseIsNotJudgedByItsRate() {
+        val e = engine()
+        seed(e)
+        assertTrue(stroke(e, go + 1000, 130, 22).judged.single().hit)
+        assertTrue(stroke(e, go + 40_000, 130, 22).judged.isEmpty())
+        assertTrue(stroke(e, go + 42_000, 130, 22).judged.single().hit)
+    }
 }

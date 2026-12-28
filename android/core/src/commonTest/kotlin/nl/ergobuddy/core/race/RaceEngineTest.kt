@@ -74,6 +74,27 @@ class RaceEngineTest {
         assertTrue(abs(r.state.finishMs!! - expected) < 3, "no flying start: ${r.state.finishMs} against $expected")
     }
 
+    @Test fun aMachineThatRestartsInTheRaceKeepsTheRaceAndItsLoggedDistanceGoingOn() {
+        val a = rower(RaceCourse.M500, 200.0)
+        val b = rower(RaceCourse.M500, 200.0)
+        var metres = 0.0
+        var last = 0.0
+        repeat(400) { i ->
+            // the machine loses its power after 60 s, is silent for 30 s and counts from 0 again
+            val silent = i in 60..89
+            metres = if (i < 60) i * 3.0 else (i - 90) * 3.0
+            if (!silent) {
+                if (a.state.status != RaceStatus.FINISHED) a.second(distance = metres)
+                a.state.machineMetres?.let { assertTrue(it >= last, "never back: $it after $last"); last = it }
+            } else if (a.state.status != RaceStatus.FINISHED) { a.t += 1000; a.state = a.engine.tick(a.t) }
+            if (b.state.status != RaceStatus.FINISHED) {
+                if (silent) { b.t += 1000; b.state = b.engine.tick(b.t) } else b.second(distance = null)
+            }
+        }
+        assertEquals(b.state.finishMs, a.state.finishMs)
+        assertTrue(a.state.machineMetres!! > 170.0, "went on from where it was: ${a.state.machineMetres}")
+    }
+
     @Test fun theMachinesOwnDistanceIsNeverUsedOnlyLogged() {
         val a = rower(RaceCourse.M500, 200.0)
         val b = rower(RaceCourse.M500, 200.0)

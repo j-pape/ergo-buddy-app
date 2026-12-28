@@ -1,16 +1,18 @@
 package nl.ergobuddy.core.bingo
 
 /** What the coach says in Bingo. */
-enum class BingoCue { NEW_DRAW, BINGO, DOUBLE_BINGO, THIRTY_SECONDS, ROUND_DONE, DONE }
+enum class BingoCue { NEW_DRAW, BINGO, DOUBLE_BINGO, TRIPLE_BINGO, THIRTY_SECONDS, ROUND_DONE, DONE }
 
 /**
  * When the coach speaks in Bingo: pure timing, the words are in `VoiceTemplates`.
  *
  * - [onState] gives the lines of the clock: "Ronde klaar" at the start of a rest (not after the last round), "Nieuwe trekking!" when the draw starts
  *   ([DRAW_AT_MS] into the rest, after the 8 s of the standing: they do not overlap), "Nog dertig seconden" in a round, and the closing line.
- * - [onHit] gives "Bingo!" for the first hit of a streak and "Dubbele bingo!" for the second; from the third on nothing, until the streak breaks and a new one
- *   starts again with "Bingo!". It has to come promptly after the hit (within [HIT_FRESH_MS]) or not at all, and a clock line that is due or was said a
- *   moment ago goes first (the hit's line is dropped); a hit's line said just before a clock line does not hold the clock line back.
+ * - [onHit] gives "Bingo!" for the first hit of a streak, "Dubbele bingo!" for the second, "Triple bingo!" for the third and from the fourth on "Bingo!" for
+ *   every hit, until the streak breaks and a new one starts again with "Bingo!". It has to come promptly after the hit (within [HIT_FRESH_MS]) or not at all.
+ *   Nothing is ever queued: a hit's line is only given when the speaker is free, that is when the line said before it (its clip, [clipMs], and a little more) is
+ *   over; otherwise it is dropped. At the highest rate (30 strokes a minute, a hit every 2 s) the clips of a hit (at most 1.0 s) always fit, so every hit gets
+ *   its line; a clock line that is due goes first (the hit's line is dropped), and a hit's line said just before a clock line does not hold the clock line back.
  * - Every cue fires once; one at a time; a cue that is more than a few seconds late is skipped silently.
  */
 class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROUNDS) {
@@ -19,6 +21,7 @@ class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROU
     private val draw = HashSet<Int>()
     private var doneSaid = false
     private var lastCueAt: Long? = null
+    private var busyUntil = Long.MIN_VALUE
     private var lastWasHit = false
     private var lastClockAt: Long? = null
 
@@ -46,22 +49,42 @@ class BingoCoach(private val rounds: Int = nl.ergobuddy.core.group.BingoDraw.ROU
         if (lastClockAt?.let { nowMs - it < MIN_GAP_MS } == true) return emptyList()
         lastClockAt = nowMs
         lastCueAt = nowMs
+        busyUntil = nowMs + clipMs(chosen) + SPEAKER_MARGIN_MS
         lastWasHit = false
         return listOf(chosen)
     }
 
-    /** "Bingo!" or "Dubbele bingo!" for a hit that made the streak [streak] long; [ageMs] is how long ago the hit was. */
+    /** "Bingo!", "Dubbele bingo!" or "Triple bingo!" for a hit that made the streak [streak] long ("Bingo!" again from the fourth); [ageMs] is how long ago the hit was. */
     fun onHit(streak: Int, ageMs: Long, nowMs: Long): List<BingoCue> {
-        val cue = when (streak) { 1 -> BingoCue.BINGO; 2 -> BingoCue.DOUBLE_BINGO; else -> return emptyList() }
+        val cue = when {
+            streak <= 0 -> return emptyList()
+            streak == 1 -> BingoCue.BINGO
+            streak == 2 -> BingoCue.DOUBLE_BINGO
+            streak == 3 -> BingoCue.TRIPLE_BINGO
+            else -> BingoCue.BINGO
+        }
         if (ageMs > HIT_FRESH_MS) return emptyList()
-        // a clock line said just now goes first: the hit's line is dropped, not delayed
-        if (lastCueAt?.let { nowMs - it < MIN_GAP_MS } == true) return emptyList()
+        // the speaker is still busy with the line before: this one is dropped, not queued (a queue would make the lines run behind the strokes and keep the music down)
+        if (nowMs < busyUntil) return emptyList()
         lastCueAt = nowMs
+        busyUntil = nowMs + clipMs(cue) + SPEAKER_MARGIN_MS
         lastWasHit = true
         return listOf(cue)
     }
 
     companion object {
+        /** How long the clip of a cue is (the recorded clips measure 0.7 s "Bingo!", 1.0 s "Dubbele bingo!", 1.3 s "Nog dertig seconden.", 2.5 s the line of the end of a round). */
+        fun clipMs(cue: BingoCue): Long = when (cue) {
+            BingoCue.BINGO -> 700L
+            BingoCue.DOUBLE_BINGO -> 1_000L
+            BingoCue.TRIPLE_BINGO -> 950L
+            BingoCue.THIRTY_SECONDS -> 1_300L
+            BingoCue.NEW_DRAW -> 900L
+            BingoCue.ROUND_DONE -> 2_500L
+            BingoCue.DONE -> 1_500L
+        }
+
+        const val SPEAKER_MARGIN_MS = 100L
         const val THIRTY_MS = 30_000L
         const val STALE_MS = 3_000L
         const val DONE_STALE_MS = 10_000L

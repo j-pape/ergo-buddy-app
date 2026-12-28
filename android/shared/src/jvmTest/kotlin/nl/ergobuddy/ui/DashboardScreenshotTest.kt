@@ -125,6 +125,7 @@ class DashboardScreenshotTest : ViewModelTestBase() {
 
     @Test fun dashboardAndWorkouts() {
         both("07-dashboard") { vm, _ -> vm.open(NavItem.DASHBOARD) }
+        both("07c-dashboard-zonder-naam", sanne.copy(name = "")) { vm, _ -> vm.open(NavItem.DASHBOARD) }
         both("07b-dashboard-leeg", sessions = false) { vm, _ -> vm.open(NavItem.DASHBOARD) }
         both("09-workouts-bladeren") { vm, _ -> vm.open(NavItem.WORKOUTS) }
         both("09b-workouts-geschat", sanne.copy(ftpW = null, ftpTestedAt = null)) { vm, _ -> vm.open(NavItem.WORKOUTS) }

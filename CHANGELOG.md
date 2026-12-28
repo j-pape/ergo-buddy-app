@@ -2,6 +2,15 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.7.1
+
+- Bingo: bij drie op rij hoor je "Triple bingo!", en daarna blijft de coach meeroepen.
+- Commando begint rustiger: in het begin foppen we je bijna niet, daarna steeds vaker.
+- Samen roeien: het aftellen loopt nu op alle telefoons gelijk.
+- Apparaten: je ziet nu meteen of het een Concept2 PM5, WaterRower of RP3 is, met tips om te verbinden.
+- RP3: werkt nu beter bij de start en als de stroom even wegvalt.
+- Je naam invullen hoeft niet meer.
+
 ## 0.7.0
 
 - Nieuw: Games! Zeven stuks, alleen of samen met een groep.

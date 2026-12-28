@@ -149,6 +149,9 @@ class RaceEngine(val course: RaceCourse, private val ghost: RaceTrack? = null) {
         lastSampleMs = sample.timeMs
         sample.distanceM?.let { d ->
             if (machineBase == null) machineBase = d
+            // the machine's distance went back: it restarted (an RP3 that lost its power); what it counts from now goes on from where it was, never back
+            val shown = machineMetres
+            if (shown != null && d - machineBase!! < shown - 1.0) machineBase = d - shown
             machineMetres = d - machineBase!!
         }
         // a WaterRower says 0 W for its first strokes: until the real power comes the speed of the machine's own distance, brought to our formula, moves the boat

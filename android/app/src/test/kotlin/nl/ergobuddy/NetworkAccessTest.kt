@@ -7,8 +7,9 @@ import org.junit.jupiter.api.Test
 import java.io.File
 
 /**
- * The INTERNET permission exists for one thing: the optional account at ergo-buddy.nl. These tests hold the app to that from the outside; that the
- * app makes no request before it is linked is tested in `UnlinkedAppTest` (the started app) and in `:shared` (`AccountControllerTest`).
+ * The INTERNET permission exists for three things: the optional account at ergo-buddy.nl, group workouts, and the anonymous usage counts that are only sent after the
+ * rower said yes. These tests hold the app to that from the outside; that the app makes no request before it is linked is tested in `UnlinkedAppTest` (the started
+ * app) and in `:shared` (`AccountControllerTest`), and that nothing is counted or sent without a yes in `:shared` (`UsageTrackerTest`).
  */
 class NetworkAccessTest {
     private fun mergedManifests(): List<String> {
@@ -47,7 +48,7 @@ class NetworkAccessTest {
     }
 
     /**
-     * Three places open connections: the account's sync client, and for group workouts the API client and the connection to the relay. Anything new
+     * Four places open connections: the account's sync client, the report of the usage counts, and for group workouts the API client and the connection to the relay. Anything new
      * that goes over the network has to show up here, and so does whoever creates one of them.
      */
     @Test
@@ -57,10 +58,13 @@ class NetworkAccessTest {
         // comments may talk about these things
         fun code(file: File) = file.readText().replace(Regex("/\\*[\\s\\S]*?\\*/|(?<!:)//[^\n]*"), "")
         fun filesWith(pattern: Regex) = all.filter { pattern.containsMatchIn(code(it)) }.map { it.name }.sorted()
-        assertEquals(listOf("HttpGroupApi.kt", "HttpSyncApi.kt", "KtorRelayDialer.kt", "RelayEngine.android.kt"), filesWith(network))
+        assertEquals(listOf("HttpGroupApi.kt", "HttpSyncApi.kt", "HttpUsageApi.kt", "KtorRelayDialer.kt", "RelayEngine.android.kt"), filesWith(network))
         assertEquals(listOf("AccountSetup.kt", "HttpSyncApi.kt"), filesWith(Regex("HttpSyncApi\\(")))
         // made in one place, only when group workouts are built in; `GroupController` uses them on the user's request only
         assertEquals(listOf("AppGraph.kt", "HttpGroupApi.kt"), filesWith(Regex("HttpGroupApi\\(")))
         assertEquals(listOf("AppGraph.kt", "KtorRelayDialer.kt"), filesWith(Regex("KtorRelayDialer\\(")))
+        // the third purpose: made in one place, and a report is only sent by the tracker, which sends nothing before a yes (`UsageTrackerTest`)
+        assertEquals(listOf("AppGraph.kt", "HttpUsageApi.kt"), filesWith(Regex("HttpUsageApi\\(")))
+        assertEquals(listOf("Usage.kt"), filesWith(Regex("\\bapi\\.send\\(")))
     }
 }

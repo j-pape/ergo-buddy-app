@@ -70,7 +70,7 @@ fun GroupBingoRoute(vm: AppViewModel, host: AppHost, controller: GroupController
         val provider = WorkoutSourceProvider(host.devices)
         BingoViewModel(
             level, BingoHistory(null, null), host.speaker, sourcesProvider = { scope -> provider.create(scope, false) },
-            sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+            usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
             explain = !vm.hasPlayedBingo(), groupTargets = { controller.draw.value }, report = controller::report, startsInMs = controller::startsInMs,
         )
     }

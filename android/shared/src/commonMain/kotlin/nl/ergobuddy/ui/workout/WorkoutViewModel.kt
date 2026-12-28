@@ -93,7 +93,7 @@ val SharedCelebrationPicker = CelebrationPicker()
 class WorkoutViewModel(
     private val workout: Workout,
     private val speaker: Speaker,
-    private val sourcesProvider: suspend (CoroutineScope) -> WorkoutSources = { scope -> DemoErgometerSource(scope).let { WorkoutSources(it, null, it) } },
+    private val sourcesProvider: suspend (CoroutineScope) -> WorkoutSources = { scope -> DemoErgometerSource.live(scope).let { WorkoutSources(it, null, it) } },
     private val tickMs: Long = 250,
     /** Where the finished (or stopped) session is stored; null (demo, tests) = not stored. */
     private val sessionSink: SessionSink? = null,
@@ -104,14 +104,19 @@ class WorkoutViewModel(
     zones: HeartRateZones = HeartRateZones(),
     /** How long a real device may stay unconnected before the "niet gevonden" banner shows. */
     private val notFoundAfterMs: Long = 10_000,
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     /** What runs the workout: the engine for a fixed workout (default) or the ramp test. */
     private val runner: WorkoutRunner = EngineRunner(workout, sessionInfo.workoutId, sessionInfo.ftp),
     /** Picks the celebration of a completed workout; the default is shared, so the same one never plays twice in a row within a run of the app. */
     private val celebrationPicker: CelebrationPicker = SharedCelebrationPicker,
     /** How power targets are named by the coach (watts or split); it can change in the middle of a workout. Display only, see [PowerDisplay]. */
     private val powerDisplay: StateFlow<PowerDisplay> = MutableStateFlow(PowerDisplay.DEFAULT),
+    /** Counts the start and the end of a workout (anonymously, only when the rower said yes). The simulated rower counts nothing. */
+    private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
 ) : ViewModel() {
+    private var startCounted = false
+    private val usageItem: String get() = sessionInfo.workoutId ?: nl.ergobuddy.usage.OWN_WORKOUT
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (demo == null) usage.record(event, usageItem) }
     private var demo: DemoErgometerSource? = null
     private var inForeground = true
     /** The app is out of sight and the rower is the simulated one: it waits, and nothing is said. */
@@ -272,6 +277,8 @@ class WorkoutViewModel(
 
     private fun publish(st: WorkoutState, nowMs: Long) {
         if (_summary.value != null) return
+        // started: the clock really ran
+        if (st.status == RunStatus.RUNNING && !startCounted) { startCounted = true; count(nl.ergobuddy.usage.UsageEvent.WORKOUT_STARTED) }
         _ui.update { it.copy(engine = st, voiceOn = voiceOn, workout = runner.workout, ramp = ramp?.info) }
         if (ramp != null) {
             ramp.drainCues().forEach { cue -> VoiceTemplates.composeRamp(cue)?.let { if (voiceOn && !demoAway) speaker.speak(it, interrupt = cue is RampCue.Warning) } }
@@ -367,6 +374,7 @@ class WorkoutViewModel(
             record?.distanceM,
             record,
         )
+        if (completed && startCounted) count(nl.ergobuddy.usage.UsageEvent.WORKOUT_FINISHED)
         // only a completed workout is celebrated (never a stopped one); saving below does not wait for it
         if (completed) _celebration.value = celebrationPicker.next()
         // a failure to store is shown as a message on the summary; it never breaks the summary itself

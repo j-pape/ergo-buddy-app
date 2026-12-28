@@ -115,7 +115,7 @@ fun GroupRoute(
     val firstLines = remember(lobby?.preview, display) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0, display) }.orEmpty() }
     // a game's own screen counts down itself
     val game = lobby?.preview?.game
-    CountdownVoice(lobby != null && game == null, controller.countdown, firstLines) { host.speaker }
+    CountdownVoice(lobby != null && game == null, controller.countdown, firstLines, lobby?.startsInSec) { host.speaker }
     // the workout is in landscape: the phone turns (at the latest) when the countdown begins, not after it
     val counting = lobby?.startsInSec != null
     DisposableEffect(counting) {

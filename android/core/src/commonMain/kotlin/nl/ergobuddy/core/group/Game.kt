@@ -45,7 +45,7 @@ sealed class Game(val type: String, private val identity: String) {
     }
 
     /** Commando: the number of the order reached or fallen on, and nothing else. */
-    data object Command : Live("command", "command:2", null, 8) {
+    data object Command : Live("command", "command:3", null, 8) {
         // only the order reached and in or out: whoever is still in after the last order wins together, so no score is shared
         override fun allowed(value: Int, score: Int) = value.coerceIn(0, 999) to 0
     }

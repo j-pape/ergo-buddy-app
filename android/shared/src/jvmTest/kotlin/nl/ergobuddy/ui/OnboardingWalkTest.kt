@@ -80,7 +80,7 @@ class OnboardingWalkTest : ViewModelTestBase() {
                 at(OnboardingStep.ABOUT)
                 tap("Volgende")
                 at(OnboardingStep.ABOUT)
-                visible("Vul je naam, je geboortejaar en je gewicht in.")
+                visible("Vul je geboortejaar en je gewicht in.")
                 type("Thomas", "1990")
                 tap("Volgende")
                 visible("Vul je gewicht in.")

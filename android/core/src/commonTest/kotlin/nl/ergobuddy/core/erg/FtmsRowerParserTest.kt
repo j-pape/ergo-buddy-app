@@ -258,4 +258,28 @@ class FtmsRowerParserTest {
         val noTail = FtmsRowerParser.parse(bytes(le(flagsLast, 2), le(48, 1), le(12, 2), le(180, 2), le(7, 1)))!!
         assertEquals(7, noTail.resistanceLevel)
     }
+
+    // real RP3 packets (anonymised, 1 s apart): flags 0x0165 holds distance, power, average power and a seven byte energy block, then 0x001A holds the stroke fields
+    @Test fun anEnergyBlockOfSevenBytesIsFourBytesTotalThenPerHourAndPerMinute() {
+        val energy = bytes(le(0, 4), le(0x01AD, 2), le(7, 1))
+        val f = FtmsRowerParser.parse(bytes(le(0x0165, 2), le(31, 3), le(17, 2), le(13, 2), energy))!!
+        assertFalse(f.truncated)
+        assertEquals(31, f.totalDistanceM)
+        assertEquals(17, f.powerW)
+        assertEquals(13, f.avgPowerW)
+        assertEquals(0, f.energyTotalKcal)
+        assertEquals(429, f.energyPerHourKcal)
+        assertEquals(7, f.energyPerMinuteKcal)
+        val withTotal = FtmsRowerParser.parse(bytes(le(0x0165, 2), le(31, 3), le(17, 2), le(13, 2), le(12, 4), le(0x01AD, 2), le(7, 1)))!!
+        assertEquals(12, withTotal.energyTotalKcal)
+        assertEquals(429, withTotal.energyPerHourKcal)
+    }
+
+    @Test fun anEnergyBlockBeforeOtherFieldsIsStillReadByLength() {
+        // heart rate after the block: seven bytes of block plus one of heart rate
+        val f = FtmsRowerParser.parse(bytes(le(0x0301, 2), le(0, 4), le(300, 2), le(5, 1), le(150, 1)))!!
+        assertEquals(300, f.energyPerHourKcal)
+        assertEquals(5, f.energyPerMinuteKcal)
+        assertEquals(150, f.heartRate)
+    }
 }

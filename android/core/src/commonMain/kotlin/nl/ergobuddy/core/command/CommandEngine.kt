@@ -189,7 +189,8 @@ class CommandEngine(private val series: CommandSeriesSource, private val previou
         if (strokes.size < RATE_SPAN) return null
         val from = strokes[strokes.size - RATE_SPAN].timeMs
         val span = timeMs - from
-        return if (span > 0) 60_000.0 * RATE_SPAN / span else null
+        // a long gap in the span (the first strokes after a rest, a restarted machine) is no rate: the rower was not rowing
+        return if (span in 1..MAX_RATE_SPAN_MS) 60_000.0 * RATE_SPAN / span else null
     }
 
     private fun baseline(): CommandBaseline? {
@@ -320,6 +321,8 @@ class CommandEngine(private val series: CommandSeriesSource, private val previou
     companion object {
         /** The stroke rate is the mean of the last this many intervals (a machine that reports every second gives a stroke a second's uncertainty, which one interval cannot average out). */
         const val RATE_SPAN = 2
+        /** Two strokes further apart than this (12 s, 10 strokes a minute) give no stroke rate. */
+        const val MAX_RATE_SPAN_MS = 12_000L
         const val BASELINE_STROKES = 10
         const val MIN_BASELINE_STROKES = 5
         const val FIRST_ORDER_AFTER_STROKES = 8

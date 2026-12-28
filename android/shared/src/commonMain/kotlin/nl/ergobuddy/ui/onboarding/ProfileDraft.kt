@@ -28,7 +28,7 @@ data class ProfileDraft(
     fun weightValue(): Double? = weightKg.num()
 
     fun aboutErrors(currentYear: Int): Set<DraftField> = buildSet {
-        if (name.isBlank()) add(DraftField.NAME)
+        // the name is optional: without one the app greets without a name (a group asks for a nickname when it needs one)
         if (ProfileInput.birthYear(birthYear, currentYear) == null) add(DraftField.BIRTH_YEAR)
         if (ProfileInput.weightKg(weightKg) == null) add(DraftField.WEIGHT)
     }

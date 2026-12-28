@@ -28,6 +28,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.AppHost
 import nl.ergobuddy.core.ble.BleDeviceKind
+import nl.ergobuddy.core.ble.DeviceLabel
+import nl.ergobuddy.core.ble.DeviceNames
+import nl.ergobuddy.core.ble.DeviceType
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import nl.ergobuddy.device.DeviceConnection
 import nl.ergobuddy.device.KnownDevice
 import nl.ergobuddy.device.ScannedDevice
@@ -241,6 +251,8 @@ fun SearchHeader(state: DevicesUiState, actions: DeviceActions) {
 fun SearchHint() {
     Card(color = Palette.softLow, radius = 16.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Txt(stringResource(Res.string.dev_hint_wake), 13, weight = FontWeight.Medium, color = Palette.ink)
+        Muted(stringResource(Res.string.dev_hint_pm5), Modifier.padding(top = 4.dp), size = 12)
+        Muted(stringResource(Res.string.dev_hint_rp3), Modifier.padding(top = 4.dp), size = 12)
         Muted(stringResource(Res.string.dev_hint_strap), Modifier.padding(top = 4.dp), size = 12)
     }
 }
@@ -257,7 +269,10 @@ fun NothingFoundCard() {
                     Txt(stringResource(step), 13, Modifier.weight(1f))
                 }
             }
-            Muted(stringResource(Res.string.dev_step_strap), Modifier.padding(top = 4.dp), size = 12)
+            // the tips for one machine or band, as a small group below the general steps
+            Muted(stringResource(Res.string.dev_step_pm5), Modifier.padding(top = 4.dp), size = 12)
+            Muted(stringResource(Res.string.dev_step_rp3), size = 12)
+            Muted(stringResource(Res.string.dev_step_strap), size = 12)
             Muted(stringResource(Res.string.dev_step_garmin), size = 12)
         }
     }
@@ -293,8 +308,44 @@ fun DevicesList(state: DevicesUiState, actions: DeviceActions, forget: Boolean, 
     }
 }
 
+/** The icon of a device type (48 dp, a drawing per type on a soft tile). Decorative: the name next to it says what it is. */
 @Composable
-private fun kindSub(k: BleDeviceKind) = stringResource(when (k) { BleDeviceKind.FTMS_ROWER -> Res.string.dev_sub_ftms; BleDeviceKind.PM5 -> Res.string.dev_sub_pm5; BleDeviceKind.HEART_RATE -> Res.string.dev_sub_hr })
+fun DeviceIcon(type: DeviceType, size: Dp = 48.dp) {
+    val vector: ImageVector = when (type) {
+        DeviceType.PM5 -> DeviceIcons.Pm5
+        DeviceType.WATERROWER -> DeviceIcons.WaterRower
+        DeviceType.RP3 -> DeviceIcons.Rp3
+        DeviceType.MACHINE -> DeviceIcons.General
+        DeviceType.STRAP -> DeviceIcons.Strap
+    }
+    Image(rememberVectorPainter(vector), contentDescription = null, modifier = Modifier.size(size))
+}
+
+/** The title of a device: its type name or its own name; a generic word when the device has no name. */
+@Composable
+fun deviceTitle(label: DeviceLabel): String = label.title ?: stringResource(if (label.type == DeviceType.STRAP) Res.string.dev_title_strap else Res.string.dev_title_machine)
+
+/** What a screen reader says for a device: the name and the number digit by digit, so "430012345" is not read as a big number. */
+@Composable
+fun deviceSpoken(label: DeviceLabel): String {
+    val title = deviceTitle(label)
+    return label.number?.let { stringResource(Res.string.dev_desc_number, title, it.toList().joinToString(" ")) } ?: title
+}
+
+/** The line under the title: "Nummer 430012345 · Bluetooth", "S4 Comms 07 · Bluetooth", "Roeimachine · Bluetooth" or "Hartslagband · Bluetooth". The number is bold and larger so it can be read from a distance. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@Composable
+fun DeviceSubline(label: DeviceLabel) {
+    when {
+        label.number != null -> FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Muted(stringResource(Res.string.dev_number_word), size = 13)
+            Txt(label.number!!, 15, weight = FontWeight.Bold)
+            Muted(stringResource(Res.string.dev_via_bluetooth), size = 13)
+        }
+        label.detailName != null -> Muted(stringResource(Res.string.dev_sub_named, label.detailName!!), size = 13)
+        else -> Muted(stringResource(if (label.type == DeviceType.STRAP) Res.string.dev_sub_hr else Res.string.dev_sub_machine), size = 13)
+    }
+}
 
 /** Rows are laid out on one line only when the screen is wide enough for icon, text, badge and buttons together. */
 private val WIDE_ROW = 600.dp
@@ -333,8 +384,8 @@ private fun RowActions(r: DeviceRowUi, actions: DeviceActions, forget: Boolean) 
 }
 
 @Composable
-private fun RowTexts(r: DeviceRowUi) {
-    Muted(kindSub(r.kind), size = 12)
+private fun RowTexts(r: DeviceRowUi, label: DeviceLabel) {
+    DeviceSubline(label)
     if (r.status == RowStatus.PHONE_KNOWN) Muted(stringResource(Res.string.dev_phone_known), size = 11)
     r.detail?.takeIf { r.status == RowStatus.LOST }?.let { Txt(it, 11, color = Palette.high) }
 }
@@ -348,25 +399,31 @@ private fun RowTexts(r: DeviceRowUi) {
 fun DeviceRows(rows: List<DeviceRowUi>, actions: DeviceActions, forget: Boolean) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         for (r in rows) {
+            val label = remember(r.name, r.kind) { DeviceNames.label(r.name, r.kind) }
+            val spoken = deviceSpoken(label)
             Card(radius = 18.dp, border = if (r.status == RowStatus.CONNECTED) BorderStroke(2.dp, Palette.good) else null, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                 BoxWithConstraints(Modifier.fillMaxWidth()) {
-                    val icon = if (r.kind == BleDeviceKind.HEART_RATE) Glyph.HEART else Glyph.ROWER
                     if (maxWidth >= WIDE_ROW) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            GlyphIcon(icon, 24.dp)
-                            Column(Modifier.weight(1f)) { Txt(r.name, 15, weight = FontWeight.Bold, maxLines = 1); RowTexts(r) }
+                            DeviceIcon(label.type)
+                            Column(Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = spoken }) { Txt(deviceTitle(label), 16, weight = FontWeight.Bold); RowTexts(r, label) }
                             StatusBadge(r)
                             RowActions(r, actions, forget)
                         }
                     } else {
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                GlyphIcon(icon, 24.dp)
-                                Txt(r.name, 15, Modifier.weight(1f), FontWeight.Bold, maxLines = 2)
-                                StatusBadge(r)
+                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                DeviceIcon(label.type)
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Column(Modifier.semantics(mergeDescendants = true) { contentDescription = spoken }) { Txt(deviceTitle(label), 16, weight = FontWeight.Bold); RowTexts(r, label) }
+                                    Box(Modifier.padding(top = 4.dp)) { StatusBadge(r) }
+                                }
                             }
-                            Column(Modifier.fillMaxWidth().padding(start = 36.dp)) { RowTexts(r) }
-                            if (r.status != RowStatus.CONNECTING) Box(Modifier.padding(start = 28.dp)) { RowActions(r, actions, forget) } // 28 + the row spacing: lines up with the texts above
+                            if (r.status != RowStatus.CONNECTING) {
+                                // 48 dp icon + 12 dp spacing: the button starts under the title. A row that has only a text action (Vergeten, Loskoppelen) has 8 dp of touch padding around it, so that starts 8 dp earlier
+                                val pill = r.status != RowStatus.CONNECTED
+                                Box(Modifier.padding(start = if (pill) 60.dp else 52.dp)) { RowActions(r, actions, forget) }
+                            }
                         }
                     }
                 }
