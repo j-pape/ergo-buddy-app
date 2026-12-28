@@ -4,11 +4,12 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 
 ## 0.7.1
 
-- Commando: een bevel dat je net niet haalt kost je geen leven meer, je hebt er één, en het foppen begint rustig en wordt steeds vaker.
-- Bingo: ook een derde bingo op rij heeft nu zijn eigen kreet (Triple bingo!), en daarna blijft de coach meeroepen.
-- Apparaten: een PM5 wordt herkend als PM5, ook als hij zich als FTMS meldt, en bij PM5 en RP3 staat een tip hoe je verbindt.
-- Namen en icoontjes van de apparaten zijn netter.
-- RP3: de energiegegevens worden goed gelezen en een onzinnig eerste slagtempo telt niet mee in Bingo en Commando.
+- Bingo: bij drie op rij hoor je "Triple bingo!", en daarna blijft de coach meeroepen.
+- Commando begint rustiger: in het begin foppen we je bijna niet, daarna steeds vaker.
+- Samen roeien: het aftellen loopt nu op alle telefoons gelijk.
+- Apparaten: je ziet nu meteen of het een Concept2 PM5, WaterRower of RP3 is, met tips om te verbinden.
+- RP3: werkt nu beter bij de start en als de stroom even wegvalt.
+- Je naam invullen hoeft niet meer.
 
 ## 0.7.0
 
