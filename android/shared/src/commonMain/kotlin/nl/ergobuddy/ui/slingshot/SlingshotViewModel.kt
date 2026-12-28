@@ -20,6 +20,7 @@ import nl.ergobuddy.core.session.SessionSink
 import nl.ergobuddy.core.slingshot.SlingshotAttempt
 import nl.ergobuddy.core.slingshot.SlingshotCoach
 import nl.ergobuddy.core.slingshot.SlingshotConfig
+import nl.ergobuddy.core.slingshot.SlingshotCue
 import nl.ergobuddy.core.slingshot.SlingshotEngine
 import nl.ergobuddy.core.slingshot.SlingshotHistory
 import nl.ergobuddy.core.slingshot.SlingshotModel
@@ -37,8 +38,10 @@ import nl.ergobuddy.device.WorkoutSources
 import nl.ergobuddy.erg.ConnectionDot
 import nl.ergobuddy.erg.DemoErgometerSource
 import nl.ergobuddy.speech.Speaker
+import nl.ergobuddy.ui.game.GameCountdown
 import nl.ergobuddy.ui.game.GameDevices
 import nl.ergobuddy.ui.workout.ErgLabel
+import kotlin.time.TimeSource
 
 /** Where the game is. */
 enum class SlingshotUiPhase { WAITING, COUNTDOWN, PLAYING, RESULT }
@@ -136,13 +139,15 @@ class SlingshotViewModel(
     private val countdownMs: Long = 10_000,
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     /** In a group: the figures of each round go there. */
     report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
     /** In a group: how long until the shared start (negative once it has passed), null while unknown. */
     private val startsInMs: (() -> Long?)? = null,
     /** In a group: how long the release waits at most for the others' distances. */
     private val releaseHoldMs: Long = 0,
+    /** Times how long a silent machine has been silent; a test gives its virtual time. */
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
     private val engine = SlingshotEngine(history.previous, report = report)
     private val coach = SlingshotCoach(releaseHoldMs = releaseHoldMs)
@@ -150,11 +155,12 @@ class SlingshotViewModel(
     private val freshness = StrokeFreshness()
     val visual = SlingshotVisual()
 
-    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, onSample = ::onSample)
-    private var goMs: Long? = null
+    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, timeSource = timeSource, onSample = ::onSample)
+    private val countdown = GameCountdown(startsInMs, countdownMs)
+    /** The go on the clock of the source; null until it has passed. */
+    private val goMs: Long? get() = countdown.goMs
     private var engineStarted = false
     private var startedAtMs = 0L
-    private var spoken = -1
     private var record: SessionRecord? = null
     private var attempt: SlingshotAttempt? = null
     private var done = false
@@ -178,7 +184,7 @@ class SlingshotViewModel(
             while (isActive) {
                 delay(tickMs)
                 if (done) continue
-                devices.sourceNow()?.let(::step)
+                (devices.sourceNow() ?: 0L.takeIf { countdown.shared })?.let(::step)
             }
         }
     }
@@ -206,6 +212,7 @@ class SlingshotViewModel(
 
     private fun onSample(ws: WorkoutSample) {
         if (done) return
+        lookAtCountdown()
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             startEngine(go)
@@ -233,17 +240,28 @@ class SlingshotViewModel(
         }
     }
 
-    private fun step(now: Long) {
+    /** The number of the countdown now (null once the go is fixed), saying 3, 2 and 1 once each. */
+    private fun lookAtCountdown(): Int? {
+        val look = countdown.look(devices.countdownClock())
+        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it, listOf(VoiceTemplates.slingshot(SlingshotCue.ROUND_START))) }
+        look.say?.let { say(VoiceTemplates.countdown(it), interrupt = true) }
+        return look.left
+    }
+
+    private fun step(source: Long) {
         if (done) return
-        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
-        val go = goMs!!
+        val left = lookAtCountdown()
+        val go = goMs
+        if (go == null && left == null) {
+            // the go has passed and the machine has not sent anything yet: wait for it
+            if (_ui.value.phase == SlingshotUiPhase.COUNTDOWN) _ui.update { it.copy(phase = SlingshotUiPhase.WAITING, countdownSec = null) }
+            return
+        }
+        // a silent machine's clock can be behind the go: the game's clock does not go back to before it
+        val now = if (go == null) source else maxOf(source, go)
         var phase = SlingshotUiPhase.PLAYING
-        var countdown: Int? = null
-        if (now < go) {
+        if (go == null) {
             phase = SlingshotUiPhase.COUNTDOWN
-            val left = ((go - now + 999) / 1000).toInt()
-            countdown = left
-            if (left in 1..3 && left != spoken) { spoken = left; say(VoiceTemplates.countdown(left), interrupt = true) }
             driveDemo(false)
         } else {
             startEngine(go)
@@ -265,7 +283,7 @@ class SlingshotViewModel(
         val prevRound = previous?.rounds?.getOrNull(visual.shotRound - 1)?.metres
         _ui.update {
             it.copy(
-                phase = phase, countdownSec = countdown, state = state, heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) },
+                phase = phase, countdownSec = left, state = state, heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) },
                 previousRoundMetres = prevRound, heartRateBar = hrNow?.let(::barPosition),
             )
         }
