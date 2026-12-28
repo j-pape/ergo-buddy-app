@@ -52,7 +52,7 @@ class CommandRunTest {
 
     @Test fun aWronglyFollowedOrderPutsTheRowerOutTheCoachSaysGefoptAndThenJeBentAf() {
         // find a seed whose first order is without commando, then do the order anyway
-        val seed = (1L..200L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
+        val seed = (1L..100_000L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val r = Rower(seed)
         r.tick()
         r.toOrder()

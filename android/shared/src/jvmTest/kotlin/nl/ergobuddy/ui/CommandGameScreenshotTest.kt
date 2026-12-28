@@ -75,7 +75,7 @@ class CommandGameScreenshotTest {
         while (a.run.reaction == null && g++ < 6) a.stroke(110.0)
         shot("goed-zo-700x330", 700, 330, a)
         // an order without commando, done anyway: "Gefopt!"
-        val seed2 = (1L..500L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
+        val seed2 = (1L..100_000L).first { !CommandSeries(it).call(1).withCommand && CommandSeries(it).call(1).order == CommandOrder.STRONGER }
         val b = Rower(seed2)
         b.toOrder()
         shot("order-zonder-700x330", 700, 330, b)
