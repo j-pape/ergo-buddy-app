@@ -41,10 +41,11 @@ data class GameDevicesState(
 class GameDevices(
     private val scope: CoroutineScope,
     private val sourcesProvider: suspend (CoroutineScope) -> WorkoutSources,
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     private val notFoundAfterMs: Long = 10_000,
     /** True while nothing has started, so that "not found" is only said then. */
     private val notStartedYet: () -> Boolean = { true },
+    private val timeSource: TimeSource = TimeSource.Monotonic,
     private val onSample: (WorkoutSample) -> Unit,
 ) {
     private val _state = MutableStateFlow(GameDevicesState())
@@ -55,7 +56,7 @@ class GameDevices(
     private var watchJob: Job? = null
     private var realErg: ErgometerSource? = null
     private var lastSourceMs = 0L
-    private var lastRealMark = TimeSource.Monotonic.markNow()
+    private var lastRealMark = timeSource.markNow()
 
     /** The simulated rower, when it is the one in use. */
     var demo: DemoErgometerSource? = null
@@ -109,7 +110,7 @@ class GameDevices(
 
     private fun sample(ws: WorkoutSample) {
         lastSourceMs = maxOf(lastSourceMs, ws.timeMs)
-        lastRealMark = TimeSource.Monotonic.markNow()
+        lastRealMark = timeSource.markNow()
         onSample(ws)
     }
 
@@ -127,6 +128,16 @@ class GameDevices(
         if (lastSourceMs == 0L) return null
         val ahead = (lastRealMark.elapsedNow().inWholeMilliseconds * (demo?.timeScale ?: 1.0)).toLong().coerceAtMost(1000)
         return lastSourceMs + ahead
+    }
+
+    /**
+     * The clock of the source for the countdown: like [sourceNow], but it runs on while a machine sends nothing (the samples of a real machine are stamped
+     * with the phone's clock). The simulated rower sends every second and waits with the app, so there it is [sourceNow].
+     */
+    fun countdownClock(): Long? {
+        if (lastSourceMs == 0L) return null
+        if (demo != null) return sourceNow()
+        return lastSourceMs + lastRealMark.elapsedNow().inWholeMilliseconds
     }
 
     /** The time of the last sample. */
@@ -161,7 +172,7 @@ class GameDevices(
     /** The app went out of sight or came back: the simulated rower waits (nothing is rowed unseen). */
     fun setInForeground(shown: Boolean) {
         demo?.paused = !shown
-        if (shown && demo != null) lastRealMark = TimeSource.Monotonic.markNow()
+        if (shown && demo != null) lastRealMark = timeSource.markNow()
     }
 
     /** Ends the connections' collectors and the search; the sources themselves are released by whoever made them. */

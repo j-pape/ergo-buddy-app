@@ -41,8 +41,10 @@ import nl.ergobuddy.device.WorkoutSources
 import nl.ergobuddy.erg.ConnectionDot
 import nl.ergobuddy.erg.DemoErgometerSource
 import nl.ergobuddy.speech.Speaker
+import nl.ergobuddy.ui.game.GameCountdown
 import nl.ergobuddy.ui.game.GameDevices
 import nl.ergobuddy.ui.workout.ErgLabel
+import kotlin.time.TimeSource
 
 /** Where a race is. */
 enum class RacePhase { WAITING, COUNTDOWN, RACING, RESULT }
@@ -111,9 +113,11 @@ class RaceViewModel(
     private val countdownMs: Long = 10_000,
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     /** In a group: how long until the shared start (negative once it has passed), null while unknown. Null for a solo race. */
     private val startsInMs: (() -> Long?)? = null,
+    /** Times how long a silent machine has been silent; a test gives its virtual time. */
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
     private val engine = RaceEngine(course, ghost)
     // the ghost lines are for racing your own best time; a target time and a group do not get them
@@ -126,15 +130,16 @@ class RaceViewModel(
     private val freshness = StrokeFreshness()
 
     private val devices = GameDevices(
-        viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, onSample = ::onSample,
+        viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, timeSource = timeSource, onSample = ::onSample,
     )
     private var hrSum = 0.0
     private var hrN = 0
     private var voiceOn = true
-    private var goMs: Long? = null
+    private val countdown = GameCountdown(startsInMs, countdownMs)
+    /** The go on the clock of the source; null until it has passed. */
+    private val goMs: Long? get() = countdown.goMs
     private var engineStarted = false
     private var startedAtMs = 0L
-    private var spoken = -1
     private var record: SessionRecord? = null
     private var game: RaceGame? = null
     private var done = false
@@ -158,7 +163,7 @@ class RaceViewModel(
             while (isActive) {
                 delay(tickMs)
                 if (done) continue
-                devices.sourceNow()?.let(::step)
+                (devices.sourceNow() ?: 0L.takeIf { countdown.shared })?.let(::step)
             }
         }
     }
@@ -179,6 +184,7 @@ class RaceViewModel(
     private fun onSample(ws: WorkoutSample) {
         if (done) return
         strokeClock.onSample(ws.timeMs, ws.strokeCount, ws.spm)
+        lookAtCountdown()
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             startEngine(go)
@@ -198,18 +204,29 @@ class RaceViewModel(
         engine.start(go)
     }
 
-    /** One look at the clock: starts the countdown on the first sample, speaks its numbers, starts and ticks the race. */
-    private fun step(now: Long) {
+    /** The number of the countdown now (null once the go is fixed), saying 3, 2 and 1 once each. */
+    private fun lookAtCountdown(): Int? {
+        val look = countdown.look(devices.countdownClock())
+        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it) }
+        look.say?.let { if (voiceOn) speaker.speak(VoiceTemplates.countdown(it), interrupt = true) }
+        return look.left
+    }
+
+    /** One look at the clock: counts down (in a group also before the machine sends anything), then starts and ticks the race. */
+    private fun step(source: Long) {
         if (done) return
-        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
-        val go = goMs!!
+        val left = lookAtCountdown()
+        val go = goMs
+        if (go == null && left == null) {
+            // the go has passed and the machine has not sent anything yet: wait for it
+            if (_ui.value.phase == RacePhase.COUNTDOWN) _ui.update { it.copy(phase = RacePhase.WAITING, countdownSec = null) }
+            return
+        }
+        // a silent machine's clock can be behind the go: the game's clock does not go back to before it
+        val now = if (go == null) source else maxOf(source, go)
         val phase: RacePhase
-        var countdown: Int? = null
-        if (now < go) {
+        if (go == null) {
             phase = RacePhase.COUNTDOWN
-            val left = ((go - now + 999) / 1000).toInt()
-            countdown = left
-            if (left in 1..3 && left != spoken && voiceOn) { spoken = left; speaker.speak(VoiceTemplates.countdown(left), interrupt = true) }
             driveDemo(null)
         } else {
             startEngine(go)
@@ -223,7 +240,7 @@ class RaceViewModel(
             // the coach: what falls due now, one line at most, and nothing while the voice is off
             for (cue in coach.onState(state)) say(cue, interrupt = false)
         }
-        publish(state, phase, countdown)
+        publish(state, phase, left)
     }
 
     /** The simulated rower rows the race at the pace of the ghost (a little faster), at 40 % of that in an easy leg; before the go it paddles. */

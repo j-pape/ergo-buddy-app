@@ -34,9 +34,11 @@ import nl.ergobuddy.device.WorkoutSources
 import nl.ergobuddy.erg.ConnectionDot
 import nl.ergobuddy.erg.DemoErgometerSource
 import nl.ergobuddy.speech.Speaker
+import nl.ergobuddy.ui.game.GameCountdown
 import nl.ergobuddy.ui.game.GameDevices
 import nl.ergobuddy.ui.workout.ErgLabel
 import kotlin.math.pow
+import kotlin.time.TimeSource
 
 enum class BingoUiPhase { WAITING, COUNTDOWN, PLAYING, RESULT }
 
@@ -91,12 +93,14 @@ class BingoViewModel(
     private val countdownMs: Long = 10_000,
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     private val explain: Boolean = false,
     /** A group: its targets (the same on every phone), the own figures to the others, and the time to the common start. */
     private val groupTargets: (() -> List<BingoTarget>?)? = null,
     private val report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
     private val startsInMs: (() -> Long?)? = null,
+    /** Times how long a silent machine has been silent; a test gives its virtual time. */
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
     var targets = groupTargets?.invoke() ?: BingoEngine.soloTargets(level, wallClockMs())
         private set
@@ -106,11 +110,12 @@ class BingoViewModel(
     private val recorder = BingoRecorder()
     private val freshness = StrokeFreshness()
 
-    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, onSample = ::onSample)
-    private var goMs: Long? = null
+    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, timeSource = timeSource, onSample = ::onSample)
+    private val countdown = GameCountdown(startsInMs, countdownMs)
+    /** The go on the clock of the source; null until it has passed. */
+    private val goMs: Long? get() = countdown.goMs
     private var engineStarted = false
     private var startedAtMs = 0L
-    private var spoken = -1
     private var record: SessionRecord? = null
     private var attempt: BingoAttempt? = null
     private var done = false
@@ -132,7 +137,7 @@ class BingoViewModel(
             while (isActive) {
                 delay(tickMs)
                 if (done) continue
-                devices.sourceNow()?.let(::step)
+                (devices.sourceNow() ?: 0L.takeIf { countdown.shared })?.let(::step)
             }
         }
     }
@@ -156,6 +161,7 @@ class BingoViewModel(
 
     private fun onSample(ws: WorkoutSample) {
         if (done) return
+        lookAtCountdown()
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             startEngine(go)
@@ -180,23 +186,32 @@ class BingoViewModel(
         engine.start(go)
     }
 
-    private fun step(now: Long) {
-        if (done) return
+    /** The number of the countdown now (null once the go is fixed), saying 3, 2 and 1 once each. */
+    private fun lookAtCountdown(): Int? {
         if (!engineStarted && groupTargets != null) {
             // until the group has a start there is nothing to aim for; a cancelled and new start draws again
-            val drawn = groupTargets.invoke() ?: return
-            if (drawn != targets) { targets = drawn; engine = newEngine(); goMs = null }
+            val drawn = groupTargets.invoke() ?: return null
+            if (drawn != targets) { targets = drawn; engine = newEngine(); countdown.reset() }
         }
-        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
-        val go = goMs!!
+        val look = countdown.look(devices.countdownClock())
+        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it) }
+        look.say?.let { say(VoiceTemplates.countdown(it), interrupt = true) }
+        return look.left
+    }
+
+    private fun step(source: Long) {
+        if (done) return
+        val left = lookAtCountdown()
+        val go = goMs
+        if (go == null && left == null) {
+            // the go has passed and the machine has not sent anything yet: wait for it
+            if (_ui.value.phase == BingoUiPhase.COUNTDOWN) _ui.update { it.copy(phase = BingoUiPhase.WAITING, countdownSec = null) }
+            return
+        }
+        // a silent machine's clock can be behind the go: the game's clock does not go back to before it
+        val now = if (go == null) source else maxOf(source, go)
         var phase = BingoUiPhase.PLAYING
-        var countdown: Int? = null
-        if (now < go) {
-            phase = BingoUiPhase.COUNTDOWN
-            val left = ((go - now + 999) / 1000).toInt()
-            countdown = left
-            if (left in 1..3 && left != spoken) { spoken = left; say(VoiceTemplates.countdown(left), interrupt = true) }
-        } else startEngine(go)
+        if (go == null) phase = BingoUiPhase.COUNTDOWN else startEngine(go)
         val update = if (engineStarted) engine.tick(now) else null
         val state = update?.state ?: engine.state(0)
         // the coach's clock lines: one at a time, late ones skipped; the countdown above is not touched
@@ -204,14 +219,14 @@ class BingoViewModel(
         // the demo rower rows the target of the moment, so that the screens show hits
         val aim = state.target ?: targets.last()
         // the demo rower hits for eight seconds and misses for four, so that the arrow and the words can be seen as well
-        val missing = engineStarted && ((now - go) / 4000) % 3 == 2L
+        val missing = go != null && ((now - go) / 4000) % 3 == 2L
         devices.demo?.setEffort(wattsFor(aim.splitSec + if (missing) 5 else 0), (aim.spm - if (missing) 3 else 0).toDouble())
         if (state.phase == BingoPhase.FINISHED && engineStarted) { finish(completed = true); return }
         val hrNow = devices.strapHeartRate() ?: state.heartRate
         val rounds = state.finished
         _ui.update {
             it.copy(
-                phase = phase, countdownSec = countdown, state = state, heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) },
+                phase = phase, countdownSec = left, state = state, heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) },
                 heartRateBar = hrNow?.let(::barPosition), flash = flash, lastRoundPoints = rounds.lastOrNull()?.points ?: 0, totalPoints = rounds.sumOf { r -> r.points },
             )
         }

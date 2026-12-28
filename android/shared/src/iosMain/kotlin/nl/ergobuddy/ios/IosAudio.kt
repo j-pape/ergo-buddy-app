@@ -17,6 +17,10 @@ import platform.AVFAudio.setActive
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSNumber
 import platform.Foundation.NSOperationQueue
+import platform.darwin.DISPATCH_TIME_NOW
+import platform.darwin.dispatch_after
+import platform.darwin.dispatch_get_main_queue
+import platform.darwin.dispatch_time
 
 /**
  * The audio session while the coach speaks: category playback with "duck others" (music and podcasts go quieter, they do not stop) and the spoken-audio mode; after the
@@ -38,6 +42,18 @@ internal object IosAudio {
         if (users == 0) return
         if (--users > 0) return
         AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
+    }
+
+    private var held = false
+    private var holds = 0
+
+    /** Keeps the session active for [ms] even when nothing plays (a countdown); a later call takes over. Other audio stays ducked so long. */
+    fun hold(ms: Long) {
+        val mine = ++holds
+        if (!held) { held = true; begin() }
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, ms * 1_000_000L), dispatch_get_main_queue()) {
+            if (mine == holds && held) { held = false; end() }
+        }
     }
 
     private val stopListeners = ArrayList<() -> Unit>()
@@ -66,11 +82,13 @@ internal object IosAudio {
 
     private fun interrupted() {
         users = 0 // the system has deactivated the session (interruption) or the output is gone
+        held = false
         stopListeners.toList().forEach { it() }
     }
 
     /** Ends everything at once (a stop): nothing plays any more. */
     fun reset() {
+        held = false
         if (users == 0) return
         users = 0
         AVAudioSession.sharedInstance().setActive(false, withOptions = AVAudioSessionSetActiveOptionNotifyOthersOnDeactivation, error = null)
