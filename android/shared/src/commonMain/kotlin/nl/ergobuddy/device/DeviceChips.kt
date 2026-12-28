@@ -1,9 +1,12 @@
 package nl.ergobuddy.device
 
 import nl.ergobuddy.core.ble.BleDeviceKind
+import nl.ergobuddy.core.ble.DeviceNames
+import nl.ergobuddy.core.ble.DeviceType
 import nl.ergobuddy.erg.ErgConnState
 
-enum class ChipLabel { DEMO, FTMS, PM5, STRAP }
+/** FTMS is a machine without a known type (shown as "Roeimachine"). */
+enum class ChipLabel { DEMO, FTMS, PM5, WATERROWER, RP3, STRAP }
 
 /** [connected] = the device is connected now; otherwise it is remembered or still connecting ("zoeken"). */
 data class DeviceChip(val label: ChipLabel, val connected: Boolean)
@@ -13,13 +16,13 @@ data class DeviceChip(val label: ChipLabel, val connected: Boolean)
  * plus the heart rate strap if one is connected or remembered.
  */
 fun deviceChips(connections: Map<String, DeviceConnection>, known: List<KnownDevice>): List<DeviceChip> {
-    fun labelOf(kind: BleDeviceKind) = when (kind) { BleDeviceKind.PM5 -> ChipLabel.PM5; BleDeviceKind.HEART_RATE -> ChipLabel.STRAP; BleDeviceKind.FTMS_ROWER -> ChipLabel.FTMS }
+    fun labelOf(name: String, kind: BleDeviceKind) = when (DeviceNames.label(name, kind).type) { DeviceType.PM5 -> ChipLabel.PM5; DeviceType.WATERROWER -> ChipLabel.WATERROWER; DeviceType.RP3 -> ChipLabel.RP3; DeviceType.STRAP -> ChipLabel.STRAP; DeviceType.MACHINE -> ChipLabel.FTMS }
     val chips = ArrayList<DeviceChip>()
     val ergConn = connections.values.firstOrNull { it.kind != BleDeviceKind.HEART_RATE }
     val ergKnown = known.firstOrNull { it.kind != BleDeviceKind.HEART_RATE }
     when {
-        ergConn != null -> chips += DeviceChip(labelOf(ergConn.kind), ergConn.state is ErgConnState.Connected)
-        ergKnown != null -> chips += DeviceChip(labelOf(ergKnown.kind), false)
+        ergConn != null -> chips += DeviceChip(labelOf(ergConn.name, ergConn.kind), ergConn.state is ErgConnState.Connected)
+        ergKnown != null -> chips += DeviceChip(labelOf(ergKnown.name, ergKnown.kind), false)
         else -> chips += DeviceChip(ChipLabel.DEMO, true)
     }
     val hrConn = connections.values.firstOrNull { it.kind == BleDeviceKind.HEART_RATE }
