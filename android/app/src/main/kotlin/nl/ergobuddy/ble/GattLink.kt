@@ -23,6 +23,7 @@ import nl.ergobuddy.core.ble.SetupPlan
 import nl.ergobuddy.erg.ErgConnState
 import nl.ergobuddy.shared.resources.Res
 import nl.ergobuddy.shared.resources.ble_err_auth
+import nl.ergobuddy.shared.resources.ble_err_auth_pm5
 import nl.ergobuddy.shared.resources.ble_err_bad_address
 import nl.ergobuddy.shared.resources.ble_err_bt_error
 import nl.ergobuddy.shared.resources.ble_err_cannot_connect
@@ -141,7 +142,7 @@ class GattLink(
         // a failed notification is fatal for this link: without it there is no data
         if (step is GattStep.Notify) {
             // insufficient authentication (5) or encryption (15): the device wants a secure, bonded link
-            if (lastStatus == GATT_INSUFFICIENT_AUTHENTICATION || lastStatus == GATT_INSUFFICIENT_ENCRYPTION) fail(str(Res.string.ble_err_auth))
+            if (lastStatus == GATT_INSUFFICIENT_AUTHENTICATION || lastStatus == GATT_INSUFFICIENT_ENCRYPTION) fail(str(if (nl.ergobuddy.core.ble.BleServices.detectKindByName(deviceName) == nl.ergobuddy.core.ble.BleDeviceKind.PM5) Res.string.ble_err_auth_pm5 else Res.string.ble_err_auth))
             else fail(str(Res.string.ble_err_bt_error, lastStatus))
         }
     }

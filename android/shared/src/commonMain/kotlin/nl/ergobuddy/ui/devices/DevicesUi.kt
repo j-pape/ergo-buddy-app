@@ -241,6 +241,8 @@ fun SearchHeader(state: DevicesUiState, actions: DeviceActions) {
 fun SearchHint() {
     Card(color = Palette.softLow, radius = 16.dp, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
         Txt(stringResource(Res.string.dev_hint_wake), 13, weight = FontWeight.Medium, color = Palette.ink)
+        Muted(stringResource(Res.string.dev_hint_pm5), Modifier.padding(top = 4.dp), size = 12)
+        Muted(stringResource(Res.string.dev_hint_rp3), Modifier.padding(top = 4.dp), size = 12)
         Muted(stringResource(Res.string.dev_hint_strap), Modifier.padding(top = 4.dp), size = 12)
     }
 }
@@ -257,7 +259,10 @@ fun NothingFoundCard() {
                     Txt(stringResource(step), 13, Modifier.weight(1f))
                 }
             }
-            Muted(stringResource(Res.string.dev_step_strap), Modifier.padding(top = 4.dp), size = 12)
+            // the tips for one machine or band, as a small group below the general steps
+            Muted(stringResource(Res.string.dev_step_pm5), Modifier.padding(top = 4.dp), size = 12)
+            Muted(stringResource(Res.string.dev_step_rp3), size = 12)
+            Muted(stringResource(Res.string.dev_step_strap), size = 12)
             Muted(stringResource(Res.string.dev_step_garmin), size = 12)
         }
     }
