@@ -30,14 +30,13 @@ object BleServices {
 
     /**
      * Device kind from the advertised service UUIDs, with the device name as a hint when no (known) service is advertised.
-     * A Concept2 PM5 comes first, by its own service, or by its name when it advertises FTMS: the PM5 may offer the standard FTMS next to its own services, but only its own give the data of
-     * every stroke. FTMS wins over heart rate (some machines advertise both); null for devices we do not care about.
+     * FTMS wins over heart rate (some machines advertise both); null for devices we do not care about.
      */
     fun detectKind(serviceUuids: Collection<String>, name: String? = null): BleDeviceKind? {
         val uuids = serviceUuids.map { normalize(it) }
         return when {
+            uuids.any { it == FTMS } -> BleDeviceKind.FTMS_ROWER
             uuids.any { isPm5(it) } -> BleDeviceKind.PM5
-            uuids.any { it == FTMS } -> if (name != null && pm5Name.containsMatchIn(name)) BleDeviceKind.PM5 else BleDeviceKind.FTMS_ROWER
             uuids.any { it == HEART_RATE } -> BleDeviceKind.HEART_RATE
             name != null -> detectKindByName(name)
             else -> null

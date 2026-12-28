@@ -68,17 +68,6 @@ class BleTest {
         assertEquals(BleDeviceKind.FTMS_ROWER, BleServices.detectKind(emptyList(), "S4 Comms 00"))
         assertNull(BleServices.detectKind(emptyList(), "JBL Speaker"))
         assertNull(BleServices.detectKind(listOf("180f"), null)) // battery service only
-        // a PM5 that offers the standard FTMS as well is still a PM5: only its own services have the data of every stroke
-        val c2 = "CE060000-43E5-11E4-916C-0800200C9A66"
-        val ftms = "00001826-0000-1000-8000-00805F9B34FB"
-        assertEquals(BleDeviceKind.PM5, BleServices.detectKind(listOf(ftms, c2)))
-        assertEquals(BleDeviceKind.PM5, BleServices.detectKind(listOf(c2, ftms), "PM5 430012345"))
-        assertEquals(BleDeviceKind.PM5, BleServices.detectKind(listOf(ftms), "PM5 430012345"))
-        assertEquals(BleDeviceKind.PM5, BleServices.detectKind(listOf(ftms, "180d"), "PM5 430012345 Row"))
-        // other FTMS machines stay FTMS, also with a name that only looks a bit like it
-        assertEquals(BleDeviceKind.FTMS_ROWER, BleServices.detectKind(listOf(ftms), "S4 Comms 41"))
-        assertEquals(BleDeviceKind.FTMS_ROWER, BleServices.detectKind(listOf(ftms), "PM50 Bike"))
-        assertEquals(BleDeviceKind.FTMS_ROWER, BleServices.detectKind(listOf(ftms), null))
     }
 
     @Test

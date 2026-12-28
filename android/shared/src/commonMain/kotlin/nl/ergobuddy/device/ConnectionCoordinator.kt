@@ -162,7 +162,8 @@ class ConnectionCoordinator(
     private val scan: ScanPort,
     private val factory: SourceFactory,
     private val store: DeviceStore,
-    private val waitTimeoutMessage: () -> String,
+    /** The message when a device was not found in time; gets the kind that was waited for (the PM5 hint does not belong with a heart rate strap). */
+    private val waitTimeoutMessage: (BleDeviceKind) -> String,
     private val clock: () -> Long = { 0L },
     private val resolveMs: Long = 10_000,
 ) {
@@ -278,7 +279,7 @@ class ConnectionCoordinator(
         role.giveUpJob?.cancel()
         role.giveUpJob = scope.launch {
             val connected = withTimeoutOrNull(ms) { slot.state.first { it is ErgConnState.Connected } }
-            if (connected == null) slot.fail(waitTimeoutMessage())
+            if (connected == null) slot.fail(waitTimeoutMessage(role.target?.kind ?: BleDeviceKind.FTMS_ROWER))
         }
     }
 
