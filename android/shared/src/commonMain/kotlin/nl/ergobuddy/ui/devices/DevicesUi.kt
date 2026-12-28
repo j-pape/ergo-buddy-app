@@ -419,7 +419,11 @@ fun DeviceRows(rows: List<DeviceRowUi>, actions: DeviceActions, forget: Boolean)
                                     Box(Modifier.padding(top = 4.dp)) { StatusBadge(r) }
                                 }
                             }
-                            if (r.status != RowStatus.CONNECTING) Box(Modifier.padding(start = 52.dp)) { RowActions(r, actions, forget) } // 48 icon + 12 spacing, less the 8 dp inset of the buttons' touch area
+                            if (r.status != RowStatus.CONNECTING) {
+                                // 48 dp icon + 12 dp spacing: the button starts under the title. A row that has only a text action (Vergeten, Loskoppelen) has 8 dp of touch padding around it, so that starts 8 dp earlier
+                                val pill = r.status != RowStatus.CONNECTED
+                                Box(Modifier.padding(start = if (pill) 60.dp else 52.dp)) { RowActions(r, actions, forget) }
+                            }
                         }
                     }
                 }
