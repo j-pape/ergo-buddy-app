@@ -58,6 +58,8 @@ class OnboardingActions(
     val onFinish: (OnboardingExit) -> Unit = {},
     /** "Ik heb een export": to the import, instead of the introduction. */
     val onImport: () -> Unit = {},
+    /** The answer to the question about counting (the page [OnboardingStep.COUNTING]); going on to the last page. */
+    val onUsage: (nl.ergobuddy.usage.UsageConsent) -> Unit = {},
 )
 
 enum class OnboardingExit { DASHBOARD, FIRST_WORKOUT, FTP_TEST }
@@ -80,6 +82,7 @@ fun OnboardingScreen(
                     OnboardingStep.HEART -> Heart(state, currentYear, landscape, actions)
                     OnboardingStep.POWER -> Power(state, currentYear, landscape, actions)
                     OnboardingStep.DEVICES -> Devices(landscape, devicesContent)
+                    OnboardingStep.COUNTING -> Counting(state, landscape, actions)
                     OnboardingStep.DONE -> Done(state, currentYear, landscape, actions, connected)
                 }
             }
@@ -159,6 +162,8 @@ private fun Footer(state: OnboardingState, a: OnboardingActions, landscape: Bool
                 Txt(stringResource(Res.string.ob_later), 13, Modifier.weight(1f).clickableText(a.onNext), FontWeight.Medium, Palette.subtle, align = androidx.compose.ui.text.style.TextAlign.End)
                 PillButton(stringResource(Res.string.next), a.onNext, trailingIcon = Glyph.CHEVRON_RIGHT)
             }
+            // the two answers are the buttons of the page: no next button, and nothing is preselected
+            OnboardingStep.COUNTING -> {}
             OnboardingStep.DONE -> Txt(stringResource(Res.string.ob_to_main), 13, Modifier.clickableText { a.onFinish(OnboardingExit.DASHBOARD) }, FontWeight.Medium, Palette.subtle)
             else -> PillButton(stringResource(Res.string.next), a.onNext, trailingIcon = Glyph.CHEVRON_RIGHT)
         }
@@ -476,6 +481,25 @@ private fun Devices(landscape: Boolean, content: @Composable () -> Unit) {
         }
     }, right = {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) { content() }
+    })
+}
+
+// ---- 05b meetellen (only in a build that can send the counts)
+@Composable
+private fun Counting(state: OnboardingState, landscape: Boolean, a: OnboardingActions) {
+    Panes(landscape, 1f, 1f, left = {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title(stringResource(Res.string.usage_title), size = 26)
+            Muted(stringResource(Res.string.usage_text), size = 14)
+            Muted(stringResource(Res.string.usage_later), size = 12)
+        }
+    }, right = {
+        // equal buttons; the answer that was given shows when someone comes back to change it, before that neither is chosen
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            for ((answer, label) in listOf(nl.ergobuddy.usage.UsageConsent.YES to Res.string.usage_yes, nl.ergobuddy.usage.UsageConsent.NO to Res.string.usage_no)) {
+                PillButton(stringResource(label), { a.onUsage(answer) }, Modifier.fillMaxWidth(), if (state.usage == answer) ButtonStyle.PRIMARY else ButtonStyle.OUTLINE, height = 52.dp)
+            }
+        }
     })
 }
 

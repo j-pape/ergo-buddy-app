@@ -19,6 +19,8 @@ import nl.ergobuddy.account.createAccountController
 import nl.ergobuddy.account.HttpSyncApi
 import nl.ergobuddy.account.SyncServer
 import nl.ergobuddy.storage.AppData
+import nl.ergobuddy.usage.HttpUsageApi
+import nl.ergobuddy.usage.UsageTracker
 import nl.ergobuddy.storage.appData
 import nl.ergobuddy.storage.sync.DeviceInfo
 
@@ -29,8 +31,18 @@ class AppGraph private constructor(context: Context) {
     /** Null in a build without the account feature: then nothing that could synchronise even exists. */
     val account: AccountController? = if (BuildConfig.ACCOUNT_ENABLED) accountController(context) else null
 
+    /** Null in a build without internet. Counts and sends nothing in a debug build, nor before the rower said yes. */
+    val usage: UsageTracker? = if (BuildConfig.ACCOUNT_ENABLED) usageTracker(context) else null
+
     /** Null unless group workouts are built in (they are by default): then nothing that could make or join a group even exists. */
     val groups: GroupController? = if (BuildConfig.GROUPS_ENABLED) groupController(context) else null
+
+    private fun usageTracker(context: Context) = UsageTracker(
+        FileTextStore(File(context.noBackupFilesDir, "usage.json")),
+        HttpUsageApi(SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG)),
+        CoroutineScope(SupervisorJob() + Dispatchers.Default),
+        enabled = !BuildConfig.DEBUG,
+    )
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun groupController(context: Context) = GroupController(

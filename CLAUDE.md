@@ -17,6 +17,9 @@ Ergo-Buddy is a training app for indoor rowing (ergometer), "Zwift without the 3
 - `:shared`: Compose Multiplatform screens, ViewModels, strings, platform interfaces and the demo source.
 - `:app`: Android only (Bluetooth, speech, foreground service, keep-awake). The workout screen is forced to landscape.
 
+## Network
+- The app uses the internet for three things only: the optional account (sync), group workouts, and the anonymous usage counts (`contracts/usage/`). The counts are only kept and sent after the rower said yes, carry no account, token, installation id, platform, version or time, and are removed from the file before they are sent. `NetworkAccessTest` and `UsageTrackerTest` hold the app to that; a fourth purpose means extending them in the same pull request.
+
 ## Kotlin/Native pitfalls in common code
 - No `,` or `()` in backtick test names; no `Math.`, `String.format`, `toByteArray()` (use `encodeToByteArray()`), `System.*` or `java.*`.
 

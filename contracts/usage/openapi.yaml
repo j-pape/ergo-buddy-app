@@ -1,0 +1,62 @@
+openapi: 3.1.0
+info:
+  title: Ergo-Buddy anonymous usage counts
+  version: "1"
+  description: |
+    How often workouts and games are started and finished. Only an app whose user said yes sends anything.
+
+    The report says nothing about who sends it: no account, no token, no cookie, no installation or session id, no time. The app sends no
+    `Authorization` header and nothing else that identifies it or its user, also when an account is linked. The server adds its own date and
+    keeps only totals per day, item and event.
+
+    **Send once.** There is no idempotency key, because that would be an identifier. Forget a count as soon as it is sent, whatever the answer
+    and also when there is none: better a count lost than counted twice. Never resend.
+servers:
+  - url: https://ergo-buddy.nl/api/v1
+paths:
+  /usage:
+    post:
+      summary: Count workouts and games
+      security: []
+      requestBody:
+        required: true
+        description: At most 4096 bytes.
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/Report" }
+      responses:
+        "204":
+          description: |
+            Received. An event whose `item` the server does not know is left out; the others in the same report are counted.
+        "404": { description: Counting is switched off. Drop the counts. }
+        "413": { description: Larger than 4096 bytes. }
+        "422": { description: "Not a report as described here (an unknown field, event or version, a count out of range). Nothing is counted." }
+        "429": { description: Too many reports. Drop the counts. }
+components:
+  schemas:
+    Report:
+      type: object
+      additionalProperties: false
+      required: [v, events]
+      properties:
+        v: { const: 1 }
+        events:
+          type: array
+          minItems: 1
+          maxItems: 40
+          items: { $ref: "#/components/schemas/Event" }
+    Event:
+      type: object
+      additionalProperties: false
+      required: [event, item, count]
+      properties:
+        event:
+          enum: [workout_started, workout_finished, game_started, game_finished]
+        item:
+          type: string
+          maxLength: 80
+          description: |
+            For a workout: the id of a library workout (`contracts/library/library.json` in the app repository, `ramp-test` and `lang-blok-*`
+            included), or `own` for every other workout (own, imported, from a schedule, shared). Never a title.
+            For a game: `race`, `slingshot`, `bingo`, `tug`, `dive`, `climb`, `command` or `knockout`, alone or in a group.
+        count: { type: integer, minimum: 1, maximum: 50 }

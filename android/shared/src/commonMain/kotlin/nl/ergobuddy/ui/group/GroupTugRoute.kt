@@ -126,7 +126,7 @@ fun GroupTugRoute(vm: AppViewModel, host: AppHost, controller: GroupController, 
         val records = vm.sessions.value.map { it.record }
         SoloGameViewModel(
             TugGame, build, GameHistory(null, null), FtpBasis.of(profile, records), host.speaker, sourcesProvider = { scope -> provider.create(scope, false) },
-            sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+            usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
             startsInMs = controller::startsInMs,
             onTick = { _, engine, effort -> controller.live(effort.percentOrZero.roundToInt(), (engine as TugRun).averageEffort) },
             onEnd = { controller.live(0, (it.detail["effort"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toIntOrNull() ?: 0, final = true) },

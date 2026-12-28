@@ -97,7 +97,10 @@ class BingoViewModel(
     private val groupTargets: (() -> List<BingoTarget>?)? = null,
     private val report: ((round: Int, points: Int, streak: Int, over: Boolean) -> Unit)? = null,
     private val startsInMs: (() -> Long?)? = null,
+    /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
+    private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
 ) : ViewModel() {
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, "bingo") }
     var targets = groupTargets?.invoke() ?: BingoEngine.soloTargets(level, wallClockMs())
         private set
     private var engine = newEngine()
@@ -176,6 +179,7 @@ class BingoViewModel(
     private fun startEngine(go: Long) {
         if (engineStarted) return
         engineStarted = true
+        count(nl.ergobuddy.usage.UsageEvent.GAME_STARTED)
         startedAtMs = wallClockMs()
         engine.start(go)
     }
@@ -238,6 +242,7 @@ class BingoViewModel(
     private fun finish(completed: Boolean) {
         if (done) return
         done = true
+        if (completed) count(nl.ergobuddy.usage.UsageEvent.GAME_FINISHED)
         val now = devices.sourceNow() ?: devices.lastSampleMs
         // the closing line of a complete game is not cut off; a stopped game is silent
         if (!completed) speaker.stop()

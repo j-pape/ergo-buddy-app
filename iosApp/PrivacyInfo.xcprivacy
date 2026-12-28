@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <!-- Privacy manifest (required for the App Store). PROPOSAL, to be checked against the symbols of the built app on a Mac (as roei-coach does).
-     No tracking. Collected data: none declared here; the optional account (sync) is described in the App Store privacy answers and in the privacy statement.
+     No tracking. Collected data, as the App Store privacy answers say it:
+     - Product interaction: the anonymous counts of started and finished workouts and games. Only after the user said yes (first start or Settings > Privacy & data),
+       sent without any account, token, installation id, platform, version or time: not linked to the user, not used for tracking, purpose analytics.
+     - Only when the user links the optional account (sync) or joins a group workout, and then linked to that account or group seat, purpose app functionality:
+       fitness (the workouts and their measurements), health (heart rate, resting and maximum heart rate, weight, FTP), device id (the installation id and the model name
+       of the phone that is linked), and the name that is shown to the others in a group. Nothing of this leaves the phone before the user links or joins.
      Required-reason APIs, same reasons as roei-coach for the same Kotlin/Compose stack:
      - UserDefaults CA92.1: Compose Multiplatform / the system keep their own settings (the app itself stores nothing there).
      - SystemBootTime 35F9.1: Kotlin/Native and Compose measure elapsed time (monotonic clock) within the app.
@@ -13,7 +18,43 @@
     <key>NSPrivacyTrackingDomains</key>
     <array/>
     <key>NSPrivacyCollectedDataTypes</key>
-    <array/>
+    <array>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeProductInteraction</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key><false/>
+            <key>NSPrivacyCollectedDataTypeTracking</key><false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataPurposeAnalytics</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeFitness</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key><true/>
+            <key>NSPrivacyCollectedDataTypeTracking</key><false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataPurposeAppFunctionality</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeHealth</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key><true/>
+            <key>NSPrivacyCollectedDataTypeTracking</key><false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataPurposeAppFunctionality</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeDeviceID</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key><true/>
+            <key>NSPrivacyCollectedDataTypeTracking</key><false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataPurposeAppFunctionality</string></array>
+        </dict>
+        <dict>
+            <key>NSPrivacyCollectedDataType</key><string>NSPrivacyCollectedDataTypeName</string>
+            <key>NSPrivacyCollectedDataTypeLinked</key><true/>
+            <key>NSPrivacyCollectedDataTypeTracking</key><false/>
+            <key>NSPrivacyCollectedDataTypePurposes</key>
+            <array><string>NSPrivacyCollectedDataPurposeAppFunctionality</string></array>
+        </dict>
+    </array>
     <key>NSPrivacyAccessedAPITypes</key>
     <array>
         <dict>

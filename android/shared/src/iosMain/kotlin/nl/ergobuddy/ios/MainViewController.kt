@@ -63,7 +63,14 @@ internal object IosGraph {
         )
         // on app start; does nothing while no account is linked
         account.requestSync()
-        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, gamesEnabled())
+        // counts nothing in a build for the simulator tests (-ergoGames): they would play games over and over
+        val usage = nl.ergobuddy.usage.UsageTracker(
+            IosFileTextStore("${nl.ergobuddy.storage.appSupportDir()}/usage.json"),
+            nl.ergobuddy.usage.HttpUsageApi(SyncServer.baseUrl(null, debug = false)),
+            CoroutineScope(SupervisorJob() + Dispatchers.Default),
+            enabled = !NSUserDefaults.standardUserDefaults.boolForKey("ergoGames"),
+        )
+        return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, usage, gamesEnabled())
     }
 
     /** The data stays on this phone: the folder with the database and the sample files is not part of an iCloud or computer backup. */

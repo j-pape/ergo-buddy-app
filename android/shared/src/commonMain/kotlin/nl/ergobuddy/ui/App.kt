@@ -95,7 +95,7 @@ import org.jetbrains.compose.resources.stringResource
 fun App(host: AppHost) {
     ErgoTheme(scale = 1f) {
         val vm: AppViewModel = viewModel { AppViewModel(
-                host.data, AppEnv(host), host.devices, host.account?.schedulesEnabled == true, { host.account?.requestSync(forced = true) }, host.account?.state,
+                host.data, AppEnv(host), host.devices, host.account?.schedulesEnabled == true, { host.account?.requestSync(forced = true) }, host.account?.state, host.usage,
             ) }
         Surface(modifier = Modifier.fillMaxSize(), color = Palette.bg) {
             AppContent(vm, host)
@@ -154,7 +154,7 @@ private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
     }
     val actions = OnboardingActions(
         onImport = { vm.onboardingImport(true) },
-        onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext,
+        onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext, onUsage = vm::onboardingUsage,
         onFinish = { exit ->
             vm.finishOnboarding {
                 when (exit) {
@@ -238,7 +238,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 val forceDemo = s.demo
                 WorkoutViewModel(
                     r.workout, host.speaker, sourcesProvider = { scope -> provider.create(scope, forceDemo) },
-                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+                    usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
                     sessionInfo = SessionInfo(r.workoutId, r.ftp), zones = profile.heartRateZones(vm.currentYear),
                     runner = vm.runnerFor(s.workoutId) ?: nl.ergobuddy.core.workout.EngineRunner(r.workout, r.workoutId, r.ftp),
                     powerDisplay = vm.powerDisplay,
@@ -307,7 +307,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 val provider = WorkoutSourceProvider(host.devices)
                 nl.ergobuddy.ui.race.RaceViewModel(
                     setup.course, ghost, opponent, bests, host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
-                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                    usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                 )
             }
             nl.ergobuddy.ui.race.RaceRoute(rvm, host, vm::utcOffsetMinutes, onExit = vm::leaveRace, onAgain = { save -> vm.againRace(s.demo, save) })
@@ -332,7 +332,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 val provider = WorkoutSourceProvider(host.devices)
                 nl.ergobuddy.ui.bingo.BingoViewModel(
                     s.level, nl.ergobuddy.ui.app.bingoHistoryOf(s.settled?.list ?: vm.sessions.value, s.level), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
-                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                    usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                     explain = !vm.hasPlayedBingo(),
                 )
             }
@@ -356,7 +356,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                 val provider = WorkoutSourceProvider(host.devices)
                 nl.ergobuddy.ui.slingshot.SlingshotViewModel(
                     nl.ergobuddy.ui.app.slingshotHistoryOf(s.settled?.list ?: vm.sessions.value), host.speaker, sourcesProvider = { scope -> provider.create(scope, s.demo) },
-                    sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
+                    usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions, zones = profile.heartRateZones(vm.currentYear),
                 )
             }
             nl.ergobuddy.ui.slingshot.SlingshotRoute(svm, host, onExit = vm::leaveSlingshot, onAgain = { save -> vm.againSlingshot(s.demo, save) })
@@ -396,7 +396,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     val records = (s.settled?.list ?: vm.sessions.value).map { it.record }
                     nl.ergobuddy.ui.game.frame.SoloGameViewModel(
                         def, build, nl.ergobuddy.core.game.GameHistory.of(records, def.spec, s.option), nl.ergobuddy.core.game.FtpBasis.of(profile, records), host.speaker,
-                        sourcesProvider = { scope -> provider.create(scope, s.demo) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+                        sourcesProvider = { scope -> provider.create(scope, s.demo) }, usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
                         zones = profile.heartRateZones(vm.currentYear), option = s.option,
                     )
                 }
@@ -558,9 +558,13 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
         } else {
             val ask by vm.wipeAsked.collectAsState()
             val exportFirst by vm.exportFirst.collectAsState()
+            val usage = host.usage
+            val consent = usage?.consent?.collectAsState()
             PrivacyPage(
                 landscape, ask, exportFirst, vm::setExportFirst, { vm.exportData(host) }, { vm.askWipe(true) }, { vm.askWipe(false) }, { vm.wipeAll(exportFirst, host) }, back,
                 onImport = vm::openImport, onStatement = { host.openUrl(PRIVACY_URL) },
+                counting = consent?.value?.let { it == nl.ergobuddy.usage.UsageConsent.YES },
+                onCounting = { on -> usage?.setConsent(if (on) nl.ergobuddy.usage.UsageConsent.YES else nl.ergobuddy.usage.UsageConsent.NO) },
             )
         }
         SettingsPage.SHARE -> nl.ergobuddy.ui.share.ShareAppPage(landscape, host::shareText, back)

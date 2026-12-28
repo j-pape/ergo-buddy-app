@@ -67,7 +67,7 @@ final class ProofTests: XCTestCase {
         for _ in 0..<10 {
             fill(app)
             let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Nee, liever niet", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
             record(app, "welcome")
@@ -131,7 +131,7 @@ final class ProofTests: XCTestCase {
         for _ in 0..<10 {
             fill(app)
             let last = app.buttons["Naar het hoofdscherm"].exists
-            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
+            guard tapButton(app, ["Klaar", "Naar het hoofdscherm", "Aan de slag", "Volgende", "Nee, liever niet", "Sla over — ik weet mijn FTP nog niet"], wait: 3) else { break }
             Thread.sleep(forTimeInterval: 1.5)
             if last { break }
         }

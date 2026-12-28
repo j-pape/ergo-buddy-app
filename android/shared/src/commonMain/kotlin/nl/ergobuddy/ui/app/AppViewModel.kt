@@ -59,7 +59,8 @@ const val IMPORT_DETAIL = "import"
 /** The detail page "Licenties" under [SettingsPage.ABOUT]. */
 const val LICENCES_DETAIL = "licences"
 
-enum class OnboardingStep { WELCOME, ABOUT, HEART, POWER, DEVICES, DONE }
+/** [COUNTING] is the question for the anonymous usage counts: only in a build that can send them. */
+enum class OnboardingStep { WELCOME, ABOUT, HEART, POWER, DEVICES, COUNTING, DONE }
 
 /** Where the user is in the main part of the app. */
 sealed interface Screen {
@@ -154,6 +155,8 @@ data class OnboardingState(
     val step: OnboardingStep = OnboardingStep.WELCOME, val draft: ProfileDraft = ProfileDraft(), val showErrors: Boolean = false,
     /** The import is open instead of the introduction; it stays until closed, also when the file has brought a profile by then. */
     val importing: Boolean = false,
+    /** The answer to the question about counting, kept here until the first start is finished: whoever leaves halfway has nothing switched on. */
+    val usage: nl.ergobuddy.usage.UsageConsent = nl.ergobuddy.usage.UsageConsent.NOT_ASKED,
 )
 
 /** The environment the view model needs from the host (so tests can pass a fixed clock). */
@@ -173,6 +176,8 @@ class AppViewModel(
     requestSync: () -> Unit = {},
     /** What the account page shows, for the plan card that waits for a sync (null: no account in this build). */
     val accountState: kotlinx.coroutines.flow.StateFlow<nl.ergobuddy.account.AccountUiState>? = null,
+    /** The anonymous usage counts; null where the build cannot send them (then the first start has no question about it). */
+    private val usage: nl.ergobuddy.usage.UsageTracker? = null,
 ) : ViewModel() {
     val profile: StateFlow<ProfileLoad> = data.profile.observe()
         .map { if (it == null) ProfileLoad.None else ProfileLoad.Loaded(it) }
@@ -529,7 +534,8 @@ class AppViewModel(
     fun onboardingDraft(change: (ProfileDraft) -> ProfileDraft) = _onboarding.update { it.copy(draft = change(it.draft)) }
 
     fun onboardingBack() = _onboarding.update { st ->
-        val prev = OnboardingStep.entries.getOrNull(st.step.ordinal - 1) ?: st.step
+        var prev = OnboardingStep.entries.getOrNull(st.step.ordinal - 1) ?: st.step
+        if (prev == OnboardingStep.COUNTING && usage == null) prev = OnboardingStep.DEVICES
         st.copy(step = prev, showErrors = false)
     }
 
@@ -542,8 +548,15 @@ class AppViewModel(
             else -> emptySet()
         }
         if (errors.isNotEmpty()) st.copy(showErrors = true)
-        else st.copy(step = OnboardingStep.entries.getOrNull(st.step.ordinal + 1) ?: st.step, showErrors = false)
+        else {
+            var next = OnboardingStep.entries.getOrNull(st.step.ordinal + 1) ?: st.step
+            if (next == OnboardingStep.COUNTING && usage == null) next = OnboardingStep.DONE
+            st.copy(step = next, showErrors = false)
+        }
     }
+
+    /** The answer to "Mogen we meetellen?": kept until the first start is finished, and on to the last page. Going back changes it. */
+    fun onboardingUsage(answer: nl.ergobuddy.usage.UsageConsent) = _onboarding.update { it.copy(usage = answer, step = OnboardingStep.DONE, showErrors = false) }
 
     fun onboardingImport(open: Boolean) {
         _onboarding.update { if (open) it.copy(importing = true) else OnboardingState() }
@@ -555,6 +568,7 @@ class AppViewModel(
         val profile = st.draft.toProfile(currentYear, env.nowMs())
         viewModelScope.launch {
             data.profile.save(profile)
+            if (st.usage != nl.ergobuddy.usage.UsageConsent.NOT_ASKED) usage?.setConsent(st.usage)
             _onboarding.value = OnboardingState()
             then()
         }

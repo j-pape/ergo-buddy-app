@@ -86,7 +86,7 @@ fun GroupCommandRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
         val records = vm.sessions.value.map { it.record }
         SoloGameViewModel(
             CommandGame, build, GameHistory(null, null), FtpBasis.of(profile, records), host.speaker,
-            sourcesProvider = { scope -> provider.create(scope, false) }, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+            sourcesProvider = { scope -> provider.create(scope, false) }, usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             zones = profile.heartRateZones(vm.currentYear), startsInMs = controller::startsInMs,
             onTick = { _, r, _ -> (r as? CommandRun)?.let { controller.live(it.reached, 0, out = it.over && !it.madeIt) } },
             onEnd = { o ->

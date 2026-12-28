@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "events": [
+    { "event": "workout_started", "item": "rustig-duur-30", "count": 1 },
+    { "event": "workout_finished", "item": "rustig-duur-30", "count": 1 },
+    { "event": "workout_started", "item": "own", "count": 2 },
+    { "event": "game_started", "item": "bingo", "count": 1 }
+  ]
+}

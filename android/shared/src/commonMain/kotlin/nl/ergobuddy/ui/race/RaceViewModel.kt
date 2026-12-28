@@ -114,7 +114,10 @@ class RaceViewModel(
     private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
     /** In a group: how long until the shared start (negative once it has passed), null while unknown. Null for a solo race. */
     private val startsInMs: (() -> Long?)? = null,
+    /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
+    private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
 ) : ViewModel() {
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, "race") }
     private val engine = RaceEngine(course, ghost)
     // the ghost lines are for racing your own best time; a target time and a group do not get them
     private val coach = RaceCoach(course, ghostLines = ghost != null && opponent.kind == RaceOpponent.GHOST)
@@ -194,6 +197,7 @@ class RaceViewModel(
     private fun startEngine(go: Long) {
         if (engineStarted) return
         engineStarted = true
+        count(nl.ergobuddy.usage.UsageEvent.GAME_STARTED)
         startedAtMs = wallClockMs()
         engine.start(go)
     }
@@ -272,6 +276,7 @@ class RaceViewModel(
     private fun finish(completed: Boolean) {
         if (done) return
         done = true
+        if (completed) count(nl.ergobuddy.usage.UsageEvent.GAME_FINISHED)
         val run = engine.run()
         val state = engine.tick(devices.sourceNow() ?: devices.lastSampleMs)
         // the finish line is not cut off: only a stopped race silences the coach

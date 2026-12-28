@@ -43,6 +43,9 @@ interface AppHost {
     /** The optional account at ergo-buddy.nl; null where the platform has none (tests, screenshots). */
     val account: nl.ergobuddy.account.AccountController? get() = null
 
+    /** The anonymous usage counts and the consent for them; null where the platform cannot send them (no internet in the build, tests, screenshots). */
+    val usage: nl.ergobuddy.usage.UsageTracker? get() = null
+
     /** Group workouts; null when they are not built in (they are by default) or the platform has none. */
     val groups: nl.ergobuddy.group.GroupController? get() = null
 

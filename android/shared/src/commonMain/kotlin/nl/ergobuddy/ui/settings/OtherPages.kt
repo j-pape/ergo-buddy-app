@@ -114,6 +114,9 @@ fun PrivacyPage(
     onImport: () -> Unit = {},
     /** Opens the website's privacy statement; false when there is no browser. */
     onStatement: () -> Boolean = { false },
+    /** The switch for the anonymous usage counts: null where the build cannot send them (then there is none). */
+    counting: Boolean? = null,
+    onCounting: (Boolean) -> Unit = {},
 ) {
     val linked = LocalAccountLinked.current
     PageBody {
@@ -178,6 +181,15 @@ fun PrivacyPage(
             }
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (counting != null) Card(radius = 22.dp) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Column(Modifier.weight(1f)) {
+                            Txt(stringResource(Res.string.usage_switch_title), 16, weight = FontWeight.Bold)
+                            Muted(stringResource(Res.string.usage_switch_text), Modifier.padding(top = 2.dp), size = 12)
+                        }
+                        nl.ergobuddy.ui.components.Toggle(counting, onCounting)
+                    }
+                }
                 Card(radius = 22.dp) {
                     Txt(stringResource(Res.string.priv_your_data), 16, weight = FontWeight.Bold)
                     Muted(stringResource(if (linked) Res.string.priv_your_data_text_linked else Res.string.priv_your_data_text), Modifier.padding(top = 2.dp, bottom = 12.dp), size = 12)

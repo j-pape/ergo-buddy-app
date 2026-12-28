@@ -102,7 +102,10 @@ class SoloGameViewModel(
     private val onEnd: ((GameOutcome) -> Unit)? = null,
     option: String? = null,
     seed: Long? = null,
+    /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
+    private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
 ) : ViewModel() {
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, def.id) }
     private val spec = def.spec
     private val historyNow = history
 
@@ -185,6 +188,7 @@ class SoloGameViewModel(
         if (started) return
         started = true
         startedAtMs = wallClockMs()
+        count(nl.ergobuddy.usage.UsageEvent.GAME_STARTED)
     }
 
     private fun step(now: Long) {
@@ -245,6 +249,7 @@ class SoloGameViewModel(
     private fun finish(completed: Boolean) {
         if (done) return
         done = true
+        if (completed && started) count(nl.ergobuddy.usage.UsageEvent.GAME_FINISHED)
         val now = devices.sourceNow() ?: devices.lastSampleMs
         if (!completed) speaker.stop()
         devices.stop()
