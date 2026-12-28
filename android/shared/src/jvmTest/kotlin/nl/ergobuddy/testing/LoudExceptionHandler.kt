@@ -7,8 +7,7 @@ import kotlin.coroutines.CoroutineContext
 /** Registered through ServiceLoader (META-INF/services): prints every uncaught coroutine exception with its stack trace, whichever test is running. */
 class LoudExceptionHandler : AbstractCoroutineContextElement(CoroutineExceptionHandler), CoroutineExceptionHandler {
     override fun handleException(context: CoroutineContext, exception: Throwable) {
-        System.err.println("[UNCAUGHT-COROUTINE] test=${TestTracker.current} thread=${Thread.currentThread().name} context=$context")
-        exception.printStackTrace()
+        report("[UNCAUGHT-COROUTINE] test=${TestTracker.current} thread=${Thread.currentThread().name} context=$context", exception)
     }
 }
 
@@ -18,8 +17,19 @@ object TestTracker {
 
     init {
         Thread.setDefaultUncaughtExceptionHandler { t, e ->
-            System.err.println("[UNCAUGHT-THREAD] test=$current thread=${t.name}")
-            e.printStackTrace()
+            report("[UNCAUGHT-THREAD] test=$current thread=${t.name}", e)
         }
     }
+}
+
+/** One single write to stderr (the build prints everything from "[UNCAUGHT" to "[END-UNCAUGHT]" to its console, see build.gradle.kts), with suppressed exceptions and causes. */
+private fun report(header: String, exception: Throwable) {
+    val text = java.io.StringWriter()
+    java.io.PrintWriter(text).use { out ->
+        out.println(header)
+        exception.printStackTrace(out)
+        out.println("[END-UNCAUGHT]")
+    }
+    System.err.print(text)
+    System.err.flush()
 }

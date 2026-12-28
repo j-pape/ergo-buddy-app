@@ -35,8 +35,10 @@ import nl.ergobuddy.device.WorkoutSources
 import nl.ergobuddy.erg.ConnectionDot
 import nl.ergobuddy.erg.DemoErgometerSource
 import nl.ergobuddy.speech.Speaker
+import nl.ergobuddy.ui.game.GameCountdown
 import nl.ergobuddy.ui.game.GameDevices
 import nl.ergobuddy.ui.workout.ErgLabel
+import kotlin.time.TimeSource
 
 /** Where a game of the frame is. */
 enum class FramePhase { WAITING, COUNTDOWN, PLAYING, RESULT }
@@ -96,7 +98,7 @@ class SoloGameViewModel(
     private val countdownMs: Long = 10_000,
     private val notFoundAfterMs: Long = 10_000,
     private val wallClockMs: () -> Long = { kotlin.time.Clock.System.now().toEpochMilliseconds() },
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     private val startsInMs: (() -> Long?)? = null,
     private val onTick: ((elapsedMs: Long, run: GameRun, effort: Effort) -> Unit)? = null,
     private val onEnd: ((GameOutcome) -> Unit)? = null,
@@ -104,6 +106,8 @@ class SoloGameViewModel(
     seed: Long? = null,
     /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
     private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
+    /** Times how long a silent machine has been silent; a test gives its virtual time. */
+    private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
     private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, def.id) }
     private val spec = def.spec
@@ -114,13 +118,14 @@ class SoloGameViewModel(
     private val meter = EffortMeter(ftp, def.smoothing)
     private val recorder = GameRecorder()
     private val freshness = StrokeFreshness()
-    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, onSample = ::onSample)
+    private val devices = GameDevices(viewModelScope, sourcesProvider, demoFactory, notFoundAfterMs, notStartedYet = { goMs == null }, timeSource = timeSource, onSample = ::onSample)
 
-    private var goMs: Long? = null
+    private val countdown = GameCountdown(startsInMs, countdownMs)
+    /** The go on the clock of the source; null until it has passed. */
+    private val goMs: Long? get() = countdown.goMs
     private var started = false
     private var startedAtMs = 0L
     private var endedAt: Long? = null
-    private var spoken = -1
     private var spm: Int? = null
     private var hr: Int? = null
     private var sawHeartRate = false
@@ -143,7 +148,7 @@ class SoloGameViewModel(
             while (isActive) {
                 delay(tickMs)
                 if (done) continue
-                devices.sourceNow()?.let(::step)
+                (devices.sourceNow() ?: 0L.takeIf { countdown.shared })?.let(::step)
             }
         }
     }
@@ -176,6 +181,7 @@ class SoloGameViewModel(
         spm = ws.spm?.let { kotlin.math.round(it).toInt() }
         ws.heartRate?.let { hr = kotlin.math.round(it).toInt(); sawHeartRate = true }
         meter.onSample(ws)
+        lookAtCountdown()
         val go = goMs
         if (go != null && ws.timeMs >= go) {
             begin()
@@ -191,22 +197,33 @@ class SoloGameViewModel(
         count(nl.ergobuddy.usage.UsageEvent.GAME_STARTED)
     }
 
-    private fun step(now: Long) {
+    /** The number of the countdown now (null once the go is fixed), saying 3, 2 and 1 once each. */
+    private fun lookAtCountdown(): Int? {
+        val look = countdown.look(devices.countdownClock())
+        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it) }
+        look.say?.let { say(VoiceTemplates.countdown(it), interrupt = true) }
+        return look.left
+    }
+
+    private fun step(source: Long) {
         if (done) return
-        if (goMs == null) goMs = now + (if (startsInMs == null) countdownMs else startsInMs.invoke() ?: return)
-        val go = goMs!!
+        val left = lookAtCountdown()
+        val go = goMs
+        if (go == null && left == null) {
+            // the go has passed and the machine has not sent anything yet: wait for it
+            if (_ui.value.phase == FramePhase.COUNTDOWN) _ui.update { it.copy(phase = FramePhase.WAITING, countdownSec = null) }
+            return
+        }
+        // a silent machine's clock can be behind the go: the game's clock does not go back to before it
+        val now = if (go == null) source else maxOf(source, go)
         var phase = FramePhase.PLAYING
-        var countdown: Int? = null
-        if (now < go) {
+        if (go == null) {
             phase = FramePhase.COUNTDOWN
-            val left = ((go - now + 999) / 1000).toInt()
-            countdown = left
-            if (left in 1..3 && left != spoken) { spoken = left; say(VoiceTemplates.countdown(left), interrupt = true) }
             devices.demo?.setEffort(DEMO_REST_W)
         } else begin()
-        val elapsed = if (now < go) 0L else now - go
+        val elapsed = if (go == null) 0L else now - go
         val effort = meter.effort(now)
-        if (now >= go) {
+        if (go != null) {
             run.update(elapsed, effort)
             for (u in run.spoken()) say(u, interrupt = run.interruptsSpeech)
             devices.demo?.setEffort(demoWatts(elapsed), run.demoSpm(elapsed))
@@ -218,7 +235,7 @@ class SoloGameViewModel(
         val hrNow = devices.strapHeartRate()?.also { sawHeartRate = true } ?: hr
         _ui.update {
             it.copy(
-                phase = phase, countdownSec = countdown, elapsedMs = elapsed, leftMs = (run.durationMs - elapsed).coerceAtLeast(0L), effort = effort, spm = spm,
+                phase = phase, countdownSec = left, elapsedMs = elapsed, leftMs = (run.durationMs - elapsed).coerceAtLeast(0L), effort = effort, spm = spm,
                 heartRate = hrNow, heartRateZone = hrNow?.let { bpm -> zones.zoneOf(bpm.toDouble()) }, heartRateBar = hrNow?.let(::barPosition),
                 splitSec = effort.watts?.let { w -> Pace.splitSec(w) }, watts = effort.watts?.let { w -> kotlin.math.round(w).toInt() },
             )

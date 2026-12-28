@@ -1,6 +1,7 @@
 package nl.ergobuddy.speech
 
 import nl.ergobuddy.core.voice.Utterance
+import nl.ergobuddy.core.voice.VoiceTemplates
 
 /** Speaks coach lines. Android and iOS: recorded clips with the device voice as fallback. */
 interface Speaker {
@@ -12,6 +13,15 @@ interface Speaker {
 
     /** Gets [utterance] ready, so that saying it later starts without delay, also on a slow phone. */
     fun prepare(utterance: Utterance) {}
+
+    /**
+     * A countdown is running, [goInMs] until the go: gets 3, 2, 1 and the [goLines] ready and, where the platform needs it, holds the audio until just after
+     * the go, so that every word starts at once.
+     */
+    fun countdownStarts(goInMs: Long, goLines: List<Utterance> = emptyList()) {
+        (3 downTo 1).forEach { prepare(VoiceTemplates.countdown(it)) }
+        goLines.forEach { prepare(it) }
+    }
 
     /** Stops speaking immediately. */
     fun stop()

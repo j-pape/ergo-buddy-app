@@ -2,6 +2,10 @@ package nl.ergobuddy.ios
 
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
@@ -48,6 +52,8 @@ internal class IosRecordedVoiceSpeaker(
     private var available: Set<String> = emptySet()
     private val library = ClipLibrary { it in available }
     private val cache = LinkedHashMap<String, AVAudioPCMBuffer>()
+    private val loading = HashMap<String, Deferred<AVAudioPCMBuffer>>()
+    private val manifestRead: Job
     private var generation = 0
     private val engine = AVAudioEngine()
     private val player = AVAudioPlayerNode()
@@ -56,7 +62,7 @@ internal class IosRecordedVoiceSpeaker(
 
     init {
         IosAudio.onInterrupted { stopClips(); fallback.stop() }
-        scope.launch {
+        manifestRead = scope.launch {
             runCatching {
                 val manifest = Json.parseToJsonElement(Res.readBytes("files/voice/nl/manifest.json").decodeToString()).jsonObject
                 available = manifest["clips"]!!.jsonArray.map { (it as JsonObject)["id"]!!.jsonPrimitive.content }.toHashSet()
@@ -81,9 +87,36 @@ internal class IosRecordedVoiceSpeaker(
         }
     }
 
-    /** The decoded clip, cached; throws when the file is not there or cannot be decoded. */
+    override fun prepare(utterance: Utterance) {
+        if (settings.voice != VoiceKind.RECORDED) return
+        scope.launch {
+            manifestRead.join()
+            val buffers = utterance.clipsIn(library)?.mapNotNull { runCatching { load(it) }.getOrNull() }
+            // the engine started ahead of the first word, so that the word does not wait for it
+            buffers?.firstOrNull()?.let { b -> runCatching { if (!player.playing) ready(b.format) } }
+        }
+    }
+
+    override fun countdownStarts(goInMs: Long, goLines: List<Utterance>) {
+        IosAudio.hold(goInMs + HOLD_AFTER_GO_MS)
+        super.countdownStarts(goInMs, goLines)
+    }
+
+    /** The decoded clip, cached; throws when the file is not there or cannot be decoded. Reading and decoding happen off the main thread, once per clip. */
     private suspend fun load(id: String): AVAudioPCMBuffer {
         cache[id]?.let { return it }
+        val job = loading.getOrPut(id) { scope.async { withContext(Dispatchers.Default) { decode(id) } } }
+        try {
+            val buffer = job.await()
+            if (id !in cache && cache.size >= MAX_CACHED_CLIPS) cache.remove(cache.keys.first())
+            cache[id] = buffer
+            return buffer
+        } finally {
+            loading.remove(id)
+        }
+    }
+
+    private suspend fun decode(id: String): AVAudioPCMBuffer {
         val bytes = Res.readBytes("files/voice/nl/$id.caf")
         val dir = NSTemporaryDirectory() + "ergo-voice/"
         NSFileManager.defaultManager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
@@ -95,8 +128,6 @@ internal class IosRecordedVoiceSpeaker(
         val buffer = AVAudioPCMBuffer(pCMFormat = file.processingFormat, frameCapacity = file.length.toUInt()) ?: error("no buffer for clip $id")
         check(file.readIntoBuffer(buffer, error = null)) { "clip $id cannot be decoded" }
         NSFileManager.defaultManager.removeItemAtPath(path, error = null)
-        if (cache.size >= MAX_CACHED_CLIPS) cache.remove(cache.keys.first())
-        cache[id] = buffer
         return buffer
     }
 
@@ -105,24 +136,26 @@ internal class IosRecordedVoiceSpeaker(
         val format = buffers.first().format
         if (buffers.any { it.format != format }) return false // different formats cannot be joined on one node
         return runCatching {
-            if (attachedFormat == null) {
-                engine.attachNode(player)
-                engine.connect(player, to = engine.mainMixerNode, format = format)
-                attachedFormat = format
-            } else if (attachedFormat != format) {
-                engine.disconnectNodeOutput(player)
-                engine.connect(player, to = engine.mainMixerNode, format = format)
-                attachedFormat = format
-            }
             IosAudio.begin()
             playing++
-            if (!engine.running) check(engine.startAndReturnError(null)) { "the audio engine did not start" }
+            ready(format)
             buffers.forEachIndexed { i, b ->
                 if (i == buffers.lastIndex) player.scheduleBuffer(b, null, 0u, AVAudioPlayerNodeCompletionDataPlayedBack) { finished(gen) }
                 else player.scheduleBuffer(b, null)
             }
             if (!player.playing) player.play()
         }.onFailure { if (playing > 0) { playing--; IosAudio.end() } }.isSuccess
+    }
+
+    /** Connects the player for [format] and starts the engine when it does not run. */
+    private fun ready(format: platform.AVFAudio.AVAudioFormat) {
+        if (attachedFormat == null) engine.attachNode(player)
+        if (attachedFormat != format) {
+            if (attachedFormat != null) engine.disconnectNodeOutput(player)
+            engine.connect(player, to = engine.mainMixerNode, format = format)
+            attachedFormat = format
+        }
+        if (!engine.running) check(engine.startAndReturnError(null)) { "the audio engine did not start" }
     }
 
     private fun finished(gen: Int) {
@@ -136,7 +169,11 @@ internal class IosRecordedVoiceSpeaker(
 
     private fun stopClips() {
         generation++
-        if (playing > 0) { playing = 0; player.stop(); IosAudio.reset() }
+        if (playing == 0) return
+        player.stop()
+        // only what the clips took: a countdown keeps holding the session
+        repeat(playing) { IosAudio.end() }
+        playing = 0
     }
 
     override fun stop() {
@@ -146,9 +183,14 @@ internal class IosRecordedVoiceSpeaker(
 
     override fun release() {
         stopClips()
+        IosAudio.reset()
         engine.stop()
         fallback.release()
     }
 
-    private companion object { const val MAX_CACHED_CLIPS = 200 }
+    private companion object {
+        const val MAX_CACHED_CLIPS = 200
+        /** The audio stays held this long after the go, for the first words of the game. */
+        const val HOLD_AFTER_GO_MS = 3_000L
+    }
 }

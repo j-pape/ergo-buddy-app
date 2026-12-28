@@ -12,8 +12,10 @@ import nl.ergobuddy.speech.Speaker
  * soon as there is a lobby, not at "three".
  */
 @Composable
-internal fun CountdownVoice(inLobby: Boolean, countdown: Flow<Int>, firstLines: List<Utterance> = emptyList(), speaker: () -> Speaker) {
+internal fun CountdownVoice(inLobby: Boolean, countdown: Flow<Int>, firstLines: List<Utterance> = emptyList(), startsInSec: Int? = null, speaker: () -> Speaker) {
     LaunchedEffect(inLobby) { if (inLobby) speaker().prepare() }
+    val counting = inLobby && startsInSec != null && startsInSec > 0
+    LaunchedEffect(counting) { if (counting) speaker().countdownStarts((startsInSec ?: 0) * 1000L, firstLines) }
     // the line that comes right after "one" has to start on every phone together
     LaunchedEffect(firstLines) { firstLines.forEach { speaker().prepare(it) } }
     LaunchedEffect(countdown) { countdown.collect { speaker().speak(VoiceTemplates.countdown(it), interrupt = true) } }

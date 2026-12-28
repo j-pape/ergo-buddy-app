@@ -141,7 +141,7 @@ object SourceSelection {
 /** Creates the sources for a workout from the device manager, the device store and the demo. */
 class WorkoutSourceProvider(
     private val devices: DeviceManager,
-    private val demoFactory: (kotlinx.coroutines.CoroutineScope) -> nl.ergobuddy.erg.DemoErgometerSource = { nl.ergobuddy.erg.DemoErgometerSource(it) },
+    private val demoFactory: (kotlinx.coroutines.CoroutineScope) -> nl.ergobuddy.erg.DemoErgometerSource = { nl.ergobuddy.erg.DemoErgometerSource.live(it) },
 ) {
     suspend fun create(scope: kotlinx.coroutines.CoroutineScope, forceDemo: Boolean): WorkoutSources {
         val known = devices.knownDevices()

@@ -125,7 +125,7 @@ class FirstStartScreenshotTest : ViewModelTestBase() {
     }
 
     @Test fun theWorkoutScreenSaysRoeimachineAndHartslagbandOnASmallPhone() {
-        for (p in phones) for ((label, name) in mapOf(ErgLabel.FTMS to "Roeimachine", ErgLabel.PM5 to "PM5", ErgLabel.DEMO to "Demo-roeimachine")) {
+        for (p in phones) for ((label, name) in mapOf(ErgLabel.FTMS to "Roeimachine", ErgLabel.PM5 to "Concept2 PM5", ErgLabel.DEMO to "Demo-roeimachine")) {
             val h = scene(p, true) { CompositionLocalProvider(LocalPowerDisplay provides PowerDisplayControl(PowerDisplay.SPLIT)) { WorkoutScreen(workout(label)) } }
             try {
                 h.frames()

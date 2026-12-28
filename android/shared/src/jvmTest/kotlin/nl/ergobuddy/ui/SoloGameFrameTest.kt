@@ -85,7 +85,7 @@ private class ProbeRun : GameRun {
     override fun demoEffortPercent(elapsedMs: Long) = 80.0
 }
 
-private val ProbeDef = SoloGameDef(
+internal val ProbeDef = SoloGameDef(
     GameSpec("probe", "Probe", 20), GamePicture.CLIMB, Color(0xFFE8F4DC), Res.string.gnew_climb_title, Res.string.gnew_climb_title, "probe", 1, { thousands(it) + " %" },
     build = GameBuild(
         create = { ProbeRun() },

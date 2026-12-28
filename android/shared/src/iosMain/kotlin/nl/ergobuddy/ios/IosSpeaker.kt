@@ -34,7 +34,7 @@ internal class IosDeviceVoice(private val settings: SpeechSettings = SpeechSetti
             // the cancelled sentences are reported through the delegate; start over with a clean count and session
             pending = 0
             synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
-            IosAudio.reset()
+            IosAudio.end()
         }
         val u = AVSpeechUtterance.speechUtteranceWithString(utterance.text)
         u.voice = AVSpeechSynthesisVoice.voiceWithLanguage("nl-NL")
@@ -51,7 +51,7 @@ internal class IosDeviceVoice(private val settings: SpeechSettings = SpeechSetti
 
     override fun stop() {
         synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
-        if (pending > 0) { pending = 0; IosAudio.reset() }
+        if (pending > 0) { pending = 0; IosAudio.end() }
     }
 
     override fun release() = stop()

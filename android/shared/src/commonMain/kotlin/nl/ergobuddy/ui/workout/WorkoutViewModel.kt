@@ -93,7 +93,7 @@ val SharedCelebrationPicker = CelebrationPicker()
 class WorkoutViewModel(
     private val workout: Workout,
     private val speaker: Speaker,
-    private val sourcesProvider: suspend (CoroutineScope) -> WorkoutSources = { scope -> DemoErgometerSource(scope).let { WorkoutSources(it, null, it) } },
+    private val sourcesProvider: suspend (CoroutineScope) -> WorkoutSources = { scope -> DemoErgometerSource.live(scope).let { WorkoutSources(it, null, it) } },
     private val tickMs: Long = 250,
     /** Where the finished (or stopped) session is stored; null (demo, tests) = not stored. */
     private val sessionSink: SessionSink? = null,
@@ -104,7 +104,7 @@ class WorkoutViewModel(
     zones: HeartRateZones = HeartRateZones(),
     /** How long a real device may stay unconnected before the "niet gevonden" banner shows. */
     private val notFoundAfterMs: Long = 10_000,
-    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource(it) },
+    private val demoFactory: (CoroutineScope) -> DemoErgometerSource = { DemoErgometerSource.live(it) },
     /** What runs the workout: the engine for a fixed workout (default) or the ramp test. */
     private val runner: WorkoutRunner = EngineRunner(workout, sessionInfo.workoutId, sessionInfo.ftp),
     /** Picks the celebration of a completed workout; the default is shared, so the same one never plays twice in a row within a run of the app. */
