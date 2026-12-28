@@ -49,7 +49,7 @@ interface AppHost {
     /** Group workouts; null when they are not built in (they are by default) or the platform has none. */
     val groups: nl.ergobuddy.group.GroupController? get() = null
 
-    /** Race (the game) is built in: off in a release build until it is switched on, see `raceEnabled` in app/build.gradle.kts. */
+    /** The games (Race and the others) are built in: on in every build, see `raceEnabled` in app/build.gradle.kts. */
     val raceEnabled: Boolean get() = false
 
     /** Keeps the screen on while people wait in a group lobby; the workout screen has its own ([onWorkoutActive]). */

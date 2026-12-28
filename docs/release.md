@@ -19,6 +19,8 @@ Het script:
 - controleert van beide: pakketnaam, versie, certificaat, niet debugbaar, alleen de verwachte rechten, groepen, schema's en het aantal clips; van de bundle ook dat een telefoon alles krijgt en de 16 KB-uitlijning;
 - zet beide in `release-out/` en toont het certificaat. Elke volgende versie moet hetzelfde certificaat hebben.
 
+De games (Race, Slingshot, Bingo, Bergop, Schatduiken, Touwtrekken, Commando), de groepen en de schema's zitten er standaard in. `--no-games` en `--no-schedules` laten ze weg (`--race` mag nog, maar doet niets meer). Het script leest het resultaat uit de gebouwde APK en uit de bundle (`Games: ja`, `Groepen: ja`, `Schema's: ja` in de uitvoer) en stopt als APK en bundle het niet eens zijn of als het niet is wat de opties vroegen. Met `--public` stopt het ook als groepen, schema's of games ontbreken zonder dat je ze met een optie uitzette. Voor iOS staan dezelfde schakelaars als constanten in `MainViewController.kt`; `GamesEnabledInStoreBuildTest` laat de tests falen als ze uit staan.
+
 R8 (krimpen en versluieren) staat standaard uit. `--minify` zet het aan, maar het is nog niet bewezen dat de app dat overleeft.
 
 Zijn de zinnen veranderd, dan moeten eerst de nieuwe clips gemaakt worden ([voice.md](voice.md)).

@@ -30,7 +30,7 @@ internal object IosGraph {
     /** Switch for the group workouts, as `-PgroupsEnabled` on Android (on by default there too). */
     const val GROUPS_ENABLED = true
 
-    /** Switch for the Race game, as `-PraceEnabled` on Android: off in what is released until it is switched on. */
+    /** Switch for the games, as `-PraceEnabled` on Android: on in every build, the store build included (GamesEnabledInStoreBuildTest checks this). */
     const val RACE_ENABLED = true
 
     /** Switch for schedules (from the website, and the planner's own through the account), as `-PschedulesEnabled` on Android. */
