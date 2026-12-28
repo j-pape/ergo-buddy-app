@@ -15,6 +15,7 @@ Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl
 - De coach praat mee, en op ergo-buddy.nl kun je meedoen aan het scorebord.
 - Kies bij elke workout Start solo of Start groep.
 - Een opgefrist logo.
+- Apparaten: je roeimachines staan nu onder hun eigen naam (Concept2 PM5, WaterRower, RP3) met een eigen icoon, en het nummer van je monitor staat groot en duidelijk leesbaar.
 
 ## 0.5.1
 
