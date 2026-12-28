@@ -587,6 +587,7 @@ object VoiceTemplates {
         nl.ergobuddy.core.bingo.BingoCue.NEW_DRAW -> "Nieuwe trekking!"
         nl.ergobuddy.core.bingo.BingoCue.BINGO -> "Bingo!"
         nl.ergobuddy.core.bingo.BingoCue.DOUBLE_BINGO -> "Dubbele bingo!"
+        nl.ergobuddy.core.bingo.BingoCue.TRIPLE_BINGO -> "Triple bingo!"
         nl.ergobuddy.core.bingo.BingoCue.THIRTY_SECONDS -> "Nog dertig seconden."
         nl.ergobuddy.core.bingo.BingoCue.ROUND_DONE -> "Ronde klaar, volgende trekking straks."
         nl.ergobuddy.core.bingo.BingoCue.DONE -> "Klaar, goed gespeeld!"
