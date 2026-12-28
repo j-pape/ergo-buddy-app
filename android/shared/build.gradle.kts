@@ -93,6 +93,18 @@ tasks.withType<Test>().configureEach {
         events("passed", "failed", "skipped")
         exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
     }
+    // An uncaught exception in a coroutine of an earlier test only fails the next `runTest` (UncaughtExceptionsBeforeTest), and Gradle does not show
+    // standard error of passing tests: print what LoudExceptionHandler reports, so that the original exception and its stack are in the build log.
+    addTestOutputListener(object : org.gradle.api.tasks.testing.TestOutputListener {
+        private var inReport = false
+        override fun onOutput(testDescriptor: org.gradle.api.tasks.testing.TestDescriptor, outputEvent: org.gradle.api.tasks.testing.TestOutputEvent) {
+            if (outputEvent.destination != org.gradle.api.tasks.testing.TestOutputEvent.Destination.StdErr) return
+            val text = outputEvent.message
+            if ("[UNCAUGHT" in text) inReport = true
+            if (inReport) System.err.print(text)
+            if ("[END-UNCAUGHT]" in text) inReport = false
+        }
+    })
 }
 
 // Third-party libraries in the iPhone app (Instellingen > Over > Licenties), the counterpart of `:app:updateLicences` for Android. The list is generated from what
