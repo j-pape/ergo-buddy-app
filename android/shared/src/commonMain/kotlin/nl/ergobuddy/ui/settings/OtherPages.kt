@@ -119,6 +119,8 @@ fun PrivacyPage(
     onCounting: (Boolean) -> Unit = {},
 ) {
     val linked = LocalAccountLinked.current
+    // a tracker (the counts) or an account means that the app uses the internet
+    val internet = LocalAccountAvailable.current || counting != null
     PageBody {
         PageHeader(stringResource(Res.string.set_privacy), stringResource(Res.string.set_privacy_sub), landscape, stringResource(Res.string.nav_settings), onBack)
         TwoPane(landscape, 1.4f, 1f, left = {
@@ -169,8 +171,9 @@ fun PrivacyPage(
                             when {
                                 linked && LocalSchedulesEnabled.current -> Res.string.priv_footer_linked_schedules
                                 linked -> Res.string.priv_footer_linked
-                                LocalAccountAvailable.current && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
-                                LocalAccountAvailable.current -> Res.string.priv_footer_account
+                                internet && LocalSchedulesEnabled.current -> Res.string.priv_footer_account_schedules
+                                internet -> Res.string.priv_footer_account
+                                // only a build without internet: "geen analytics" and "verlaten je toestel niet" are not true where something can be counted and sent
                                 else -> Res.string.priv_footer
                             },
                         ),

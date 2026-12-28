@@ -183,7 +183,9 @@ class UsageQuestionTest : ViewModelTestBase() {
             val tag = (if (landscape) "liggend" else "staand") + (if (fontScale > 1f) "-130procent" else "") + if (on) "-aan" else "-uit"
             val changes = ArrayList<Boolean>()
             val h = scene(phones[0], landscape, fontScale) {
-                PrivacyPage(landscape, false, false, {}, {}, {}, {}, {}, {}, counting = on, onCounting = { changes += it })
+                androidx.compose.runtime.CompositionLocalProvider(nl.ergobuddy.ui.app.LocalAccountAvailable provides true) {
+                    PrivacyPage(landscape, false, false, {}, {}, {}, {}, {}, {}, counting = on, onCounting = { changes += it })
+                }
             }
             try {
                 h.frames()
@@ -194,6 +196,32 @@ class UsageQuestionTest : ViewModelTestBase() {
                 assertNotNull(toggle, "$tag: a switch")
                 h.click(toggle)
                 assertEquals(listOf(!on), changes)
+            } finally { h.close() }
+        }
+    }
+
+    @Test fun whereTheCountsCanBeSentThePageNeverClaimsThatNothingLeavesTheDevice() {
+        for (counting in listOf(true, false)) for (account in listOf(true, false)) for (linked in listOf(true, false)) for (landscape in listOf(false, true)) {
+            val tag = "counting=$counting account=$account linked=$linked landscape=$landscape"
+            val h = scene(phones[0], landscape, 1.3f) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    nl.ergobuddy.ui.app.LocalAccountAvailable provides account, nl.ergobuddy.ui.app.LocalAccountLinked provides (account && linked),
+                ) {
+                    PrivacyPage(landscape, false, false, {}, {}, {}, {}, {}, {}, counting = if (counting) true else null)
+                }
+            }
+            try {
+                h.frames(40)
+                val all = h.nodes().flatMap { h.texts(it) }.joinToString(" ")
+                if (counting) {
+                    assertNotNull(h.findText("Meetellen"), tag)
+                    assertTrue("geen analytics" !in all.lowercase() && "verlaten je toestel niet" !in all && "Geen account," !in all, "$tag: a claim that is not true with a switch: $all")
+                    assertTrue("welke workouts en games worden gestart en afgemaakt" in all, "$tag: the footer says what is counted")
+                } else if (!account) {
+                    // a build without internet: the old claim is the true one
+                    assertTrue("verlaten je toestel niet" in all, tag)
+                    assertNull(h.findText("Meetellen"), tag)
+                }
             } finally { h.close() }
         }
     }
