@@ -20,7 +20,8 @@ val groupsEnabled = accountEnabled && (project.findProperty("groupsEnabled") as 
 // the account, so without it there are no schedules either.
 val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled") as String?) != "false"
 
-// The games (Race, Slingshot) are on in a release build, unless -PraceEnabled=false. A debug build has them too.
+// The games (Race, Slingshot, Bingo, Climb, Dive, Tug, Command, Knockout) are on in every build, a release build included, unless -PraceEnabled=false (the name is from
+// the time Race was the only game). tools/release/check-apk.sh reads the result from the APK (resource games_enabled) and the release script refuses a store build without them.
 val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) != "false"
 val raceEnabledDebug = (project.findProperty("raceEnabled") as String?) != "false"
 
@@ -58,8 +59,9 @@ android {
         buildConfigField("boolean", "RACE_ENABLED", "$raceEnabledRelease")
         // the join link is only claimed by a build that can join (AndroidManifest.xml)
         resValue("bool", "groups_enabled", "$groupsEnabled")
-        // for tools/release/check-apk.sh: whether the APK has schedules
+        // for tools/release/check-apk.sh: whether the APK has schedules and whether it has the games
         resValue("bool", "schedules_enabled", "$schedulesEnabled")
+        resValue("bool", "games_enabled", "$raceEnabledRelease")
     }
 
     signingConfigs {
