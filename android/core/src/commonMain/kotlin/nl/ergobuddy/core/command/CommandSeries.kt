@@ -21,7 +21,8 @@ data class CommandCall(val index: Int, val order: CommandOrder, val withCommand:
  * The series of orders of a game: the same on every phone of a group (and for a rower alone, from any seed), derived from [seed] with a fixed generator,
  * so the same seed gives the same series in every app version that plays it. Nothing personal is in it.
  *
- * - The share of calls without "Commando" rises from 30 % at the first call to 50 % at the [RAMP_CALLS]th (the tenth), and stays there.
+ * - The share of calls without "Commando" rises from 5 % at the first call to 50 % at the [RAMP_CALLS]th (the fifteenth), and stays there. Never more than two
+ *   without "Commando" in a row (so the share that is really met is a little under the nominal one).
  * - "Stop" and "Houd vast" only come with commando.
  * - From the [COMBINED_FROM]th call "Sneller en krachtiger" is more likely (the only combined order); no other combination exists.
  * - The same order never comes twice in a row.
@@ -46,7 +47,9 @@ class CommandSeries(private val seed: Long) : CommandSeriesSource {
 
     private fun next() {
         val index = calls.size + 1
-        val without = random.unit() < shareWithoutCommand(index)
+        // the same number of draws for every call: the chance is always drawn, and only then the rule of at most two in a row is applied
+        val twoWithout = calls.size >= 2 && !calls[calls.size - 1].withCommand && !calls[calls.size - 2].withCommand
+        val without = random.unit() < shareWithoutCommand(index) && !twoWithout
         val previous = calls.lastOrNull()?.order
         val options = CommandOrder.entries.filter { it != previous && (!without || !it.onlyWithCommand) }
         val weights = options.map { weight(it, index) }
@@ -67,13 +70,13 @@ class CommandSeries(private val seed: Long) : CommandSeriesSource {
     }
 
     companion object {
-        const val RAMP_CALLS = 10
+        const val RAMP_CALLS = 15
         const val COMBINED_FROM = 15
         const val MIN_REST = 3
         const val MAX_REST = 5
 
-        /** The share of calls without commando at call [index]: 30 % rising evenly to 50 %. */
-        fun shareWithoutCommand(index: Int): Double = 0.3 + 0.2 * (index - 1).coerceIn(0, RAMP_CALLS - 1) / (RAMP_CALLS - 1)
+        /** The chance that call [index] is without commando: 5 % rising evenly to 50 % at the [RAMP_CALLS]th call (before the rule of at most two in a row). */
+        fun shareWithoutCommand(index: Int): Double = 0.05 + 0.45 * (index - 1).coerceIn(0, RAMP_CALLS - 1) / (RAMP_CALLS - 1)
 
         /** Strokes to react in, after the one stroke to think: 4 for the first two calls, 3 for the third to fifth, 2 from the sixth; "Houd vast" always 4. */
         fun windowStrokes(index: Int, order: CommandOrder): Int = when {
