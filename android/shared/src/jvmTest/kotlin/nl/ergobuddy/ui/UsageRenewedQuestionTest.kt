@@ -63,6 +63,10 @@ class UsageRenewedQuestionTest : ViewModelTestBase() {
                 // the question text is on the screen too
                 val title = assertNotNull(h.findText("Mogen we meetellen?"))
                 assertTrue(title.boundsInRoot.top >= 0f && title.boundsInRoot.height >= title.size.height, "$tag: the title is whole")
+                // "Nee" on top (or on the left), "Ja" last, and a screen reader meets them in the order they are seen
+                if (landscape) assertTrue(noButton.boundsInRoot.left < yesButton.boundsInRoot.left, "$tag: no on the left") else assertTrue(noButton.boundsInRoot.top < yesButton.boundsInRoot.top, "$tag: no on top")
+                val readingOrder = h.nodes().flatMap { h.texts(it) }
+                assertTrue(readingOrder.indexOf("Nee, liever niet") < readingOrder.indexOf("Ja, prima"), "$tag: reading order $readingOrder")
                 h.click(yesButton)
                 h.click(noButton)
                 assertEquals(listOf(UsageConsent.YES, UsageConsent.NO), answers, tag)

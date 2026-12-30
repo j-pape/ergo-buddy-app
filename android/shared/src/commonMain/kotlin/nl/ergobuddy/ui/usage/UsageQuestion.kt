@@ -41,20 +41,23 @@ object UsageAnswerStyle {
     val NO = ButtonStyle.OUTLINE
 }
 
-/** The two answer buttons, one under the other or side by side; [onAnswer] gets the answer. */
+/**
+ * The two answer buttons, "Nee, liever niet" first (on top, or on the left side by side) and "Ja, prima" last (at the bottom, or on the right); [onAnswer] gets the
+ * answer. They are drawn in that order, so a screen reader reads them in the order they are seen.
+ */
 @Composable
 fun UsageAnswerButtons(onAnswer: (UsageConsent) -> Unit, sideBySide: Boolean = false, height: Dp = 52.dp) {
-    val yes: @Composable (Modifier) -> Unit = { m -> PillButton(stringResource(Res.string.usage_yes), { onAnswer(UsageConsent.YES) }, m, UsageAnswerStyle.YES, height = height) }
     val no: @Composable (Modifier) -> Unit = { m -> PillButton(stringResource(Res.string.usage_no), { onAnswer(UsageConsent.NO) }, m, UsageAnswerStyle.NO, height = height) }
+    val yes: @Composable (Modifier) -> Unit = { m -> PillButton(stringResource(Res.string.usage_yes), { onAnswer(UsageConsent.YES) }, m, UsageAnswerStyle.YES, height = height) }
     if (sideBySide) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            yes(Modifier.weight(1f))
             no(Modifier.weight(1f))
+            yes(Modifier.weight(1f))
         }
     } else {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            yes(Modifier.fillMaxWidth())
             no(Modifier.fillMaxWidth())
+            yes(Modifier.fillMaxWidth())
         }
     }
 }
