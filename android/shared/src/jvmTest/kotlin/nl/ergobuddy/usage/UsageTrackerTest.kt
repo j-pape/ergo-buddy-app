@@ -241,10 +241,41 @@ class UsageTrackerTest {
         t.dismissQuestion()
         assertFalse(t.questionDue.value)
         idle()
-        assertEquals("""{"consent":"yes","counts":[]}""", store.text)
+        // nothing changes but that the closing is counted: the answer is the same
+        assertTrue("\"consent\":\"yes\"" in store.text.orEmpty() && "\"closed\":1" in store.text.orEmpty() && "\"wording\":0" in store.text.orEmpty(), store.text)
         val coldStart = tracker(store)
         idle()
         assertTrue(coldStart.questionDue.value)
+    }
+
+    @Test fun theQuestionIsAskedAtMostTwiceWhenItIsClosedWithoutAnAnswer() = runTest {
+        for (start in listOf("""{"consent":"yes","counts":[]}""", null)) {
+            val store = MemoryStore(start)
+            val api = FakeApi()
+            val first = tracker(store, api)
+            idle()
+            assertTrue(first.questionDue.value, "first time: $start")
+            first.dismissQuestion()
+            idle()
+            val second = tracker(store, api)
+            idle()
+            assertTrue(second.questionDue.value, "the next cold start asks again: $start")
+            second.dismissQuestion()
+            idle()
+            val third = tracker(store, api)
+            idle()
+            assertFalse(third.questionDue.value, "and then never again: $start")
+            // unanswered stays unanswered: no openings, the old answer still covers workouts and games
+            third.foreground()
+            third.record(UsageEvent.WORKOUT_STARTED, "own")
+            idle()
+            assertEquals(if (start == null) emptyList() else listOf(UsageCount(UsageEvent.WORKOUT_STARTED, "own", 1)), third.waiting())
+            // and the switch can still turn it on, which counts the opening that is going on
+            third.setConsent(UsageConsent.YES)
+            idle()
+            assertEquals(UsageConsent.YES, third.consent.value)
+            assertTrue(api.reports.last().any { it.event == UsageEvent.APP_OPENED })
+        }
     }
 
     @Test fun noOpeningIsKeptOrSentWithoutAYes() = runTest {

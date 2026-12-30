@@ -23,7 +23,7 @@ import platform.Foundation.NSUserDefaults
 import platform.Foundation.timeIntervalSince1970
 import platform.UIKit.UIApplication
 import platform.UIKit.UIApplicationDidEnterBackgroundNotification
-import platform.UIKit.UIApplicationStateBackground
+import platform.UIKit.UIApplicationState
 import platform.UIKit.UIApplicationWillEnterForegroundNotification
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
@@ -83,7 +83,7 @@ internal object IosGraph {
         val center = NSNotificationCenter.defaultCenter
         center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ -> usage.background() }
         center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ -> usage.foreground() }
-        if (UIApplication.sharedApplication.applicationState != UIApplicationStateBackground) usage.foreground()
+        if (UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground) usage.foreground()
         return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, usage, gamesEnabled())
     }
 

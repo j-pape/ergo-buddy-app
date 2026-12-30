@@ -147,6 +147,8 @@ class UsageTracker(
     /** Everybody who answered an older wording, or none, is asked once more, calmly, on the home screen. False once answered, and until the file is read. */
     val questionDue: StateFlow<Boolean> = _due.asStateFlow()
     private var dismissed = false
+    /** How often the question was closed without an answer; at the second time it is not asked again. */
+    private var closed = 0
     private var openingPending = false
     private val lock = Mutex()
     private val counts = LinkedHashMap<Pair<UsageEvent, String>, Int>()
@@ -158,7 +160,7 @@ class UsageTracker(
         scope.launch {
             lock.withLock {
                 runCatching { read(store.load()) }
-                _due.value = enabled && _wording.value < WORDING && !dismissed
+                _due.value = enabled && _wording.value < WORDING && closed < MAX_ASKS && !dismissed
                 loaded.complete(Unit)
             }
             countPendingOpening()
@@ -182,10 +184,21 @@ class UsageTracker(
         }
     }
 
-    /** The question was closed without an answer: nothing changes, and it comes back at the next cold start. */
+    /**
+     * The question was closed without an answer: nothing changes, and it comes back at the next cold start, at most [MAX_ASKS] times in all. Left unanswered, openings
+     * are not counted, the old answer keeps covering workouts and games, and the switch in the settings can still turn it on.
+     */
     fun dismissQuestion() {
         dismissed = true
         _due.value = false
+        scope.launch {
+            loaded.await()
+            lock.withLock {
+                if (_wording.value >= WORDING) return@withLock
+                closed++
+                write()
+            }
+        }
     }
 
     /** The app comes to the foreground (a screen is visible). */
@@ -257,10 +270,12 @@ class UsageTracker(
 
     private suspend fun write() {
         val value = _consent.value
-        if (value == UsageConsent.NOT_ASKED) { runCatching { store.save(null) }; return }
+        // nothing to keep: no answer, and the question never closed
+        if (value == UsageConsent.NOT_ASKED && closed == 0) { runCatching { store.save(null) }; return }
         val text = buildJsonObject {
-            put("consent", value.wire)
+            if (value.wire != null) put("consent", value.wire)
             put("wording", _wording.value)
+            if (closed > 0) put("closed", closed)
             put("counts", buildJsonArray { for ((k, n) in counts) add(buildJsonObject { put("event", k.first.wire); put("item", k.second); put("count", n) }) })
         }.toString()
         runCatching { store.save(text) }
@@ -271,6 +286,7 @@ class UsageTracker(
         val root = Json.parseToJsonElement(text).jsonObject
         _consent.value = UsageConsent.entries.firstOrNull { it.wire != null && it.wire == root["consent"]?.jsonPrimitive?.contentOrNull } ?: UsageConsent.NOT_ASKED
         _wording.value = root["wording"]?.jsonPrimitive?.intOrNull ?: 0
+        closed = root["closed"]?.jsonPrimitive?.intOrNull ?: 0
         if (_consent.value != UsageConsent.YES) return
         for (e in (root["counts"] as? JsonArray).orEmpty()) {
             val o = e as? JsonObject ?: continue
@@ -285,5 +301,8 @@ class UsageTracker(
     companion object {
         /** The wording of the question that this version asks (2: workouts, games and openings). */
         const val WORDING = 2
+
+        /** The renewed question is shown at most this many times when it is closed without an answer. */
+        const val MAX_ASKS = 2
     }
 }
