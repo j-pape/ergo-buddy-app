@@ -26,7 +26,7 @@ val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) != "fa
 val raceEnabledDebug = (project.findProperty("raceEnabled") as String?) != "false"
 
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
-val appVersion = (project.findProperty("appVersion") as String?) ?: "0.7.1"
+val appVersion = (project.findProperty("appVersion") as String?) ?: "0.7.2"
 
 // Signing of the release build: an untracked keystore.properties (see tools/release/create-keystore.sh). Looked up in android/signing/ (git ignores that
 // folder; tools/release/build-release.sh puts the signing files there for the build and removes them afterwards) and then next to this project; the

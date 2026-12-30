@@ -2,6 +2,10 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.7.2
+
+- We tellen nu ook anoniem hoe vaak de app wordt geopend, op Android of iPhone, en of je alleen of in een groep roeit. Alleen als je ja zegt: je krijgt de vraag nog een keer, en je kunt het altijd aanpassen in Instellingen > Privacy & data.
+
 ## 0.7.1
 
 - Bingo: bij drie op rij hoor je "Triple bingo!", en daarna blijft de coach meeroepen.

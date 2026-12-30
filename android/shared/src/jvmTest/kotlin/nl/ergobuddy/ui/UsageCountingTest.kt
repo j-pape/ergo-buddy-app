@@ -32,6 +32,7 @@ import nl.ergobuddy.ui.workout.SessionInfo
 import nl.ergobuddy.ui.workout.WorkoutViewModel
 import nl.ergobuddy.usage.UsageEvent
 import nl.ergobuddy.usage.UsageRecorder
+import nl.ergobuddy.usage.UsageRole
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -64,10 +65,10 @@ class UsageCountingTest : ViewModelTestBase() {
         override val kind: ErgDeviceKind = ErgDeviceKind.PM5
     }
 
-    private fun game(usage: UsageRecorder, demo: Boolean) = track(
+    private fun game(usage: UsageRecorder, demo: Boolean, role: UsageRole? = UsageRole.SOLO) = track(
         SoloGameViewModel(
             CountedDef, CountedDef.build!!, GameHistory(null, null), FtpBasis(200, false), RecordingSpeaker(),
-            sourcesProvider = { scope -> DemoErgometerSource(scope, timeScale = 5.0).let { WorkoutSources(AsPm5(it), null, if (demo) it else null) } }, usage = usage,
+            sourcesProvider = { scope -> DemoErgometerSource(scope, timeScale = 5.0).let { WorkoutSources(AsPm5(it), null, if (demo) it else null) } }, usage = usage, usageRole = role,
         ),
     )
 
@@ -79,7 +80,7 @@ class UsageCountingTest : ViewModelTestBase() {
             var guard = 0
             while (vm.ui.value.result == null && guard++ < 600) advanceTimeBy(1_000)
             assertNotNull(vm.ui.value.result)
-            assertEquals(listOf(UsageEvent.GAME_STARTED to "probe", UsageEvent.GAME_FINISHED to "probe"), usage.events)
+            assertEquals(listOf(UsageEvent.GAME_STARTED to "probe", UsageEvent.SESSION_STARTED to "game_solo", UsageEvent.GAME_FINISHED to "probe"), usage.events)
         } finally { vm.viewModelScope.cancel() }
     }
 
@@ -92,7 +93,7 @@ class UsageCountingTest : ViewModelTestBase() {
             while (vm.ui.value.phase != FramePhase.PLAYING && guard++ < 200) advanceTimeBy(100)
             advanceTimeBy(200)
             vm.stop()
-            assertEquals(listOf(UsageEvent.GAME_STARTED to "probe"), usage.events)
+            assertEquals(listOf(UsageEvent.GAME_STARTED to "probe", UsageEvent.SESSION_STARTED to "game_solo"), usage.events)
         } finally { vm.viewModelScope.cancel() }
     }
 
@@ -119,7 +120,7 @@ class UsageCountingTest : ViewModelTestBase() {
         } finally { vm.viewModelScope.cancel() }
     }
 
-    private fun workout(usage: UsageRecorder, demo: Boolean, workoutId: String? = null) = track(
+    private fun workout(usage: UsageRecorder, demo: Boolean, workoutId: String? = null, role: UsageRole? = UsageRole.SOLO) = track(
         WorkoutViewModel(
             DemoWorkouts.pyramid, RecordingSpeaker(),
             { scope -> DemoErgometerSource(scope, timeScale = 200.0).let { d ->
@@ -127,7 +128,7 @@ class UsageCountingTest : ViewModelTestBase() {
                 d.setEffort(150.0)
                 WorkoutSources(AsPm5(d), null, if (demo) d else null)
             } },
-            sessionInfo = SessionInfo(workoutId), usage = usage,
+            sessionInfo = SessionInfo(workoutId), usage = usage, usageRole = role,
         ),
     )
 
@@ -140,7 +141,7 @@ class UsageCountingTest : ViewModelTestBase() {
                 var guard = 0
                 while (vm.summary.value == null && guard++ < 2_000) advanceTimeBy(1_000)
                 assertNotNull(vm.summary.value)
-                assertEquals(listOf(UsageEvent.WORKOUT_STARTED to item, UsageEvent.WORKOUT_FINISHED to item), usage.events)
+                assertEquals(listOf(UsageEvent.WORKOUT_STARTED to item, UsageEvent.SESSION_STARTED to "workout_solo", UsageEvent.WORKOUT_FINISHED to item), usage.events)
             } finally { vm.viewModelScope.cancel() }
         }
     }
@@ -153,7 +154,7 @@ class UsageCountingTest : ViewModelTestBase() {
             advanceTimeBy(4_000)
             vm.requestStop()
             vm.confirmStop()
-            assertEquals(listOf(UsageEvent.WORKOUT_STARTED to "own"), usage.events)
+            assertEquals(listOf(UsageEvent.WORKOUT_STARTED to "own", UsageEvent.SESSION_STARTED to "workout_solo"), usage.events)
         } finally { vm.viewModelScope.cancel() }
     }
 
@@ -165,6 +166,72 @@ class UsageCountingTest : ViewModelTestBase() {
             var guard = 0
             while (vm.summary.value == null && guard++ < 2_000) advanceTimeBy(1_000)
             assertNotNull(vm.summary.value)
+            assertTrue(usage.events.isEmpty(), "demo: ${usage.events}")
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun aWorkoutCountsHowItIsDoneAtTheSameMomentAsItsStart() = runTest {
+        useTestMain()
+        for ((role, item) in listOf(UsageRole.SOLO to "workout_solo", UsageRole.GROUP_HOST to "workout_group_host", UsageRole.GROUP_GUEST to "workout_group_guest")) {
+            val usage = Recorded()
+            val vm = workout(usage, demo = false, role = role)
+            try {
+                var guard = 0
+                while (vm.summary.value == null && guard++ < 2_000) advanceTimeBy(1_000)
+                assertNotNull(vm.summary.value)
+                // once, next to the start, and not again while the workout goes on (or the app goes away and comes back)
+                assertEquals(listOf(UsageEvent.WORKOUT_STARTED to "own", UsageEvent.SESSION_STARTED to item, UsageEvent.WORKOUT_FINISHED to "own"), usage.events, "$role")
+            } finally { vm.viewModelScope.cancel() }
+        }
+    }
+
+    @Test fun aWorkoutCountsTheSessionOnceAlsoWhenTheAppGoesAwayAndComesBack() = runTest {
+        useTestMain()
+        val usage = Recorded()
+        val vm = workout(usage, demo = false, role = UsageRole.GROUP_GUEST)
+        try {
+            advanceTimeBy(3_000)
+            vm.setInForeground(false)
+            advanceTimeBy(2_000)
+            vm.setInForeground(true)
+            advanceTimeBy(3_000)
+            assertEquals(1, usage.events.count { it.first == UsageEvent.SESSION_STARTED }, "${usage.events}")
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun aGameCountsHowItIsDoneAtTheSameMomentAsItsStart() = runTest {
+        useTestMain()
+        for ((role, item) in listOf(UsageRole.SOLO to "game_solo", UsageRole.GROUP_HOST to "game_group_host", UsageRole.GROUP_GUEST to "game_group_guest")) {
+            val usage = Recorded()
+            val vm = game(usage, demo = false, role = role)
+            try {
+                var guard = 0
+                while (vm.ui.value.result == null && guard++ < 600) advanceTimeBy(1_000)
+                assertNotNull(vm.ui.value.result)
+                assertEquals(listOf(UsageEvent.GAME_STARTED to "probe", UsageEvent.SESSION_STARTED to item, UsageEvent.GAME_FINISHED to "probe"), usage.events, "$role")
+            } finally { vm.viewModelScope.cancel() }
+        }
+    }
+
+    @Test fun aGroupThatDoesNotKnowTheRoleCountsTheStartButNoSession() = runTest {
+        useTestMain()
+        val usage = Recorded()
+        val vm = game(usage, demo = false, role = null)
+        try {
+            var guard = 0
+            while (vm.ui.value.result == null && guard++ < 600) advanceTimeBy(1_000)
+            assertTrue(usage.events.none { it.first == UsageEvent.SESSION_STARTED }, "${usage.events}")
+            assertTrue(usage.events.any { it.first == UsageEvent.GAME_STARTED })
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun theSimulatedRowerCountsNoSessionEither() = runTest {
+        useTestMain()
+        val usage = Recorded()
+        val vm = game(usage, demo = true, role = UsageRole.GROUP_HOST)
+        try {
+            var guard = 0
+            while (vm.ui.value.result == null && guard++ < 600) advanceTimeBy(1_000)
             assertTrue(usage.events.isEmpty(), "demo: ${usage.events}")
         } finally { vm.viewModelScope.cancel() }
     }

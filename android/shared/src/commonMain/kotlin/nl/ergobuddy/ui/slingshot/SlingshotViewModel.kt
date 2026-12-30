@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.slingshot
 
+import nl.ergobuddy.usage.recordStart
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -148,10 +149,12 @@ class SlingshotViewModel(
     private val releaseHoldMs: Long = 0,
     /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
     private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
+    /** Alone or in a group (host or guest); null when a group does not know, then no role is counted. */
+    private val usageRole: nl.ergobuddy.usage.UsageRole? = nl.ergobuddy.usage.UsageRole.SOLO,
     /** Times how long a silent machine has been silent; a test gives its virtual time. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
-    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, "slingshot") }
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.GAME_STARTED) usage.recordStart(event, "slingshot", usageRole) else usage.record(event, "slingshot") } }
     private val engine = SlingshotEngine(history.previous, report = report)
     private val coach = SlingshotCoach(releaseHoldMs = releaseHoldMs)
     private val recorder = SlingshotRecorder()

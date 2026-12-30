@@ -14,11 +14,17 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.SupervisorJob
 import okio.FileSystem
 import platform.Foundation.NSDate
+import platform.Foundation.NSNotificationCenter
+import platform.Foundation.NSOperationQueue
 import platform.Foundation.NSTimeZone
 import platform.Foundation.dateWithTimeIntervalSince1970
 import platform.Foundation.localTimeZone
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.timeIntervalSince1970
+import platform.UIKit.UIApplication
+import platform.UIKit.UIApplicationDidEnterBackgroundNotification
+import platform.UIKit.UIApplicationState
+import platform.UIKit.UIApplicationWillEnterForegroundNotification
 import platform.UIKit.UIDevice
 import platform.UIKit.UIViewController
 
@@ -69,7 +75,15 @@ internal object IosGraph {
             nl.ergobuddy.usage.HttpUsageApi(SyncServer.baseUrl(null, debug = false)),
             CoroutineScope(SupervisorJob() + Dispatchers.Default),
             enabled = !NSUserDefaults.standardUserDefaults.boolForKey("ergoGames"),
+            platform = "ios",
+            clock = { (NSDate().timeIntervalSince1970 * 1000).toLong() },
         )
+        // an opening: the app in front after a cold start or half an hour away. A process that the system starts in the background has no screen yet: the first
+        // time it comes to the front counts.
+        val center = NSNotificationCenter.defaultCenter
+        center.addObserverForName(UIApplicationDidEnterBackgroundNotification, null, NSOperationQueue.mainQueue) { _ -> usage.background() }
+        center.addObserverForName(UIApplicationWillEnterForegroundNotification, null, NSOperationQueue.mainQueue) { _ -> usage.foreground() }
+        if (UIApplication.sharedApplication.applicationState != UIApplicationState.UIApplicationStateBackground) usage.foreground()
         return IosAppHost(version, data, account, if (GROUPS_ENABLED) IosGroups.create(data) else null, usage, gamesEnabled())
     }
 

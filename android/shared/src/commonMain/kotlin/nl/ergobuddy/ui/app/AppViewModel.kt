@@ -567,8 +567,9 @@ class AppViewModel(
         val st = _onboarding.value
         val profile = st.draft.toProfile(currentYear, env.nowMs())
         viewModelScope.launch {
-            data.profile.save(profile)
+            // the answer first: the home screen that shows once the profile is saved must not ask again
             if (st.usage != nl.ergobuddy.usage.UsageConsent.NOT_ASKED) usage?.setConsent(st.usage)
+            data.profile.save(profile)
             _onboarding.value = OnboardingState()
             then()
         }

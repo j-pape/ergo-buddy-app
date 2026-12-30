@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.workout
 
+import nl.ergobuddy.usage.recordStart
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -113,10 +114,12 @@ class WorkoutViewModel(
     private val powerDisplay: StateFlow<PowerDisplay> = MutableStateFlow(PowerDisplay.DEFAULT),
     /** Counts the start and the end of a workout (anonymously, only when the rower said yes). The simulated rower counts nothing. */
     private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
+    /** Alone or in a group (host or guest); null when a group does not know, then no role is counted. */
+    private val usageRole: nl.ergobuddy.usage.UsageRole? = nl.ergobuddy.usage.UsageRole.SOLO,
 ) : ViewModel() {
     private var startCounted = false
     private val usageItem: String get() = sessionInfo.workoutId ?: nl.ergobuddy.usage.OWN_WORKOUT
-    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (demo == null) usage.record(event, usageItem) }
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.WORKOUT_STARTED) usage.recordStart(event, usageItem, usageRole) else usage.record(event, usageItem) } }
     private var demo: DemoErgometerSource? = null
     private var inForeground = true
     /** The app is out of sight and the rower is the simulated one: it waits, and nothing is said. */

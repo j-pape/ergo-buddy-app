@@ -3,7 +3,11 @@ info:
   title: Ergo-Buddy anonymous usage counts
   version: "1"
   description: |
-    How often workouts and games are started and finished. Only an app whose user said yes sends anything.
+    How often workouts and games are started and finished, and (from app 0.7.2) how often the app is opened on Android and on iPhone and how
+    often a workout or game is done alone or in a group. Only an app whose user said yes sends anything.
+
+    **Group numbers are a minimum.** Only the phones whose user said yes are counted: a group whose host said no is missing from the number of
+    groups, and every member who said no from the number of participants. No group id and no group size is ever sent.
 
     The report says nothing about who sends it: no account, no token, no cookie, no installation or session id, no time. The app sends no
     `Authorization` header and nothing else that identifies it or its user, also when an account is linked. The server adds its own date and
@@ -16,7 +20,7 @@ servers:
 paths:
   /usage:
     post:
-      summary: Count workouts and games
+      summary: Count workouts, games, openings and solo or group sessions
       security: []
       requestBody:
         required: true
@@ -51,7 +55,12 @@ components:
       required: [event, item, count]
       properties:
         event:
-          enum: [workout_started, workout_finished, game_started, game_finished]
+          enum: [workout_started, workout_finished, game_started, game_finished, app_opened, session_started]
+          description: |
+            `app_opened` (from app 0.7.2): the app comes to the foreground after a cold start, or after at least 30 minutes in the background.
+
+            `session_started` (from app 0.7.2): sent **in addition to** `workout_started` or `game_started`, at the same moment, to say whether it
+            is done alone or in a group.
         item:
           type: string
           maxLength: 80
@@ -59,4 +68,8 @@ components:
             For a workout: the id of a library workout (`contracts/library/library.json` in the app repository, `ramp-test` and `lang-blok-*`
             included), or `own` for every other workout (own, imported, from a schedule, shared). Never a title.
             For a game: `race`, `slingshot`, `bingo`, `tug`, `dive`, `climb`, `command` or `knockout`, alone or in a group.
+            For `app_opened`: exactly `android` or `ios`, the platform of the app.
+            For `session_started`: exactly one of `workout_solo`, `workout_group_host`, `workout_group_guest`, `game_solo`, `game_group_host` or
+            `game_group_guest`. Host is the phone that made the group, guest a phone that joined it: the host counts give the number of groups,
+            host and guest together the number of participants.
         count: { type: integer, minimum: 1, maximum: 50 }

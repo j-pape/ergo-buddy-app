@@ -74,7 +74,8 @@ fun OnboardingScreen(
         val tight = landscape && appInsets().ime.getBottom(LocalDensity.current) > 0
         val edge = if (tight) 6.dp else if (landscape) 24.dp else 20.dp
         Column(Modifier.fillMaxSize().windowInsetsPadding(appInsets().safeDrawing).padding(horizontal = if (landscape) 36.dp else 20.dp, vertical = edge), verticalArrangement = Arrangement.spacedBy(if (tight) 6.dp else 14.dp)) {
-            if (step != OnboardingStep.WELCOME && !tight) Header(step)
+            // the question needs the height for its text and the two answers: no header there
+            if (step != OnboardingStep.WELCOME && !tight && step != OnboardingStep.COUNTING) Header(step)
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when (step) {
                     OnboardingStep.WELCOME -> Welcome(landscape, actions)
@@ -487,20 +488,16 @@ private fun Devices(landscape: Boolean, content: @Composable () -> Unit) {
 // ---- 05b meetellen (only in a build that can send the counts)
 @Composable
 private fun Counting(state: OnboardingState, landscape: Boolean, a: OnboardingActions) {
-    Panes(landscape, 1f, 1f, left = {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Title(stringResource(Res.string.usage_title), size = 26)
-            Muted(stringResource(Res.string.usage_text), size = 14)
+    // the answers stay under the text in view whatever the font size; the text scrolls when it must. On its side they are next to each other.
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Title(stringResource(Res.string.usage_title), size = if (landscape) 22 else 26)
+            Muted(stringResource(Res.string.usage_text), size = if (landscape) 13 else 14)
             Muted(stringResource(Res.string.usage_later), size = 12)
         }
-    }, right = {
-        // equal buttons; the answer that was given shows when someone comes back to change it, before that neither is chosen
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((answer, label) in listOf(nl.ergobuddy.usage.UsageConsent.YES to Res.string.usage_yes, nl.ergobuddy.usage.UsageConsent.NO to Res.string.usage_no)) {
-                PillButton(stringResource(label), { a.onUsage(answer) }, Modifier.fillMaxWidth(), if (state.usage == answer) ButtonStyle.PRIMARY else ButtonStyle.OUTLINE, height = 52.dp)
-            }
-        }
-    })
+        // nothing is preselected; going back changes the answer that is kept in the state
+        nl.ergobuddy.ui.usage.UsageAnswerButtons(a.onUsage, sideBySide = landscape, height = if (landscape) 46.dp else 52.dp)
+    }
 }
 
 // ---- 06 klaar

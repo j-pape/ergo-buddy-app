@@ -85,7 +85,8 @@ fun GroupDiveRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
         val records = vm.sessions.value.map { it.record }
         SoloGameViewModel(
             DiveGame, build, GameHistory.of(records, DiveGame.spec, route.id), FtpBasis.of(profile, records), host.speaker,
-            sourcesProvider = { scope -> provider.create(scope, false) }, usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+            sourcesProvider = { scope -> provider.create(scope, false) }, usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None,
+            usageRole = nl.ergobuddy.usage.usageRoleOf((state.step as? GroupStep.InLobby)?.lobby?.starter), sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             zones = profile.heartRateZones(vm.currentYear), startsInMs = controller::startsInMs,
             onTick = { _, r, _ -> (r as? DiveRun)?.let { controller.live(it.depth.toInt().coerceIn(0, 100), it.points) } },
             onEnd = { o -> controller.live(0, o.score, final = true) }, option = route.id,

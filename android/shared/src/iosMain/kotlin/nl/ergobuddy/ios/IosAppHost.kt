@@ -57,6 +57,7 @@ internal class IosAppHost(
     // a workout screen is visible: the screen stays on and the status bar is hidden (immersive, like Android). While the screen is off or another app is in front the
     // workout goes on through the Bluetooth and audio background modes (docs/ios.md); there is no notification like the one of the Android service.
     override fun onWorkoutActive(active: Boolean) {
+        usage?.workoutActive(active)
         keepScreenOn(active)
         OrientationBridge.backend?.setStatusBarHidden(active)
     }
