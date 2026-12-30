@@ -187,6 +187,9 @@ private fun WorkoutContent(
 
     // ---- gauge
     val rest = isRest(block)
+    // the all-out block of the 2 x 8 and the 20 minute test (not the ramp test, not a distance time trial): "as hard as you can", spread your strength
+    val allOut = ramp == null && block.kind == nl.ergobuddy.core.workout.BlockKind.TEST && block.distanceM == null && target == null &&
+        (ui.workoutId == nl.ergobuddy.core.profile.FtpTest.EIGHT_MIN_ID || ui.workoutId == nl.ergobuddy.core.profile.FtpTest.TWENTY_MIN_ID)
     // how a power target is read; the ramp test keeps its watt steps
     val control = nl.ergobuddy.ui.components.LocalPowerDisplay.current
     val display = if (ramp != null) PowerDisplay.WATT else control.display
@@ -229,8 +232,8 @@ private fun WorkoutContent(
     } else ""
     if (card != null) card() else GaugeCard(
         gauge = gauge, status = status, statusWord = word, goalLine = goalLine,
-        freeTitle = stringResource(if (rest) Res.string.wk_rest_title else Res.string.wk_free_title),
-        freeSub = stringResource(if (rest) Res.string.wk_rest_sub else Res.string.wk_free_sub),
+        freeTitle = stringResource(if (rest) Res.string.wk_rest_title else if (allOut) Res.string.wk_allout_title else Res.string.wk_free_title),
+        freeSub = stringResource(if (rest) Res.string.wk_rest_sub else if (allOut) Res.string.wk_allout_sub else Res.string.wk_free_sub),
         freeValue = s.live.powerW?.let { roundHalfUpInt(it).toString() } ?: "–",
         freeUnit = stringResource(Res.string.wk_unit_w),
         calmLabel = stringResource(if (tempo) Res.string.wk_slow else Res.string.wk_calm), hardLabel = stringResource(if (tempo) Res.string.wk_fast else Res.string.wk_hard), calm = rest,

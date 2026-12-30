@@ -14,5 +14,7 @@
     <string name="ftp8_lower">Je tweede blok was %1$d% lager dan je eerste.</string>
     <string name="ftp8_higher">Je tweede blok was %1$d% hoger dan je eerste.</string>
     <string name="ftp8_equal">Je twee blokken waren even sterk.</string>
+    <string name="wk_allout_title">Zo hard als je kunt</string>
+    <string name="wk_allout_sub">Verdeel je krachten</string>
     <string name="ftp_tip">Kun je je drempeltrainingen hierna niet volhouden? Dan staat je FTP waarschijnlijk te hoog.</string>
 </resources>

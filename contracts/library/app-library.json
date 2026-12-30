@@ -12665,7 +12665,7 @@
         "id": "ftp-test-8",
         "name": "FTP-test 2 x 8 min",
         "category": "test",
-        "description": "Twee keer acht minuten zo hard mogelijk, met tien minuten rust ertussen. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
+        "description": "Tussen de blokken roei je tien minuten rustig. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
         "openEnded": false,
         "totalSeconds": 3120,
         "blocks": [
@@ -12804,7 +12804,7 @@
         "id": "ftp-test-20",
         "name": "FTP-test 20 min",
         "category": "test",
-        "description": "Twintig minuten zo hard mogelijk, gelijkmatig verdeeld. Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
+        "description": "Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
         "openEnded": false,
         "totalSeconds": 2760,
         "blocks": [

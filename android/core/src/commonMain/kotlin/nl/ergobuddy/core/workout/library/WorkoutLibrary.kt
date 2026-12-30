@@ -233,7 +233,7 @@ object WorkoutLibrary {
      */
     val ftpTest20 = workout(
         FtpTest.TWENTY_MIN_ID, "FTP-test 20 min", WorkoutCategory.TEST,
-        "Twintig minuten zo hard mogelijk, gelijkmatig verdeeld. Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
+        "Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
         buildList {
             add(BlockTemplate("Warming-up", BlockKind.WARMUP, 8 * 60, null, 18..20))
             for (i in 1..3) {
@@ -252,7 +252,7 @@ object WorkoutLibrary {
      */
     val ftpTest8 = workout(
         FtpTest.EIGHT_MIN_ID, "FTP-test 2 x 8 min", WorkoutCategory.TEST,
-        "Twee keer acht minuten zo hard mogelijk, met tien minuten rust ertussen. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
+        "Tussen de blokken roei je tien minuten rustig. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
         buildList {
             add(BlockTemplate("Warming-up", BlockKind.WARMUP, 8 * 60, null, 18..20))
             for (i in 1..3) {

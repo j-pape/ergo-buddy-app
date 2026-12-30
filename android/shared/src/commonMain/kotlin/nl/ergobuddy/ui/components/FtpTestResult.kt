@@ -25,9 +25,16 @@ import org.jetbrains.compose.resources.stringResource
 /** The text under "Nieuwe FTP" that explains the calculation of the 2 x 8 minute test; null for the other tests (the offer card has its own text for those). */
 fun ftpExplanationFor(workoutId: String?): StringResource? = if (workoutId == FtpTest.EIGHT_MIN_ID) Res.string.ftp8_calc else null
 
-/** The average power of the two test blocks of a stored 2 x 8 minute session, in the order rowed; empty for any other workout. */
-fun eightMinuteBlockPowers(record: SessionRecord?): List<Int?> =
-    if (record?.workoutId == FtpTest.EIGHT_MIN_ID) record.blocks.filter { it.kind == BlockKind.TEST }.map { it.avgPowerW } else emptyList()
+/**
+ * The average power of the two test blocks of a stored 2 x 8 minute session, in the order rowed; empty for any other workout and when a block was not rowed long enough
+ * to count (the comparison is only for a test that gave a result).
+ */
+fun eightMinuteBlockPowers(record: SessionRecord?): List<Int?> {
+    if (record?.workoutId != FtpTest.EIGHT_MIN_ID) return emptyList()
+    val blocks = record.blocks.filter { it.kind == BlockKind.TEST }
+    if (blocks.size != 2 || blocks.any { it.durationSec < FtpTest8.MIN_VALID_SEC }) return emptyList()
+    return blocks.map { it.avgPowerW }
+}
 
 /**
  * What goes with the result of an FTP test: for the 2 x 8 minute test that the factors come from cycling, and how the second block compares with the first (whole

@@ -47,6 +47,13 @@ import nl.ergobuddy.ui.workout.WorkoutViewModel
 import nl.ergobuddy.ui.workouts.WorkoutDetailScreen
 import nl.ergobuddy.ui.workouts.WorkoutsScreen
 import nl.ergobuddy.ui.workouts.workoutView
+import nl.ergobuddy.ui.app.AppEnv
+import nl.ergobuddy.ui.app.AppViewModel
+import nl.ergobuddy.ui.app.NavItem
+import nl.ergobuddy.ui.app.ProfileLoad
+import nl.ergobuddy.ui.app.Screen
+import nl.ergobuddy.ui.onboarding.OnboardingExit
+import nl.ergobuddy.ui.onboarding.ProfileDraft
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
 import kotlin.test.Test
@@ -175,6 +182,93 @@ class FtpTestsUiTest : ViewModelTestBase() {
             shot("6-uitslag-onderaan", true, scroll = 6) { SummaryScreen(summary, {}, {}, false, 180) }
             shot("6-uitslag-onderaan", false, scroll = 6) { SummaryScreen(summary, {}, {}, false, 180) }
         } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun aStoppedTestWithOneValidBlockOffersNoFtpAndTheScreensDoNotCrash() = runTest {
+        useTestMain()
+        val sink = Sink()
+        val workout = WorkoutLibrary.ftpTest8.resolve(ResolveContext(EffectiveFtp(200, false), HeartRateZones(185)))
+        val vm = track(
+            WorkoutViewModel(
+                workout, SilentSpeaker, { DemoErgometerSource(it, timeScale = 20.0).let { d -> WorkoutSources(d, null, d) } }, sessionSink = sink,
+                sessionInfo = SessionInfo(FtpTest.EIGHT_MIN_ID, EffectiveFtp(200, false)),
+            ),
+        )
+        try {
+            // 2040 s of warm-up, the first block and the rest, then two minutes into the second block: it is stopped there
+            advanceTimeBy(108_000)
+            vm.requestStop()
+            vm.confirmStop()
+            advanceTimeBy(500)
+            val summary = assertNotNull(vm.summary.value)
+            assertTrue(!summary.completed)
+            assertNull(summary.ftpCandidateW, "one valid block gives no FTP")
+            val record = sink.saved.single()
+            assertNull(record.ftpCandidateW)
+            val page = texts { SummaryScreen(summary, {}, {}, false, 180) }
+            assertTrue(page.none { it.startsWith("Nieuwe FTP") }, "no offer: $page")
+            assertTrue(page.none { it.startsWith("Je tweede blok") || it.startsWith("Je twee blokken") }, "no comparison: $page")
+            // history reads the same stored blocks: with one block rowed there is no comparison either
+            val notes = texts { FtpTestNotes(record.workoutId, nl.ergobuddy.ui.components.eightMinuteBlockPowers(record)) }
+            assertTrue(notes.none { it.startsWith("Je tweede blok") || it.startsWith("Je twee blokken") }, "$notes")
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun theAllOutBlockOfTheTwoTestsSaysSoAndNothingElseDoes() = runTest {
+        useTestMain()
+        for ((id, ms) in listOf(FtpTest.EIGHT_MIN_ID to 61_000L, FtpTest.TWENTY_MIN_ID to 55_000L)) {
+            val template = WorkoutLibrary.byId(id)!!
+            val vm = track(
+                WorkoutViewModel(
+                    template.resolve(ResolveContext(EffectiveFtp(200, false), HeartRateZones(185))), SilentSpeaker,
+                    { DemoErgometerSource(it, timeScale = 20.0).let { d -> WorkoutSources(d, null, d) } }, sessionInfo = SessionInfo(id, EffectiveFtp(200, false)),
+                ),
+            )
+            try {
+                advanceTimeBy(ms)
+                val ui = vm.ui.value
+                assertEquals(nl.ergobuddy.core.workout.BlockKind.TEST, ui.workout.blocks[ui.engine.blockIndex].kind, id)
+                val all = texts { WorkoutScreen(ui) }
+                assertTrue("Zo hard als je kunt" in all && "Verdeel je krachten" in all, "$id: $all")
+                assertTrue("Vrij roeien" !in all && "Geen doel in dit blok" !in all, "$id: $all")
+                for ((landscape, fs) in listOf(true to 1f, true to 1.3f)) shot("4-testblok-$id", landscape, fs) { WorkoutScreen(ui) }
+            } finally { vm.viewModelScope.cancel() }
+        }
+        // a pick-up or the warm-up of the same test, and an ordinary free block, keep the old words
+        val vm = track(
+            WorkoutViewModel(
+                WorkoutLibrary.ftpTest8.resolve(ResolveContext(EffectiveFtp(200, false), HeartRateZones(185))), SilentSpeaker,
+                { DemoErgometerSource(it, timeScale = 20.0).let { d -> WorkoutSources(d, null, d) } }, sessionInfo = SessionInfo(FtpTest.EIGHT_MIN_ID, EffectiveFtp(200, false)),
+            ),
+        )
+        try {
+            advanceTimeBy(10_000)
+            val all = texts { WorkoutScreen(vm.ui.value) }
+            assertTrue("Zo hard als je kunt" !in all, "the warm-up: $all")
+        } finally { vm.viewModelScope.cancel() }
+    }
+
+    @Test fun naarDeTestOpensTheChoiceOnTheDashboardAndCancellingLeavesIt() {
+        val host = TestHost()
+        val vm = track(AppViewModel(host.data, AppEnv(host), host.devices))
+        while (vm.profile.value == ProfileLoad.Loading) Thread.sleep(20)
+        vm.onboardingDraft { ProfileDraft(name = "Sanne", birthYear = "1986", sex = Sex.VROUW, weightKg = "78", maxHr = "185", restHr = "52") }
+        var done = false
+        vm.finishOnboarding { vm.afterOnboarding(OnboardingExit.FTP_TEST); done = true }
+        val end = System.currentTimeMillis() + 10_000
+        while (!done) { check(System.currentTimeMillis() < end) { "not finished" }; Thread.sleep(20) }
+        assertTrue(vm.ftpChoice.value, "the choice is open")
+        assertEquals(Screen.Tab(NavItem.DASHBOARD), vm.screen.value)
+        vm.cancelFtpChoice()
+        assertTrue(!vm.ftpChoice.value)
+        assertEquals(Screen.Tab(NavItem.DASHBOARD), vm.screen.value, "still on the dashboard")
+        assertNull(vm.safety.value, "no test was started")
+        assertTrue(host.activeCalls.isEmpty(), "no workout screen was opened")
+        // and picking starts the test through its safety text, as before
+        vm.chooseFtpTest()
+        vm.pickFtpTest(FtpTest.EIGHT_MIN_ID)
+        assertEquals(FtpTest.EIGHT_MIN_ID, vm.safety.value)
+        assertTrue(!vm.ftpChoice.value)
     }
 
     @Test fun pictures() {

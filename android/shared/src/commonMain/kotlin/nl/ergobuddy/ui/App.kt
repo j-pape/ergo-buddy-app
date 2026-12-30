@@ -156,13 +156,7 @@ private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
         onImport = { vm.onboardingImport(true) },
         onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext, onUsage = vm::onboardingUsage,
         onFinish = { exit ->
-            vm.finishOnboarding {
-                when (exit) {
-                    OnboardingExit.DASHBOARD -> vm.open(NavItem.DASHBOARD)
-                    OnboardingExit.FIRST_WORKOUT -> vm.startWorkout(FIRST_WORKOUT_ID)
-                    OnboardingExit.FTP_TEST -> { vm.open(NavItem.DASHBOARD); vm.chooseFtpTest() }
-                }
-            }
+            vm.finishOnboarding { vm.afterOnboarding(exit) }
         },
     )
     val connections by host.devices.connections.collectAsState()
