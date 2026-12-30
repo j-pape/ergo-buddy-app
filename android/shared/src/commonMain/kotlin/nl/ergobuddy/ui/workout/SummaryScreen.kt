@@ -68,7 +68,11 @@ fun SummaryScreen(
                 // in landscape the button sits next to "Terug" at the bottom, where it is always in view
                 if (!landscape) summary.record?.let { nl.ergobuddy.ui.share.ShareImagesButton(it, utcOffsetMinutes, sharing, Modifier.fillMaxWidth()) }
                 RampResultBlock(summary, knownFtpW, onSaveFtp)
-                if (summary.rampResult == null) summary.ftpCandidateW?.let { nl.ergobuddy.ui.components.FtpOfferCard(it, knownFtpW, false, onSaveFtp) }
+                if (summary.rampResult == null) summary.ftpCandidateW?.let {
+                    val id = summary.record?.workoutId
+                    nl.ergobuddy.ui.components.FtpOfferCard(it, knownFtpW, false, onSaveFtp, explanation = nl.ergobuddy.ui.components.ftpExplanationFor(id))
+                    nl.ergobuddy.ui.components.FtpTestNotes(id, nl.ergobuddy.ui.components.eightMinuteBlockPowers(summary.record))
+                }
             }
         }
         val blocks: @Composable () -> Unit = {
@@ -163,5 +167,8 @@ private fun RampResultBlock(summary: WorkoutSummary, knownFtpW: Int?, onSaveFtp:
             )
         }
     }
-    r.ftpW?.let { nl.ergobuddy.ui.components.FtpOfferCard(it, knownFtpW, r.lessReliable, onSaveFtp, rampBased = true) }
+    r.ftpW?.let {
+        nl.ergobuddy.ui.components.FtpOfferCard(it, knownFtpW, r.lessReliable, onSaveFtp, rampBased = true)
+        nl.ergobuddy.ui.components.FtpTestNotes(nl.ergobuddy.core.profile.FtpTest.RAMP_ID, emptyList())
+    }
 }

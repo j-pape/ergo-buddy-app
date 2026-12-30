@@ -5,6 +5,7 @@ import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.present.unit
 import nl.ergobuddy.core.profile.EffectiveFtp
 import nl.ergobuddy.core.profile.FtpTest
+import nl.ergobuddy.core.profile.FtpTest8
 import nl.ergobuddy.core.profile.Pace
 import nl.ergobuddy.core.workout.BlockKind
 import nl.ergobuddy.core.workout.BlockResult
@@ -123,6 +124,13 @@ class SessionRecorder(
     }
 
     private fun ftpCandidate(completed: Boolean, blockResults: List<BlockResult>): Int? {
+        if (workoutId == FtpTest.EIGHT_MIN_ID) {
+            // two blocks of 8 minutes, both valid or no result
+            val both = workout.blocks.indices.filter { workout.blocks[it].kind == BlockKind.TEST && workout.blocks[it].distanceM == null }
+            if (both.size != 2) return null
+            val blocks = both.map { FtpTest8.Block(rowedSec(it, completed, blockResults.getOrNull(it)), blocksPower[it].avg()) }
+            return FtpTest8.evaluate(blocks[0], blocks[1])?.ftpW
+        }
         // only the FTP test gives an FTP: a distance test (2000 m for time) is no 20 minute test
         val i = workout.blocks.indexOfFirst { it.kind == BlockKind.TEST && it.distanceM == null }
         if (i < 0) return null

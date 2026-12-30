@@ -456,6 +456,27 @@ class AppViewModel(
         beginWorkout(workoutId)
     }
 
+    /** Where the first start goes on after it is finished: "Naar de test" opens the choice of the FTP tests on the dashboard. */
+    fun afterOnboarding(exit: nl.ergobuddy.ui.onboarding.OnboardingExit) {
+        when (exit) {
+            nl.ergobuddy.ui.onboarding.OnboardingExit.DASHBOARD -> open(NavItem.DASHBOARD)
+            nl.ergobuddy.ui.onboarding.OnboardingExit.FIRST_WORKOUT -> startWorkout(nl.ergobuddy.ui.FIRST_WORKOUT_ID)
+            nl.ergobuddy.ui.onboarding.OnboardingExit.FTP_TEST -> { open(NavItem.DASHBOARD); chooseFtpTest() }
+        }
+    }
+
+    private val _ftpChoice = MutableStateFlow(false)
+
+    /** The choice of the three FTP tests is open (from "FTP-test doen" in the profile and the first start). */
+    val ftpChoice: StateFlow<Boolean> = _ftpChoice.asStateFlow()
+
+    fun chooseFtpTest() { _ftpChoice.value = true }
+
+    fun cancelFtpChoice() { _ftpChoice.value = false }
+
+    /** The test that was picked in the choice: it starts like any workout (with the safety text first). */
+    fun pickFtpTest(workoutId: String) { _ftpChoice.value = false; startWorkout(workoutId) }
+
     fun confirmSafety() { _safety.value?.let { _safety.value = null; beginWorkout(it) } }
 
     fun cancelSafety() { _safety.value = null }

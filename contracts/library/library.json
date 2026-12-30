@@ -8784,10 +8784,117 @@
     },
     {
         "schemaVersion": 1,
+        "id": "ftp-test-8",
+        "name": "FTP-test 2 x 8 min",
+        "category": "test",
+        "description": "Tussen de blokken roei je tien minuten rustig. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
+        "steps": [
+            {
+                "type": "block",
+                "name": "Warming-up",
+                "kind": "warmup",
+                "length": {
+                    "type": "time",
+                    "seconds": 480
+                },
+                "strokeRate": {
+                    "min": 18,
+                    "max": 20
+                }
+            },
+            {
+                "type": "repeat",
+                "times": 3,
+                "steps": [
+                    {
+                        "type": "block",
+                        "name": "Versnelling",
+                        "kind": "interval",
+                        "length": {
+                            "type": "time",
+                            "seconds": 30
+                        },
+                        "strokeRate": {
+                            "min": 28,
+                            "max": 32
+                        }
+                    },
+                    {
+                        "type": "block",
+                        "name": "Rustig",
+                        "kind": "rest",
+                        "length": {
+                            "type": "time",
+                            "seconds": 90
+                        }
+                    }
+                ]
+            },
+            {
+                "type": "block",
+                "name": "Rust voor de test",
+                "kind": "rest",
+                "length": {
+                    "type": "time",
+                    "seconds": 120
+                }
+            },
+            {
+                "type": "block",
+                "name": "FTP-test",
+                "kind": "test",
+                "length": {
+                    "type": "time",
+                    "seconds": 480
+                },
+                "strokeRate": {
+                    "min": 26,
+                    "max": 30
+                }
+            },
+            {
+                "type": "block",
+                "name": "Rustig",
+                "kind": "rest",
+                "length": {
+                    "type": "time",
+                    "seconds": 600
+                }
+            },
+            {
+                "type": "block",
+                "name": "FTP-test",
+                "kind": "test",
+                "length": {
+                    "type": "time",
+                    "seconds": 480
+                },
+                "strokeRate": {
+                    "min": 26,
+                    "max": 30
+                }
+            },
+            {
+                "type": "block",
+                "name": "Cooldown",
+                "kind": "cooldown",
+                "length": {
+                    "type": "time",
+                    "seconds": 600
+                },
+                "strokeRate": {
+                    "min": 16,
+                    "max": 20
+                }
+            }
+        ]
+    },
+    {
+        "schemaVersion": 1,
         "id": "ftp-test-20",
         "name": "FTP-test 20 min",
         "category": "test",
-        "description": "Twintig minuten zo hard mogelijk, gelijkmatig verdeeld. Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
+        "description": "Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
         "steps": [
             {
                 "type": "block",

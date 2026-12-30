@@ -198,6 +198,8 @@ fun GaugeCard(
     unitSwitch: UnitSwitch? = null,
 ) {
     val W = 600f
+    // a longer title ("Zo hard als je kunt") is set smaller, so that it fits the card also with a large font and stays clear of the number
+    val titleFit = if (freeTitle.length > 14) 0.76f else 1f
     val H = 376f
     val cx = W / 2
     val cy = H - 72f
@@ -239,7 +241,7 @@ fun GaugeCard(
                 Box(Modifier.at(0f, cy - 158f * k, W, 72f * k), contentAlignment = Alignment.TopCenter) { StatusIcon(status, 72f * k, Modifier) }
                 DText(statusWord, 46f * k, Modifier.at(0f, cy - 84f * k, W, 52f * k), color = statusColor(status), weight = FontWeight.Bold, align = TextAlign.Center)
             } else {
-                DText(freeTitle, 40f * k, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
+                DText(freeTitle, 40f * k * titleFit, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
             }
             ValueWithUnit(gauge.valueText, gauge.unit.label, 64f * k, 28f * k, Modifier.at(0f, cy - 32f * k, W, 66f * k))
             if (unitSwitch != null) {
@@ -267,7 +269,7 @@ fun GaugeCard(
             }
             DText(goalLine, 20f, Modifier.at(0f, cy + 44f, W, 28f), color = Palette.subtle, weight = FontWeight.Medium, align = TextAlign.Center)
         } else {
-            DText(freeTitle, 46f * k, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
+            DText(freeTitle, 46f * k * titleFit, Modifier.at(0f, cy - 120f * k, W, 52f * k), color = Palette.ink, weight = FontWeight.Bold, align = TextAlign.Center)
             ValueWithUnit(freeValue, freeUnit, 64f * k, 28f * k, Modifier.at(0f, cy - 52f * k, W, 66f * k))
             DText(freeSub, 20f, Modifier.at(0f, cy + 44f, W, 28f), color = Palette.subtle, weight = FontWeight.Medium, align = TextAlign.Center)
         }

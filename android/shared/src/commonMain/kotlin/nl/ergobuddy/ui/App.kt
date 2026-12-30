@@ -156,13 +156,7 @@ private fun OnboardingRoute(vm: AppViewModel, host: AppHost) {
         onImport = { vm.onboardingImport(true) },
         onDraft = vm::onboardingDraft, onBack = vm::onboardingBack, onNext = vm::onboardingNext, onUsage = vm::onboardingUsage,
         onFinish = { exit ->
-            vm.finishOnboarding {
-                when (exit) {
-                    OnboardingExit.DASHBOARD -> vm.open(NavItem.DASHBOARD)
-                    OnboardingExit.FIRST_WORKOUT -> vm.startWorkout(FIRST_WORKOUT_ID)
-                    OnboardingExit.FTP_TEST -> vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID)
-                }
-            }
+            vm.finishOnboarding { vm.afterOnboarding(exit) }
         },
     )
     val connections by host.devices.connections.collectAsState()
@@ -217,6 +211,8 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     if (usage != null && showUsageQuestion(usageDue?.value == true, screen, ask || safety != null)) {
         nl.ergobuddy.ui.usage.UsageQuestionDialog(usage::dismissQuestion, usage::setConsent)
     }
+    val ftpChoice by vm.ftpChoice.collectAsState()
+    if (ftpChoice) ModalCard(vm::cancelFtpChoice, maxWidth = 760.dp) { nl.ergobuddy.ui.components.FtpTestChoice(vm::pickFtpTest, vm::cancelFtpChoice) }
     if (safety != null) ModalCard(vm::cancelSafety) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Title(stringResource(Res.string.safety_title), size = 20)
@@ -552,7 +548,7 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
     val back = { vm.openSettings(null) }
     when (page) {
         null -> SettingsList(profile.name, vm::openSettings)
-        SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, { vm.startWorkout(nl.ergobuddy.core.profile.FtpTest.WORKOUT_ID) }, back, vm::utcOffsetMinutes)
+        SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, vm::chooseFtpTest, back, vm::utcOffsetMinutes)
         SettingsPage.ZONES -> ZonesPage(profile, vm.currentYear, landscape, vm::updateProfile, back)
         SettingsPage.POWER -> nl.ergobuddy.ui.settings.PowerDisplayPage(landscape, back)
         SettingsPage.DEVICES -> {

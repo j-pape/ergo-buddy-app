@@ -83,6 +83,8 @@ class WorkoutSuggestionTest {
         assertEquals("drempel-3x8", suggest(listOf(s(80, "duur-45"), s(40, "ramp-test"), s(2, "duur-45"))), "tested 40 days ago")
         assertEquals("ramp-test", suggest(listOf(s(80, "ftp-test-20"), s(65, "ramp-test"), s(2, "duur-45"))), "last test 65 days ago")
         assertEquals("drempel-3x8", suggest(listOf(s(62, "duur-45"), s(60, "ramp-test"), s(2, "duur-45"))), "60 days is still inside two months")
+        assertEquals("drempel-3x8", suggest(listOf(s(80, "duur-45"), s(40, "ftp-test-8"), s(2, "duur-45"))), "the 2 x 8 minute test resets the two months too")
+        assertEquals("ramp-test", suggest(listOf(s(80, "ftp-test-8"), s(65, "duur-45"), s(2, "duur-45"))), "and is the one that is counted from; the suggestion is still the ramp test")
     }
 
     @Test fun demoSessionsNeverCountForSuggestions() {

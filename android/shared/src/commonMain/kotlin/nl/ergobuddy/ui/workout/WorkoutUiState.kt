@@ -20,6 +20,8 @@ data class WorkoutUiState(
     val voiceOn: Boolean = true,
     /** Set during the ramp test: phase, step, warnings; the screen then shows no total and offers "Ik kan niet meer". */
     val ramp: nl.ergobuddy.core.ramp.RampInfo? = null,
+    /** The library id of the workout, when it has one (the screen words an all-out FTP test block differently). */
+    val workoutId: String? = null,
 )
 
 /** State of the debug panel (demo control). */

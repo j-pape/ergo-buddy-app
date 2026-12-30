@@ -2,6 +2,12 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.7.3
+
+- Nieuwe FTP-test: 2 x 8 minuten. Je FTP is het gemiddelde van je twee blokken maal 0,90.
+- Bij elke FTP-test zie je nu voor wie hij het beste is: beginners, goede roeiers of pros. Bij "FTP-test doen" kies je zelf.
+- Tijdens de tests van 2 x 8 en 20 minuten staat er nu "Zo hard als je kunt".
+
 ## 0.7.2
 
 - We tellen nu ook anoniem hoe vaak de app wordt geopend, op Android of iPhone, en of je alleen of in een groep roeit. Alleen als je ja zegt: je krijgt de vraag nog een keer, en je kunt het altijd aanpassen in Instellingen > Privacy & data.

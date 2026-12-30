@@ -12662,10 +12662,149 @@
         ]
     },
     {
+        "id": "ftp-test-8",
+        "name": "FTP-test 2 x 8 min",
+        "category": "test",
+        "description": "Tussen de blokken roei je tien minuten rustig. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
+        "openEnded": false,
+        "totalSeconds": 3120,
+        "blocks": [
+            {
+                "name": "Warming-up",
+                "kind": "warmup",
+                "seconds": 480,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 18,
+                    "max": 20
+                },
+                "resolved": null
+            },
+            {
+                "name": "Versnelling 1",
+                "kind": "interval",
+                "seconds": 30,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 28,
+                    "max": 32
+                },
+                "resolved": null
+            },
+            {
+                "name": "Rustig",
+                "kind": "rest",
+                "seconds": 90,
+                "meters": null,
+                "target": null,
+                "strokeRate": null,
+                "resolved": null
+            },
+            {
+                "name": "Versnelling 2",
+                "kind": "interval",
+                "seconds": 30,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 28,
+                    "max": 32
+                },
+                "resolved": null
+            },
+            {
+                "name": "Rustig",
+                "kind": "rest",
+                "seconds": 90,
+                "meters": null,
+                "target": null,
+                "strokeRate": null,
+                "resolved": null
+            },
+            {
+                "name": "Versnelling 3",
+                "kind": "interval",
+                "seconds": 30,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 28,
+                    "max": 32
+                },
+                "resolved": null
+            },
+            {
+                "name": "Rustig",
+                "kind": "rest",
+                "seconds": 90,
+                "meters": null,
+                "target": null,
+                "strokeRate": null,
+                "resolved": null
+            },
+            {
+                "name": "Rust voor de test",
+                "kind": "rest",
+                "seconds": 120,
+                "meters": null,
+                "target": null,
+                "strokeRate": null,
+                "resolved": null
+            },
+            {
+                "name": "FTP-test",
+                "kind": "test",
+                "seconds": 480,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 26,
+                    "max": 30
+                },
+                "resolved": null
+            },
+            {
+                "name": "Rustig",
+                "kind": "rest",
+                "seconds": 600,
+                "meters": null,
+                "target": null,
+                "strokeRate": null,
+                "resolved": null
+            },
+            {
+                "name": "FTP-test",
+                "kind": "test",
+                "seconds": 480,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 26,
+                    "max": 30
+                },
+                "resolved": null
+            },
+            {
+                "name": "Cooldown",
+                "kind": "cooldown",
+                "seconds": 600,
+                "meters": null,
+                "target": null,
+                "strokeRate": {
+                    "min": 16,
+                    "max": 20
+                },
+                "resolved": null
+            }
+        ]
+    },
+    {
         "id": "ftp-test-20",
         "name": "FTP-test 20 min",
         "category": "test",
-        "description": "Twintig minuten zo hard mogelijk, gelijkmatig verdeeld. Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
+        "description": "Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
         "openEnded": false,
         "totalSeconds": 2760,
         "blocks": [

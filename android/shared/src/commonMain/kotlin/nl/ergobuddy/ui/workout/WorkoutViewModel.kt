@@ -129,7 +129,7 @@ class WorkoutViewModel(
     private val motivation = MotivationEngine(MotivationConfig(together = runner.speaksTogether))
     private var startedAtMs = 0L
 
-    private val _ui = MutableStateFlow(WorkoutUiState(runner.workout, runner.start(0), zones = zones, ergDot = ConnectionDot.SEARCHING, hrDot = null, ramp = ramp?.info))
+    private val _ui = MutableStateFlow(WorkoutUiState(runner.workout, runner.start(0), zones = zones, ergDot = ConnectionDot.SEARCHING, hrDot = null, ramp = ramp?.info, workoutId = sessionInfo.workoutId))
     val ui: StateFlow<WorkoutUiState> = _ui.asStateFlow()
     private val _debug = MutableStateFlow(DebugUiState())
     val debug: StateFlow<DebugUiState> = _debug.asStateFlow()

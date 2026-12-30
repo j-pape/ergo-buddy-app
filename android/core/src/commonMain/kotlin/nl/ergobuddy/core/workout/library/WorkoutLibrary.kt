@@ -1,6 +1,7 @@
 package nl.ergobuddy.core.workout.library
 
 import nl.ergobuddy.core.profile.FtpTest
+import nl.ergobuddy.core.profile.FtpTest8
 import nl.ergobuddy.core.ramp.RampProtocol
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.profile.effectiveFtp
@@ -232,7 +233,7 @@ object WorkoutLibrary {
      */
     val ftpTest20 = workout(
         FtpTest.TWENTY_MIN_ID, "FTP-test 20 min", WorkoutCategory.TEST,
-        "Twintig minuten zo hard mogelijk, gelijkmatig verdeeld. Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
+        "Je gemiddelde vermogen maal 0,95 is je FTP. Begin niet te hard.",
         buildList {
             add(BlockTemplate("Warming-up", BlockKind.WARMUP, 8 * 60, null, 18..20))
             for (i in 1..3) {
@@ -241,6 +242,27 @@ object WorkoutLibrary {
             }
             add(rest(120, "Rust voor de test"))
             add(work("FTP-test", 1200, null, 24..28, BlockKind.TEST))
+            add(BlockTemplate("Cooldown", BlockKind.COOLDOWN, 600, null, 16..20))
+        },
+    )
+
+    /**
+     * The 2 x 8 minute test, for good rowers: the warm-up and cool-down of the 20 minute test (no watt targets), two all-out blocks of 8 minutes ([BlockKind.TEST], no
+     * target, so no "too hard" status) with ten easy minutes between them. FTP = the mean of the two block averages x 0.90 ([FtpTest8]).
+     */
+    val ftpTest8 = workout(
+        FtpTest.EIGHT_MIN_ID, "FTP-test 2 x 8 min", WorkoutCategory.TEST,
+        "Tussen de blokken roei je tien minuten rustig. Het gemiddelde van je twee blokken maal 0,90 is je FTP. Begin niet te hard.",
+        buildList {
+            add(BlockTemplate("Warming-up", BlockKind.WARMUP, 8 * 60, null, 18..20))
+            for (i in 1..3) {
+                add(work("Versnelling $i", 30, null, 28..32))
+                add(rest(90, "Rustig"))
+            }
+            add(rest(120, "Rust voor de test"))
+            add(work("FTP-test", FtpTest8.BLOCK_SEC, null, 26..30, BlockKind.TEST))
+            add(rest(600, "Rustig"))
+            add(work("FTP-test", FtpTest8.BLOCK_SEC, null, 26..30, BlockKind.TEST))
             add(BlockTemplate("Cooldown", BlockKind.COOLDOWN, 600, null, 16..20))
         },
     )
@@ -623,7 +645,7 @@ object WorkoutLibrary {
         duurinterval2x10, duurinterval4x5, rustigePiramide, slagtempoLadder, duur30Versnellingen, drempel3x6, drempel4x4, drempel2x10,
         hiit1515, hiit204060, hiit4020, hiit3030, noorseMethode,
         afstand8x500, afstand5x1000, afstand3x2000, afstandLadder, tijdrit2000, afstand5km, afstand10km,
-        rampTest, ftpTest20,
+        rampTest, ftpTest8, ftpTest20,
     ) + longSpells + strengthWorkouts
 
     fun byId(id: String): WorkoutTemplate? = all.firstOrNull { it.id == id }
