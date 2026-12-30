@@ -66,6 +66,7 @@
     {"id": "afstand-5km", "refusal": "distance", "seconds": null},
     {"id": "afstand-10km", "refusal": "distance", "seconds": null},
     {"id": "ramp-test", "refusal": "test", "seconds": null},
+    {"id": "ftp-test-8", "refusal": "test", "seconds": null},
     {"id": "ftp-test-20", "refusal": "test", "seconds": null},
     {"id": "lang-blok-20", "refusal": null, "seconds": 780},
     {"id": "lang-blok-25", "refusal": null, "seconds": 1080},

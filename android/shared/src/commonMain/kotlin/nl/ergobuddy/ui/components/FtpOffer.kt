@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.dp
 import nl.ergobuddy.core.ramp.RampResultCalc
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.theme.Palette
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Answer { ASKING, CONFIRMING, SAVED, DECLINED }
@@ -25,7 +26,7 @@ private enum class Answer { ASKING, CONFIRMING, SAVED, DECLINED }
  * confirmation; [lessReliable] adds the "minder betrouwbaar" label. [rampBased] explains the number as 75 % of the best minute (ramp test) instead of 0.95 x the 20 minute average.
  */
 @Composable
-fun FtpOfferCard(candidateW: Int, knownFtpW: Int?, lessReliable: Boolean, onSave: (Int) -> Unit, modifier: Modifier = Modifier, rampBased: Boolean = false) {
+fun FtpOfferCard(candidateW: Int, knownFtpW: Int?, lessReliable: Boolean, onSave: (Int) -> Unit, modifier: Modifier = Modifier, rampBased: Boolean = false, explanation: StringResource? = null) {
     var answer by remember { mutableStateOf(Answer.ASKING) }
     Card(modifier, color = Palette.dark, radius = 20.dp) {
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -35,7 +36,7 @@ fun FtpOfferCard(candidateW: Int, knownFtpW: Int?, lessReliable: Boolean, onSave
         }
         when (answer) {
             Answer.ASKING -> {
-                Txt(stringResource(if (rampBased) Res.string.ftp_new_text_ramp else Res.string.ftp_new_text), 12, Modifier.padding(top = 4.dp, bottom = 10.dp), color = Palette.darkMute)
+                Txt(stringResource(explanation ?: if (rampBased) Res.string.ftp_new_text_ramp else Res.string.ftp_new_text), 12, Modifier.padding(top = 4.dp, bottom = 10.dp), color = Palette.darkMute)
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     PillButton(stringResource(Res.string.ftp_save), {
                         if (RampResultCalc.needsConfirmation(candidateW, knownFtpW)) answer = Answer.CONFIRMING else { answer = Answer.SAVED; onSave(candidateW) }

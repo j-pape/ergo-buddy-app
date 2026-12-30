@@ -433,6 +433,8 @@ private fun WorkoutCard(v: WorkoutView, favorite: Boolean, onFavorite: () -> Uni
                 }
                 v.own?.sharedBy?.takeIf { v.own.shared }?.let { Muted(stringResource(Res.string.own_from, it), size = 11) }
                 Txt(v.template.name, 20, Modifier.padding(top = 8.dp), FontWeight.Bold, maxLines = 2)
+                // who an FTP test suits best, prominent on the card
+                nl.ergobuddy.ui.components.FtpAudienceBadge(v.template.id, Modifier.padding(top = 6.dp))
             }
             FavoriteStar(favorite, onFavorite)
         }
@@ -481,6 +483,7 @@ fun WorkoutDetailScreen(
             },
         )
         v.own?.sharedBy?.takeIf { v.own.shared }?.let { Muted(stringResource(Res.string.own_from, it), size = 12) }
+        nl.ergobuddy.ui.components.FtpAudienceNote(t.id)
         if (t.description.isNotBlank()) Muted(t.description, size = 13)
         if (t.openEnded) Muted(stringResource(Res.string.ramp_tip), size = 13)
         if (t.openEnded && chips.any { it.label == ChipLabel.DEMO }) Muted(stringResource(Res.string.ramp_demo_hint), size = 12)

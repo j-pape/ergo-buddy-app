@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The three FTP tests: who each suits, the choice, and the result of the 2 x 8 minute test. -->
+    <string name="ftp_aud_beginners">Voor beginners</string>
+    <string name="ftp_aud_beginners_why">Je hoeft niets in te delen: het wordt vanzelf zwaarder. Alleen het einde is echt zwaar.</string>
+    <string name="ftp_aud_good">Voor goede roeiers</string>
+    <string name="ftp_aud_good_why">Twee keer 8 minuten zo hard als je kunt. Makkelijker in te delen dan 20 minuten.</string>
+    <string name="ftp_aud_pros">Voor pros</string>
+    <string name="ftp_aud_pros_why">20 minuten zo hard en gelijkmatig als je kunt. Daarvoor moet je je krachten goed kunnen verdelen.</string>
+    <string name="ftp_choice_title">Kies je FTP-test</string>
+    <string name="ftp_choice_default">Standaard</string>
+    <string name="ftp8_calc">Gemiddeld vermogen van je twee blokken maal 0,90. Opslaan past je zones en doelen aan.</string>
+    <string name="ftp8_estimate">De factoren komen uit het fietsen, dus de uitkomst is een schatting voor roeien.</string>
+    <string name="ftp8_lower">Je tweede blok was %1$d% lager dan je eerste.</string>
+    <string name="ftp8_higher">Je tweede blok was %1$d% hoger dan je eerste.</string>
+    <string name="ftp8_equal">Je twee blokken waren even sterk.</string>
+    <string name="ftp_tip">Kun je je drempeltrainingen hierna niet volhouden? Dan staat je FTP waarschijnlijk te hoog.</string>
+</resources>

@@ -90,6 +90,7 @@ object PlanClasses {
 
         add("ramp-test" to PlanClass.Never)
         add("ftp-test-20" to PlanClass.Never)
+        add("ftp-test-8" to PlanClass.Never)
     }.toMap()
 }
 

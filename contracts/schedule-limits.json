@@ -282,6 +282,13 @@
                 "hard": true
             },
             {
+                "id": "ftp-test-8",
+                "seconds": 3120,
+                "load": 43,
+                "intensity": 1.0,
+                "hard": true
+            },
+            {
                 "id": "herstelroeien-20",
                 "seconds": 1200,
                 "load": 9,

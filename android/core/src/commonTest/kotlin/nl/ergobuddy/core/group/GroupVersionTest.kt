@@ -87,7 +87,7 @@ class GroupVersionTest {
     @Test
     fun testsAreNotForAGroupAndRecoveryAndTechniqueAre() {
         val tests = WorkoutLibrary.all.filter { it.category == WorkoutCategory.TEST }
-        assertEquals(2, tests.size)
+        assertEquals(3, tests.size)
         tests.forEach { assertEquals(GroupRefusal.TEST_WORKOUT, GroupLibrary.offer(it, context).refusal, it.id) }
         listOf("losroeien-15", "herstelroeien-20", "techniek-laag-tempo").forEach {
             assertNull(GroupLibrary.offer(WorkoutLibrary.byId(it)!!, context).refusal, it)

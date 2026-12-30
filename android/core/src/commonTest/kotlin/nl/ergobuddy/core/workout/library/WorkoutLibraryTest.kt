@@ -95,9 +95,9 @@ class WorkoutLibraryTest {
     )
 
     @Test
-    fun hasSeventyEightWorkoutsAndTwoTestsWithUniqueSlugs() {
+    fun hasSeventyEightWorkoutsAndThreeTestsWithUniqueSlugs() {
         val all = WorkoutLibrary.all
-        assertEquals(80, all.size)
+        assertEquals(81, all.size)
         assertEquals(78, all.count { it.category != WorkoutCategory.TEST })
         assertEquals(all.size, all.map { it.id }.toSet().size)
         assertEquals(all.size, all.map { it.name }.toSet().size)
@@ -198,13 +198,13 @@ class WorkoutLibraryTest {
         assertTrue(r.openEnded)
         assertEquals(1, WorkoutLibrary.all.count { it.openEnded })
         assertEquals(WorkoutCategory.TEST, r.category)
-        assertEquals(listOf("ramp-test", "ftp-test-20"), WorkoutLibrary.byCategory(WorkoutCategory.TEST).map { it.id })
-        assertTrue(FtpTest.isTest("ramp-test") && FtpTest.isTest("ftp-test-20") && !FtpTest.isTest("duur-45") && !FtpTest.isTest(null))
+        assertEquals(listOf("ramp-test", "ftp-test-8", "ftp-test-20"), WorkoutLibrary.byCategory(WorkoutCategory.TEST).map { it.id })
+        assertTrue(FtpTest.isTest("ramp-test") && FtpTest.isTest("ftp-test-20") && FtpTest.isTest("ftp-test-8") && !FtpTest.isTest("duur-45") && !FtpTest.isTest(null))
     }
 
     @Test
     fun noFtpTestBlockExceptTheTestItselfHasAWattTarget() {
-        for (id in listOf("ramp-test", "ftp-test-20")) {
+        for (id in listOf("ramp-test", "ftp-test-20", "ftp-test-8")) {
             val t = WorkoutLibrary.byId(id)!!
             assertTrue(t.blocks.all { it.target == null }, "$id: the rower finds the effort, no watts are shown")
         }

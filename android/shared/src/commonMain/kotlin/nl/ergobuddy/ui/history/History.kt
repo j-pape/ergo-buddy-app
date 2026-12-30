@@ -205,7 +205,12 @@ fun ResultScreen(
             for (t in row) Box(Modifier.weight(1f)) { Tile(t, t === tiles.last()) }
             repeat((if (landscape) 3 else 2) - row.size) { Box(Modifier.weight(1f)) }
         }
-        if (ftpOffer != null) nl.ergobuddy.ui.components.FtpOfferCard(ftpOffer, knownFtpW, false, onSaveFtp, rampBased = r.workoutId == nl.ergobuddy.core.profile.FtpTest.RAMP_ID)
+        if (ftpOffer != null) {
+            nl.ergobuddy.ui.components.FtpOfferCard(
+                ftpOffer, knownFtpW, false, onSaveFtp, rampBased = r.workoutId == nl.ergobuddy.core.profile.FtpTest.RAMP_ID, explanation = nl.ergobuddy.ui.components.ftpExplanationFor(r.workoutId),
+            )
+            nl.ergobuddy.ui.components.FtpTestNotes(r.workoutId, nl.ergobuddy.ui.components.eightMinuteBlockPowers(r))
+        }
         // chart
         var cum = 0
         val ends = r.blocks.map { cum += it.durationSec; cum }

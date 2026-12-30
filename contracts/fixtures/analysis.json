@@ -648,6 +648,15 @@
         "estimated": false
     },
     {
+        "id": "ftp-test-8",
+        "durationSeconds": 3120,
+        "distanceMeters": 9483,
+        "averageIntensity": 61,
+        "load": 39,
+        "blockCount": 12,
+        "estimated": false
+    },
+    {
         "id": "ftp-test-20",
         "durationSeconds": 2760,
         "distanceMeters": 8887,

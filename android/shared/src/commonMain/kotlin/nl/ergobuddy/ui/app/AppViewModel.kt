@@ -456,6 +456,18 @@ class AppViewModel(
         beginWorkout(workoutId)
     }
 
+    private val _ftpChoice = MutableStateFlow(false)
+
+    /** The choice of the three FTP tests is open (from "FTP-test doen" in the profile and the first start). */
+    val ftpChoice: StateFlow<Boolean> = _ftpChoice.asStateFlow()
+
+    fun chooseFtpTest() { _ftpChoice.value = true }
+
+    fun cancelFtpChoice() { _ftpChoice.value = false }
+
+    /** The test that was picked in the choice: it starts like any workout (with the safety text first). */
+    fun pickFtpTest(workoutId: String) { _ftpChoice.value = false; startWorkout(workoutId) }
+
     fun confirmSafety() { _safety.value?.let { _safety.value = null; beginWorkout(it) } }
 
     fun cancelSafety() { _safety.value = null }

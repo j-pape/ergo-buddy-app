@@ -32,7 +32,10 @@ object FtpEstimator {
 /** Rounds [x] half up to a multiple of [step]. */
 fun roundToMultiple(x: Double, step: Int): Int = roundHalfUpInt(x / step) * step
 
-/** The result of an FTP test (protocol A: 20 minutes all-out). */
+/** Who an FTP test suits best. */
+enum class FtpTestAudience { BEGINNERS, GOOD_ROWERS, PROS }
+
+/** The result of an FTP test (protocol A: 20 minutes all-out; the 2 x 8 minute test gives the mean of its two blocks). */
 data class FtpTestResult(val avgPowerW: Double, val ftpW: Int)
 
 object FtpTest {
@@ -42,10 +45,24 @@ object FtpTest {
     /** The 20 minute test (protocol A), kept as the second option. */
     const val TWENTY_MIN_ID = "ftp-test-20"
 
+    /** The 2 x 8 minute test: two all-out blocks of 8 minutes with an easy ten minutes between them. */
+    const val EIGHT_MIN_ID = "ftp-test-8"
+
     /** The workout every "FTP-test doen" starts: the ramp test. */
     const val WORKOUT_ID = RAMP_ID
 
-    fun isTest(workoutId: String?): Boolean = workoutId == RAMP_ID || workoutId == TWENTY_MIN_ID
+    /** The three tests in the order the app offers them: the ramp test first, as the default. */
+    val CHOICE = listOf(RAMP_ID, EIGHT_MIN_ID, TWENTY_MIN_ID)
+
+    /** Who a test suits best: beginners the ramp test, good rowers the 2 x 8 minute test, pros the 20 minute test; null for any other workout. */
+    fun audience(workoutId: String?): FtpTestAudience? = when (workoutId) {
+        RAMP_ID -> FtpTestAudience.BEGINNERS
+        EIGHT_MIN_ID -> FtpTestAudience.GOOD_ROWERS
+        TWENTY_MIN_ID -> FtpTestAudience.PROS
+        else -> null
+    }
+
+    fun isTest(workoutId: String?): Boolean = workoutId == RAMP_ID || workoutId == TWENTY_MIN_ID || workoutId == EIGHT_MIN_ID
 
     /** Factor of protocol A: FTP = average power of the 20 minutes x 0.95. */
     const val FACTOR = 0.95
@@ -61,5 +78,45 @@ object FtpTest {
         val ftp = roundHalfUpInt(avgPowerW * FACTOR_PERCENT / 100.0)
         if (ftp <= 0) return null
         return FtpTestResult(avgPowerW, ftp)
+    }
+}
+
+/**
+ * The 2 x 8 minute FTP test: FTP = the mean of the average powers of the two blocks x 0.90. The factors come from cycling, so for rowing the result is an estimate.
+ * Both blocks must be valid: at least 90 percent of the 8 minutes with power; with one block missing or too short there is no result (never a guess from one block).
+ */
+object FtpTest8 {
+    /** Planned length of a test block, seconds. */
+    const val BLOCK_SEC = 8 * 60
+
+    /** A block shorter than this (seconds) is not accepted: 90 percent of 8 minutes. */
+    const val MIN_VALID_SEC = 432
+
+    /** Factor of the test: FTP = mean of the two block averages x 0.90. */
+    const val FACTOR = 0.90
+    private const val FACTOR_PERCENT = 90 // computed as x * 90 / 100, as in [FtpTest.evaluate]
+
+    /** One test block as it was rowed: its length in seconds and its average power (null without power). */
+    data class Block(val durationSec: Int, val avgPowerW: Double?) {
+        /** The block counts: long enough, with power. */
+        val valid: Boolean get() = durationSec >= MIN_VALID_SEC && avgPowerW != null && avgPowerW > 0.0
+    }
+
+    /** FTP from the two blocks; null unless both are valid. [FtpTestResult.avgPowerW] is the mean of the two averages. */
+    fun evaluate(first: Block, second: Block?): FtpTestResult? {
+        if (second == null || !first.valid || !second.valid) return null
+        val mean = (first.avgPowerW!! + second.avgPowerW!!) / 2.0
+        val ftp = roundHalfUpInt(mean * FACTOR_PERCENT / 100.0)
+        if (ftp <= 0) return null
+        return FtpTestResult(mean, ftp)
+    }
+
+    /**
+     * How the second block compares with the first in whole percent of power: negative = lower, positive = higher, 0 = about equal (it rounds to nothing). Null when a
+     * block has no power.
+     */
+    fun comparison(first: Double?, second: Double?): Int? {
+        if (first == null || second == null || first <= 0.0) return null
+        return roundHalfUpInt((second - first) * 100.0 / first)
     }
 }
