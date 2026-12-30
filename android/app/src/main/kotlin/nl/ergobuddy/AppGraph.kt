@@ -32,7 +32,8 @@ class AppGraph private constructor(context: Context) {
     val account: AccountController? = if (BuildConfig.ACCOUNT_ENABLED) accountController(context) else null
 
     /** Null in a build without internet. Counts and sends nothing in a debug build, nor before the rower said yes. */
-    val usage: UsageTracker? = if (BuildConfig.ACCOUNT_ENABLED) usageTracker(context) else null
+    /** Replaced only by the lifecycle test, which needs a tracker that counts (a debug build counts nothing). */
+    internal var usage: UsageTracker? = if (BuildConfig.ACCOUNT_ENABLED) usageTracker(context) else null
 
     /** Null unless group workouts are built in (they are by default): then nothing that could make or join a group even exists. */
     val groups: GroupController? = if (BuildConfig.GROUPS_ENABLED) groupController(context) else null

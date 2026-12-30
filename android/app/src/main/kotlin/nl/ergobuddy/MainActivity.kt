@@ -233,7 +233,6 @@ class MainActivity : ComponentActivity(), AppHost {
     private fun stopWaitingForUpright() {
         uprightSensor?.disable()
         upright?.stop()
-        usage?.background()
         uprightSensor = null
         upright = null
     }
@@ -252,7 +251,11 @@ class MainActivity : ComponentActivity(), AppHost {
     override fun onStop() {
         uprightSensor?.disable()
         upright?.stop()
-        if (!isChangingConfigurations) foregroundListener?.invoke(false)
+        if (!isChangingConfigurations) {
+            foregroundListener?.invoke(false)
+            // the app leaves the screen (not for a rotation, where the same instance of the tracker sees it come straight back): the time away starts here
+            usage?.background()
+        }
         super.onStop()
     }
 
