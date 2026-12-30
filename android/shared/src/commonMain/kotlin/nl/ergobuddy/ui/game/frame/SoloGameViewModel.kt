@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.game.frame
 
+import nl.ergobuddy.usage.recordStart
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -106,10 +107,12 @@ class SoloGameViewModel(
     seed: Long? = null,
     /** Counts the start and the end of a game (anonymously, only when the rower said yes). The simulated rower counts nothing. */
     private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
+    /** Alone or in a group (host or guest); null when a group does not know, then no role is counted. */
+    private val usageRole: nl.ergobuddy.usage.UsageRole? = nl.ergobuddy.usage.UsageRole.SOLO,
     /** Times how long a silent machine has been silent; a test gives its virtual time. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
-    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) usage.record(event, def.id) }
+    private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.GAME_STARTED) usage.recordStart(event, def.id, usageRole) else usage.record(event, def.id) } }
     private val spec = def.spec
     private val historyNow = history
 

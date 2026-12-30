@@ -370,4 +370,50 @@ class UsageTrackerTest {
         assertTrue(counts.any { it.event == UsageEvent.APP_OPENED })
         assertEquals(parsed, UsageReport.json(counts))
     }
+
+    @Test fun aSessionIsCountedOnlyAfterAYesToTheNewWording() = runTest {
+        val store = MemoryStore("""{"consent":"yes","counts":[]}""")
+        val api = FakeApi()
+        val t = tracker(store, api)
+        idle()
+        t.record(UsageEvent.GAME_STARTED, "bingo")
+        t.record(UsageEvent.SESSION_STARTED, "game_group_guest")
+        idle()
+        assertEquals(listOf(UsageCount(UsageEvent.GAME_STARTED, "bingo", 1)), t.waiting(), "an old yes covers the game, not how it is done")
+        t.setConsent(UsageConsent.YES)
+        t.record(UsageEvent.SESSION_STARTED, "game_group_guest")
+        idle()
+        assertTrue(UsageCount(UsageEvent.SESSION_STARTED, "game_group_guest", 1) in t.waiting())
+    }
+
+    @Test fun theRolesHaveTheItemsOfTheContract() {
+        assertEquals(
+            listOf("workout_solo", "workout_group_host", "workout_group_guest"), listOf(UsageRole.SOLO, UsageRole.GROUP_HOST, UsageRole.GROUP_GUEST).map { it.item(workout = true) },
+        )
+        assertEquals(
+            listOf("game_solo", "game_group_host", "game_group_guest"), listOf(UsageRole.SOLO, UsageRole.GROUP_HOST, UsageRole.GROUP_GUEST).map { it.item(workout = false) },
+        )
+        assertEquals(UsageRole.GROUP_HOST, usageRoleOf(true))
+        assertEquals(UsageRole.GROUP_GUEST, usageRoleOf(false))
+        assertNull(usageRoleOf(null), "not known: not guessed")
+        assertEquals(
+            """{"v":1,"events":[{"event":"workout_started","item":"own","count":1},{"event":"session_started","item":"workout_group_host","count":1}]}""",
+            UsageReport.json(listOf(UsageCount(UsageEvent.WORKOUT_STARTED, "own", 1), UsageCount(UsageEvent.SESSION_STARTED, "workout_group_host", 1))),
+        )
+    }
+
+    @Test fun theSplitKeepsEveryReportWithinTheContractWithAllTheEvents() {
+        val all = buildList {
+            for (e in UsageEvent.entries) for (i in 1..12) add(UsageCount(e, "lang-blok-item-number-$i-with-a-long-name", 50))
+        }
+        var rest = all
+        var reports = 0
+        while (rest.isNotEmpty()) {
+            val (batch, left) = UsageReport.split(rest)
+            assertTrue(batch.isNotEmpty() && batch.size <= UsageReport.MAX_EVENTS && UsageReport.json(batch).encodeToByteArray().size <= UsageReport.MAX_BYTES)
+            rest = left
+            reports++
+        }
+        assertTrue(reports >= 2)
+    }
 }

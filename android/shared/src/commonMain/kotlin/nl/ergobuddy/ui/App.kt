@@ -215,7 +215,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
     val usage = host.usage
     val usageDue = usage?.questionDue?.collectAsState()
     if (usage != null && showUsageQuestion(usageDue?.value == true, screen, ask || safety != null)) {
-        ModalCard(usage::dismissQuestion, maxWidth = 640.dp) { nl.ergobuddy.ui.usage.UsageRenewedQuestion(usage::setConsent) }
+        nl.ergobuddy.ui.usage.UsageQuestionDialog(usage::dismissQuestion, usage::setConsent)
     }
     if (safety != null) ModalCard(vm::cancelSafety) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

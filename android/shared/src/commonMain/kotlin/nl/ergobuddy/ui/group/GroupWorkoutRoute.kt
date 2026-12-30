@@ -61,7 +61,8 @@ fun GroupWorkoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
         val provider = WorkoutSourceProvider(host.devices)
         WorkoutViewModel(
             workout, host.speaker, sourcesProvider = { scope -> provider.create(scope, false) },
-            usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
+            usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None,
+            usageRole = nl.ergobuddy.usage.usageRoleOf((state.step as? GroupStep.InLobby)?.lobby?.starter), sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             sessionInfo = SessionInfo(id, ftp), zones = profile.heartRateZones(vm.currentYear),
             runner = GroupRunner(workout, id, ftp, controller::elapsedMs),
             powerDisplay = vm.powerDisplay,

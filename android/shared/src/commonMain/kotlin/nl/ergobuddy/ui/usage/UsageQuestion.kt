@@ -1,7 +1,15 @@
 package nl.ergobuddy.ui.usage
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -52,23 +60,35 @@ fun UsageAnswerButtons(onAnswer: (UsageConsent) -> Unit, sideBySide: Boolean = f
 }
 
 /**
- * The question again, for people who answered an older wording (or none) before: in a dialog on the home screen. [onLater] closes it without an answer, then it
- * comes back at the next cold start.
+ * The question again, for people who answered an older wording (or none) before, as a dialog on the home screen. [onDismiss] closes it without an answer, then it
+ * comes back at the next cold start (twice at most).
  */
 @Composable
-fun UsageRenewedQuestion(onAnswer: (UsageConsent) -> Unit) {
-    // a phone on its side has no height for text above buttons: the buttons go next to the text, at the top, so that they are in view whatever the font size
-    BoxWithConstraints {
-        val wide = maxWidth >= 440.dp
-        if (wide) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.Top) {
-                Column(Modifier.weight(1.3f), verticalArrangement = Arrangement.spacedBy(6.dp)) { QuestionTexts() }
-                Column(Modifier.weight(1f)) { UsageAnswerButtons(onAnswer, height = 48.dp) }
-            }
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) { QuestionTexts() }
-                UsageAnswerButtons(onAnswer, height = 48.dp)
+fun UsageQuestionDialog(onDismiss: () -> Unit, onAnswer: (UsageConsent) -> Unit) {
+    androidx.compose.ui.window.Dialog(onDismissRequest = onDismiss, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        UsageQuestionPage(onAnswer)
+    }
+}
+
+/**
+ * What the dialog shows: a card that is never higher than the screen, with the text in a part that scrolls when a large font needs it, and the two answers under
+ * it, always in view. On a phone on its side the answers are next to each other.
+ */
+@Composable
+fun UsageQuestionPage(onAnswer: (UsageConsent) -> Unit) {
+    androidx.compose.foundation.layout.BoxWithConstraints(
+        Modifier.fillMaxSize().windowInsetsPadding(nl.ergobuddy.ui.components.appInsets().safeDrawing).padding(horizontal = 24.dp, vertical = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        val screenHeight = maxHeight
+        androidx.compose.foundation.layout.BoxWithConstraints(
+            Modifier.widthIn(max = 640.dp).fillMaxWidth().heightIn(max = screenHeight)
+                .clip(androidx.compose.foundation.shape.RoundedCornerShape(22.dp)).background(androidx.compose.ui.graphics.Color.White),
+        ) {
+            val wide = maxWidth - 40.dp >= 440.dp
+            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) { QuestionTexts() }
+                UsageAnswerButtons(onAnswer, sideBySide = wide, height = 48.dp)
             }
         }
     }
@@ -76,8 +96,8 @@ fun UsageRenewedQuestion(onAnswer: (UsageConsent) -> Unit) {
 
 @Composable
 private fun QuestionTexts() {
-    Txt(stringResource(Res.string.usage_title), 19, weight = androidx.compose.ui.text.font.FontWeight.Bold)
-    Muted(stringResource(Res.string.usage_new), size = 12)
-    Muted(stringResource(Res.string.usage_text), size = 13)
-    Muted(stringResource(Res.string.usage_later), size = 12)
+    Txt(stringResource(Res.string.usage_title), 17, weight = androidx.compose.ui.text.font.FontWeight.Bold)
+    Muted(stringResource(Res.string.usage_new), size = 11)
+    Muted(stringResource(Res.string.usage_text), size = 12)
+    Muted(stringResource(Res.string.usage_later), size = 11)
 }

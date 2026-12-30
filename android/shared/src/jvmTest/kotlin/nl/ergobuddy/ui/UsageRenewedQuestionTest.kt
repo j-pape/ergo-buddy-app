@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.testing.ViewModelTestBase
 import nl.ergobuddy.ui.theme.Palette
-import nl.ergobuddy.ui.usage.UsageRenewedQuestion
+import nl.ergobuddy.ui.usage.UsageQuestionPage
 import nl.ergobuddy.usage.UsageConsent
 import org.jetbrains.skia.EncodedImageFormat
 import java.io.File
@@ -43,13 +43,7 @@ class UsageRenewedQuestionTest : ViewModelTestBase() {
             val hDp = if (landscape) p.wDp else p.hDp
             val answers = ArrayList<UsageConsent>()
             val h = UiHarness((wDp * 3f).toInt(), (hDp * 3f).toInt(), fontScale, 3f) {
-                Box(Modifier.fillMaxSize().background(Palette.bg), contentAlignment = Alignment.Center) {
-                    Box(Modifier.fillMaxSize().padding(horizontal = 24.dp), contentAlignment = Alignment.Center) {
-                        Box(Modifier.widthIn(max = 640.dp).fillMaxWidth().background(Color.White, RoundedCornerShape(22.dp)).padding(22.dp)) {
-                            UsageRenewedQuestion { answers += it }
-                        }
-                    }
-                }
+                Box(Modifier.fillMaxSize().background(Palette.bg)) { UsageQuestionPage { answers += it } }
             }
             try {
                 h.frames()
@@ -59,7 +53,7 @@ class UsageRenewedQuestionTest : ViewModelTestBase() {
                 val yes = assertNotNull(h.findText("Ja, prima"), tag)
                 val no = assertNotNull(h.findText("Nee, liever niet"), tag)
                 assertNotNull(h.findText("Mogen we meetellen?"))
-                assertNotNull(h.findText("Nieuw: we tellen nu ook hoe vaak de app wordt geopend. Daarom vragen we het nog een keer."), tag)
+                assertNotNull(h.findText("Nieuw: we tellen ook hoe vaak de app wordt geopend en of je alleen of in een groep roeit. Daarom vragen we het nog een keer."), tag)
                 val yesButton = assertNotNull(yes.parent)
                 val noButton = assertNotNull(no.parent)
                 assertEquals(yesButton.size, noButton.size, "$tag: the same size")

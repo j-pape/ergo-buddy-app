@@ -29,6 +29,26 @@ enum class UsageEvent(val wire: String) {
 
     /** The app came to the foreground after a cold start or after 30 minutes away; the item is the platform (`android` or `ios`). */
     APP_OPENED("app_opened"),
+
+    /** Sent in addition to a started workout or game, at the same moment: alone, or in a group as the host or a guest. The item is [UsageRole.item]. */
+    SESSION_STARTED("session_started"),
+}
+
+/** Whether a workout or game is done alone, or in a group by the phone that made the group (host) or by one that joined it (guest). */
+enum class UsageRole(private val kind: String) {
+    SOLO("solo"), GROUP_HOST("group_host"), GROUP_GUEST("group_guest");
+
+    /** `workout_solo`, `game_group_host` and so on, the items of the contract. */
+    fun item(workout: Boolean): String = (if (workout) "workout_" else "game_") + kind
+}
+
+/** The role of this phone in a group, from "this phone made the group"; null when that is not known (nothing is counted then, rather than a guess). */
+fun usageRoleOf(starter: Boolean?): UsageRole? = when (starter) { true -> UsageRole.GROUP_HOST; false -> UsageRole.GROUP_GUEST; null -> null }
+
+/** The start of a workout or game: [event] with its [item], and in addition how it is done ([role]; nothing when that is not known). */
+fun UsageRecorder.recordStart(event: UsageEvent, item: String, role: UsageRole?) {
+    record(event, item)
+    if (role != null) record(UsageEvent.SESSION_STARTED, role.item(workout = event == UsageEvent.WORKOUT_STARTED))
 }
 
 /** The item of a workout that is not in the library: never a title. */
@@ -229,7 +249,10 @@ class UsageTracker(
         if (counted) flush()
     }
 
-    private fun covers(event: UsageEvent) = _consent.value == UsageConsent.YES && (event != UsageEvent.APP_OPENED || _wording.value >= WORDING)
+    private fun covers(event: UsageEvent) = _consent.value == UsageConsent.YES && (!newInWording(event) || _wording.value >= WORDING)
+
+    /** The events that an answer to an older wording does not cover. */
+    private fun newInWording(event: UsageEvent) = event == UsageEvent.APP_OPENED || event == UsageEvent.SESSION_STARTED
 
     private fun add(event: UsageEvent, item: String) {
         val key = event to item.take(80)
@@ -293,13 +316,13 @@ class UsageTracker(
             val event = UsageEvent.entries.firstOrNull { it.wire == o["event"]?.jsonPrimitive?.contentOrNull } ?: continue
             val item = o["item"]?.jsonPrimitive?.contentOrNull ?: continue
             val n = o["count"]?.jsonPrimitive?.intOrNull ?: continue
-            if (event == UsageEvent.APP_OPENED && _wording.value < WORDING) continue
+            if (newInWording(event) && _wording.value < WORDING) continue
             counts[event to item] = n.coerceIn(1, UsageReport.MAX_COUNT)
         }
     }
 
     companion object {
-        /** The wording of the question that this version asks (2: workouts, games and openings). */
+        /** The wording of the question that this version asks (2: workouts and games, openings, and alone or in a group). */
         const val WORDING = 2
 
         /** The renewed question is shown at most this many times when it is closed without an answer. */

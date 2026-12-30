@@ -170,7 +170,7 @@ class UsageQuestionTest : ViewModelTestBase() {
                 val noButton = assertNotNull(no.parent)
                 assertEquals(yesButton.size, noButton.size, "$tag: equal buttons")
                 assertNotNull(h.findText("Mogen we meetellen?"))
-                assertNull(h.findText("Nieuw: we tellen nu ook hoe vaak de app wordt geopend. Daarom vragen we het nog een keer."), "$tag: the line about what is new is for the renewed question only")
+                assertNull(h.findText("Nieuw: we tellen ook hoe vaak de app wordt geopend en of je alleen of in een groep roeit. Daarom vragen we het nog een keer."), "$tag: the line about what is new is for the renewed question only")
                 val screenW = ((if (landscape) p.hDp else p.wDp) * 3f).toInt()
                 for (n in listOf(yes, no)) assertTrue(n.boundsInRoot.left >= 0f && n.boundsInRoot.right <= screenW, "$tag: inside the width")
                 h.click(no)
