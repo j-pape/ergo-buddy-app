@@ -2,10 +2,11 @@
 <resources>
     <!-- Anonymous counts of started and finished workouts and games: asked once in the first start (placeholder texts until the owner approves them), and a switch in Settings > Privacy & data. -->
     <string name="usage_title">Mogen we meetellen?</string>
-    <string name="usage_text">Ergo-Buddy telt dan anoniem welke workouts en games worden gestart en afgemaakt. Zonder je naam, je account of je trainingsgegevens.</string>
+    <string name="usage_text">Ergo-Buddy telt dan anoniem welke workouts en games worden gestart en afgemaakt, en hoe vaak de app wordt geopend, op Android of iPhone. Zonder je naam, je account of je trainingsgegevens.</string>
+    <string name="usage_new">Nieuw: we tellen nu ook hoe vaak de app wordt geopend. Daarom vragen we het nog een keer.</string>
     <string name="usage_yes">Ja, prima</string>
     <string name="usage_no">Nee, liever niet</string>
     <string name="usage_later">Je kunt dit later aanpassen in Instellingen > Privacy &amp; data.</string>
     <string name="usage_switch_title">Meetellen</string>
-    <string name="usage_switch_text">Anoniem tellen welke workouts en games worden gestart en afgemaakt. Zonder je naam, je account of je trainingsgegevens. Uitzetten wist de tellingen die nog niet verstuurd zijn.</string>
+    <string name="usage_switch_text">Anoniem tellen welke workouts en games worden gestart en afgemaakt, en hoe vaak de app wordt geopend. Zonder je naam, je account of je trainingsgegevens. Uitzetten wist de tellingen die nog niet verstuurd zijn.</string>
 </resources>

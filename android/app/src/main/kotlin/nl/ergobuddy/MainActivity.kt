@@ -177,6 +177,8 @@ class MainActivity : ComponentActivity(), AppHost {
     override fun onWorkoutActive(active: Boolean) {
         if (active == workoutActive) return
         workoutActive = active
+        // a workout that goes on while the app is away keeps being the same opening (the recreation of the activity for a rotation is not the end of one)
+        if (active || !isChangingConfigurations) usage?.workoutActive(active)
         val controller = WindowCompat.getInsetsController(window, window.decorView)
         if (active) {
             window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -231,6 +233,7 @@ class MainActivity : ComponentActivity(), AppHost {
     private fun stopWaitingForUpright() {
         uprightSensor?.disable()
         upright?.stop()
+        usage?.background()
         uprightSensor = null
         upright = null
     }
@@ -255,6 +258,8 @@ class MainActivity : ComponentActivity(), AppHost {
 
     override fun onStart() {
         super.onStart()
+        // an opening of the app when it comes to the front after a cold start or half an hour away (a rotation is a short gap); a process without a screen is not one
+        usage?.foreground()
         uprightSensor?.enable()
         foregroundListener?.invoke(true)
     }

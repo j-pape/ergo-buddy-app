@@ -42,6 +42,8 @@ class AppGraph private constructor(context: Context) {
         HttpUsageApi(SyncServer.baseUrl(BuildConfig.SYNC_BASE_URL.ifBlank { null }, BuildConfig.DEBUG)),
         CoroutineScope(SupervisorJob() + Dispatchers.Default),
         enabled = !BuildConfig.DEBUG,
+        platform = "android",
+        clock = SystemClock::elapsedRealtime,
     )
 
     @OptIn(ExperimentalCoroutinesApi::class)

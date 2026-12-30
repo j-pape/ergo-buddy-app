@@ -494,12 +494,8 @@ private fun Counting(state: OnboardingState, landscape: Boolean, a: OnboardingAc
             Muted(stringResource(Res.string.usage_later), size = 12)
         }
     }, right = {
-        // equal buttons; the answer that was given shows when someone comes back to change it, before that neither is chosen
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            for ((answer, label) in listOf(nl.ergobuddy.usage.UsageConsent.YES to Res.string.usage_yes, nl.ergobuddy.usage.UsageConsent.NO to Res.string.usage_no)) {
-                PillButton(stringResource(label), { a.onUsage(answer) }, Modifier.fillMaxWidth(), if (state.usage == answer) ButtonStyle.PRIMARY else ButtonStyle.OUTLINE, height = 52.dp)
-            }
-        }
+        // the two answers (see UsageAnswerStyle); nothing is preselected, and going back changes the answer that is kept in the state
+        nl.ergobuddy.ui.usage.UsageAnswerButtons(a.onUsage)
     })
 }
 

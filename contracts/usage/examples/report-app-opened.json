@@ -1,0 +1,7 @@
+{
+  "v": 1,
+  "events": [
+    { "event": "app_opened", "item": "android", "count": 1 },
+    { "event": "workout_started", "item": "rustig-duur-30", "count": 1 }
+  ]
+}

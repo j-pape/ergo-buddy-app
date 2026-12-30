@@ -3,7 +3,8 @@ info:
   title: Ergo-Buddy anonymous usage counts
   version: "1"
   description: |
-    How often workouts and games are started and finished. Only an app whose user said yes sends anything.
+    How often workouts and games are started and finished, and (from app 0.7.2) how often the app is opened on Android and on iPhone. Only an
+    app whose user said yes sends anything.
 
     The report says nothing about who sends it: no account, no token, no cookie, no installation or session id, no time. The app sends no
     `Authorization` header and nothing else that identifies it or its user, also when an account is linked. The server adds its own date and
@@ -16,7 +17,7 @@ servers:
 paths:
   /usage:
     post:
-      summary: Count workouts and games
+      summary: Count workouts, games and openings
       security: []
       requestBody:
         required: true
@@ -51,7 +52,9 @@ components:
       required: [event, item, count]
       properties:
         event:
-          enum: [workout_started, workout_finished, game_started, game_finished]
+          enum: [workout_started, workout_finished, game_started, game_finished, app_opened]
+          description: |
+            `app_opened` (from app 0.7.2): the app comes to the foreground after a cold start, or after at least 30 minutes in the background.
         item:
           type: string
           maxLength: 80
@@ -59,4 +62,5 @@ components:
             For a workout: the id of a library workout (`contracts/library/library.json` in the app repository, `ramp-test` and `lang-blok-*`
             included), or `own` for every other workout (own, imported, from a schedule, shared). Never a title.
             For a game: `race`, `slingshot`, `bingo`, `tug`, `dive`, `climb`, `command` or `knockout`, alone or in a group.
+            For `app_opened`: exactly `android` or `ios`, the platform of the app.
         count: { type: integer, minimum: 1, maximum: 50 }

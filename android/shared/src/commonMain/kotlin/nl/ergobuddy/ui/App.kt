@@ -193,6 +193,13 @@ private fun OnboardingImport(vm: AppViewModel, host: AppHost) {
 /** The easy library workout offered right after the onboarding. */
 const val FIRST_WORKOUT_ID = "rustig-duur-30"
 
+/**
+ * Whether the renewed question about counting shows: only on the home screen, so never during a workout, a game, a group or the pairing, and not on top of another
+ * question ([otherQuestion]). The first start is not this screen at all.
+ */
+internal fun showUsageQuestion(due: Boolean, screen: Screen, otherQuestion: Boolean): Boolean =
+    due && !otherQuestion && (screen as? Screen.Tab)?.let { it.item == NavItem.DASHBOARD && it.page == null && it.detail == null } == true
+
 @Composable
 private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile: UserProfile) {
     val screen by vm.screen.collectAsState()
@@ -204,6 +211,12 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
         it.state == nl.ergobuddy.storage.AccountStatus.State.LINKED && !it.schedulesAsked
     } == true
     if (ask) ModalCard({}) { nl.ergobuddy.ui.account.SchedulesQuestion { host.account?.setSchedulesConsent(it) } }
+    // the renewed question about counting: calmly on the home screen, never during a workout, game, group or the first start; closing it asks again at the next cold start
+    val usage = host.usage
+    val usageDue = usage?.questionDue?.collectAsState()
+    if (usage != null && showUsageQuestion(usageDue?.value == true, screen, ask || safety != null)) {
+        ModalCard(usage::dismissQuestion, maxWidth = 640.dp) { nl.ergobuddy.ui.usage.UsageRenewedQuestion(usage::setConsent) }
+    }
     if (safety != null) ModalCard(vm::cancelSafety) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Title(stringResource(Res.string.safety_title), size = 20)
