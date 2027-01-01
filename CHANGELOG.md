@@ -2,6 +2,11 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.7.4
+
+- Na een workout zie je hoeveel energie je hebt opgewekt, met een vergelijking. Bijvoorbeeld: genoeg om 4 koppen thee te zetten.
+- In je historie staat het bij elke workout, met een totaal per week, maand, seizoen of alles bij elkaar. Je oude workouts tellen mee.
+
 ## 0.7.3
 
 - Nieuwe FTP-test: 2 x 8 minuten. Je FTP is het gemiddelde van je twee blokken maal 0,90.
