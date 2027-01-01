@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui
 
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.TestScope
@@ -241,10 +242,11 @@ class PlanControllerTest : ViewModelTestBase() {
         val plan = model()
         plan.start(listOf(1, 3, 5))
         val document = (ScheduleReader.read(schedule) as ScheduleResult.Readable).document
-        var result: UploadedStart? = null
-        plan.startUploaded(document, "abcdef0123456789") { result = it }
+        // the answer comes after the plan is stored, so the plan can be seen before it: wait for both
+        val answer = CompletableDeferred<UploadedStart>()
+        plan.startUploaded(document, "abcdef0123456789") { answer.complete(it) }
         val shown = plan.plan { it.uploaded }
-        assertIs<UploadedStart.Started>(result)
+        assertIs<UploadedStart.Started>(runBlocking { withTimeout(10_000) { answer.await() } })
         assertTrue(shown.request.uploaded)
         assertEquals(4, shown.running.plan.weeks.size)
         // the plan before it is stopped, there is one active plan
