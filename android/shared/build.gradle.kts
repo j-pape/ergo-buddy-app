@@ -88,6 +88,9 @@ tasks.withType<Test>().configureEach {
     // a fixed heap, so that the build does not take more in a bigger container
     maxHeapSize = "1g"
     // where the screenshot test writes its PNGs (see ScreenshotTest)
+    // the language of the "phone" in the tests: the existing tests show Dutch; a test of English sets the app language itself
+    systemProperty("user.language", "nl")
+    systemProperty("user.country", "NL")
     systemProperty("ergobuddy.screenshotDir", layout.buildDirectory.dir("screenshots").get().asFile.absolutePath)
     testLogging {
         events("passed", "failed", "skipped")

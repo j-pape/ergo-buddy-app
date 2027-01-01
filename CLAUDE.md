@@ -4,7 +4,9 @@ Ergo-Buddy is a training app for indoor rowing (ergometer), "Zwift without the 3
 
 ## Language
 - **English:** all code, identifiers, comments, test names, log messages, CI names, scripts, commit messages, pull requests.
-- **Dutch:** user-facing app texts (Compose Resources `strings.xml`), spoken coach lines (`VoiceTemplates` in `:core`) and project documents (`docs/`, `PLAN.md`, `README.md`, `CHANGELOG.md`).
+- **Dutch and English (British):** user-facing app texts (Compose Resources: `values/` is Dutch, `values-en/` English). A new or changed text goes in both, in the same pull request; so do the names and descriptions of built-in content (`ContentTexts` in `:core`) and the iOS `InfoPlist.strings`. Tests fail when a language misses one. Spoken coach lines live in the voice packs in `:core` (`VoicePack`, one per language; only Dutch has one so far, so the coach is silent in English).
+- **Dutch:** project documents (`docs/`, `PLAN.md`, `README.md`, `CHANGELOG.md`).
+- **Language in the app:** Dutch on a Dutch phone, English on every other, or what is chosen under Settings (`AppLanguage` sets the platform's locale; read texts outside composition with `appString`). Stored, synced, exported and sent names stay Dutch (`CanonicalNames`); translate only when showing or speaking. Names that a user wrote are never translated.
 
 ## Workflow
 - Work on a branch and open a pull request against `main`; the maintainer merges.

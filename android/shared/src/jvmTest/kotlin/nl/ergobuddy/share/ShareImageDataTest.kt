@@ -3,7 +3,7 @@ package nl.ergobuddy.share
 import nl.ergobuddy.core.profile.Pace
 import nl.ergobuddy.ui.share.PngSanitizer
 import nl.ergobuddy.ui.share.ShareImageData
-import nl.ergobuddy.ui.share.formatDutchNumber
+import nl.ergobuddy.ui.share.formatShareNumber
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -61,10 +61,10 @@ class ShareImageDataTest {
     }
 
     @Test fun dutchNumbers() {
-        assertEquals("9.466", formatDutchNumber(9466))
-        assertEquals("946", formatDutchNumber(946))
-        assertEquals("1.234.567", formatDutchNumber(1_234_567))
-        assertEquals("0", formatDutchNumber(0))
+        assertEquals("9.466", formatShareNumber(9466))
+        assertEquals("946", formatShareNumber(946))
+        assertEquals("1.234.567", formatShareNumber(1_234_567))
+        assertEquals("0", formatShareNumber(0))
     }
 
     @Test fun pngSanitizerKeepsOnlyWhatShowsThePicture() {
