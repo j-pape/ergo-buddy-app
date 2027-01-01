@@ -168,7 +168,11 @@ fun BackLink(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
 
 /** Two or more exclusive options in a pill-shaped track. */
 @Composable
-fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun SegmentedControl(
+    options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier,
+    /** Longer labels get wider segments (else all are equally wide and a long word breaks in two). */
+    weightByLength: Boolean = false,
+) {
     Row(
         modifier.clip(CircleShape).background(Palette.field).border(1.5.dp, Palette.fieldBorder, CircleShape).padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -176,7 +180,7 @@ fun SegmentedControl(options: List<String>, selected: Int, onSelect: (Int) -> Un
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
-                Modifier.weight(1f).heightIn(min = 34.dp).clip(CircleShape).background(if (on) Palette.dark else Color.Transparent)
+                Modifier.weight(if (weightByLength) (label.length + 2).toFloat() else 1f).heightIn(min = 34.dp).clip(CircleShape).background(if (on) Palette.dark else Color.Transparent)
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { onSelect(i) },
                 contentAlignment = Alignment.Center,
             ) { Txt(label, 13, Modifier.padding(horizontal = 8.dp, vertical = 4.dp), if (on) FontWeight.Bold else FontWeight.Medium, if (on) Color.White else Palette.mute, TextAlign.Center, maxLines = 2) }

@@ -57,7 +57,7 @@ fun EnergyTotalCard(entries: List<EnergyEntry>, nowMs: Long, utcOffsetMinutes: I
     val labels = listOf(Res.string.energy_period_week, Res.string.energy_period_month, Res.string.energy_period_season, Res.string.energy_period_all).map { stringResource(it) }
     val total = remember(entries, type, nowMs, utcOffsetMinutes) { EnergyPeriods.total(entries, type, nowMs, utcOffsetMinutes) }
     Card(modifier.fillMaxWidth(), radius = 22.dp) {
-        SegmentedControl(labels, options.indexOf(type), { type = options[it] })
+        SegmentedControl(labels, options.indexOf(type), { type = options[it] }, weightByLength = true)
         if (total != null) {
             val amount = energyText(total.totalWh)
             Column(Modifier.padding(top = 12.dp)) {
