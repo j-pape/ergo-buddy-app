@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.race
 
+import nl.ergobuddy.core.language.Language
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -120,7 +121,7 @@ fun RacePage(
                     selected = choice == RaceOpponentChoice.BEST, enabled = best != null,
                     title = stringResource(Res.string.race_best),
                     sub = if (best != null) {
-                        stringResource(Res.string.race_best_sub, RaceTime.format(best.scoredMs), setup.course.plainName())
+                        stringResource(Res.string.race_best_sub, RaceTime.format(best.scoredMs, LocalLanguage.current), setup.course.plainName())
                     } else stringResource(Res.string.race_best_none, setup.course.plainName()),
                     chip = best?.let { stringResource(Res.string.race_best_split, formatSplit(RaceTargets.splitSec(setup.course, it.scoredMs))) },
                 ) { onChange { s -> s.copy(choice = RaceOpponentChoice.BEST) } }
@@ -206,7 +207,7 @@ private fun TargetTime(setup: RaceSetup, ftpW: Int?, onChange: ((RaceSetup) -> R
 }
 
 /** `7:40` for a time in ms (whole seconds; a target is chosen in seconds). */
-internal fun formatShort(ms: Long): String = RaceTime.format(ms).substringBefore(',')
+internal fun formatShort(ms: Long, language: Language): String = RaceTime.format(ms, language).substringBefore(language.decimalSeparator)
 
 @Composable
 private fun BestTimes(bests: Map<String, RaceBest>) {
@@ -215,7 +216,7 @@ private fun BestTimes(bests: Map<String, RaceBest>) {
         for (c in RaceCourse.ALL) Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
             Txt(stringResource(c.nameRes()), 13)
             val b = bests[c.id]
-            Txt(if (b != null) RaceTime.format(b.scoredMs) else "–", 13, weight = FontWeight.Bold, color = if (b != null) Palette.ink else Palette.mute)
+            Txt(if (b != null) RaceTime.format(b.scoredMs, LocalLanguage.current) else "–", 13, weight = FontWeight.Bold, color = if (b != null) Palette.ink else Palette.mute)
         }
     }
 }

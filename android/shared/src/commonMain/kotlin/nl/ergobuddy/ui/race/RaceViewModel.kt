@@ -124,6 +124,8 @@ class RaceViewModel(
     /** Times how long a silent machine has been silent; a test gives its virtual time. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+    private val voice get() = VoiceTemplates.of(speaker.language)
+
     private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.GAME_STARTED) usage.recordStart(event, "race", usageRole) else usage.record(event, "race") } }
     private val engine = RaceEngine(course, ghost)
     // the ghost lines are for racing your own best time; a target time and a group do not get them
@@ -215,7 +217,7 @@ class RaceViewModel(
     private fun lookAtCountdown(): Int? {
         val look = countdown.look(devices.countdownClock())
         look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it) }
-        look.say?.let { if (voiceOn) speaker.speak(VoiceTemplates.countdown(it), interrupt = true) }
+        look.say?.let { if (voiceOn) speaker.speak(voice.countdown(it), interrupt = true) }
         return look.left
     }
 
@@ -273,7 +275,7 @@ class RaceViewModel(
     /** Says a race cue with the recorded voice (or the device voice for the whole sentence); not when the voice is off. */
     private fun say(cue: RaceCue?, interrupt: Boolean) {
         if (cue == null || !voiceOn) return
-        VoiceTemplates.race(cue)?.let { speaker.speak(it, interrupt) }
+        voice.race(cue)?.let { speaker.speak(it, interrupt) }
     }
 
     // ---- ending

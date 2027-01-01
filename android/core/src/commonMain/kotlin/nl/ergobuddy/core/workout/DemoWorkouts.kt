@@ -1,6 +1,6 @@
 package nl.ergobuddy.core.workout
 
-/** Built-in workouts. Block names are user-visible content (Dutch), like a workout a user would create. */
+/** Built-in workouts. Block names are canonical content (see `ContentNames`). */
 object DemoWorkouts {
     /** The FTP of the demo user (the numbers of the designs). The app resolves with this when there is no profile or no workout is named. */
     val DEMO_FTP = nl.ergobuddy.core.profile.EffectiveFtp(200, estimated = false)

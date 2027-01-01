@@ -103,7 +103,9 @@ fun SlingshotScreen(
         // made inside the provider: the labels of the scene are measured with the same density, not with the font size of the system
         val measurer = rememberTextMeasurer()
         val font = nl.ergobuddy.ui.theme.LocalFont.current
-        val painter = remember(measurer, font) { SlingshotPainter(measurer, font) }
+        val lastTime = stringResource(Res.string.slingshot_last_time)
+        val you = stringResource(Res.string.race_you)
+        val painter = remember(measurer, font, lastTime, you) { SlingshotPainter(measurer, font, lastTime, you) }
         BoxWithConstraints(modifier.fillMaxSize()) {
             val ld = androidx.compose.ui.unit.LayoutDirection.Ltr
             val left = insets.calculateLeftPadding(ld); val right = insets.calculateRightPadding(ld)

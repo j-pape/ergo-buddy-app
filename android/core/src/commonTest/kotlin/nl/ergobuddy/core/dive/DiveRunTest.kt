@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.dive
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.game.Effort
 import kotlin.math.abs
 import kotlin.test.Test
@@ -92,7 +94,7 @@ class DiveRunTest {
         val said = ArrayList<String>()
         for (t in 100..240000 step 100) {
             run.update(t.toLong(), effort(75.0, t))
-            run.spoken().forEach { said += it.text }
+            run.spoken(VoiceTemplates.of(Language.DUTCH)).forEach { said += it.text }
         }
         assertEquals("Duiken maar!", said.first())
         assertEquals(1, said.count { it == "Halverwege." })

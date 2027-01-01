@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.workout
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Box
@@ -47,6 +48,7 @@ fun SummaryScreen(
     BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg).windowInsetsPadding(nl.ergobuddy.ui.components.appInsets().safeDrawing)) {
         val landscape = maxWidth > maxHeight
         val none = stringResource(Res.string.sum_none)
+        val names = contentNames()
         val avgPower = summary.avgPowerW?.let { roundHalfUpInt(it) }
         val tiles: List<ResultTileData> = listOf(
             ResultTileData(stringResource(Res.string.sum_total_time), formatElapsed(summary.totalMs), null),
@@ -62,7 +64,7 @@ fun SummaryScreen(
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column {
                     Title(stringResource(if (summary.completed) Res.string.sum_title else Res.string.sum_title_stopped), size = if (landscape) 28 else 30)
-                    Muted(summary.workout.name, size = 14)
+                    Muted(names.workoutName(summary.workoutId, summary.workout.name), size = 14)
                 }
                 extra()
                 // two tiles per row also in landscape: the left half of the screen is too narrow for four or five next to each other
@@ -91,7 +93,7 @@ fun SummaryScreen(
                         val r = summary.blockResults[i]
                         val frac = r.fractionInRange
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            nl.ergobuddy.ui.components.Txt("${i + 1}. ${b.name}", 14, Modifier.weight(1f), maxLines = 1)
+                            nl.ergobuddy.ui.components.Txt("${i + 1}. ${names.blockName(summary.workoutId, b.name)}", 14, Modifier.weight(1f), maxLines = 1)
                             val label = when {
                                 b.kind == nl.ergobuddy.core.workout.BlockKind.REST || b.target == null -> stringResource(Res.string.sum_no_target)
                                 frac == null -> none
@@ -103,7 +105,7 @@ fun SummaryScreen(
                         // a distance block: the time it took is the result
                         b.distanceM?.let { meters ->
                             if (r.elapsedMs > 0) nl.ergobuddy.ui.components.Txt(
-                                formatMeters(roundHalfUpInt(minOf(r.distanceM, meters.toDouble()))) + " in " + formatElapsed(r.elapsedMs + 500),
+                                stringResource(Res.string.sum_distance_in, formatMeters(roundHalfUpInt(minOf(r.distanceM, meters.toDouble()))), formatElapsed(r.elapsedMs + 500)),
                                 13, Modifier.padding(start = 20.dp), weight = FontWeight.Bold,
                             )
                         }

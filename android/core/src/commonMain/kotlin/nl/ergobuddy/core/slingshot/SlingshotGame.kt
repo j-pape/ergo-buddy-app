@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.slingshot
 
+import nl.ergobuddy.core.language.CanonicalNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -110,8 +111,8 @@ class SlingshotRecorder {
         if (attempt.rounds.isEmpty() || durationSec <= 0) return null
         val blocks = ArrayList<BlockRecord>()
         for (r in attempt.rounds) {
-            blocks += BlockRecord(blocks.size, "Ronde ${r.round}", BlockKind.INTERVAL, "", (SlingshotConfig.ROUND_MS / 1000).toInt(), null, null, null)
-            if (r.round < SlingshotConfig.ROUNDS) blocks += BlockRecord(blocks.size, "Rust", BlockKind.REST, "", (SlingshotConfig.REST_MS / 1000).toInt(), null, null, null)
+            blocks += BlockRecord(blocks.size, "${CanonicalNames.ROUND} ${r.round}", BlockKind.INTERVAL, "", (SlingshotConfig.ROUND_MS / 1000).toInt(), null, null, null)
+            if (r.round < SlingshotConfig.ROUNDS) blocks += BlockRecord(blocks.size, CanonicalNames.REST, BlockKind.REST, "", (SlingshotConfig.REST_MS / 1000).toInt(), null, null, null)
         }
         return SessionRecord(
             workoutId = SlingshotNames.WORKOUT_ID, workoutName = SlingshotNames.SESSION_NAME, startedAtMs = startedAtMs, durationSec = durationSec, distanceM = null,

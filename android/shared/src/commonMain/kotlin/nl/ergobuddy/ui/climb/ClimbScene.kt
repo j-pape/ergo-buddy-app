@@ -53,7 +53,8 @@ fun ClimbScene(input: SceneInput, others: ClimbPainter.OtherRocks? = null) {
     val measurer = rememberTextMeasurer()
     val font = LocalFont.current
     val density = LocalDensity.current.density
-    val painter = remember(measurer, font, density) { ClimbPainter(measurer, font, density) }
+    val you = stringResource(Res.string.race_you)
+    val painter = remember(measurer, font, density, you) { ClimbPainter(measurer, font, density, you) }
     val playing = input.ui.phase == FramePhase.PLAYING
     // a tick per frame: reading it in the draw block redraws the canvas, not the screen
     var frameNs by remember { mutableLongStateOf(0L) }

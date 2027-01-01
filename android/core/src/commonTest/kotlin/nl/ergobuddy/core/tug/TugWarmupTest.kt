@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.tug
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.game.Effort
 import kotlin.test.Test
 import kotlin.test.assertNotNull
@@ -84,7 +86,7 @@ class TugWarmupTest {
         while (t < 15_000) {
             t += 100
             run.update(t, Effort(100.0, 200.0, 100.0, 30 + (t / 2500).toInt(), false))
-            if (run.spoken().any { it.text == "Trek!" } && first == null) first = t
+            if (run.spoken(VoiceTemplates.of(Language.DUTCH)).any { it.text == "Trek!" } && first == null) first = t
         }
         val at = assertNotNull(first, "no Trek!")
         assertTrue(at >= TugRules.WARM_MS, "Trek! was said at $at, before the rope moved")

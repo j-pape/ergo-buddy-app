@@ -1,5 +1,7 @@
 package nl.ergobuddy
 
+import nl.ergobuddy.core.voice.VoicePack
+import nl.ergobuddy.core.language.Language
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -15,10 +17,15 @@ import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
 
 /**
- * Speaks with Android TextToSpeech in Dutch (nl-NL). While speaking it asks for transient audio focus that allows ducking, so music keeps playing
- * quieter. If no Dutch voice is installed it logs a warning and stays silent: speaking Dutch texts with a foreign voice would be worse than nothing.
+ * Speaks with Android TextToSpeech in the voice of [language]. While speaking it asks for transient audio focus that allows ducking, so music keeps playing
+ * quieter. If no voice for the language is installed it logs a warning and stays silent: speaking the texts with a foreign voice would be worse than nothing.
  */
-class AndroidSpeaker(context: Context, private val settings: SpeechSettings = SpeechSettings()) : Speaker {
+class AndroidSpeaker(
+    context: Context,
+    private val settings: SpeechSettings = SpeechSettings(),
+    override val language: Language = Language.CANONICAL,
+) : Speaker {
+    private val voiceTag = VoicePack.of(language).deviceVoiceTag
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -42,9 +49,9 @@ class AndroidSpeaker(context: Context, private val settings: SpeechSettings = Sp
                 Log.w(TAG, "TextToSpeech could not start (status $status); no spoken motivation")
                 unavailable = true
             } else {
-                val result = engine.setLanguage(Locale.forLanguageTag("nl-NL"))
+                val result = engine.setLanguage(Locale.forLanguageTag(voiceTag))
                 if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.w(TAG, "No Dutch (nl-NL) voice available (result $result); no spoken motivation")
+                    Log.w(TAG, "No $voiceTag voice available (result $result); no spoken motivation")
                     unavailable = true
                 } else {
                     engine.setAudioAttributes(attributes)

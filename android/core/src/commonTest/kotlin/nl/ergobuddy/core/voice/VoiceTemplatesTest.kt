@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.voice
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationConfig
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.motivation.MotivationEvent
@@ -22,7 +23,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class VoiceTemplatesTest {
-    private val required = VoiceTemplates.requiredClips()
+    private val required = VoiceTemplates.of(Language.DUTCH).requiredClips()
     private val library = ClipLibrary { it in required }
     private val blocks = DemoWorkouts.pyramid.blocks
 
@@ -58,14 +59,14 @@ class VoiceTemplatesTest {
 
     @Test
     fun slugs() {
-        assertEquals("drempel_een", VoiceTemplates.slug("Drempel één"))
-        assertEquals("warming_up", VoiceTemplates.slug("Warming-up"))
-        assertEquals("een", VoiceTemplates.slug("Eén."))
+        assertEquals("drempel_een", VoicePack.slug("Drempel één"))
+        assertEquals("warming_up", VoicePack.slug("Warming-up"))
+        assertEquals("een", VoicePack.slug("Eén."))
     }
 
     @Test
     fun clipIdsAreUniqueAndTextsDiffer() {
-        val clips = VoiceTemplates.requiredClips()
+        val clips = VoiceTemplates.of(Language.DUTCH).requiredClips()
         assertTrue(clips.size > 500, "clips ${clips.size}")
         // ids unique by construction (map); no two ids with the same text
         assertEquals(clips.size, clips.values.toSet().size)
@@ -75,51 +76,51 @@ class VoiceTemplatesTest {
     @Test
     fun blockStartForEveryBlockAndVariantResolvesToClips() {
         for ((i, b) in blocks.withIndex()) for (v in 0..2) {
-            val u = assertNotNull(VoiceTemplates.compose(event(MotivationType.BLOCK_START, v, i), stateAt(200.0, 112.0, 140.0, i), blocks), "block $i v$v")
+            val u = assertNotNull(VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, v, i), stateAt(200.0, 112.0, 140.0, i), blocks), "block $i v$v")
             assertNotNull(u.clipsIn(library), "block ${b.name} v$v: ${u.text} -> ${u.segs}")
         }
     }
 
     @Test
     fun blockStartSentenceAndClips() {
-        val u = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 1), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 1), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
         assertEquals("Blok twee, Drempel één. vier minuten tussen tweehonderdtien en tweehonderddertig watt.", u.text)
         assertEquals(listOf("bn_2_drempel_een", "m_4", "tp_210", "ep_230"), u.clipIds)
     }
 
     @Test
     fun targetPhrasesForHeartRateAndSplit() {
-        val split = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 5), stateAt(200.0, 112.0, 140.0, 5), blocks)!!
+        val split = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 5), stateAt(200.0, 112.0, 140.0, 5), blocks)!!
         assertEquals("Blok zes, Tempo. vier minuten met een split tussen één vijftig en één vierenvijftig", split.text.removeSuffix("."))
-        val hr = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 7), stateAt(200.0, 112.0, 140.0, 7), blocks)!!
+        val hr = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 7), stateAt(200.0, 112.0, 140.0, 7), blocks)!!
         assertTrue(hr.text.contains("met je hartslag tussen honderdveertig en honderdvijftig"))
-        assertEquals("Blok negen, Cooldown. vijf minuten tussen tachtig en honderdtien watt.", VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 8), stateAt(100.0, 150.0, 120.0, 8), blocks)!!.text)
+        assertEquals("Blok negen, Cooldown. vijf minuten tussen tachtig en honderdtien watt.", VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 8), stateAt(100.0, 150.0, 120.0, 8), blocks)!!.text)
     }
 
     @Test
     fun restBlockHasNoTarget() {
-        val u = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 2), stateAt(60.0, null, 120.0, 2), blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 2), stateAt(60.0, null, 120.0, 2), blocks)!!
         assertEquals("Blok drie, Rust. twee minuten", u.text.removeSuffix("."))
     }
 
     @Test
     fun fixedLinesAndCountdown() {
         for (type in listOf(MotivationType.HALFWAY, MotivationType.LAST_10_SECONDS, MotivationType.BACK_IN_RANGE, MotivationType.WORKOUT_DONE)) for (v in 0..2) {
-            val u = VoiceTemplates.compose(event(type, v, 0), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
+            val u = VoiceTemplates.of(Language.DUTCH).compose(event(type, v, 0), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
             assertNotNull(u.clipsIn(library), u.text)
             assertEquals(1, u.segs.size)
         }
-        val c = VoiceTemplates.compose(event(MotivationType.COUNTDOWN, 0, 0, mapOf("seconds" to 3)), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
+        val c = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.COUNTDOWN, 0, 0, mapOf("seconds" to 3)), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
         assertEquals("Drie.", c.text)
         assertEquals(listOf("t_drie"), c.clipIds)
-        assertEquals("Eén.", VoiceTemplates.compose(event(MotivationType.COUNTDOWN, 0, 0, mapOf("seconds" to 1)), stateAt(200.0, 112.0, 140.0, 0), blocks)!!.text)
+        assertEquals("Eén.", VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.COUNTDOWN, 0, 0, mapOf("seconds" to 1)), stateAt(200.0, 112.0, 140.0, 0), blocks)!!.text)
     }
 
     @Test
     fun halfwayHasFourRecordedLines() {
         assertEquals(4, MotivationConfig().variants[MotivationType.HALFWAY])
         val lines = (0..3).map { v ->
-            val u = VoiceTemplates.compose(event(MotivationType.HALFWAY, v, 0), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
+            val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.HALFWAY, v, 0), stateAt(200.0, 112.0, 140.0, 0), blocks)!!
             assertEquals(1, assertNotNull(u.clipsIn(library), u.text).size, "one whole clip: ${u.text}")
             u.text
         }
@@ -132,7 +133,7 @@ class VoiceTemplatesTest {
     @Test
     fun nextBlockPreviewUsesTheNextName() {
         for (v in 0..2) {
-            val u = VoiceTemplates.compose(event(MotivationType.NEXT_BLOCK_PREVIEW, v, 1, mapOf("next_block" to 2)), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
+            val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.NEXT_BLOCK_PREVIEW, v, 1, mapOf("next_block" to 2)), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
             assertTrue(u.text.endsWith("Rust."), u.text)
             assertNotNull(u.clipsIn(library))
         }
@@ -151,7 +152,7 @@ class VoiceTemplatesTest {
             val ts = st.target!!
             val type = if (ts.status == nl.ergobuddy.core.workout.TargetStatus.TOO_LOW) MotivationType.WENT_OUT_OF_RANGE_LOW else MotivationType.WENT_OUT_OF_RANGE_HIGH
             for (v in 0..2) {
-                val u = VoiceTemplates.compose(event(type, v, block), st, blocks)!!
+                val u = VoiceTemplates.of(Language.DUTCH).compose(event(type, v, block), st, blocks)!!
                 assertNotNull(u.clipsIn(library), "${u.text} ${u.segs}")
             }
         }
@@ -160,14 +161,14 @@ class VoiceTemplatesTest {
     @Test
     fun deviationUnitsAndSingular() {
         val st = stateAt(246.0, 112.0, 164.0, 1)
-        val u = VoiceTemplates.compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 1), st, blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 1), st, blocks)!!
         assertEquals("Rustiger aan, je zit zestien watt boven de zone.", u.text)
     }
 
     @Test
     fun rangeFeedbackWithoutDeviationSaysNothing() {
         val st = stateAt(220.0, 112.0, 164.0, 1) // in range
-        assertNull(VoiceTemplates.compose(event(MotivationType.WENT_OUT_OF_RANGE_LOW, 0, 1), st, blocks))
+        assertNull(VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.WENT_OUT_OF_RANGE_LOW, 0, 1), st, blocks))
     }
 
     @Test
@@ -176,7 +177,7 @@ class VoiceTemplatesTest {
         val engine = WorkoutEngine(big, EngineConfig(waitForFirstStroke = false))
         engine.start(0)
         val st = engine.onSample(WorkoutSample(1000, 400.0, 100.0, 30.0, 150.0, strokeCount = 1))
-        val u = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 0), st, big.blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 0), st, big.blocks)!!
         assertTrue(u.text.contains("vierhonderdvijftig"))
         assertNull(u.clipIds)
         assertNull(u.clipsIn(library))
@@ -187,7 +188,7 @@ class VoiceTemplatesTest {
         val custom = Workout("w", listOf(Block("Mijn eigen blok", BlockKind.INTERVAL, BlockDuration.Time(60), Target.Power(100, 120))))
         val engine = WorkoutEngine(custom)
         val st = engine.start(0)
-        val u = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 0), st, custom.blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 0), st, custom.blocks)!!
         assertNotNull(u.clipIds) // ids exist...
         assertNull(u.clipsIn(library)) // ...but not in the library: whole sentence goes to the device voice
     }
@@ -195,17 +196,17 @@ class VoiceTemplatesTest {
     @Test
     fun commonPatternsUseFewJoins() {
         // block start with a power range on the 5 W grid: block+name, duration, range from, range to = 4 clips instead of 8
-        val u = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 1), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
+        val u = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 1), stateAt(200.0, 112.0, 140.0, 1), blocks)!!
         assertEquals(4, u.segs.size)
         // heart rate range on the grid
-        val hr = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 7), stateAt(200.0, 112.0, 140.0, 7), blocks)!!
+        val hr = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 7), stateAt(200.0, 112.0, 140.0, 7), blocks)!!
         assertEquals(listOf("bn_8_duur", "m_6", "th_140", "eh_150"), hr.clipIds)
         // deviation as one clip
-        val dev = VoiceTemplates.compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 1), stateAt(246.0, 112.0, 164.0, 1), blocks)!!
+        val dev = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 1), stateAt(246.0, 112.0, 164.0, 1), blocks)!!
         assertEquals(listOf("t_rustiger_aan_je_zit", "dv_watt_boven_de_zone_16"), dev.clipIds)
         // off the grid or block number above 10: back to the small pieces (still the same voice)
         val odd = Workout("w", List(11) { Block("Duur", BlockKind.INTERVAL, BlockDuration.Time(60), Target.Power(213, 228)) })
-        val u2 = VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 10), WorkoutEngine(odd).start(0), odd.blocks)!!
+        val u2 = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 10), WorkoutEngine(odd).start(0), odd.blocks)!!
         assertEquals(listOf("blok_11", "b_duur", "m_1", "t_tussen", "n_213", "t_en", "n_228", "t_watt"), u2.clipIds)
     }
 
@@ -213,7 +214,7 @@ class VoiceTemplatesTest {
     fun longDurationsAndOddSeconds() {
         fun u(sec: Int, p: Int = 0): Utterance {
             val w = Workout("w", listOf(Block("Duur", BlockKind.INTERVAL, BlockDuration.Time(sec))))
-            return VoiceTemplates.compose(event(MotivationType.BLOCK_START, 0, 0), WorkoutEngine(w).start(0), w.blocks)!!
+            return VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, 0, 0), WorkoutEngine(w).start(0), w.blocks)!!
         }
         assertEquals(listOf("bn_1_duur", "m_4", "n_30"), u(270).clipIds)
         assertEquals(listOf("bn_1_duur", "s_45"), u(45).clipIds)
@@ -236,7 +237,7 @@ class VoiceTemplatesTest {
             }
             val st = engine.onSample(WorkoutSample(t * 1000L, p, 118.0, 22.0, 150.0, strokeCount = t))
             for (ev in motivation.onState(st, t * 1000L)) {
-                val u = VoiceTemplates.compose(ev, st, workout.blocks)
+                val u = VoiceTemplates.of(Language.DUTCH).compose(ev, st, workout.blocks)
                 if (u != null) {
                     spoken++
                     assertNotNull(u.clipsIn(library), "${ev.key}: ${u.text} ${u.segs}")

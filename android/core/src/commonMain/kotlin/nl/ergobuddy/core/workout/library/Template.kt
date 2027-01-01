@@ -105,7 +105,7 @@ data class BlockTemplate(
 enum class PrimaryTarget { POWER, HEART_RATE, SPLIT, STROKE_RATE, OPEN }
 
 /**
- * A workout of the built-in library. [id] is a stable slug (stored in sessions, never change it); [name] and [description] are Dutch content.
+ * A workout of the built-in library. [id] is a stable slug (stored in sessions, never change it); [name] and [description] are canonical (Dutch) content; what is shown goes through `ContentNames`.
  * [openEnded] marks a workout whose length is not fixed (the ramp test: its blocks are a nominal picture; the real test is run by the `RampTestRunner`).
  */
 data class WorkoutTemplate(

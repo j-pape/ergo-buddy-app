@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.settings
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.ui.components.PowerDisplayPicker
 import nl.ergobuddy.ui.components.LocalPowerDisplay
 import nl.ergobuddy.core.profile.Pace
@@ -76,7 +77,7 @@ fun ProfilePage(
                 Muted(stringResource(Res.string.prof_physical), Modifier.padding(top = 14.dp, bottom = 2.dp), size = 11)
                 Row2(stringResource(Res.string.ob_birth_year_short), "${profile.birthYear}", stringResource(Res.string.ob_years, ageInYears(profile.birthYear, currentYear))) { editing = Edit.BIRTH_YEAR }
                 Row2(stringResource(Res.string.ob_sex_short), profile.sex.label()) { editing = Edit.SEX }
-                Row2(stringResource(Res.string.ob_weight_short), "${formatWeight(profile.weightKg)} kg") { editing = Edit.WEIGHT }
+                Row2(stringResource(Res.string.ob_weight_short), "${formatWeight(profile.weightKg, LocalLanguage.current)} kg") { editing = Edit.WEIGHT }
                 Row2(stringResource(Res.string.ob_height_short), profile.heightCm?.let { "$it cm" } ?: stringResource(Res.string.ob_not_set)) { editing = Edit.HEIGHT }
             }
         }, right = {
@@ -106,7 +107,7 @@ fun ProfilePage(
                 SegmentedControl(opts.map { stringResource(it.second) }, opts.indexOfFirst { it.first == profile.sex }, { i -> onSave { it.copy(sex = opts[i].first) }; editing = null })
             }
         }
-        Edit.WEIGHT -> EditValueDialog(stringResource(Res.string.ob_weight), formatWeight(profile.weightKg), { editing = null }, { v -> ProfileInput.weightKg(v)?.let { w -> onSave { it.copy(weightKg = w) } }; editing = null }, unit = "kg",
+        Edit.WEIGHT -> EditValueDialog(stringResource(Res.string.ob_weight), formatWeight(profile.weightKg, LocalLanguage.current), { editing = null }, { v -> ProfileInput.weightKg(v)?.let { w -> onSave { it.copy(weightKg = w) } }; editing = null }, unit = "kg",
             validate = { v -> if (ProfileInput.weightKg(v) != null) null else stringResource(Res.string.err_range, ProfileLimits.WEIGHT_KG.start.toInt(), ProfileLimits.WEIGHT_KG.endInclusive.toInt()) })
         Edit.HEIGHT -> EditValueDialog(stringResource(Res.string.ob_height), profile.heightCm?.toString() ?: "", { editing = null }, { v -> onSave { it.copy(heightCm = ProfileInput.heightCm(v)) }; editing = null }, unit = "cm",
             allowBlank = true, hint = stringResource(Res.string.prof_height_hint),
@@ -142,7 +143,8 @@ private fun Sex?.label(): String = when (this) {
     null -> stringResource(Res.string.ob_not_set)
 }
 
-internal fun formatWeight(kg: Double): String = if (kg == roundHalfUpInt(kg).toDouble()) "${roundHalfUpInt(kg)}" else formatOneDecimal(kg)
+internal fun formatWeight(kg: Double, language: Language): String =
+    if (kg == roundHalfUpInt(kg).toDouble()) "${roundHalfUpInt(kg)}" else formatOneDecimal(kg, language)
 
 @Composable
 private fun Row2(label: String, value: String, extra: String? = null, onClick: () -> Unit) {
@@ -174,7 +176,7 @@ fun FtpCard(profile: UserProfile, landscape: Boolean, onFtpTest: () -> Unit, onE
             }
             // the FTP is kept in watts: beside the split the watts stay in view
             if (display == PowerDisplay.SPLIT) Txt("$ftp W", 14, weight = FontWeight.Bold, color = Palette.darkMute)
-            Txt(stringResource(Res.string.prof_wkg, formatOneDecimal(ftp / profile.weightKg)), 12, color = Palette.darkMute)
+            Txt(stringResource(Res.string.prof_wkg, formatOneDecimal(ftp / profile.weightKg, LocalLanguage.current)), 12, color = Palette.darkMute)
             profile.ftpTestedAt?.let { at ->
                 val d = civilDateOf(at, utcOffsetMinutes(at))
                 Txt(stringResource(Res.string.prof_last_test, "${d.day} ${monthName(d.month)} ${d.year}"), 12, Modifier.padding(top = 2.dp), color = Palette.darkMute)

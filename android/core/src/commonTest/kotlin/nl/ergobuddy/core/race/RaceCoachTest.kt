@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.race
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.race.RaceCue.Kind
 import nl.ergobuddy.core.voice.VoiceTemplates
 import kotlin.test.Test
@@ -150,8 +151,8 @@ class RaceCoachTest {
     }
 
     @Test fun everySentenceHasAClipAndTheTextsAreTheApprovedOnes() {
-        val clips = VoiceTemplates.requiredClips().values.toSet()
-        fun text(cue: RaceCue) = VoiceTemplates.race(cue)!!.text
+        val clips = VoiceTemplates.of(Language.DUTCH).requiredClips().values.toSet()
+        fun text(cue: RaceCue) = VoiceTemplates.of(Language.DUTCH).race(cue)!!.text
         val expected = listOf(
             RaceCue(Kind.RHYTHM) to "Zoek je ritme.", RaceCue(Kind.QUARTER) to "Een kwart zit erop!", RaceCue(Kind.HALFWAY) to "Halverwege.",
             RaceCue(Kind.HALFWAY_TO_GO, 500) to "Halverwege, nog vijfhonderd meter.", RaceCue(Kind.HALFWAY_TO_GO, 1000) to "Halverwege, nog duizend meter.",
@@ -166,6 +167,6 @@ class RaceCoachTest {
             assertEquals(t, text(cue))
             assertTrue(t in clips, "no clip for: $t")
         }
-        for (c in RaceCourse.ALL) for ((_, cue) in said(c, c.totalMetres / 400.0, ghost = true)) assertNotNull(VoiceTemplates.race(cue))
+        for (c in RaceCourse.ALL) for ((_, cue) in said(c, c.totalMetres / 400.0, ghost = true)) assertNotNull(VoiceTemplates.of(Language.DUTCH).race(cue))
     }
 }

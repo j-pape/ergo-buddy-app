@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.core.language.decimalText
+import nl.ergobuddy.core.language.Language
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -87,7 +89,7 @@ fun GroupRaceRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
     val you = stringResource(Res.string.race_you)
     val words = LaneWords(
         toGo = stringResource(Res.string.grace_to_go), fastest = stringResource(Res.string.grace_fastest), easy = stringResource(Res.string.grace_easy),
-        plus = stringResource(Res.string.grace_plus), gone = stringResource(Res.string.grace_gone),
+        plus = stringResource(Res.string.grace_plus), gone = stringResource(Res.string.grace_gone), language = LocalLanguage.current,
     )
     val ui by rvm.ui.collectAsState()
     var trend by remember(run) { mutableStateOf<Double?>(null) }
@@ -118,7 +120,7 @@ fun GroupRaceRoute(vm: AppViewModel, host: AppHost, controller: GroupController,
     )
 }
 
-internal class LaneWords(val toGo: String, val fastest: String, val easy: String, val plus: String, val gone: String)
+internal class LaneWords(val toGo: String, val fastest: String, val easy: String, val plus: String, val gone: String, val language: Language = Language.CANONICAL)
 
 /** The rower next to the own one in the standing: the one above, for who leads the one below. */
 internal fun rivalOf(race: GroupRaceUi): RaceRower? {
@@ -128,7 +130,7 @@ internal fun rivalOf(race: GroupRaceUi): RaceRower? {
     return race.rowers.firstOrNull { it.id == other.id }
 }
 
-private fun seconds1(s: Double): String = if (s >= 10) "${s.roundToInt()}" else (s * 10).roundToInt().let { "${it / 10},${it % 10}" }
+private fun seconds1(s: Double, language: Language): String = if (s >= 10) "${s.roundToInt()}" else decimalText((s * 10).roundToInt().toLong(), language)
 
 /**
  * Everybody's boat in the order of the standing, by name; the race screen itself gives the leader, the own, two on each side and the last a lane and
@@ -147,12 +149,12 @@ internal fun lanes(course: RaceCourse, race: GroupRaceUi?, own: RaceState, you: 
         val scored = row.scoredMs
         val sub = when {
             row.out && !row.finished -> words.gone
-            finishing && scored != null -> RaceTime.format(scored)
+            finishing && scored != null -> RaceTime.format(scored, words.language)
             finishing -> words.toGo.replace("%1\$s", metresText(course.totalMetres - metres))
             !inSeconds -> null
             !course.legs[course.legAt(metres)].hard -> words.easy
             rower.behindS <= 0.0 -> words.fastest
-            else -> words.plus.replace("%1\$s", seconds1(rower.behindS))
+            else -> words.plus.replace("%1\$s", seconds1(rower.behindS, words.language))
         }
         RaceLane(
             rower.id, if (rower.you) you else rower.name, metres, you = rower.you,
@@ -252,8 +254,8 @@ private fun Headline(rows: List<RankedRower>, people: Map<String, RaceRower>) {
         val theirs = other?.scoredMs
         if (name != null && theirs != null) {
             val words = if (theirs >= time) Res.string.grace_won_by else Res.string.grace_lost_by
-            Muted(stringResource(words, RaceTime.format(time), RaceTime.signedSeconds(theirs - time).drop(1), name), size = 13)
-        } else Muted(RaceTime.format(time), size = 13)
+            Muted(stringResource(words, RaceTime.format(time, LocalLanguage.current), RaceTime.signedSeconds(theirs - time, LocalLanguage.current).drop(1), name), size = 13)
+        } else Muted(RaceTime.format(time, LocalLanguage.current), size = 13)
     }
 }
 
@@ -279,14 +281,14 @@ private fun ResultRow(course: RaceCourse, row: RankedRower, who: RaceRower, best
         }
         Txt(who.name, 16, Modifier.weight(1f), weight = FontWeight.Bold, color = ink, maxLines = 1)
         if (course.isBroken) course.legs.indices.filter { course.legs[it].hard }.forEach { leg ->
-            Txt(who.legsMs.getOrNull(leg)?.let { RaceTime.format(it) } ?: "–", 13, Modifier.width(62.dp), color = ink, align = TextAlign.End, maxLines = 1)
+            Txt(who.legsMs.getOrNull(leg)?.let { RaceTime.format(it, LocalLanguage.current) } ?: "–", 13, Modifier.width(62.dp), color = ink, align = TextAlign.End, maxLines = 1)
         }
         val scored = row.scoredMs
         val metres = kotlin.math.floor(row.courseMetres).toInt().let { if (it >= 1000) "${it / 1000}.${(it % 1000).toString().padStart(3, '0')}" else "$it" }
         if (scored != null) {
-            Txt(RaceTime.format(scored), 17, Modifier.width(72.dp), weight = FontWeight.Bold, color = ink, align = TextAlign.End, maxLines = 1)
+            Txt(RaceTime.format(scored, LocalLanguage.current), 17, Modifier.width(72.dp), weight = FontWeight.Bold, color = ink, align = TextAlign.End, maxLines = 1)
             if (!course.isBroken && best != null) Txt(
-                if (scored > best) RaceTime.signedSeconds(scored - best) else "",
+                if (scored > best) RaceTime.signedSeconds(scored - best, LocalLanguage.current) else "",
                 12, Modifier.width(56.dp), color = if (you) Color.White else Palette.mute, align = TextAlign.End, maxLines = 1,
             )
         } else Txt(stringResource(if (row.out) Res.string.grace_stopped_at else Res.string.grace_rowing, metres), 14, color = if (you) Color.White else Palette.mute, maxLines = 1)

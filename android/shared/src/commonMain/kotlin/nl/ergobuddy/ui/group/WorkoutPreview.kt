@@ -51,9 +51,9 @@ internal fun WorkoutPreview(preview: GroupPreview, modifier: Modifier = Modifier
     }
     if (open) ModalCard({ open = false }) {
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Txt(preview.name, 18, weight = FontWeight.Bold, maxLines = 3)
-            if (preview.description.isNotBlank()) Muted(preview.description, size = 13)
-            BlockTable(preview.blocks)
+            Txt(contentNames().workoutName(preview.libraryId, preview.name), 18, weight = FontWeight.Bold, maxLines = 3)
+            if (preview.description.isNotBlank()) Muted(contentNames().description(preview.libraryId, preview.description), size = 13)
+            BlockTable(preview.blocks, preview.libraryId)
             PillButton(stringResource(Res.string.grp_close_message), { open = false }, Modifier.fillMaxWidth(), ButtonStyle.DARK)
         }
     }

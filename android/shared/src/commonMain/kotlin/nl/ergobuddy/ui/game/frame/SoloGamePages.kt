@@ -86,7 +86,7 @@ fun SoloGamePage(
         }, right = {
             Card(radius = 22.dp) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    Muted(if (shownBest != null) stringResource(Res.string.gframe_best_line, def.formatScore(shownBest.score)) else stringResource(Res.string.gframe_best_none), size = 14)
+                    Muted(if (shownBest != null) stringResource(Res.string.gframe_best_line, def.scoreText(shownBest.score)) else stringResource(Res.string.gframe_best_none), size = 14)
                     build.side?.invoke(shownBest)
                 }
             }
@@ -137,7 +137,7 @@ fun SoloGameResultScreen(
 @Composable
 private fun ScoreBlock(def: SoloGameDef, r: FrameResult) {
     Muted(stringResource(Res.string.gframe_score), size = 13)
-    Txt(def.formatScore(r.outcome.score), 44, weight = FontWeight.Bold)
+    Txt(def.scoreText(r.outcome.score), 44, weight = FontWeight.Bold)
     if (r.newRecord) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         GameMarkIcon(GameMark.UP, 18.dp, Good)
         Txt(stringResource(Res.string.gframe_new_record), 20, weight = FontWeight.Bold, color = Good)
@@ -150,7 +150,7 @@ private fun Compare(title: String, def: SoloGameDef, now: GameOutcome, other: Ga
     Muted(title, size = 13)
     val diff = now.score - other.score
     Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        Txt(def.formatScore(other.score), 20, Modifier.weight(1f), FontWeight.Bold)
+        Txt(def.scoreText(other.score), 20, Modifier.weight(1f), FontWeight.Bold)
         Txt(
             stringResource(if (diff >= 0) Res.string.gframe_diff_up else Res.string.gframe_diff_down, thousands(abs(diff))), 15,
             Modifier.width(92.dp).padding(start = 10.dp), FontWeight.Bold, if (diff >= 0) Good else Palette.high,

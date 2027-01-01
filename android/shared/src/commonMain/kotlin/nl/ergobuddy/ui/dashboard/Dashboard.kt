@@ -118,7 +118,7 @@ private fun SuggestedCard(v: WorkoutView, ftpEstimated: Boolean, onStart: () -> 
         }
         Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Txt(v.template.name, 26, weight = FontWeight.Bold, color = Color.White)
+                Txt(contentNames().workoutName(v.template.id, v.template.name), 26, weight = FontWeight.Bold, color = Color.White)
                 val target = v.mainTargetText(LocalPowerDisplay.current.display) ?: stringResource(Res.string.target_open)
                 Txt("${minutesText(v)} · ${v.template.category.localized()} · ${stringResource(Res.string.dash_goal)} ${target.replace(' ', '\u00A0').replace("–", "\u2060–\u2060")}", 13, color = Palette.darkMute)
                 if (ftpEstimated && v.template.primaryTarget != PrimaryTarget.HEART_RATE) Badge(stringResource(Res.string.ftp_estimated_badge), Modifier.padding(top = 6.dp), bg = Palette.warn, fg = Palette.ink)
@@ -178,7 +178,7 @@ private fun RecentCard(recent: List<StoredSession>, offset: Int, onAll: () -> Un
         } else for (s in recent.take(3)) {
             Column(Modifier.fillMaxWidth().noIndicationClick { onOpen(s.id) }.padding(vertical = 12.dp)) {
                 // the name may use two lines; the figures stay together on their own line, so a value never breaks into single characters
-                Txt(s.record.workoutName, 15, weight = FontWeight.Bold, maxLines = 3)
+                Txt(contentNames().workoutName(s.record.workoutId, s.record.workoutName), 15, weight = FontWeight.Bold, maxLines = 3)
                 Muted(dateShort(s.record.startedAtMs, offset), size = 12)
                 Muted(listOfNotNull(formatClock(s.record.durationSec), s.record.avgPowerW?.let { "$it\u00A0W" }).joinToString("  ·  "), size = 12)
             }

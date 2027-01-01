@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.workout
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -100,6 +101,7 @@ private fun WorkoutContent(
     val ts = s.target
     val status = ts?.status ?: TargetStatus.NO_DATA
     val ramp = ui.ramp
+    val names = contentNames()
 
     // ---- total band
     Card(24f, 8f, 1152f, 110f) {
@@ -170,9 +172,9 @@ private fun WorkoutContent(
             androidx.compose.material3.Text(
                 buildAnnotatedString {
                     // own workouts have free names: one line, so the workout's name makes room for the block
-                    val name = shortName(ui.workout.name, MAX_TITLE_WORKOUT)
+                    val name = shortName(names.workoutName(ui.workoutId, ui.workout.name), MAX_TITLE_WORKOUT)
                     if (ramp != null) append("$name · ") else append(stringResource(Res.string.wk_title_line, name, s.blockIndex + 1, ui.workout.blocks.size))
-                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(shortName(block.name, MAX_TITLE_BLOCK)) }
+                    withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(shortName(names.blockName(ui.workoutId, block.name), MAX_TITLE_BLOCK)) }
                     if (ramp?.nextTargetW != null) append(" · " + stringResource(Res.string.wk_ramp_next_short, ramp.nextTargetW!!))
                 },
                 color = Palette.ink, maxLines = 1, softWrap = false,
@@ -286,7 +288,7 @@ private fun WorkoutContent(
     val next = s.nextBlock?.let { nextBlockInfo(it, display) }
     val nextText = next?.let {
         buildString {
-            append(shortName(it.name, MAX_NEXT_BLOCK)).append(' ').append(it.duration)
+            append(shortName(names.blockName(ui.workoutId, it.name), MAX_NEXT_BLOCK)).append(' ').append(it.duration)
             if (it.targetText != null) append(" · ").append(it.targetText).append(' ').append(unitText(it.unit!!))
         }
     } ?: ""

@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.game.frame
 
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -80,11 +81,13 @@ class SoloGameDef(
     val groupChoice: String,
     /** How long a game takes, for the pairing screen. */
     val minutes: Int,
-    /** The score as text with its unit ("3.940 m"). */
+    /** The score as a number with its unit ("3.940 m"); [scoreText] puts the words of the language around it. */
     val formatScore: (Int) -> String,
     /** The weight of a new stroke in the smoothed effort (the share of the old value is the rest). */
     val smoothing: Double = 0.4,
     val build: GameBuild? = null,
+    /** The words around the score (`%1$s punten`); null when the number says it. */
+    val scoreWords: StringResource? = null,
 ) {
     val id: String get() = spec.id
 }
@@ -107,3 +110,7 @@ fun thousands(n: Int): String {
     for (i in s.indices) { if (i > 0 && (s.length - i) % 3 == 0) out.append('.'); out.append(s[i]) }
     return (if (n < 0) "−" else "") + out
 }
+
+/** The score as it is shown. */
+@Composable
+fun SoloGameDef.scoreText(score: Int): String = scoreWords?.let { stringResource(it, formatScore(score)) } ?: formatScore(score)

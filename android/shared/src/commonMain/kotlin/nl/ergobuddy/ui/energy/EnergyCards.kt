@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.energy
 
+import nl.ergobuddy.ui.components.LocalLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,7 +36,7 @@ data class EnergyUi(val wh: Double, val comparisonId: String?, val canChange: Bo
  */
 @Composable
 fun EnergyCard(wh: Double, comparisonId: String?, modifier: Modifier = Modifier, onAnother: (() -> Unit)? = null) {
-    val text = energyText(wh) ?: return
+    val text = energyText(wh, LocalLanguage.current) ?: return
     Card(modifier.fillMaxWidth(), radius = 22.dp) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Txt(stringResource(Res.string.energy_generated, text), 22, Modifier.weight(1f), FontWeight.Bold)
@@ -59,7 +60,7 @@ fun EnergyTotalCard(entries: List<EnergyEntry>, nowMs: Long, utcOffsetMinutes: I
     Card(modifier.fillMaxWidth(), radius = 22.dp) {
         SegmentedControl(labels, options.indexOf(type), { type = options[it] }, weightByLength = true)
         if (total != null) {
-            val amount = energyText(total.totalWh)
+            val amount = energyText(total.totalWh, LocalLanguage.current)
             Column(Modifier.padding(top = 12.dp)) {
                 if (amount != null) Txt(stringResource(Res.string.energy_total_line, periodName(total), amount, workoutsText(total.workouts)), 17, weight = FontWeight.Bold)
                 val id = remember(total) { EnergyComparisons.forPeriod(total.totalWh, total.id.key)?.id }
@@ -72,7 +73,7 @@ fun EnergyTotalCard(entries: List<EnergyEntry>, nowMs: Long, utcOffsetMinutes: I
 /** The line under a workout in the history: "115 Wh · 4 koppen thee", or only "115 Wh"; null when there is no energy to show. */
 @Composable
 fun energyLine(wh: Double?, comparisonId: String?): String? {
-    val text = energyText(wh) ?: return null
+    val text = energyText(wh, LocalLanguage.current) ?: return null
     val short = comparisonShort(comparisonId, wh ?: return text)
     return if (short == null) text else "$text · $short"
 }

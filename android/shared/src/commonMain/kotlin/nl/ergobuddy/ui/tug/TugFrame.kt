@@ -52,10 +52,10 @@ internal fun interface TugFigures {
 }
 
 /** Alone: one figure for the rower and one for the app. */
-private val SoloFigures = TugFigures { input, run ->
+private fun soloFigures(you: String) = TugFigures { input, run ->
     val effort = input.effort()
     listOf(
-        TugRowerUi("you", "JIJ", 0, true, run.view.ownEffort, effort.strokes, input.ui.spm ?: 0, false),
+        TugRowerUi("you", you, 0, true, run.view.ownEffort, effort.strokes, input.ui.spm ?: 0, false),
         TugRowerUi("app", "APP", 1, false, TugChoice.level.percent, 0, 24, false),
     )
 }
@@ -63,7 +63,10 @@ private val SoloFigures = TugFigures { input, run ->
 val TugBuild = GameBuild(
     create = { TugRun(SoloTugTeams { TugChoice.level }) },
     intro = { TugIntro() },
-    scene = { TugScreenScene(it, ownTeam = 0, figures = SoloFigures, solo = true) },
+    scene = {
+        val you = stringResource(Res.string.race_you)
+        TugScreenScene(it, ownTeam = 0, figures = remember(you) { soloFigures(you) }, solo = true)
+    },
 )
 
 @Composable
@@ -129,7 +132,7 @@ internal fun TugScreenScene(input: SceneInput, ownTeam: Int, figures: TugFigures
                     val words = when {
                         !state.pulling -> {
                             val winner = if (view.advantage > 0) ownTeam else 1 - ownTeam
-                            val name = if (solo && winner != ownTeam) stringResource(Res.string.tug_app_team) else if (solo) "JIJ" else teamName(winner)
+                            val name = if (solo && winner != ownTeam) stringResource(Res.string.tug_app_team) else if (solo) stringResource(Res.string.race_you) else teamName(winner)
                             if (state.over) stringResource(Res.string.tug_match_won, name, maxOf(view.ownWins, view.otherWins), minOf(view.ownWins, view.otherWins))
                             else stringResource(Res.string.tug_round_won, state.round + 1, name)
                         }

@@ -149,22 +149,22 @@ class DiveRun(val course: DiveCourse, private val demoPhase: Int = 0) : GameRun 
     /** True when prize [index] of the course has been taken (for the scene, which does not draw it any more). */
     fun isTaken(index: Int): Boolean = taken[index]
 
-    override fun spoken(): List<Utterance> {
+    override fun spoken(voice: VoiceTemplates): List<Utterance> {
         var out: ArrayList<Utterance>? = null
         fun add(u: Utterance) { (out ?: ArrayList<Utterance>(2).also { out = it }).add(u) }
         val t = lastMs
-        if (!startSaid && t >= 0) { startSaid = true; add(VoiceTemplates.dive(DiveCue.DIVE)) }
+        if (!startSaid && t >= 0) { startSaid = true; add(voice.dive(DiveCue.DIVE)) }
         if (chestPending) {
             chestPending = false
-            if (t - lastChestSaidMs >= MIN_GAP_MS) { lastChestSaidMs = t; add(VoiceTemplates.dive(DiveCue.TREASURE)) }
+            if (t - lastChestSaidMs >= MIN_GAP_MS) { lastChestSaidMs = t; add(voice.dive(DiveCue.TREASURE)) }
         }
         if (rockPending) {
             rockPending = false
-            if (t - lastRockSaidMs >= ROCK_GAP_MS) { lastRockSaidMs = t; add(VoiceTemplates.dive(DiveCue.ROCK)) }
+            if (t - lastRockSaidMs >= ROCK_GAP_MS) { lastRockSaidMs = t; add(voice.dive(DiveCue.ROCK)) }
         }
-        if (!halfwaySaid && t >= durationMs / 2) { halfwaySaid = true; add(VoiceTemplates.dive(DiveCue.HALFWAY)) }
-        if (!thirtySaid && t >= durationMs - 30_000L) { thirtySaid = true; add(VoiceTemplates.dive(DiveCue.THIRTY_SECONDS)) }
-        if (!doneSaid && t >= durationMs) { doneSaid = true; add(VoiceTemplates.dive(DiveCue.DONE)) }
+        if (!halfwaySaid && t >= durationMs / 2) { halfwaySaid = true; add(voice.dive(DiveCue.HALFWAY)) }
+        if (!thirtySaid && t >= durationMs - 30_000L) { thirtySaid = true; add(voice.dive(DiveCue.THIRTY_SECONDS)) }
+        if (!doneSaid && t >= durationMs) { doneSaid = true; add(voice.dive(DiveCue.DONE)) }
         return out ?: emptyList()
     }
 

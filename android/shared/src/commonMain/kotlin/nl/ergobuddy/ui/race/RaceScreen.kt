@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.race
 
+import nl.ergobuddy.core.language.decimalText
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -174,7 +175,7 @@ private fun Header(ui: RaceUiState, mood: Mood, s: Float, group: GroupRaceLine?)
             val big = when {
                 ui.phase == RacePhase.COUNTDOWN -> "${ui.countdownSec ?: 0}"
                 ui.phase == RacePhase.WAITING -> "–"
-                mood == Mood.FINISH -> RaceTime.format(r.finishMs ?: 0)
+                mood == Mood.FINISH -> RaceTime.format(r.finishMs ?: 0, LocalLanguage.current)
                 mood == Mood.EASY -> metresText(ui.course.legStart(r.leg + 1) - r.courseMetres)
                 else -> metresText(r.remainingMetres)
             }
@@ -201,7 +202,7 @@ private fun Header(ui: RaceUiState, mood: Mood, s: Float, group: GroupRaceLine?)
 @Composable
 private fun kickerText(ui: RaceUiState): String = when (ui.opponent.kind) {
     RaceOpponent.GHOST -> stringResource(Res.string.race_kicker_solo_best, ui.course.plainName())
-    RaceOpponent.TARGET -> stringResource(Res.string.race_kicker_solo_target, ui.opponent.timeMs?.let { formatShort(it) } ?: "")
+    RaceOpponent.TARGET -> stringResource(Res.string.race_kicker_solo_target, ui.opponent.timeMs?.let { formatShort(it, LocalLanguage.current) } ?: "")
     else -> stringResource(Res.string.race_kicker_solo_none)
 }
 
@@ -220,7 +221,7 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
         if (useSeconds && gap.seconds != null) {
             val tenths = (abs(gap.seconds!!) * 10).roundToInt()
             Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
-                T("${tenths / 10},${tenths % 10}", 42f, s, weight = FontWeight.Bold)
+                T(decimalText(tenths.toLong(), LocalLanguage.current), 42f, s, weight = FontWeight.Bold)
                 T(stringResource(if (ahead) (if (target) Res.string.race_secs_ahead_target else Res.string.race_secs_ahead) else (if (target) Res.string.race_secs_behind_target else Res.string.race_secs_behind)), 18f, s, Modifier.padding(bottom = (6 * s).dp), FontWeight.Bold)
             }
             if (ui.course.isBroken && mood != Mood.FINISH) {
@@ -235,14 +236,14 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
             }
             ui.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
                 val tenths = (abs(t) * 10).roundToInt()
-                val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
+                val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, decimalText(tenths.toLong(), LocalLanguage.current))
                 nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
             }
         }
     } else if (!ui.ghostPresent && mood != Mood.FINISH) {
         r.projectedScoredMs?.let {
             T(stringResource(if (ui.course.isBroken) Res.string.race_hard_parts else Res.string.race_expected_finish), 13f, s, color = Palette.mute)
-            T(RaceTime.format(it).dropLast(2), 38f, s, weight = FontWeight.Bold)
+            T(RaceTime.format(it, LocalLanguage.current).dropLast(2), 38f, s, weight = FontWeight.Bold)
         }
     }
 }
@@ -254,7 +255,7 @@ private fun GroupStatement(line: GroupRaceLine, s: Float) {
     val rival = line.rival ?: return
     val seconds = line.seconds
     val value = seconds ?: line.metres ?: return
-    val shown = if (seconds != null) (abs(seconds) * 10).roundToInt().let { "${it / 10},${it % 10}" } else "${abs(value).roundToInt()}"
+    val shown = if (seconds != null) (abs(seconds) * 10).roundToInt().let { decimalText(it.toLong(), LocalLanguage.current) } else "${abs(value).roundToInt()}"
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy((6 * s).dp)) {
         T(shown, 42f, s, weight = FontWeight.Bold)
         T(if (seconds != null) "s" else "m", 20f, s, Modifier.padding(bottom = (5 * s).dp), FontWeight.Bold)
@@ -263,7 +264,7 @@ private fun GroupStatement(line: GroupRaceLine, s: Float) {
     if (line.hardOnly) Pill(stringResource(Res.string.race_hard_standing), s)
     else line.trendMetresPer10s?.takeIf { abs(it) >= 0.1 }?.let { t ->
         val tenths = (abs(t) * 10).roundToInt()
-        val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, "${tenths / 10},${tenths % 10}")
+        val text = stringResource(if (t > 0) Res.string.race_gaining else Res.string.race_losing, decimalText(tenths.toLong(), LocalLanguage.current))
         nl.ergobuddy.ui.game.GameMarked(if (t > 0) nl.ergobuddy.ui.game.GameMark.UP else nl.ergobuddy.ui.game.GameMark.DOWN, text, 13f, s, if (t > 0) Color(0xFF0B7A43) else Color(0xFFB3261E))
     }
 }
@@ -583,13 +584,13 @@ private fun Footer(ui: RaceUiState, mood: Mood, s: Float) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy((10 * s).dp), verticalAlignment = Alignment.Bottom) {
         val label = stringResource(if (ui.course.isBroken) Res.string.race_hard_parts else Res.string.race_end_time)
         val end = when {
-            mood == Mood.FINISH -> r.scoredMs?.let { RaceTime.format(it) }
-            else -> r.projectedScoredMs?.let { RaceTime.format(it).dropLast(2) }
+            mood == Mood.FINISH -> r.scoredMs?.let { RaceTime.format(it, LocalLanguage.current) }
+            else -> r.projectedScoredMs?.let { RaceTime.format(it, LocalLanguage.current).dropLast(2) }
         }
         T(label, 12f, s, color = Palette.subtle)
         T(end ?: "–", 15f, s, weight = FontWeight.Bold)
         T(stringResource(Res.string.race_time), 12f, s, color = Palette.subtle)
-        T(RaceTime.format(r.elapsedMs).let { if (mood == Mood.FINISH) it.dropLast(2) else it.dropLast(2) }, 15f, s, weight = FontWeight.Bold)
+        T(RaceTime.format(r.elapsedMs, LocalLanguage.current).let { if (mood == Mood.FINISH) it.dropLast(2) else it.dropLast(2) }, 15f, s, weight = FontWeight.Bold)
     }
 }
 

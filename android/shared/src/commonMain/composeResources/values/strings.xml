@@ -112,6 +112,7 @@
     <string name="sum_title_stopped">Training gestopt</string>
     <string name="sum_total_time">Totale tijd</string>
     <string name="sum_distance">Afstand</string>
+    <string name="sum_distance_in">%1$s in %2$s</string>
     <string name="sum_avg_power">Gemiddeld vermogen</string>
     <string name="sum_avg_hr">Gemiddelde hartslag</string>
     <string name="sum_on_target">Tijd in de zone per blok</string>
@@ -252,6 +253,9 @@
     <string name="ob_ready_title_plain">Je bent klaar!</string>
     <string name="ob_sum_about">Over jou</string>
     <string name="ob_sum_heart">Hartslag</string>
+    <string name="ob_sum_age_weight">%1$s jr · %2$s kg</string>
+    <string name="ob_sum_max_hr">max %1$s</string>
+    <string name="ob_sum_rest_hr">rust %1$s</string>
     <string name="ob_sum_ftp">FTP</string>
     <string name="ob_device_none">Nog niet gekoppeld</string>
     <string name="ob_sum_device">Apparaat</string>

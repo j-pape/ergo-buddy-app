@@ -1,6 +1,8 @@
 package nl.ergobuddy.ui.share
 
 import nl.ergobuddy.core.history.HistoryStats
+import nl.ergobuddy.core.language.ContentNames
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.profile.Pace
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.displayAvgSplitSec
@@ -62,7 +64,7 @@ data class ShareImageData(
 
     companion object {
         /** [dateText] is the date of the training (not of the sharing). */
-        fun from(record: SessionRecord, dateText: String): ShareImageData {
+        fun from(record: SessionRecord, dateText: String, names: ContentNames = ContentNames.of(Language.CANONICAL)): ShareImageData {
             var cum = 0
             val blocks = record.blocks.sortedBy { it.index }.map { b ->
                 val start = cum
@@ -70,7 +72,7 @@ data class ShareImageData(
                 ShareBlock(start, cum, HistoryStats.powerBand(b.targetText) ?: splitBand(b.targetText))
             }
             return ShareImageData(
-                title = record.workoutName,
+                title = names.workoutName(record.workoutId, record.workoutName),
                 dateText = dateText,
                 durationSec = record.durationSec,
                 distanceM = record.distanceM?.takeIf { it > 0 },

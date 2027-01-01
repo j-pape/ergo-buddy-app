@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.game
 
+import nl.ergobuddy.core.voice.VoiceTemplates
 import nl.ergobuddy.core.voice.Utterance
 
 /**
@@ -28,8 +29,8 @@ interface GameRun {
      */
     fun timeLeftMs(elapsedMs: Long): Long? = null
 
-    /** What the coach says now, taken once; only lines that are in the table of spoken lines. */
-    fun spoken(): List<Utterance> = emptyList()
+    /** What the coach [voice] says now, taken once; only lines that are in its table of spoken lines. */
+    fun spoken(voice: VoiceTemplates): List<Utterance> = emptyList()
 
     /** True when the lines [spoken] just returned are urgent and cut off what is still being said (an order of Commando has to be heard at once). */
     val interruptsSpeech: Boolean get() = false

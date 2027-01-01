@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.climb
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.game.Effort
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -85,7 +87,7 @@ class ClimbRunTest {
         }
     }
 
-    private fun said(run: ClimbRun) = run.spoken().map { it.text }
+    private fun said(run: ClimbRun) = run.spoken(VoiceTemplates.of(Language.DUTCH)).map { it.text }
 
     @Test fun theCoachSaysPushAtTheStartAndTheTopBeforeTheRollBack() {
         val run = ClimbRun()

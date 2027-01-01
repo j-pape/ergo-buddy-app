@@ -217,7 +217,7 @@ internal fun TugTeamsCard(board: GameBoard?, onRedraw: () -> Unit, onMove: (memb
                     }
                     Muted(if (rowers.size == 1) stringResource(Res.string.tug_rower_one) else stringResource(Res.string.tug_rowers, rowers.size), size = 12)
                     for (rower in rowers) {
-                        val name = if (rower.you) "Jij" else rower.name
+                        val name = if (rower.you) stringResource(Res.string.grp_you_short) else rower.name
                         Row(
                             Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color(0xFFFBF6EC))
                                 .then(if (board.starter) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button) { onMove(rower.id, 1 - team) } else Modifier)
@@ -228,7 +228,7 @@ internal fun TugTeamsCard(board: GameBoard?, onRedraw: () -> Unit, onMove: (memb
                                 Modifier.size(26.dp).clip(CircleShape).background(if (rower.you) Palette.ink else RaceBoatColours[(rower.colour ?: 0).mod(RaceBoatColours.size)]),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Txt(if (rower.you) "JIJ" else rower.letters ?: rower.name.take(2).uppercase(), 9, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
+                                Txt(if (rower.you) stringResource(Res.string.race_you) else rower.letters ?: rower.name.take(2).uppercase(), 9, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
                             }
                             Txt(name, 14, Modifier.weight(1f), maxLines = 1)
                         }

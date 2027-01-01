@@ -154,6 +154,8 @@ class SlingshotViewModel(
     /** Times how long a silent machine has been silent; a test gives its virtual time. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+    private val voice get() = VoiceTemplates.of(speaker.language)
+
     private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.GAME_STARTED) usage.recordStart(event, "slingshot", usageRole) else usage.record(event, "slingshot") } }
     private val engine = SlingshotEngine(history.previous, report = report)
     private val coach = SlingshotCoach(releaseHoldMs = releaseHoldMs)
@@ -250,8 +252,8 @@ class SlingshotViewModel(
     /** The number of the countdown now (null once the go is fixed), saying 3, 2 and 1 once each. */
     private fun lookAtCountdown(): Int? {
         val look = countdown.look(devices.countdownClock())
-        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it, listOf(VoiceTemplates.slingshot(SlingshotCue.ROUND_START))) }
-        look.say?.let { say(VoiceTemplates.countdown(it), interrupt = true) }
+        look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it, listOf(voice.slingshot(SlingshotCue.ROUND_START))) }
+        look.say?.let { say(voice.countdown(it), interrupt = true) }
         return look.left
     }
 
@@ -278,7 +280,7 @@ class SlingshotViewModel(
             roundsEnded(update.roundsEnded)
             driveDemo(update.state.phase == SlingshotPhase.PULLING)
             // the coach: one line at a time, late ones skipped; the countdown above is not touched
-            for (cue in coach.onState(update.state, now)) say(VoiceTemplates.slingshot(cue), interrupt = false)
+            for (cue in coach.onState(update.state, now)) say(voice.slingshot(cue), interrupt = false)
         }
         val state = update?.state ?: engine.state(0)
         // the result waits for the last shot to land and for the closing line to be spoken (a far shot lands later); the coach says it right after the landing

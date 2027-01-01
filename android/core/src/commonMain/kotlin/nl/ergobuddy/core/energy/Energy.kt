@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.energy
 
+import nl.ergobuddy.core.language.decimalText
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.session.BlockRecord
 import nl.ergobuddy.core.session.SamplePoint
@@ -48,14 +50,14 @@ data class EnergyText(val value: String, val unit: String) {
 
 object EnergyFormat {
     /**
-     * Below 1000 whole Wh, from there kWh with one decimal and a comma. Rounded first, so 999.6 reads `1,0 kWh` and never `1000 Wh`. Null when it rounds
+     * Below 1000 whole Wh, from there kWh with one decimal. Rounded first, so 999.6 reads `1,0 kWh` and never `1000 Wh`. Null when it rounds
      * to nothing (below half a Wh): such a session shows no energy.
      */
-    fun text(wh: Double): EnergyText? {
+    fun text(wh: Double, language: Language = Language.CANONICAL): EnergyText? {
         if (wh.isNaN() || wh < 0.5) return null
         val whole = roundHalfUpInt(wh)
         if (whole < 1000) return EnergyText(whole.toString(), "Wh")
         val tenths = roundHalfUpInt(wh / 100.0)
-        return EnergyText("${tenths / 10},${tenths % 10}", "kWh")
+        return EnergyText(decimalText(tenths.toLong(), language), "kWh")
     }
 }

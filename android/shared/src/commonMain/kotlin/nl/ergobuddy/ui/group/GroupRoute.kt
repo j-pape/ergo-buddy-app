@@ -46,7 +46,7 @@ fun GroupRoute(
     val games by controller.games.collectAsState()
     val races = if ("race" in games && host.raceEnabled) {
         nl.ergobuddy.core.race.RaceCourse.ALL.map {
-            GroupChoice("race-${it.id}", "Race ${stringResource(nl.ergobuddy.ui.race.raceNameRes(it))}".replace("Race Broken", "Broken"), 0, GroupWorkoutRef.Game("race", course = it.id))
+            GroupChoice("race-${it.id}", stringResource(nl.ergobuddy.ui.race.raceNameRes(it)).let { name -> if (it.isBroken) name else stringResource(Res.string.race_group_choice, name) }, 0, GroupWorkoutRef.Game("race", course = it.id))
         }
     } else emptyList()
     val slingshot = if ("slingshot" in games && host.raceEnabled) {
@@ -112,7 +112,9 @@ fun GroupRoute(
     )
     val lobby = (state.step as? GroupStep.InLobby)?.lobby
     val display = nl.ergobuddy.ui.components.LocalPowerDisplay.current.display
-    val firstLines = remember(lobby?.preview, display) { lobby?.preview?.let { VoiceTemplates.blockLines(it.blocks, 0, display) }.orEmpty() }
+    val firstLines = remember(lobby?.preview, display) {
+        lobby?.preview?.let { VoiceTemplates.of(host.speaker.language).blockLines(it.blocks, 0, display, it.libraryId) }.orEmpty()
+    }
     // a game's own screen counts down itself
     val game = lobby?.preview?.game
     CountdownVoice(lobby != null && game == null, controller.countdown, firstLines, lobby?.startsInSec) { host.speaker }

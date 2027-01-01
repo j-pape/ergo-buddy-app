@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.onboarding
 
+import nl.ergobuddy.core.language.decimalText
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.ui.components.PowerDisplayPicker
 import nl.ergobuddy.core.present.ftpLabel
 import nl.ergobuddy.core.present.powerLabel
@@ -247,7 +249,10 @@ private fun WelcomeArt() {
             Txt("W", 14, Modifier.padding(bottom = 8.dp), color = Palette.darkMute)
         }
         Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            for ((l, v) in listOf("Split" to "1:52", "SPM" to "25", "Hartslag" to "164")) {
+            val sample = listOf(
+                stringResource(Res.string.wk_tile_split) to "1:52", stringResource(Res.string.wk_tile_spm) to "25", stringResource(Res.string.wk_hr_label) to "164",
+            )
+            for ((l, v) in sample) {
                 Column(Modifier.width(62.dp).clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f)).padding(8.dp)) {
                     Txt(l, 9, color = Palette.darkMute)
                     Txt(v, 16, weight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
@@ -374,7 +379,7 @@ private fun Power(state: OnboardingState, year: Int, landscape: Boolean, a: Onbo
                 val kg = d.weightValue()
                 // typed in watts here; as a split the same FTP is shown beside it
                 if (ftp != null && LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Muted("= " + powerLabel(ftp, PowerDisplay.SPLIT), Modifier.padding(top = 4.dp))
-                if (ftp != null && kg != null) Muted(stringResource(Res.string.ob_wkg, formatOneDecimal(ftp / kg), roundHalfUpInt(kg)), Modifier.padding(top = 4.dp))
+                if (ftp != null && kg != null) Muted(stringResource(Res.string.ob_wkg, formatOneDecimal(ftp / kg, LocalLanguage.current), roundHalfUpInt(kg)), Modifier.padding(top = 4.dp))
             } else {
                 Row(Modifier.padding(top = 14.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(Palette.warn).padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     GlyphIcon(Glyph.BOLT, 18.dp, Palette.ink)
@@ -400,10 +405,7 @@ private fun Power(state: OnboardingState, year: Int, landscape: Boolean, a: Onbo
     })
 }
 
-fun formatOneDecimal(x: Double): String {
-    val t = roundHalfUpInt(x * 10)
-    return "${t / 10},${t % 10}"
-}
+fun formatOneDecimal(x: Double, language: Language): String = decimalText(roundHalfUpInt(x * 10).toLong(), language)
 
 private fun pctText(zones: PowerZones, zone: Int): String {
     val p = zones.boundaryPercents
@@ -515,10 +517,12 @@ private fun Done(state: OnboardingState, year: Int, landscape: Boolean, a: Onboa
             }
             Column(Modifier.padding(top = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val age = d.birthYearValue()?.let { ageInYears(it, year) }
-                SummaryRow(Glyph.USER, stringResource(Res.string.ob_sum_about)) { Txt("${age ?: "?"} jr · ${d.weightKg} kg", 14, weight = FontWeight.Bold) }
+                SummaryRow(Glyph.USER, stringResource(Res.string.ob_sum_about)) { Txt(stringResource(Res.string.ob_sum_age_weight, age?.toString() ?: "?", d.weightKg), 14, weight = FontWeight.Bold) }
                 val max = d.effectiveMaxHr(year)
                 SummaryRow(Glyph.HEART, stringResource(Res.string.ob_sum_heart)) {
-                    Txt(buildString { append("max ").append(max ?: "?"); if (d.restHr.isNotBlank()) append(" · rust ").append(d.restHr) }, 14, weight = FontWeight.Bold)
+                    val maxText = stringResource(Res.string.ob_sum_max_hr, max?.toString() ?: "?")
+                    val restText = if (d.restHr.isNotBlank()) " · " + stringResource(Res.string.ob_sum_rest_hr, d.restHr) else ""
+                    Txt(maxText + restText, 14, weight = FontWeight.Bold)
                 }
                 SummaryRow(Glyph.BOLT, stringResource(Res.string.ob_sum_ftp)) {
                     if (ftpText != null) Txt(ftpText, 14, weight = FontWeight.Bold)

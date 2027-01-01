@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.fitness
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -63,9 +64,10 @@ fun FitnessMessage(state: FitnessUiState, onPlanTest: () -> Unit, onNotNow: () -
                 Column {
                     Title(stringResource(Res.string.fit_msg_done), size = if (landscape) 22 else 28)
                     val time = formatClock(s.durationSec)
+                    val name = contentNames().workoutName(s.workoutId, s.workoutName)
                     Muted(
-                        s.avgPowerW?.let { stringResource(Res.string.fit_msg_session, s.workoutName, time, it) }
-                            ?: stringResource(Res.string.fit_msg_session_short, s.workoutName, time),
+                        s.avgPowerW?.let { stringResource(Res.string.fit_msg_session, name, time, it) }
+                            ?: stringResource(Res.string.fit_msg_session_short, name, time),
                         size = 14,
                     )
                 }

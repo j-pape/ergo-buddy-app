@@ -261,7 +261,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
             val r = remember(s.workoutId, own) { vm.resolveWorkout(s.workoutId) }
             if (r == null) LaunchedEffect(s.workoutId) { vm.open(NavItem.WORKOUTS) }
             else nl.ergobuddy.ui.pairing.PairingScreen(
-                host, r.workout.name, (r.workout.totalDurationSec + 30) / 60,
+                host, nl.ergobuddy.ui.components.contentNames().workoutName(r.workoutId, r.workout.name), (r.workout.totalDurationSec + 30) / 60,
                 onBack = { vm.leavePair(s.workoutId) }, onStart = { vm.startPaired(s.workoutId) }, onDemo = { vm.startWithDemo(s.workoutId) }, onForget = vm::forgetDevice,
             )
         }

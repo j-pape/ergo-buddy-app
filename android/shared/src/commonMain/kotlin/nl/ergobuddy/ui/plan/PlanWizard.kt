@@ -418,7 +418,7 @@ private fun Preview(
                     Row(Fill.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         DayCircle(w.weekday?.let { weekdayShort(it) } ?: "${i + 1}")
                         Column(Modifier.weight(1f)) {
-                            Txt(template.name, 15, weight = FontWeight.Bold)
+                            Txt(contentNames().workoutName(template.id, template.name), 15, weight = FontWeight.Bold)
                             Muted(metaText(view, template.category.localized()), size = 13)
                         }
                         BlockChart(blockBars(view.workout.blocks, view.ctx.ftp.value), Modifier.width(64.dp), height = 28.dp)
@@ -487,7 +487,7 @@ private fun AllPlanWeeks(running: RunningPlan) {
                 for ((weekday, items) in week.workouts.groupBy { it.weekday }) {
                     val first = WorkoutLibrary.byId(items.first().workoutId) ?: continue
                     val spell = WorkoutLibrary.longSpellMinutesOf(first.id)
-                    val name = if (spell != null) stringResource(Res.string.plan_long_day_blocks_of, items.size, spell) else first.name
+                    val name = if (spell != null) stringResource(Res.string.plan_long_day_blocks_of, items.size, spell) else contentNames().workoutName(first.id, first.name)
                     Muted("${weekday?.let { weekdayShort(it) }.orEmpty()} · $name", size = 13)
                 }
             }

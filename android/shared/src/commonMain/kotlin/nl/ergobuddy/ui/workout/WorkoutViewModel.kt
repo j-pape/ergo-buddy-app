@@ -81,6 +81,8 @@ data class WorkoutSummary(
     val distanceM: Int? = null,
     /** The session as stored (with its samples): what the images to share are made of; null when nothing was rowed. */
     val record: nl.ergobuddy.core.session.SessionRecord? = null,
+    /** Which workout this was; tells whether its names are built-in content. */
+    val workoutId: String? = null,
 )
 
 /** One picker for the whole app run, so a celebration never repeats back to back across workouts. */
@@ -121,6 +123,8 @@ class WorkoutViewModel(
     /** `random(n)` is in 0 until n; injectable so that a test can choose. */
     private val random: (Int) -> Int = { kotlin.random.Random.nextInt(it) },
 ) : ViewModel() {
+    private val voice get() = VoiceTemplates.of(speaker.language)
+
     private var startCounted = false
     private val usageItem: String get() = sessionInfo.workoutId ?: nl.ergobuddy.usage.OWN_WORKOUT
     private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.WORKOUT_STARTED) usage.recordStart(event, usageItem, usageRole) else usage.record(event, usageItem) } }
@@ -288,7 +292,7 @@ class WorkoutViewModel(
         if (st.status == RunStatus.RUNNING && !startCounted) { startCounted = true; count(nl.ergobuddy.usage.UsageEvent.WORKOUT_STARTED) }
         _ui.update { it.copy(engine = st, voiceOn = voiceOn, workout = runner.workout, ramp = ramp?.info) }
         if (ramp != null) {
-            ramp.drainCues().forEach { cue -> VoiceTemplates.composeRamp(cue)?.let { if (voiceOn && !demoAway) speaker.speak(it, interrupt = cue is RampCue.Warning) } }
+            ramp.drainCues().forEach { cue -> voice.composeRamp(cue)?.let { if (voiceOn && !demoAway) speaker.speak(it, interrupt = cue is RampCue.Warning) } }
             if (_debug.value.auto && st.blockIndex != autoBlock) { autoBlock = st.blockIndex; applyRampDemo(st) }
             // warm-up and cool-down use the normal block announcements (block start, halfway, countdown, ...); the ramp has its own cues above, so the
             // two never overlap. The cool-down start is said by the ramp cue, so its "block start" is left out.
@@ -296,7 +300,7 @@ class WorkoutViewModel(
             if (phase == RampPhase.WARMUP || phase == RampPhase.COOLDOWN) {
                 for (ev in motivation.onState(st, nowMs)) {
                     if (phase == RampPhase.COOLDOWN && ev.type == MotivationType.BLOCK_START) continue
-                    val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, display = powerDisplay.value) ?: continue
+                    val utterance = voice.compose(ev, st, runner.workout.blocks, display = powerDisplay.value, workoutId = sessionInfo.workoutId) ?: continue
                     if (voiceOn && !demoAway) speaker.speak(utterance, interrupt = ev.priority == MotivationPriority.CRITICAL)
                 }
             }
@@ -309,7 +313,7 @@ class WorkoutViewModel(
         }
         prepareNextLines(st)
         for (ev in motivation.onState(st, nowMs)) {
-            val utterance = VoiceTemplates.compose(ev, st, runner.workout.blocks, runner.speaksTogether, powerDisplay.value) ?: continue
+            val utterance = voice.compose(ev, st, runner.workout.blocks, runner.speaksTogether, powerDisplay.value, sessionInfo.workoutId) ?: continue
             say(utterance, ev.priority == MotivationPriority.CRITICAL, runner.lineDelayMs(ev.type, st))
         }
         if (st.status == RunStatus.FINISHED) finish(completed = true)
@@ -338,7 +342,8 @@ class WorkoutViewModel(
         preparedFor = st.blockIndex
         preparedDisplay = display
         // the rest of this block (half way, the last seconds) and the one that comes
-        (VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex, display) + VoiceTemplates.blockLines(runner.workout.blocks, st.blockIndex + 1, display))
+        (voice.blockLines(runner.workout.blocks, st.blockIndex, display, sessionInfo.workoutId) +
+            voice.blockLines(runner.workout.blocks, st.blockIndex + 1, display, sessionInfo.workoutId))
             .distinct().forEach(speaker::prepare)
     }
 
@@ -380,6 +385,7 @@ class WorkoutViewModel(
             ramp?.info?.endReason,
             record?.distanceM,
             record,
+            workoutId = sessionInfo.workoutId,
         )
         if (completed && startCounted) count(nl.ergobuddy.usage.UsageEvent.WORKOUT_FINISHED)
         // only a completed workout is celebrated (never a stopped one); saving below does not wait for it

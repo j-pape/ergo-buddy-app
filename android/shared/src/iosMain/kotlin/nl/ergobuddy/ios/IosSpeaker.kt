@@ -1,5 +1,7 @@
 package nl.ergobuddy.ios
 
+import nl.ergobuddy.core.voice.VoicePack
+import nl.ergobuddy.core.language.Language
 import kotlinx.cinterop.ObjCSignatureOverride
 import nl.ergobuddy.core.voice.Utterance
 import nl.ergobuddy.speech.Speaker
@@ -13,10 +15,13 @@ import platform.AVFAudio.AVSpeechUtteranceDefaultSpeechRate
 import platform.darwin.NSObject
 
 /**
- * The voice of the phone (AVSpeechSynthesizer, Dutch) as the fallback of the recorded voice, like `AndroidSpeaker`. Ducks other audio while it speaks.
+ * The voice of the phone (AVSpeechSynthesizer, in [language]) as the fallback of the recorded voice, like `AndroidSpeaker`. Ducks other audio while it speaks.
  * [SpeechSettings.rate] is 1.0 = normal speed; AVSpeechUtterance's rate is 0..1 with the default in the middle, so the rate is scaled around the default.
  */
-internal class IosDeviceVoice(private val settings: SpeechSettings = SpeechSettings()) : Speaker {
+internal class IosDeviceVoice(
+    private val settings: SpeechSettings = SpeechSettings(),
+    override val language: Language = Language.CANONICAL,
+) : Speaker {
     private val synthesizer = AVSpeechSynthesizer()
     private var pending = 0
 
@@ -37,7 +42,7 @@ internal class IosDeviceVoice(private val settings: SpeechSettings = SpeechSetti
             IosAudio.end()
         }
         val u = AVSpeechUtterance.speechUtteranceWithString(utterance.text)
-        u.voice = AVSpeechSynthesisVoice.voiceWithLanguage("nl-NL")
+        u.voice = AVSpeechSynthesisVoice.voiceWithLanguage(VoicePack.of(language).deviceVoiceTag)
         u.rate = (AVSpeechUtteranceDefaultSpeechRate * settings.rate).coerceIn(0.1f, 0.6f)
         u.pitchMultiplier = settings.pitch
         if (pending++ == 0) IosAudio.begin()

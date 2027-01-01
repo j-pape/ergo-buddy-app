@@ -18,5 +18,5 @@ internal fun CountdownVoice(inLobby: Boolean, countdown: Flow<Int>, firstLines: 
     LaunchedEffect(counting) { if (counting) speaker().countdownStarts((startsInSec ?: 0) * 1000L, firstLines) }
     // the line that comes right after "one" has to start on every phone together
     LaunchedEffect(firstLines) { firstLines.forEach { speaker().prepare(it) } }
-    LaunchedEffect(countdown) { countdown.collect { speaker().speak(VoiceTemplates.countdown(it), interrupt = true) } }
+    LaunchedEffect(countdown) { countdown.collect { speaker().let { s -> s.speak(VoiceTemplates.of(s.language).countdown(it), interrupt = true) } } }
 }

@@ -159,7 +159,7 @@ private fun WorkoutRow(plan: ActivePlan, week: WeekView, item: WorkoutStatus, in
         DayCircle(day?.let { weekdayShort(it) } ?: "${index + 1}", today)
         val status: @Composable () -> Unit = { StatusChip(item, today) }
         Column(Modifier.weight(1f)) {
-            Txt(template.name, 15, weight = FontWeight.Bold)
+            Txt(contentNames().workoutName(template.id, template.name), 15, weight = FontWeight.Bold)
             val minutes = stringResource(if (view.estimated) Res.string.wk_about_minutes else Res.string.wk_minutes, view.minutes)
             val moved = item.movedFrom
             val pair = week.items.filter { WorkoutLibrary.longSpellMinutesOf(it.workout.workoutId) != null && it.workout.weekday == item.workout.weekday }
