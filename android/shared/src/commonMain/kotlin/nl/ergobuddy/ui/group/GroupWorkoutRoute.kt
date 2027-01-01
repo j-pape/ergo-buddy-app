@@ -65,7 +65,7 @@ fun GroupWorkoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
             usageRole = nl.ergobuddy.usage.usageRoleOf((state.step as? GroupStep.InLobby)?.lobby?.starter), sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
             sessionInfo = SessionInfo(id, ftp), zones = profile.heartRateZones(vm.currentYear),
             runner = GroupRunner(workout, id, ftp, controller::elapsedMs),
-            powerDisplay = vm.powerDisplay,
+            powerDisplay = vm.powerDisplay, energyStore = host.data.sessions,
         ).also { model ->
             // somebody else's workout can be kept afterwards; remembered now, while the group still has it
             val document = preview.document

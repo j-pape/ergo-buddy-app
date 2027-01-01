@@ -116,6 +116,10 @@ class WorkoutViewModel(
     private val usage: nl.ergobuddy.usage.UsageRecorder = nl.ergobuddy.usage.UsageRecorder.None,
     /** Alone or in a group (host or guest); null when a group does not know, then no role is counted. */
     private val usageRole: nl.ergobuddy.usage.UsageRole? = nl.ergobuddy.usage.UsageRole.SOLO,
+    /** Where the comparison of the energy is kept, so that the history shows what the end screen showed; null = not kept (the demo and tests). */
+    private val energyStore: nl.ergobuddy.core.energy.EnergyStore? = null,
+    /** `random(n)` is in 0 until n; injectable so that a test can choose. */
+    private val random: (Int) -> Int = { kotlin.random.Random.nextInt(it) },
 ) : ViewModel() {
     private var startCounted = false
     private val usageItem: String get() = sessionInfo.workoutId ?: nl.ergobuddy.usage.OWN_WORKOUT
@@ -382,7 +386,53 @@ class WorkoutViewModel(
         if (completed) _celebration.value = celebrationPicker.next()
         // a failure to store is shown as a message on the summary; it never breaks the summary itself
         val sink = sessionSink
-        if (sink != null && record != null) viewModelScope.launch { withContext(NonCancellable) { if (runCatching { sink.save(record) }.isFailure) _saveFailed.value = true } }
+        if (record != null) viewModelScope.launch {
+            withContext(NonCancellable) {
+                val id = if (sink == null) null else runCatching { sink.save(record) }.onFailure { _saveFailed.value = true }.getOrNull()
+                showEnergy(record, id)
+            }
+        }
+    }
+
+    // ---- energy generated (end screen)
+    private val _energy = MutableStateFlow<nl.ergobuddy.ui.energy.EnergyUi?>(null)
+    /** The energy of the finished workout with its comparison; null until known and for a workout without power. Shown also when saving failed. */
+    val energy: StateFlow<nl.ergobuddy.ui.energy.EnergyUi?> = _energy.asStateFlow()
+    private var energySessionId: Long? = null
+    private var energyShown = emptyList<String>() // comparisons already shown for this workout, newest first
+    private var energyRecent = emptyList<String>() // comparisons of the other sessions, newest first
+
+    /** Reads what the save stored (the comparison was chosen there, beside the neighbours); computes it here when nothing was saved. Never throws. */
+    private suspend fun showEnergy(record: SessionRecord, sessionId: Long?) {
+        runCatching {
+            val store = energyStore
+            var wh = nl.ergobuddy.core.energy.Energy.of(record)
+            var comparison: String? = null
+            var fromStore = false
+            if (store != null && sessionId != null) {
+                val stamp = store.stamp(sessionId)
+                if (stamp?.wh != null) { wh = stamp.wh; comparison = stamp.comparisonId; fromStore = true; energySessionId = sessionId }
+                energyRecent = store.recentComparisonIds()
+            }
+            if (wh == null || nl.ergobuddy.core.energy.EnergyFormat.text(wh) == null) return
+            // a stored comparison that is no longer in the table (or none was chosen): pick again, and keep it when the session is stored
+            if (nl.ergobuddy.core.energy.EnergyComparisons.byId(comparison) == null) {
+                comparison = nl.ergobuddy.core.energy.EnergyComparisons.choose(wh, energyRecent, random)?.id
+                if (fromStore && comparison != null && sessionId != null) store?.setComparison(sessionId, comparison)
+            }
+            _energy.value = nl.ergobuddy.ui.energy.EnergyUi(wh, comparison, nl.ergobuddy.core.energy.EnergyComparisons.suitable(wh).size > 1)
+        }
+    }
+
+    /** "Nog een": another suitable comparison, kept with the session so that the history shows the same one. */
+    fun anotherEnergy() {
+        val now = _energy.value ?: return
+        val next = nl.ergobuddy.core.energy.EnergyComparisons.another(now.wh, now.comparisonId, energyShown, energyRecent, random) ?: return
+        energyShown = listOfNotNull(now.comparisonId) + energyShown
+        _energy.value = now.copy(comparisonId = next.id)
+        val id = energySessionId
+        val store = energyStore
+        if (id != null && store != null) viewModelScope.launch { withContext(NonCancellable) { runCatching { store.setComparison(id, next.id) } } }
     }
 
     // ---- user actions

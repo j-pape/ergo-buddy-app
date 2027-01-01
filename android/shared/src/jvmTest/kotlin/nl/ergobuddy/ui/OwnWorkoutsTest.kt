@@ -7,6 +7,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import nl.ergobuddy.account.AccountController
 import nl.ergobuddy.account.HttpSyncApi
 import nl.ergobuddy.core.workout.library.resolveContext
@@ -115,7 +116,8 @@ class OwnWorkoutsTest : ViewModelTestBase() {
             host.data.workouts.remove(OwnWorkoutFixtures.OWN)
             rowing.confirmStop()
             advanceTimeBy(1_000)
-            await("saved") { runBlocking { host.data.sessions.all() }.isNotEmpty() }
+            // the save reads the recent comparisons first (on the database's thread) and goes on on the test dispatcher: it has to be driven
+            await("saved") { runCurrent(); runBlocking { host.data.sessions.all() }.isNotEmpty() }
             val session = host.data.sessions.all().single().record
             assertEquals("Mijn 5×3 intervallen", session.workoutName)
             assertEquals(OwnWorkoutFixtures.OWN, session.workoutId)

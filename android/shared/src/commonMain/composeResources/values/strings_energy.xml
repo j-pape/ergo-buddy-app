@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Opgewekte energie: na een workout en in de historie. %1$s is het aantal in woorden, bijvoorbeeld "bijna 4" of "ongeveer 4,5". Enkelvoud bij een getal onder 2. -->
+    <string name="energy_generated">%1$s opgewekt</string>
+    <string name="energy_another">Nog een</string>
+    <string name="energy_almost">bijna</string>
+    <string name="energy_more">ruim</string>
+    <string name="energy_about">ongeveer</string>
+
+    <string name="energy_period_week">Week</string>
+    <string name="energy_period_month">Maand</string>
+    <string name="energy_period_season">Seizoen</string>
+    <string name="energy_period_all">Alles</string>
+    <string name="energy_name_week">Deze week</string>
+    <string name="energy_name_month">Deze maand</string>
+    <string name="energy_name_season">Dit seizoen</string>
+    <string name="energy_name_all">Alles</string>
+    <string name="energy_name_week_of">Week van %1$s</string>
+    <string name="energy_name_month_of">%1$s %2$d</string>
+    <string name="energy_name_season_of">Seizoen %1$d/%2$d</string>
+    <string name="energy_total_line">%1$s: %2$s · %3$s</string>
+    <string name="energy_workouts_one">1 workout</string>
+    <string name="energy_workouts_many">%1$d workouts</string>
+
+    <string name="cmp_led_uur_one">Genoeg om een ledlamp %1$s uur te laten branden.</string>
+    <string name="cmp_led_uur_many">Genoeg om een ledlamp %1$s uur te laten branden.</string>
+    <string name="cmp_led_uur_short_one">%1$s uur ledlamp</string>
+    <string name="cmp_led_uur_short_many">%1$s uur ledlamp</string>
+
+    <string name="cmp_telefoon_one">Genoeg om je telefoon %1$s keer op te laden.</string>
+    <string name="cmp_telefoon_many">Genoeg om je telefoon %1$s keer op te laden.</string>
+    <string name="cmp_telefoon_short_one">%1$s keer je telefoon opladen</string>
+    <string name="cmp_telefoon_short_many">%1$s keer je telefoon opladen</string>
+
+    <string name="cmp_thee_one">Genoeg om %1$s kop thee te zetten.</string>
+    <string name="cmp_thee_many">Genoeg om %1$s koppen thee te zetten.</string>
+    <string name="cmp_thee_short_one">%1$s kop thee</string>
+    <string name="cmp_thee_short_many">%1$s koppen thee</string>
+
+    <string name="cmp_tosti_one">Genoeg om %1$s tosti te maken.</string>
+    <string name="cmp_tosti_many">Genoeg om %1$s tosti’s te maken.</string>
+    <string name="cmp_tosti_short_one">%1$s tosti</string>
+    <string name="cmp_tosti_short_many">%1$s tosti’s</string>
+
+    <string name="cmp_tv_uur_one">Genoeg om %1$s uur tv te kijken.</string>
+    <string name="cmp_tv_uur_many">Genoeg om %1$s uur tv te kijken.</string>
+    <string name="cmp_tv_uur_short_one">%1$s uur tv</string>
+    <string name="cmp_tv_uur_short_many">%1$s uur tv</string>
+
+    <string name="cmp_auto_km_one">Genoeg om %1$s km te rijden met een elektrische auto.</string>
+    <string name="cmp_auto_km_many">Genoeg om %1$s km te rijden met een elektrische auto.</string>
+    <string name="cmp_auto_km_short_one">%1$s km elektrisch rijden</string>
+    <string name="cmp_auto_km_short_many">%1$s km elektrisch rijden</string>
+
+    <string name="cmp_douche_min_one">Genoeg om %1$s minuut warm te douchen.</string>
+    <string name="cmp_douche_min_many">Genoeg om %1$s minuten warm te douchen.</string>
+    <string name="cmp_douche_min_short_one">%1$s minuut warm douchen</string>
+    <string name="cmp_douche_min_short_many">%1$s minuten warm douchen</string>
+
+    <string name="cmp_was_one">Genoeg voor %1$s wasbeurt.</string>
+    <string name="cmp_was_many">Genoeg voor %1$s wasbeurten.</string>
+    <string name="cmp_was_short_one">%1$s wasbeurt</string>
+    <string name="cmp_was_short_many">%1$s wasbeurten</string>
+
+
+    <string name="cmp_stofzuigen_min_one">Genoeg om %1$s minuut te stofzuigen.</string>
+    <string name="cmp_stofzuigen_min_many">Genoeg om %1$s minuten te stofzuigen.</string>
+    <string name="cmp_stofzuigen_min_short_one">%1$s minuut stofzuigen</string>
+    <string name="cmp_stofzuigen_min_short_many">%1$s minuten stofzuigen</string>
+
+    <string name="cmp_koelkast_dag_one">Genoeg om een koelkast %1$s dag te laten draaien.</string>
+    <string name="cmp_koelkast_dag_many">Genoeg om een koelkast %1$s dagen te laten draaien.</string>
+    <string name="cmp_koelkast_dag_short_one">%1$s dag koelkast</string>
+    <string name="cmp_koelkast_dag_short_many">%1$s dagen koelkast</string>
+
+    <string name="cmp_vaatwasser_one">Genoeg om %1$s keer de vaatwasser te laten draaien.</string>
+    <string name="cmp_vaatwasser_many">Genoeg om %1$s keer de vaatwasser te laten draaien.</string>
+    <string name="cmp_vaatwasser_short_one">%1$s keer de vaatwasser</string>
+    <string name="cmp_vaatwasser_short_many">%1$s keer de vaatwasser</string>
+
+    <string name="cmp_huishouden_dag_one">Genoeg om een gemiddeld huishouden %1$s dag van stroom te voorzien.</string>
+    <string name="cmp_huishouden_dag_many">Genoeg om een gemiddeld huishouden %1$s dagen van stroom te voorzien.</string>
+    <string name="cmp_huishouden_dag_short_one">%1$s dag stroom voor een huishouden</string>
+    <string name="cmp_huishouden_dag_short_many">%1$s dagen stroom voor een huishouden</string>
+</resources>

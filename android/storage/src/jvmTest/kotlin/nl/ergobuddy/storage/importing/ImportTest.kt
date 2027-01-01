@@ -88,6 +88,23 @@ class ImportTest {
         assertEquals(source.sessions.loadSamples(1).map { it.copy(splitSec = it.displaySplitSec) }, target.sessions.loadSamples(1))
     }
 
+    @Test fun importedSessionsGetTheirEnergyAndTheExportStaysTheSame() = runTest {
+        val source = filled()
+        val json = source.exportJson(1234, "1.0")
+        val target = data()
+        imported(target.importJson(json))
+        val all = target.sessions.all().sortedBy { it.record.startedAtMs }
+        // the session without samples has the block averages to go by; every session with power has energy and a comparison
+        assertTrue(all.all { it.energyWh != null }, "${all.map { it.energyWh }}")
+        val big = all.filter { it.energyWh!! >= 7.2 } // the short ones of the test data are too small to compare with anything
+        assertTrue(big.isNotEmpty() && big.all { it.comparisonId != null })
+        // the energy is local: not in the export, and importing the same file again changes nothing
+        assertEquals(json, target.exportJson(1234, "1.0"))
+        val before = all.map { it.energyWh to it.comparisonId }
+        imported(target.importJson(json))
+        assertEquals(before, target.sessions.all().sortedBy { it.record.startedAtMs }.map { it.energyWh to it.comparisonId })
+    }
+
     @Test fun aProfileWithoutAHeightGivesFormatThreeAndComesBackWithoutOne() = runTest {
         val source = data(folder = "/a")
         source.profile.save(testProfile.copy(heightCm = null))

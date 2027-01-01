@@ -1,6 +1,7 @@
 package nl.ergobuddy.storage
 
 import nl.ergobuddy.core.present.roundHalfUpInt
+import nl.ergobuddy.core.session.SampleHold
 import nl.ergobuddy.core.session.SamplePoint
 import nl.ergobuddy.core.sim.RowingPhysics
 import okio.Buffer
@@ -48,20 +49,18 @@ object SampleFile {
     fun hasMachineDistance(source: BufferedSource): Boolean = source.peek().readUtf8(MAGIC.length.toLong()) == MAGIC_MACHINE_DISTANCE
 
     /**
-     * The distance of a sample series from its watts (Concept2 formula): each point holds until the next one, at most [MAX_HOLD_SEC] seconds (the
+     * The distance of a sample series from its watts (Concept2 formula): each point holds until the next one, at most [SampleHold.MAX_HOLD_SEC] seconds (the
      * clock stands still in a pause, but points can be missing). Null when no point has power.
      */
     fun distanceFromWatts(samples: List<SamplePoint>): Int? {
         if (samples.none { it.powerW != null }) return null
         var metres = 0.0
         for ((i, p) in samples.withIndex()) {
-            val seconds = if (i + 1 < samples.size) (samples[i + 1].tSec - p.tSec).coerceIn(0, MAX_HOLD_SEC) else 1
+            val seconds = SampleHold.holdSec(samples, i)
             metres += RowingPhysics.speedFromPower(p.powerW?.toDouble() ?: 0.0) * seconds
         }
         return roundHalfUpInt(metres)
     }
-
-    private const val MAX_HOLD_SEC = 5
 
     fun encodeToBytes(samples: List<SamplePoint>): ByteArray = Buffer().also { write(it, samples) }.readByteArray()
 

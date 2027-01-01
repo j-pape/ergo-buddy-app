@@ -81,6 +81,15 @@ data class SessionEntity(
     @ColumnInfo(defaultValue = "0") val ftpTest: Boolean = false,
     /** What a game left on the session (type, version and its own fields, as JSON); null for every other session. Not sent to the server. */
     val game: String? = null,
+    /**
+     * The energy generated in the session in Wh, unrounded; null = none could be computed (no power at all). Local only: not sent to the server and
+     * not in the export. Read it only when [energyVersion] is current.
+     */
+    val energyWh: Double? = null,
+    /** The version of the rule that computed [energyWh] (`Energy.VERSION`); 0 = not computed yet (a session from before, or just imported). */
+    @ColumnInfo(defaultValue = "0") val energyVersion: Int = 0,
+    /** Id of the comparison shown with the energy (`EnergyComparisons`); null = none. Local only. */
+    val comparisonId: String? = null,
 )
 
 /** Result of one block of a session. */

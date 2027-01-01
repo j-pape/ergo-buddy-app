@@ -186,6 +186,8 @@ class AppViewModel(
     init {
         // leftovers of a save that was interrupted (see SessionRepository.removeOrphans for what is, and what is never, deleted)
         viewModelScope.launch { runCatching { data.sessions.removeOrphans(nowMs = env.nowMs()) } }
+        // the energy of sessions that have none yet (from before, or imported): in small steps in the background, and again at the next start if this one is cut short
+        viewModelScope.launch { try { data.sessions.backfillEnergy() } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (_: Exception) { } }
     }
 
     /** All stored sessions, newest first (without samples). */
