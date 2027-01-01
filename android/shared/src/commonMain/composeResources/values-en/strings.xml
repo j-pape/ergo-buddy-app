@@ -583,7 +583,7 @@
     <string name="wk_ramp_cant">I can't go on</string>
     <string name="wk_ramp_finish_cooldown">Finish cool-down</string>
     <string name="safety_title">Before you start</string>
-    <string name="safety_text">This test requires a maximal effort. Don't do it if you're ill, or if you have heart problems, chest pain or fainting, unless your doctor agrees. Stop immediately if you have chest pain, dizziness or nausea. Then keep rowing gently.</string>
+    <string name="safety_text">This test requires a maximal effort. Don't do it if you're ill, or if you have heart problems, chest pain or fainting, unless your doctor agrees. Stop immediately if you have chest pain, dizziness or nausea. If all is well, row gently after the test to cool down.</string>
     <string name="safety_start">I understand, start</string>
     <string name="ramp_tip">You start easy and it gets a bit harder every minute. Keep going until you can't any more.</string>
     <string name="ramp_result_title">Ramp test result</string>
