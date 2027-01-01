@@ -162,8 +162,15 @@ abstract class VoicePack {
             }
         }.trim('_')
 
-        fun of(language: Language): VoicePack = when (language) {
-            Language.DUTCH -> DutchVoicePack
-        }
+        /**
+         * The packs there are. This is the one switch for the coach in a language: without a pack the coach is silent while the app is in it (see
+         * `CoachSpeaker`). The English coach adds its pack here.
+         */
+        private val packs: Map<Language, VoicePack> by lazy { mapOf(Language.DUTCH to DutchVoicePack) }
+
+        fun isSpoken(language: Language): Boolean = language in packs
+
+        /** The pack of a language the coach speaks; see [isSpoken]. */
+        fun of(language: Language): VoicePack = packs.getValue(language)
     }
 }

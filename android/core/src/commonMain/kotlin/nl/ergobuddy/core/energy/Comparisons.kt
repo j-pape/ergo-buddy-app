@@ -103,6 +103,12 @@ object EnergyComparisons {
 
     /** Says an amount: see [AmountPrefix] and the rules of the spec (below 1: `bijna 1`; 1 to 10 by the decimal; from 10 whole numbers). */
     fun word(amount: Double, language: Language = Language.CANONICAL): WordedAmount {
+        val w = worded(amount, language)
+        // Dutch says "1,5 uur" with the singular; English has the singular at exactly 1 only ("about 1.5 hours")
+        return if (language == Language.ENGLISH) w.copy(plural = w.number != "1") else w
+    }
+
+    private fun worded(amount: Double, language: Language): WordedAmount {
         val a = amount + EPSILON
         if (a < 1.0) return WordedAmount(AmountPrefix.ALMOST, "1", false)
         if (a >= 10.0) return WordedAmount(AmountPrefix.NONE, roundHalfUpInt(amount).toString(), true)
