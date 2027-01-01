@@ -415,7 +415,11 @@ class WorkoutViewModel(
                 energyRecent = store.recentComparisonIds()
             }
             if (wh == null || nl.ergobuddy.core.energy.EnergyFormat.text(wh) == null) return
-            if (!fromStore) comparison = nl.ergobuddy.core.energy.EnergyComparisons.choose(wh, energyRecent, random)?.id
+            // a stored comparison that is no longer in the table (or none was chosen): pick again, and keep it when the session is stored
+            if (nl.ergobuddy.core.energy.EnergyComparisons.byId(comparison) == null) {
+                comparison = nl.ergobuddy.core.energy.EnergyComparisons.choose(wh, energyRecent, random)?.id
+                if (fromStore && comparison != null && sessionId != null) store?.setComparison(sessionId, comparison)
+            }
             _energy.value = nl.ergobuddy.ui.energy.EnergyUi(wh, comparison, nl.ergobuddy.core.energy.EnergyComparisons.suitable(wh).size > 1)
         }
     }

@@ -52,11 +52,11 @@ class EnergyTest {
 
     @Test
     fun `the control values from the spec`() {
-        // 2 km in 8:00 is 202.5 W: 27.0 Wh, and the empty eight up the Domtoren is nearly one
+        // 2 km in 8:00 is 202.5 W: 27.0 Wh, and that is nearly one cup of tea
         assertNull(Energy.fromAverage(null, 480))
         val exact = 202.5 * 480 / 3600.0
         assertEquals(27.0, exact, 1e-9)
-        assertEquals(WordedAmount(AmountPrefix.ALMOST, "1", false), EnergyComparisons.word(EnergyComparisons.amount(exact, EnergyComparisons.byId("acht_leeg_dom")!!)))
+        assertEquals(WordedAmount(AmountPrefix.ALMOST, "1", false), EnergyComparisons.word(EnergyComparisons.amount(exact, EnergyComparisons.byId("thee")!!)))
         // 10 km in 43:20 is 159.3 W: 115.1 Wh, and tea is 4 cups
         val tea = 159.3 * 2600 / 3600.0
         assertEquals(115.05, tea, 0.05)

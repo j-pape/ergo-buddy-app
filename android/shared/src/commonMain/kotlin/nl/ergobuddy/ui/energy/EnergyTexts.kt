@@ -19,18 +19,17 @@ internal class ComparisonTexts(val one: StringResource, val many: StringResource
 /** The wordings by id; a test checks that every comparison of the table in `:core` has its own. */
 internal val comparisonTexts: Map<String, ComparisonTexts> = mapOf(
     "led_uur" to ComparisonTexts(Res.string.cmp_led_uur_one, Res.string.cmp_led_uur_many, Res.string.cmp_led_uur_short_one, Res.string.cmp_led_uur_short_many),
-    "ebike_km" to ComparisonTexts(Res.string.cmp_ebike_km_one, Res.string.cmp_ebike_km_many, Res.string.cmp_ebike_km_short_one, Res.string.cmp_ebike_km_short_many),
     "telefoon" to ComparisonTexts(Res.string.cmp_telefoon_one, Res.string.cmp_telefoon_many, Res.string.cmp_telefoon_short_one, Res.string.cmp_telefoon_short_many),
     "thee" to ComparisonTexts(Res.string.cmp_thee_one, Res.string.cmp_thee_many, Res.string.cmp_thee_short_one, Res.string.cmp_thee_short_many),
-    "acht_leeg_dom" to ComparisonTexts(Res.string.cmp_acht_leeg_dom_one, Res.string.cmp_acht_leeg_dom_many, Res.string.cmp_acht_leeg_dom_short_one, Res.string.cmp_acht_leeg_dom_short_many),
     "tosti" to ComparisonTexts(Res.string.cmp_tosti_one, Res.string.cmp_tosti_many, Res.string.cmp_tosti_short_one, Res.string.cmp_tosti_short_many),
     "tv_uur" to ComparisonTexts(Res.string.cmp_tv_uur_one, Res.string.cmp_tv_uur_many, Res.string.cmp_tv_uur_short_one, Res.string.cmp_tv_uur_short_many),
     "auto_km" to ComparisonTexts(Res.string.cmp_auto_km_one, Res.string.cmp_auto_km_many, Res.string.cmp_auto_km_short_one, Res.string.cmp_auto_km_short_many),
-    "acht_vol_dom" to ComparisonTexts(Res.string.cmp_acht_vol_dom_one, Res.string.cmp_acht_vol_dom_many, Res.string.cmp_acht_vol_dom_short_one, Res.string.cmp_acht_vol_dom_short_many),
     "douche_min" to ComparisonTexts(Res.string.cmp_douche_min_one, Res.string.cmp_douche_min_many, Res.string.cmp_douche_min_short_one, Res.string.cmp_douche_min_short_many),
     "was" to ComparisonTexts(Res.string.cmp_was_one, Res.string.cmp_was_many, Res.string.cmp_was_short_one, Res.string.cmp_was_short_many),
-    "everest" to ComparisonTexts(Res.string.cmp_everest_one, Res.string.cmp_everest_many, Res.string.cmp_everest_short_one, Res.string.cmp_everest_short_many),
-    "ruimte" to ComparisonTexts(Res.string.cmp_ruimte_one, Res.string.cmp_ruimte_many, Res.string.cmp_ruimte_short_one, Res.string.cmp_ruimte_short_many),
+    "stofzuigen_min" to ComparisonTexts(Res.string.cmp_stofzuigen_min_one, Res.string.cmp_stofzuigen_min_many, Res.string.cmp_stofzuigen_min_short_one, Res.string.cmp_stofzuigen_min_short_many),
+    "koelkast_dag" to ComparisonTexts(Res.string.cmp_koelkast_dag_one, Res.string.cmp_koelkast_dag_many, Res.string.cmp_koelkast_dag_short_one, Res.string.cmp_koelkast_dag_short_many),
+    "vaatwasser" to ComparisonTexts(Res.string.cmp_vaatwasser_one, Res.string.cmp_vaatwasser_many, Res.string.cmp_vaatwasser_short_one, Res.string.cmp_vaatwasser_short_many),
+    "huishouden_dag" to ComparisonTexts(Res.string.cmp_huishouden_dag_one, Res.string.cmp_huishouden_dag_many, Res.string.cmp_huishouden_dag_short_one, Res.string.cmp_huishouden_dag_short_many),
 )
 
 /** The amount in words: `bijna 4`, `ongeveer 4,5`, `10`. */

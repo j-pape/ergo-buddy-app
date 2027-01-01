@@ -156,4 +156,16 @@ class EnergyStorageTest {
         data.sessions.save(record(1000))
         assertEquals(100.0, data.sessions.observeAll().first().single().energyWh!!, 1e-9)
     }
+
+    @Test fun aStoredComparisonThatIsNotInTheTableAnymoreStillReadsAndIsPickedAgainByTheFill() = runTest {
+        fs.createDirectories(root)
+        fs.write(root / "s-u1.ebs") { SampleFile.write(this, series(200, 1800)) }
+        // as an older build may have left it: a known energy with an id of a comparison that is gone
+        val entity = record(1000).toEntity("s-u1.ebs", "u1").copy(energyWh = 100.0, energyVersion = 0, comparisonId = "everest")
+        db.sessions().insertWithBlocks(entity, emptyList())
+        assertEquals(0, data.sessions.all().single().let { if (it.energyWh == null) 0 else 1 }, "not current yet: nothing is read")
+        data.sessions.backfillEnergy()
+        val s = data.sessions.all().single()
+        assertNotNull(EnergyComparisons.byId(s.comparisonId), "${s.comparisonId}")
+    }
 }

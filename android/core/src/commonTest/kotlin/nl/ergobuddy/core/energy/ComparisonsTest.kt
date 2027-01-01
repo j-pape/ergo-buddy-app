@@ -13,11 +13,14 @@ class ComparisonsTest {
     private val last: (Int) -> Int = { it - 1 }
 
     @Test
-    fun `the table has the thirteen comparisons with unique ids`() {
-        assertEquals(13, EnergyComparisons.all.size)
-        assertEquals(13, EnergyComparisons.all.map { it.id }.toSet().size)
-        assertEquals(29, EnergyComparisons.byId("acht_leeg_dom")!!.whPerUnit)
-        assertEquals(20400, EnergyComparisons.byId("ruimte")!!.whPerUnit)
+    fun `the table has the twelve comparisons with unique ids`() {
+        assertEquals(12, EnergyComparisons.all.size)
+        assertEquals(12, EnergyComparisons.all.map { it.id }.toSet().size)
+        assertEquals(28, EnergyComparisons.byId("thee")!!.whPerUnit)
+        assertEquals(7000, EnergyComparisons.byId("huishouden_dag")!!.whPerUnit)
+        assertEquals(listOf(8, 10, 15, 28, 65, 100, 170, 260, 400, 600, 800, 7000), EnergyComparisons.all.map { it.whPerUnit })
+        assertNull(EnergyComparisons.byId("everest"), "removed ids are simply unknown")
+        assertNull(EnergyComparisons.byId(null))
     }
 
     @Test
@@ -80,50 +83,57 @@ class ComparisonsTest {
         assertNull(EnergyComparisons.choose(5.0, emptyList(), first))
         assertTrue(EnergyComparisons.suitable(5.0).isEmpty())
         assertTrue(EnergyComparisons.suitable(7.1).isEmpty())
-        assertEquals(listOf("led_uur", "ebike_km"), EnergyComparisons.suitable(7.2).map { it.id })
-        assertTrue(EnergyComparisons.suitable(27.0).map { it.id }.containsAll(listOf("led_uur", "thee", "acht_leeg_dom")))
-        assertTrue("ruimte" !in EnergyComparisons.suitable(27.0).map { it.id })
+        assertEquals(listOf("led_uur"), EnergyComparisons.suitable(7.2).map { it.id })
+        assertEquals(listOf("led_uur"), EnergyComparisons.suitable(8.9).map { it.id })
+        assertEquals(listOf("led_uur", "stofzuigen_min"), EnergyComparisons.suitable(9.0).map { it.id })
+        assertTrue(EnergyComparisons.suitable(27.0).map { it.id }.containsAll(listOf("led_uur", "stofzuigen_min", "telefoon", "thee")))
+        assertTrue("huishouden_dag" !in EnergyComparisons.suitable(27.0).map { it.id })
         assertTrue(EnergyComparisons.suitable(1_100_000.0).isEmpty())
     }
 
     @Test
     fun `the control values from the spec`() {
         assertEquals("6,9 kWh", EnergyFormat.text(6900.0).toString())
-        assertEquals(w(AmountPrefix.ALMOST, "4", true), word(EnergyComparisons.amount(6900.0, EnergyComparisons.byId("everest")!!)))
-        assertTrue(EnergyComparisons.suitable(27.0).any { it.id == "acht_leeg_dom" })
+        // 2 km in 8:00 is 27.0 Wh: tea is nearly one cup
+        assertEquals(w(AmountPrefix.ALMOST, "1", false), word(EnergyComparisons.amount(27.0, EnergyComparisons.byId("thee")!!)))
+        // 6900 Wh: the dishwasher 8.625 times, a household nearly one day
+        assertEquals(w(AmountPrefix.ABOUT, "8,5", true), word(EnergyComparisons.amount(6900.0, EnergyComparisons.byId("vaatwasser")!!)))
+        assertEquals(w(AmountPrefix.ALMOST, "1", false), word(EnergyComparisons.amount(6900.0, EnergyComparisons.byId("huishouden_dag")!!)))
+        // 10 km in 43:20 is 115.1 Wh: four cups of tea
+        assertEquals(w(AmountPrefix.NONE, "4", true), word(EnergyComparisons.amount(115.1, EnergyComparisons.byId("thee")!!)))
         assertNull(EnergyFormat.text(0.3))
     }
 
     @Test
     fun `a preferred amount wins`() {
-        // 115 Wh: led 14.4 pref, ebike 14.4 pref, telefoon 7.7 pref, thee 4.1 pref, acht 3.97 pref, tosti 1.77 not, tv 1.15 not
+        // 115 Wh: led 14.4, vacuuming 11.5, phone 7.7 and tea 4.1 are preferred; toasties 1.77 and tv 1.15 are not
         val picked = (0 until 40).map { EnergyComparisons.choose(115.0, emptyList(), { n -> it % n })!!.id }.toSet()
-        assertEquals(setOf("led_uur", "ebike_km", "telefoon", "thee", "acht_leeg_dom"), picked)
+        assertEquals(setOf("led_uur", "stofzuigen_min", "telefoon", "thee"), picked)
     }
 
     @Test
     fun `the last five shown are skipped`() {
-        val recent = listOf("led_uur", "ebike_km", "telefoon", "thee", "acht_leeg_dom")
-        // the preferred ones are all recent: the rest is tosti and tv_uur (1.77 and 1.15 times)
-        for (i in 0 until 5) {
-            val c = EnergyComparisons.choose(115.0, recent, { n -> i % n })!!
-            assertTrue(c.id in setOf("tosti", "tv_uur"), c.id)
-        }
+        val recent = listOf("led_uur", "stofzuigen_min", "telefoon", "thee", "tosti")
+        // only the tv is left
+        for (i in 0 until 5) assertEquals("tv_uur", EnergyComparisons.choose(115.0, recent, { n -> i % n })!!.id)
+        // the preferred ones are all recent: the rest (tosti and tv) is taken before a preferred one comes back
+        val four = listOf("led_uur", "stofzuigen_min", "telefoon", "thee")
+        for (i in 0 until 5) assertTrue(EnergyComparisons.choose(115.0, four, { n -> i % n })!!.id in setOf("tosti", "tv_uur"))
     }
 
     @Test
     fun `when nothing is left the one not shown for longest`() {
-        // 7,2 Wh: only led_uur and ebike_km are suitable, and both were shown lately
-        assertEquals(listOf("led_uur", "ebike_km"), EnergyComparisons.suitable(7.2).map { it.id })
-        assertEquals("ebike_km", EnergyComparisons.choose(7.2, listOf("led_uur", "ebike_km"), first)!!.id) // ebike_km was shown longer ago
-        assertEquals("led_uur", EnergyComparisons.choose(7.2, listOf("ebike_km", "led_uur"), first)!!.id)
+        // 9 Wh: only led_uur and stofzuigen_min are suitable, and both were shown lately
+        assertEquals(listOf("led_uur", "stofzuigen_min"), EnergyComparisons.suitable(9.0).map { it.id })
+        assertEquals("stofzuigen_min", EnergyComparisons.choose(9.0, listOf("led_uur", "stofzuigen_min"), first)!!.id) // shown longer ago
+        assertEquals("led_uur", EnergyComparisons.choose(9.0, listOf("stofzuigen_min", "led_uur"), first)!!.id)
         // a longer list: the older position wins
-        assertEquals("led_uur", EnergyComparisons.choose(7.2, listOf("a", "b", "c", "ebike_km", "d", "led_uur"), first)!!.id)
+        assertEquals("led_uur", EnergyComparisons.choose(9.0, listOf("a", "b", "c", "stofzuigen_min", "d", "led_uur"), first)!!.id)
     }
 
     @Test
-    fun `never shown counts as longest ago`() {
-        assertEquals("led_uur", EnergyComparisons.choose(7.2, listOf("ebike_km"), first)!!.id)
+    fun `one that was not shown is taken first`() {
+        assertEquals("led_uur", EnergyComparisons.choose(9.0, listOf("stofzuigen_min"), first)!!.id)
     }
 
     @Test
@@ -131,7 +141,7 @@ class ComparisonsTest {
         val next = EnergyComparisons.another(115.0, "thee", emptyList(), emptyList(), first)!!
         assertNotEquals("thee", next.id)
         // one suitable only
-        assertNull(EnergyComparisons.another(100_000.0, "ruimte", emptyList(), emptyList(), first))
+        assertNull(EnergyComparisons.another(340_000.0, "huishouden_dag", emptyList(), emptyList(), first))
         assertNull(EnergyComparisons.another(5.0, null, emptyList(), emptyList(), first))
         // pressing on goes through the others
         val shown = mutableListOf("thee") // newest first

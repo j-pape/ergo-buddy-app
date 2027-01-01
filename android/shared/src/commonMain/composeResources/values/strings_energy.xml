@@ -27,11 +27,6 @@
     <string name="cmp_led_uur_short_one">%1$s uur ledlamp</string>
     <string name="cmp_led_uur_short_many">%1$s uur ledlamp</string>
 
-    <string name="cmp_ebike_km_one">Genoeg om %1$s km te rijden op een e-bike.</string>
-    <string name="cmp_ebike_km_many">Genoeg om %1$s km te rijden op een e-bike.</string>
-    <string name="cmp_ebike_km_short_one">%1$s km op een e-bike</string>
-    <string name="cmp_ebike_km_short_many">%1$s km op een e-bike</string>
-
     <string name="cmp_telefoon_one">Genoeg om je telefoon %1$s keer op te laden.</string>
     <string name="cmp_telefoon_many">Genoeg om je telefoon %1$s keer op te laden.</string>
     <string name="cmp_telefoon_short_one">%1$s keer je telefoon opladen</string>
@@ -41,11 +36,6 @@
     <string name="cmp_thee_many">Genoeg om %1$s koppen thee te zetten.</string>
     <string name="cmp_thee_short_one">%1$s kop thee</string>
     <string name="cmp_thee_short_many">%1$s koppen thee</string>
-
-    <string name="cmp_acht_leeg_dom_one">Daarmee til je een lege acht %1$s keer de Domtoren op.</string>
-    <string name="cmp_acht_leeg_dom_many">Daarmee til je een lege acht %1$s keer de Domtoren op.</string>
-    <string name="cmp_acht_leeg_dom_short_one">%1$s keer een lege acht de Domtoren op</string>
-    <string name="cmp_acht_leeg_dom_short_many">%1$s keer een lege acht de Domtoren op</string>
 
     <string name="cmp_tosti_one">Genoeg om %1$s tosti te maken.</string>
     <string name="cmp_tosti_many">Genoeg om %1$s tosti’s te maken.</string>
@@ -62,11 +52,6 @@
     <string name="cmp_auto_km_short_one">%1$s km elektrisch rijden</string>
     <string name="cmp_auto_km_short_many">%1$s km elektrisch rijden</string>
 
-    <string name="cmp_acht_vol_dom_one">Daarmee til je een acht met bemanning %1$s keer de Domtoren op.</string>
-    <string name="cmp_acht_vol_dom_many">Daarmee til je een acht met bemanning %1$s keer de Domtoren op.</string>
-    <string name="cmp_acht_vol_dom_short_one">%1$s keer een volle acht de Domtoren op</string>
-    <string name="cmp_acht_vol_dom_short_many">%1$s keer een volle acht de Domtoren op</string>
-
     <string name="cmp_douche_min_one">Genoeg om %1$s minuut warm te douchen.</string>
     <string name="cmp_douche_min_many">Genoeg om %1$s minuten warm te douchen.</string>
     <string name="cmp_douche_min_short_one">%1$s minuut warm douchen</string>
@@ -77,13 +62,24 @@
     <string name="cmp_was_short_one">%1$s wasbeurt</string>
     <string name="cmp_was_short_many">%1$s wasbeurten</string>
 
-    <string name="cmp_everest_one">Daarmee til je iemand van 75 kg %1$s keer de Mount Everest op.</string>
-    <string name="cmp_everest_many">Daarmee til je iemand van 75 kg %1$s keer de Mount Everest op.</string>
-    <string name="cmp_everest_short_one">%1$s keer iemand de Mount Everest op</string>
-    <string name="cmp_everest_short_many">%1$s keer iemand de Mount Everest op</string>
 
-    <string name="cmp_ruimte_one">Daarmee til je iemand van 75 kg %1$s keer naar 100 km hoogte.</string>
-    <string name="cmp_ruimte_many">Daarmee til je iemand van 75 kg %1$s keer naar 100 km hoogte.</string>
-    <string name="cmp_ruimte_short_one">%1$s keer iemand naar 100 km hoogte</string>
-    <string name="cmp_ruimte_short_many">%1$s keer iemand naar 100 km hoogte</string>
+    <string name="cmp_stofzuigen_min_one">Genoeg om %1$s minuut te stofzuigen.</string>
+    <string name="cmp_stofzuigen_min_many">Genoeg om %1$s minuten te stofzuigen.</string>
+    <string name="cmp_stofzuigen_min_short_one">%1$s minuut stofzuigen</string>
+    <string name="cmp_stofzuigen_min_short_many">%1$s minuten stofzuigen</string>
+
+    <string name="cmp_koelkast_dag_one">Genoeg om een koelkast %1$s dag te laten draaien.</string>
+    <string name="cmp_koelkast_dag_many">Genoeg om een koelkast %1$s dagen te laten draaien.</string>
+    <string name="cmp_koelkast_dag_short_one">%1$s dag koelkast</string>
+    <string name="cmp_koelkast_dag_short_many">%1$s dagen koelkast</string>
+
+    <string name="cmp_vaatwasser_one">Genoeg om %1$s keer de vaatwasser te laten draaien.</string>
+    <string name="cmp_vaatwasser_many">Genoeg om %1$s keer de vaatwasser te laten draaien.</string>
+    <string name="cmp_vaatwasser_short_one">%1$s keer de vaatwasser</string>
+    <string name="cmp_vaatwasser_short_many">%1$s keer de vaatwasser</string>
+
+    <string name="cmp_huishouden_dag_one">Genoeg om een gemiddeld huishouden %1$s dag van stroom te voorzien.</string>
+    <string name="cmp_huishouden_dag_many">Genoeg om een gemiddeld huishouden %1$s dagen van stroom te voorzien.</string>
+    <string name="cmp_huishouden_dag_short_one">%1$s dag stroom voor een huishouden</string>
+    <string name="cmp_huishouden_dag_short_many">%1$s dagen stroom voor een huishouden</string>
 </resources>

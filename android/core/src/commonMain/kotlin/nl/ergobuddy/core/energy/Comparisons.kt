@@ -19,18 +19,17 @@ object EnergyComparisons {
     /** The table, in one place. Rounded guide values (see `docs/energie.md`). */
     val all: List<EnergyComparison> = listOf(
         EnergyComparison("led_uur", 8), // led lamp of 8 W, 1 hour
-        EnergyComparison("ebike_km", 8), // e-bike, 1 km
+        EnergyComparison("stofzuigen_min", 10), // vacuuming (600 W), 1 minute
         EnergyComparison("telefoon", 15), // charging a phone
         EnergyComparison("thee", 28), // making a cup of tea
-        EnergyComparison("acht_leeg_dom", 29), // lifting an empty eight (96 kg) up the Domtoren (112 m)
         EnergyComparison("tosti", 65), // making a toasted sandwich
         EnergyComparison("tv_uur", 100), // tv of 100 W, 1 hour
         EnergyComparison("auto_km", 170), // electric car, 1 km
-        EnergyComparison("acht_vol_dom", 250), // an eight with crew (about 830 kg) up the Domtoren
         EnergyComparison("douche_min", 260), // a warm shower, 1 minute
+        EnergyComparison("koelkast_dag", 400), // running a fridge for 1 day
         EnergyComparison("was", 600), // a wash
-        EnergyComparison("everest", 1800), // lifting a person of 75 kg up Mount Everest (from sea level)
-        EnergyComparison("ruimte", 20400), // lifting a person of 75 kg to 100 km altitude
+        EnergyComparison("vaatwasser", 800), // one dishwasher run
+        EnergyComparison("huishouden_dag", 7000), // the electricity of an average Dutch household for 1 day
     )
 
     fun byId(id: String?): EnergyComparison? = all.firstOrNull { it.id == id }

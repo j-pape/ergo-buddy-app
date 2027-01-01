@@ -74,8 +74,13 @@ class EnergyUiTest : ViewModelTestBase() {
 
     @Test fun theSentencesFollowTheWordingOfTheAmount() {
         assertEquals("Genoeg om 4 koppen thee te zetten.", sentence("thee", 115.1))
-        assertEquals("Daarmee til je een lege acht bijna 1 keer de Domtoren op.", sentence("acht_leeg_dom", 27.0))
-        assertEquals("Daarmee til je iemand van 75 kg bijna 4 keer de Mount Everest op.", sentence("everest", 6900.0))
+        assertEquals("Genoeg om bijna 1 kop thee te zetten.", sentence("thee", 27.0))
+        assertEquals("Genoeg om ongeveer 8,5 keer de vaatwasser te laten draaien.", sentence("vaatwasser", 6900.0))
+        assertEquals("Genoeg om een gemiddeld huishouden bijna 1 dag van stroom te voorzien.", sentence("huishouden_dag", 6900.0))
+        assertEquals("Genoeg om een koelkast ruim 4 dagen te laten draaien.", sentence("koelkast_dag", 1700.0))
+        assertEquals("Genoeg om een koelkast 1 dag te laten draaien.", sentence("koelkast_dag", 400.0))
+        assertEquals("Genoeg om 12 minuten te stofzuigen.", sentence("stofzuigen_min", 120.0))
+        assertEquals("Genoeg om bijna 1 minuut te stofzuigen.", sentence("stofzuigen_min", 9.5))
         assertEquals("Genoeg om ongeveer 1,5 kop thee te zetten.", sentence("thee", 40.0))
         assertEquals("Genoeg om ruim 1 kop thee te zetten.", sentence("thee", 33.0))
         assertEquals("Genoeg om bijna 2 tosti’s te maken.", sentence("tosti", 115.0))
@@ -85,13 +90,17 @@ class EnergyUiTest : ViewModelTestBase() {
         assertEquals("Genoeg om bijna 1 minuut warm te douchen.", sentence("douche_min", 240.0))
         assertEquals("Genoeg voor 1 wasbeurt.", sentence("was", 610.0))
         assertEquals("Genoeg voor 3 wasbeurten.", sentence("was", 1810.0))
-        assertEquals("Genoeg om 15 km te rijden op een e-bike.", sentence("ebike_km", 120.0))
+        assertEquals("Genoeg om een ledlamp 15 uur te laten branden.", sentence("led_uur", 120.0))
+        assertEquals("Genoeg om 3 km te rijden met een elektrische auto.", sentence("auto_km", 510.0))
     }
 
     @Test fun theShortFormsAreOneLine() {
         assertEquals("4 koppen thee", short("thee", 115.1))
         assertEquals("bijna 1 kop thee", short("thee", 27.0))
-        assertEquals("bijna 1 keer een lege acht de Domtoren op", short("acht_leeg_dom", 27.0))
+        assertEquals("ongeveer 8,5 keer de vaatwasser", short("vaatwasser", 6900.0))
+        assertEquals("bijna 1 dag stroom voor een huishouden", short("huishouden_dag", 6900.0))
+        assertEquals("ruim 4 dagen koelkast", short("koelkast_dag", 1700.0))
+        assertEquals("12 minuten stofzuigen", short("stofzuigen_min", 120.0))
         assertEquals("15 uur ledlamp", short("led_uur", 120.0))
         assertEquals("ongeveer 1,5 minuut warm douchen", short("douche_min", 390.0))
     }
@@ -109,7 +118,10 @@ class EnergyUiTest : ViewModelTestBase() {
     @Test fun theLineOfAWorkoutHasTheEnergyAndTheShortForm() {
         assertEquals("115 Wh · 4 koppen thee", texts { energyLine(115.1, "thee")?.let { nl.ergobuddy.ui.components.Txt(it) } }.single())
         assertEquals("115 Wh", texts { energyLine(115.1, null)?.let { nl.ergobuddy.ui.components.Txt(it) } }.single())
-        assertEquals("1,7 kWh · bijna 1 keer iemand de Mount Everest op", texts { energyLine(1700.0, "everest")?.let { nl.ergobuddy.ui.components.Txt(it) } }.single())
+        assertEquals("1,7 kWh · ruim 4 dagen koelkast", texts { energyLine(1700.0, "koelkast_dag")?.let { nl.ergobuddy.ui.components.Txt(it) } }.single())
+        // an id that is not known (a removed comparison): only the energy, no crash
+        assertEquals("115 Wh", texts { energyLine(115.1, "everest")?.let { nl.ergobuddy.ui.components.Txt(it) } }.single())
+        assertEquals("115 Wh opgewekt", texts { EnergyCard(115.1, "acht_leeg_dom") }.single())
         assertTrue(texts { energyLine(0.2, "thee")?.let { nl.ergobuddy.ui.components.Txt(it) } }.isEmpty(), "nothing for an energy that rounds to nothing")
         assertTrue(texts { energyLine(null, null)?.let { nl.ergobuddy.ui.components.Txt(it) } }.isEmpty())
     }
@@ -290,7 +302,7 @@ class EnergyUiTest : ViewModelTestBase() {
             assertTrue("Dit seizoen: 6,9 kWh · 60 workouts" in page, "landscape=$landscape: ${page.take(30)}")
             assertTrue(page.any { it.startsWith("115 Wh · ") }, "a line per workout")
             assertTrue(page.count { it == "Week" } == 1 && "Maand" in page && "Seizoen" in page && "Alles" in page)
-            assertTrue(page.any { it.startsWith("Genoeg om ") || it.startsWith("Daarmee til je ") }, "the comparison of the total")
+            assertTrue(page.any { it.startsWith("Genoeg om ") }, "the comparison of the total")
         }
     }
 
@@ -392,7 +404,7 @@ class EnergyUiTest : ViewModelTestBase() {
         val summary = nl.ergobuddy.ui.workout.WorkoutSummary(w, true, 2_820_000, 114.0, 115.0, w.blocks.indices.map { nl.ergobuddy.core.workout.BlockResult(it, 60_000, if (it % 2 == 0) 50_000 else 20_000) }, record = record, distanceM = record.distanceM)
         val wh = Energy.of(record)!!
         shotAll("1-eindscherm") { _ -> SummaryScreen(summary, {}, sharing = nl.ergobuddy.share.FakeImageSharing(), utcOffsetMinutes = 60, energy = EnergyUi(wh, "thee", true)) }
-        shotAll("2-eindscherm-lange-zin") { _ -> SummaryScreen(summary, {}, sharing = nl.ergobuddy.share.FakeImageSharing(), utcOffsetMinutes = 60, energy = EnergyUi(3400.0, "acht_vol_dom", true)) }
+        shotAll("2-eindscherm-lange-zin") { _ -> SummaryScreen(summary, {}, sharing = nl.ergobuddy.share.FakeImageSharing(), utcOffsetMinutes = 60, energy = EnergyUi(6500.0, "huishouden_dag", true)) }
         shotAll("2b-eindscherm-alleen-wh") { _ -> SummaryScreen(summary, {}, sharing = nl.ergobuddy.share.FakeImageSharing(), utcOffsetMinutes = 60, energy = EnergyUi(5.0, null, false)) }
         // history: a season of workouts of all sizes
         val sizes = listOf(60.0, 115.0, 95.0, 240.0, 35.0, 130.0, 160.0, 75.0, 310.0, 22.0)
