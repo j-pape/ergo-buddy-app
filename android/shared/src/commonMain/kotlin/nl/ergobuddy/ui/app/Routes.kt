@@ -136,7 +136,7 @@ fun HistoryRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscap
         val weekly = HistoryStats.weeklyMinutes(briefs, now, offset)
         HistoryScreen(
             sessions, HistoryStats.last7Days(briefs, now), weekly, HistoryStats.last7DaysChangePercent(briefs, now), offset, landscape,
-            onOpen = { vm.openSession(it) }, onToWorkouts = { vm.open(NavItem.WORKOUTS) }, header = header,
+            onOpen = { vm.openSession(it) }, onToWorkouts = { vm.open(NavItem.WORKOUTS) }, header = header, nowMs = now,
         )
     }
 }

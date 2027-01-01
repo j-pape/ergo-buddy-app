@@ -40,6 +40,9 @@ fun SummaryScreen(
     sharing: nl.ergobuddy.ImageSharing? = null, utcOffsetMinutes: Int = 0,
     /** Something extra under the title, e.g. the question to keep a group's workout. */
     extra: @Composable () -> Unit = {},
+    /** The energy generated, with a comparison; null = none to show. */
+    energy: nl.ergobuddy.ui.energy.EnergyUi? = null,
+    onAnotherEnergy: () -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize().background(Palette.bg).windowInsetsPadding(nl.ergobuddy.ui.components.appInsets().safeDrawing)) {
         val landscape = maxWidth > maxHeight
@@ -52,6 +55,9 @@ fun SummaryScreen(
             ResultTileData(stringResource(Res.string.res_avg_split), avgPower?.let { nl.ergobuddy.core.profile.Pace.splitSec(it.toDouble()) }?.let { formatClock(it) } ?: none, null),
             ResultTileData(stringResource(Res.string.sum_avg_hr), summary.avgHeartRate?.let { roundHalfUpInt(it).toString() } ?: none, if (summary.avgHeartRate != null) "bpm" else null),
         )
+        val energyCard: @Composable () -> Unit = {
+            energy?.let { nl.ergobuddy.ui.energy.EnergyCard(it.wh, it.comparisonId, onAnother = if (it.canChange) onAnotherEnergy else null) }
+        }
         val head: @Composable () -> Unit = {
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 Column {
@@ -73,6 +79,8 @@ fun SummaryScreen(
                     nl.ergobuddy.ui.components.FtpOfferCard(it, knownFtpW, false, onSaveFtp, explanation = nl.ergobuddy.ui.components.ftpExplanationFor(id))
                     nl.ergobuddy.ui.components.FtpTestNotes(id, nl.ergobuddy.ui.components.eightMinuteBlockPowers(summary.record))
                 }
+                // under the result (and under the FTP offer of a test, which must stay in view); in landscape it sits on top of the right column instead
+                if (!landscape) energyCard()
             }
         }
         val blocks: @Composable () -> Unit = {
@@ -108,7 +116,9 @@ fun SummaryScreen(
             Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     Box(Modifier.weight(1.2f).fillMaxHeight().verticalScroll(rememberScrollState())) { head() }
-                    Box(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) { blocks() }
+                    Box(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())) {
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) { energyCard(); blocks() }
+                    }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     summary.record?.let { nl.ergobuddy.ui.share.ShareImagesButton(it, utcOffsetMinutes, sharing, Modifier.weight(1f)) }

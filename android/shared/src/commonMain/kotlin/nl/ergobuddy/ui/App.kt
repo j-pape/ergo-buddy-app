@@ -250,7 +250,7 @@ private fun Main(vm: AppViewModel, plan: PlanController, host: AppHost, profile:
                     usage = host.usage ?: nl.ergobuddy.usage.UsageRecorder.None, sessionSink = host.account?.syncingSink(host.data.sessions) ?: host.data.sessions,
                     sessionInfo = SessionInfo(r.workoutId, r.ftp), zones = profile.heartRateZones(vm.currentYear),
                     runner = vm.runnerFor(s.workoutId) ?: nl.ergobuddy.core.workout.EngineRunner(r.workout, r.workoutId, r.ftp),
-                    powerDisplay = vm.powerDisplay,
+                    powerDisplay = vm.powerDisplay, energyStore = host.data.sessions,
                 )
             }
             WorkoutRoute(wvm, host, onExit = vm::leaveWorkout, onSaveFtp = vm::saveFtpFromTest, knownFtpW = profile.ftpW)

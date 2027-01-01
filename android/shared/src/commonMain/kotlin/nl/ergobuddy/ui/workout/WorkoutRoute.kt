@@ -127,10 +127,11 @@ private fun WorkoutBody(
     val summary by vm.summary.collectAsState()
     val notFound by vm.notFound.collectAsState()
     val saveFailed by vm.saveFailed.collectAsState()
+    val energy by vm.energy.collectAsState()
     val s = summary
     if (s != null) {
         val own: @Composable (() -> Unit) -> Unit = { back ->
-            SummaryScreen(s, back, onSaveFtp, saveFailed, knownFtpW, host.imageSharing, host.utcOffsetMinutes(s.record?.startedAtMs ?: host.nowMs()), summaryExtra)
+            SummaryScreen(s, back, onSaveFtp, saveFailed, knownFtpW, host.imageSharing, host.utcOffsetMinutes(s.record?.startedAtMs ?: host.nowMs()), summaryExtra, energy, vm::anotherEnergy)
         }
         if (end != null) end(s, own) else own(onExit)
         return

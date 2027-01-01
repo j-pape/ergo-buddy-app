@@ -58,6 +58,10 @@ fun HistoryScreen(
     onToWorkouts: () -> Unit,
     /** False when the screen around this one already shows the title. */
     header: Boolean = true,
+    /** Now, for the period of the energy total; without it the newest session counts as now. */
+    nowMs: Long? = null,
+    /** The period the energy total opens on. */
+    initialPeriod: nl.ergobuddy.core.energy.PeriodType = nl.ergobuddy.core.energy.PeriodType.SEASON,
 ) {
     PageBody {
         if (header) PageHeader(stringResource(Res.string.nav_history), stringResource(Res.string.hist_sub), landscape)
@@ -83,6 +87,10 @@ fun HistoryScreen(
                 WeekBars(weekly, Modifier.padding(top = 10.dp))
             }
         })
+        if (sessions.isNotEmpty()) {
+            val entries = remember(sessions) { sessions.map { nl.ergobuddy.core.energy.EnergyEntry(it.record.startedAtMs, it.energyWh, it.record.isDemo) } }
+            nl.ergobuddy.ui.energy.EnergyTotalCard(entries, nowMs ?: sessions.maxOf { it.record.startedAtMs }, utcOffsetMinutes, initial = initialPeriod)
+        }
         if (sessions.isEmpty()) {
             Card(radius = 22.dp) {
                 Txt(stringResource(Res.string.hist_empty_title), 17, weight = FontWeight.Bold)
@@ -104,7 +112,10 @@ fun HistoryScreen(
                     val r = s.record
                     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(vertical = 4.dp).noIndicationClick { onOpen(s.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Muted(dateShort(r.startedAtMs, utcOffsetMinutes).replace(' ', '\u00A0'), Modifier.weight(1.35f), size = 14)
-                        Txt(r.workoutName, 14, Modifier.weight(2.0f), FontWeight.Bold, maxLines = 3)
+                        Column(Modifier.weight(2.0f)) {
+                            Txt(r.workoutName, 14, weight = FontWeight.Bold, maxLines = 3)
+                            nl.ergobuddy.ui.energy.energyLine(s.energyWh, s.comparisonId)?.let { Muted(it, size = 12) }
+                        }
                         Txt(formatClock(r.durationSec) + if (r.completed) "" else "*", 14, Modifier.weight(0.7f))
                         Txt(r.avgPowerW?.toString() ?: "–", 14, Modifier.weight(0.6f))
                         Txt(r.avgHeartRate?.toString() ?: "–", 14, Modifier.weight(0.8f))
@@ -124,6 +135,7 @@ fun HistoryScreen(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Txt(r.workoutName, 16, weight = FontWeight.Bold, maxLines = 3)
+                            nl.ergobuddy.ui.energy.energyLine(s.energyWh, s.comparisonId)?.let { Muted(it, size = 13) }
                             Muted("${formatClock(r.durationSec)} · ${r.avgPowerW?.let { "$it W" } ?: "–"} · ${r.avgHeartRate?.let { "$it bpm" } ?: "–"}" + if (r.completed) "" else " · ${stringResource(Res.string.hist_stopped)}", size = 12)
                         }
                         Column(horizontalAlignment = Alignment.End) { Muted(dateShort(r.startedAtMs, utcOffsetMinutes), size = 12); Box(Modifier.width(90.dp).padding(top = 6.dp)) { InTargetBar(r.timeInTargetPct) } }
@@ -211,6 +223,7 @@ fun ResultScreen(
             )
             nl.ergobuddy.ui.components.FtpTestNotes(r.workoutId, nl.ergobuddy.ui.components.eightMinuteBlockPowers(r))
         }
+        session.energyWh?.let { nl.ergobuddy.ui.energy.EnergyCard(it, session.comparisonId) }
         // chart
         var cum = 0
         val ends = r.blocks.map { cum += it.durationSec; cum }
