@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.session
 
+import nl.ergobuddy.core.language.CanonicalNames
 import nl.ergobuddy.core.present.formatRange
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.present.unit
@@ -79,7 +80,7 @@ class SessionRecorder(
                 name = b.name,
                 kind = b.kind,
                 // the target the block was really held against: the stand-in power when most of it was (a rower without heart rate)
-                targetText = (if (result?.standInDominant == true) result.standInTarget else b.target)?.let { "${formatRange(it)} ${it.metric.unit().label}" } ?: if (b.kind == BlockKind.TEST) "Zo hard mogelijk" else "",
+                targetText = (if (result?.standInDominant == true) result.standInTarget else b.target)?.let { "${formatRange(it)} ${it.metric.unit().label}" } ?: if (b.kind == BlockKind.TEST) CanonicalNames.ALL_OUT_TARGET else "",
                 durationSec = rowedSec(i, completed, result),
                 inTargetPct = result?.fractionInRange?.let { roundHalfUpInt(it * 100) },
                 avgPowerW = blocksPower[i].avg()?.let(::roundHalfUpInt),

@@ -32,7 +32,7 @@ import nl.ergobuddy.storage.StoredSession
 data class LastTest(val atMs: Long, val ftpW: Int)
 
 /** The training the message is about, when it has only just ended. */
-data class JustRowed(val workoutName: String, val durationSec: Int, val avgPowerW: Int?)
+data class JustRowed(val workoutName: String, val durationSec: Int, val avgPowerW: Int?, val workoutId: String? = null)
 
 /**
  * @property suggestion the direction of the change when an FTP test should be suggested now; the app never changes the FTP itself
@@ -190,7 +190,7 @@ class FitnessController(
             notCounted = notCounted,
             lastTest = lastTest?.let { LastTest(it.record.startedAtMs, it.record.ftpCandidateW!!) },
             justRowed = latest?.takeIf { now - it.endedAtMs in 0..JUST_NOW_MS }
-                ?.let { JustRowed(it.record.workoutName, it.record.durationSec, it.record.avgPowerW) },
+                ?.let { JustRowed(it.record.workoutName, it.record.durationSec, it.record.avgPowerW, it.record.workoutId) },
             nowMs = now,
         )
     }

@@ -12,9 +12,9 @@ object RampDemo {
     const val PICKUP_W = 160.0
     const val COOLDOWN_W = 80.0
 
-    /** [blockName] is the name of the current block (the pickups are called "Versnelling ..."); [stepTargetW] is set during the ramp. */
+    /** [blockName] is the name of the current block (see [RampProtocol.pickupNames]); [stepTargetW] is set during the ramp. */
     fun powerW(phase: RampPhase, blockName: String, stepTargetW: Int?): Double = when (phase) {
-        RampPhase.WARMUP -> if (blockName.startsWith("Versnelling")) PICKUP_W else WARMUP_W
+        RampPhase.WARMUP -> if (blockName in RampProtocol.pickupNames) PICKUP_W else WARMUP_W
         RampPhase.RAMP -> stepTargetW?.let { if (it <= CAPACITY_W) it + HOLD_ABOVE_W.toDouble() else (it - FADE_BELOW_W).toDouble() } ?: WARMUP_W
         else -> COOLDOWN_W
     }

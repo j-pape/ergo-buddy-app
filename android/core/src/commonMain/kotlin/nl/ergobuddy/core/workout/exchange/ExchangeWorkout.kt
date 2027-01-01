@@ -8,6 +8,7 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import nl.ergobuddy.core.language.CanonicalNames
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.workout.BlockKind
 import nl.ergobuddy.core.workout.library.BlockTemplate
@@ -114,7 +115,7 @@ object ExchangeParser {
 
     private fun block(node: JsonObject, counters: List<Int>): BlockTemplate {
         val kind = node.text("kind").let { k -> BlockKind.entries.firstOrNull { it.name == k.uppercase() } ?: throw Newer() }
-        var name = clean(node.text("name"), MAX_NAME).ifEmpty { "Blok" }
+        var name = clean(node.text("name"), MAX_NAME).ifEmpty { CanonicalNames.UNNAMED_BLOCK }
         if (counters.isNotEmpty() && kind != BlockKind.REST) name += " " + counters.joinToString(".")
         val length = node["length"] as JsonObject
         val (seconds, meters) = when (length.text("type")) {

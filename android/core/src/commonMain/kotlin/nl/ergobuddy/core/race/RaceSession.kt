@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.race
 
+import nl.ergobuddy.core.language.CanonicalNames
 import nl.ergobuddy.core.present.roundHalfUpInt
 import nl.ergobuddy.core.profile.Pace
 import nl.ergobuddy.core.session.RecordingSource
@@ -100,7 +101,7 @@ class RaceRecorder(private val course: RaceCourse) {
 
     private fun legName(i: Int): String {
         val leg = course.legs[i]
-        return if (!course.isBroken) RaceNames.sessionName(course) else "${leg.metres} m ${if (leg.hard) "hard" else "rustig"}"
+        return if (!course.isBroken) RaceNames.sessionName(course) else "${leg.metres} m ${if (leg.hard) CanonicalNames.LEG_HARD else CanonicalNames.LEG_EASY}"
     }
 
     fun onSample(sample: WorkoutSample, engine: RaceEngine) {

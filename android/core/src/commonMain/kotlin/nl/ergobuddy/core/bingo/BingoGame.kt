@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.bingo
 
+import nl.ergobuddy.core.language.CanonicalNames
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -117,8 +118,8 @@ class BingoRecorder {
         val config = BingoConfig(attempt.level)
         val blocks = ArrayList<BlockRecord>()
         for (r in attempt.rounds) {
-            blocks += BlockRecord(blocks.size, "Ronde ${r.round}", BlockKind.INTERVAL, "", (config.roundMs / 1000).toInt(), null, null, null)
-            if (r.round < config.rounds) blocks += BlockRecord(blocks.size, "Rust", BlockKind.REST, "", (config.restMs / 1000).toInt(), null, null, null)
+            blocks += BlockRecord(blocks.size, "${CanonicalNames.ROUND} ${r.round}", BlockKind.INTERVAL, "", (config.roundMs / 1000).toInt(), null, null, null)
+            if (r.round < config.rounds) blocks += BlockRecord(blocks.size, CanonicalNames.REST, BlockKind.REST, "", (config.restMs / 1000).toInt(), null, null, null)
         }
         return SessionRecord(
             workoutId = BingoNames.WORKOUT_ID, workoutName = BingoNames.SESSION_NAME, startedAtMs = startedAtMs, durationSec = durationSec, distanceM = null,

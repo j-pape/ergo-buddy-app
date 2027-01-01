@@ -161,7 +161,7 @@ private fun canRemove(lobby: Lobby, member: LobbyMember) = lobby.starter && !mem
 
 @Composable
 private fun WorkoutHead(lobby: Lobby, context: GroupContext) {
-    Txt(lobby.workoutName, 22, weight = FontWeight.Bold, maxLines = 2)
+    Txt(contentNames().workoutName(lobby.preview?.libraryId, lobby.workoutName), 22, weight = FontWeight.Bold, maxLines = 2)
     val game = lobby.preview?.game
     if (game != null) {
         val texts = gameTexts(game)
@@ -333,7 +333,7 @@ private fun Countdown(lobby: Lobby, seconds: Int, actions: GroupActions, landsca
         val number = with(LocalDensity.current) { (if (landscape) maxHeight * 0.75f else maxWidth * 0.8f).toSp() }.value.toInt()
         val words: @Composable () -> Unit = {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Txt(lobby.workoutName, 24, weight = FontWeight.Bold, align = TextAlign.Center, maxLines = 3)
+                Txt(contentNames().workoutName(lobby.preview?.libraryId, lobby.workoutName), 24, weight = FontWeight.Bold, align = TextAlign.Center, maxLines = 3)
                 Txt(stringResource(Res.string.grp_starting), 22, maxLines = 1)
                 if (!landscape) Txt(stringResource(Res.string.grp_turn_phone), 17, align = TextAlign.Center)
                 if (lobby.starter) PillButton(stringResource(Res.string.grp_cancel_start), actions.onCancelStart, style = ButtonStyle.OUTLINE, height = 64.dp)

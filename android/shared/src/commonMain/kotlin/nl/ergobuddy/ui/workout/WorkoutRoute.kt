@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.workout
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -137,7 +138,8 @@ private fun WorkoutBody(
         return
     }
 
-    val title = stringResource(Res.string.notif_title, ui.workout.name, ui.engine.block.name)
+    val names = contentNames()
+    val title = stringResource(Res.string.notif_title, names.workoutName(ui.workoutId, ui.workout.name), names.blockName(ui.workoutId, ui.engine.block.name))
     val text = if (ui.engine.status == RunStatus.PAUSED || ui.engine.status == RunStatus.WAITING) stringResource(Res.string.notif_paused)
     else stringResource(Res.string.notif_text, ui.engine.blockRemainingM?.let { nl.ergobuddy.core.present.formatMeters(it) } ?: formatRemaining(ui.engine.blockRemainingMs))
     LaunchedEffect(title, text) { host.onWorkoutBrief(title, text) }

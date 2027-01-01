@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.share
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -136,7 +137,8 @@ private sealed interface Rendering {
 @Composable
 internal fun ShareImagesDialog(record: SessionRecord, utcOffsetMinutes: Int, sharing: ImageSharing, heartRate: Boolean, onHeartRate: (Boolean) -> Unit, onClose: () -> Unit) {
     val dateText = dateLong(civilDateOf(record.startedAtMs, utcOffsetMinutes), withYear = true).lowercase()
-    val data = remember(record, dateText) { ShareImageData.from(record, dateText) }
+    val names = contentNames()
+    val data = remember(record, dateText, names) { ShareImageData.from(record, dateText, names) }
     val labels = ShareLabels(
         site = "ergo-buddy.nl", time = stringResource(Res.string.share_img_time), avgPower = stringResource(Res.string.share_img_avg_power),
         inTarget = stringResource(Res.string.share_img_in_target), distance = stringResource(Res.string.share_img_distance), avgSplit = stringResource(Res.string.share_img_avg_split),

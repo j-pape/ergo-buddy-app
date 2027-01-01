@@ -432,7 +432,7 @@ private fun WorkoutCard(v: WorkoutView, favorite: Boolean, onFavorite: () -> Uni
                     if (v.own == null) Muted(minutesText(v), size = 12)
                 }
                 v.own?.sharedBy?.takeIf { v.own.shared }?.let { Muted(stringResource(Res.string.own_from, it), size = 11) }
-                Txt(v.template.name, 20, Modifier.padding(top = 8.dp), FontWeight.Bold, maxLines = 2)
+                Txt(contentNames().workoutName(v.template.id, v.template.name), 20, Modifier.padding(top = 8.dp), FontWeight.Bold, maxLines = 2)
                 // who an FTP test suits best, prominent on the card
                 nl.ergobuddy.ui.components.FtpAudienceBadge(v.template.id, Modifier.padding(top = 6.dp))
             }
@@ -473,7 +473,7 @@ fun WorkoutDetailScreen(
         val origin = v.own?.let { stringResource(if (it.shared) Res.string.filter_shared else Res.string.filter_own) }
         val kind = listOfNotNull(origin, v.category?.localized()).joinToString(" · ")
         PageHeader(
-            t.name, "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${stringResource(Res.string.wk_goal_in)} ${primaryLabel(t.primaryTarget, LocalPowerDisplay.current.display).lowercase()}", landscape,
+            contentNames().workoutName(t.id, t.name), "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${stringResource(Res.string.wk_goal_in)} ${primaryLabel(t.primaryTarget, LocalPowerDisplay.current.display).lowercase()}", landscape,
             stringResource(Res.string.wk_all), onBack,
             action = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -484,13 +484,13 @@ fun WorkoutDetailScreen(
         )
         v.own?.sharedBy?.takeIf { v.own.shared }?.let { Muted(stringResource(Res.string.own_from, it), size = 12) }
         nl.ergobuddy.ui.components.FtpAudienceNote(t.id)
-        if (t.description.isNotBlank()) Muted(t.description, size = 13)
+        if (t.description.isNotBlank()) Muted(contentNames().description(t.id, t.description), size = 13)
         if (t.openEnded) Muted(stringResource(Res.string.ramp_tip), size = 13)
         if (t.openEnded && chips.any { it.label == ChipLabel.DEMO }) Muted(stringResource(Res.string.ramp_demo_hint), size = 12)
         TwoPane(landscape, 1.7f, 1f, left = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Card(radius = 22.dp) { BlockChart(blockBars(v.workout.blocks, v.ctx.ftp.value), height = 56.dp) }
-                Card(radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { BlockTable(v.workout.blocks) }
+                Card(radius = 22.dp, padding = androidx.compose.foundation.layout.PaddingValues(horizontal = 18.dp, vertical = 12.dp)) { BlockTable(v.workout.blocks, t.id) }
             }
         }, right = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -528,21 +528,22 @@ fun WorkoutDetailScreen(
 }
 
 @Composable
-internal fun BlockTable(blocks: List<Block>) {
+internal fun BlockTable(blocks: List<Block>, workoutId: String?) {
     // a narrow table (a phone) shows two lines per block instead of five squeezed columns
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
-        if (maxWidth < 440.dp) CompactBlockTable(blocks) else WideBlockTable(blocks)
+        if (maxWidth < 440.dp) CompactBlockTable(blocks, workoutId) else WideBlockTable(blocks, workoutId)
     }
 }
 
 @Composable
-private fun CompactBlockTable(blocks: List<Block>) {
+private fun CompactBlockTable(blocks: List<Block>, workoutId: String?) {
+    val names = contentNames()
     Column(Modifier.fillMaxWidth()) {
         blocks.forEachIndexed { i, b ->
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Muted("${i + 1}", Modifier.width(22.dp), size = 13)
-                    Txt(b.name, 14, Modifier.weight(1f), FontWeight.Bold, maxLines = 2)
+                    Txt(names.blockName(workoutId, b.name), 14, Modifier.weight(1f), FontWeight.Bold, maxLines = 2)
                     Txt(blockLength(b), 13)
                 }
                 val display = LocalPowerDisplay.current.display
@@ -562,7 +563,8 @@ private fun blockLength(b: Block): String = b.distanceM?.let(::formatMeters)
     ?: if (b.durationSec % 60 == 0) stringResource(Res.string.wk_minutes, b.durationSec / 60) else formatClock(b.durationSec)
 
 @Composable
-private fun WideBlockTable(blocks: List<Block>) {
+private fun WideBlockTable(blocks: List<Block>, workoutId: String?) {
+    val names = contentNames()
     Column(Modifier.fillMaxWidth()) {
         Row(Modifier.fillMaxWidth().padding(bottom = 6.dp)) {
             Muted("#", Modifier.width(28.dp), size = 12)
@@ -574,7 +576,7 @@ private fun WideBlockTable(blocks: List<Block>) {
         blocks.forEachIndexed { i, b ->
             Row(Modifier.fillMaxWidth().heightIn(min = 31.dp).padding(vertical = 3.dp), verticalAlignment = Alignment.CenterVertically) {
                 Muted("${i + 1}", Modifier.width(28.dp), size = 13)
-                Txt(b.name, 14, Modifier.weight(1.4f), FontWeight.Bold, maxLines = 2)
+                Txt(names.blockName(workoutId, b.name), 14, Modifier.weight(1.4f), FontWeight.Bold, maxLines = 2)
                 val length = b.distanceM?.let(::formatMeters)
                     ?: if (b.durationSec % 60 == 0) stringResource(Res.string.wk_minutes, b.durationSec / 60) else formatClock(b.durationSec)
                 Txt(length, 13, Modifier.weight(0.8f), maxLines = 1)

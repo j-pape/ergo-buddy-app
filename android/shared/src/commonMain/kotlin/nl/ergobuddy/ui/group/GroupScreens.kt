@@ -254,8 +254,11 @@ private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context:
 }
 
 @Composable
-private fun choiceText(choice: GroupChoice) =
-    if (choice.minutes > 0) "${choice.name} · ${stringResource(Res.string.grp_minutes, choice.minutes)}" else choice.name
+private fun choiceText(choice: GroupChoice): String {
+    // the choice itself keeps the canonical name: that is what the group is made with
+    val name = contentNames().workoutName((choice.ref as? GroupWorkoutRef.Library)?.id, choice.name)
+    return if (choice.minutes > 0) "$name · ${stringResource(Res.string.grp_minutes, choice.minutes)}" else name
+}
 
 @Composable
 private fun Invited(step: GroupStep.Invited, busy: Boolean, context: GroupContext, actions: GroupActions) {
@@ -263,7 +266,7 @@ private fun Invited(step: GroupStep.Invited, busy: Boolean, context: GroupContex
     val invitation = step.invitation
     Card(radius = 22.dp) {
         Title(stringResource(Res.string.grp_invites, invitation.starterName), size = 22)
-        Txt(invitation.workoutName, 17, Modifier.padding(top = 10.dp), weight = FontWeight.Bold)
+        Txt(contentNames().workoutName(step.preview?.libraryId, invitation.workoutName), 17, Modifier.padding(top = 10.dp), weight = FontWeight.Bold)
         val game = step.preview?.game
         if (game == null) {
             Txt(stringResource(Res.string.grp_minutes, (invitation.seconds + 30) / 60), 14)

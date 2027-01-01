@@ -81,6 +81,8 @@ data class WorkoutSummary(
     val distanceM: Int? = null,
     /** The session as stored (with its samples): what the images to share are made of; null when nothing was rowed. */
     val record: nl.ergobuddy.core.session.SessionRecord? = null,
+    /** Which workout this was; tells whether its names are built-in content. */
+    val workoutId: String? = null,
 )
 
 /** One picker for the whole app run, so a celebration never repeats back to back across workouts. */
@@ -380,6 +382,7 @@ class WorkoutViewModel(
             ramp?.info?.endReason,
             record?.distanceM,
             record,
+            workoutId = sessionInfo.workoutId,
         )
         if (completed && startCounted) count(nl.ergobuddy.usage.UsageEvent.WORKOUT_FINISHED)
         // only a completed workout is celebrated (never a stopped one); saving below does not wait for it

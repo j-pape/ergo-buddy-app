@@ -88,7 +88,7 @@ private fun ChoiceCard(id: String, onPick: (String) -> Unit, modifier: Modifier)
             if (id == FtpTest.WORKOUT_ID) Badge(stringResource(Res.string.ftp_choice_default), bg = Color.White, fg = Palette.subtle)
         }
         val minutes = (template.totalDurationSec + 30) / 60
-        Txt(template.name, 16, Modifier.padding(top = 6.dp), FontWeight.Bold)
+        Txt(contentNames().workoutName(template.id, template.name), 16, Modifier.padding(top = 6.dp), FontWeight.Bold)
         Muted(stringResource(if (template.openEnded) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, minutes), size = 12)
         Txt(ftpAudienceWhy(a), 13, Modifier.padding(top = 4.dp), color = Palette.ink)
     }

@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -111,7 +112,8 @@ fun GroupWorkoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
                 !group -> own(leave)
                 mine -> own { mine = false }
                 else -> GroupResultScreen(
-                    result, preview.name, preview.blocks.sumOf { it.durationSec } * 1000L, preview.blocks.map { it.name },
+                    result, contentNames().workoutName(preview.libraryId, preview.name), preview.blocks.sumOf { it.durationSec } * 1000L,
+                    preview.blocks.map { contentNames().blockName(preview.libraryId, it.name) },
                     profile.name, onDone = leave, onOwnWorkout = { mine = true },
                     keep = { controller.kept?.let { if (!later) KeepWorkoutCard(it, workoutId) { later = true } } },
                 )

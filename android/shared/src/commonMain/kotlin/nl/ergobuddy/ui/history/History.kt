@@ -63,6 +63,7 @@ fun HistoryScreen(
     /** The period the energy total opens on. */
     initialPeriod: nl.ergobuddy.core.energy.PeriodType = nl.ergobuddy.core.energy.PeriodType.SEASON,
 ) {
+    val names = contentNames()
     PageBody {
         if (header) PageHeader(stringResource(Res.string.nav_history), stringResource(Res.string.hist_sub), landscape)
         TwoPane(landscape, 1.6f, 1f, left = {
@@ -113,7 +114,7 @@ fun HistoryScreen(
                     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(vertical = 4.dp).noIndicationClick { onOpen(s.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Muted(dateShort(r.startedAtMs, utcOffsetMinutes).replace(' ', '\u00A0'), Modifier.weight(1.35f), size = 14)
                         Column(Modifier.weight(2.0f)) {
-                            Txt(r.workoutName, 14, weight = FontWeight.Bold, maxLines = 3)
+                            Txt(names.workoutName(r.workoutId, r.workoutName), 14, weight = FontWeight.Bold, maxLines = 3)
                             nl.ergobuddy.ui.energy.energyLine(s.energyWh, s.comparisonId)?.let { Muted(it, size = 12) }
                         }
                         Txt(formatClock(r.durationSec) + if (r.completed) "" else "*", 14, Modifier.weight(0.7f))
@@ -134,7 +135,7 @@ fun HistoryScreen(
                 Card(radius = 18.dp, onClick = { onOpen(s.id) }, padding = androidx.compose.foundation.layout.PaddingValues(14.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
-                            Txt(r.workoutName, 16, weight = FontWeight.Bold, maxLines = 3)
+                            Txt(names.workoutName(r.workoutId, r.workoutName), 16, weight = FontWeight.Bold, maxLines = 3)
                             nl.ergobuddy.ui.energy.energyLine(s.energyWh, s.comparisonId)?.let { Muted(it, size = 13) }
                             Muted("${formatClock(r.durationSec)} · ${r.avgPowerW?.let { "$it W" } ?: "–"} · ${r.avgHeartRate?.let { "$it bpm" } ?: "–"}" + if (r.completed) "" else " · ${stringResource(Res.string.hist_stopped)}", size = 12)
                         }
@@ -199,7 +200,7 @@ fun ResultScreen(
         }
     }
     PageBody {
-        PageHeader(r.workoutName, if (r.isDemo) "$dateText · " + stringResource(Res.string.res_demo) else dateText, landscape, stringResource(Res.string.nav_history), onBack, action = { if (landscape) BackLink(stringResource(Res.string.nav_history), onBack) })
+        PageHeader(contentNames().workoutName(r.workoutId, r.workoutName), if (r.isDemo) "$dateText · " + stringResource(Res.string.res_demo) else dateText, landscape, stringResource(Res.string.nav_history), onBack, action = { if (landscape) BackLink(stringResource(Res.string.nav_history), onBack) })
         extra()
         if (sharing != null) nl.ergobuddy.ui.share.ShareImagesButton(remember(session, samples) { r.copy(samples = samples) }, utcOffsetMinutes, sharing, Modifier.fillMaxWidth())
         val tiles: List<Triple<String, String, String?>> = listOf(

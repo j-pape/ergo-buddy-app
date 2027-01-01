@@ -222,7 +222,7 @@ private fun Workout(view: WorkoutView?, movedFrom: Int?, actions: PlanActions, n
             PrimaryTarget.OPEN -> Res.string.goal_open
         },
     ).replaceFirstChar { it.lowercase() }
-    Txt(view.template.name, 24, weight = FontWeight.Bold, color = Color.White)
+    Txt(contentNames().workoutName(view.template.id, view.template.name), 24, weight = FontWeight.Bold, color = Color.White)
     Txt(metaText(view, target), 14, color = Palette.darkMute)
     if (movedFrom != null) Txt(stringResource(Res.string.plan_moved_from, weekdayLong(movedFrom)), 13, color = Palette.accent)
     if (view.ctx.ftp.estimated && view.template.primaryTarget != PrimaryTarget.HEART_RATE) {
@@ -259,7 +259,7 @@ private fun Rest(title: String, text: String, next: UpcomingWorkout?, view: (Str
             if (day == null) stringResource(Res.string.plan_next_plain) else stringResource(Res.string.plan_next_on, weekdayLong(civil(day).weekday)),
             13, color = Palette.darkMute,
         )
-        Txt("${workout.template.name} · ${stringResource(Res.string.wk_minutes, workout.minutes)}", 15, weight = FontWeight.Bold, color = Color.White)
+        Txt("${contentNames().workoutName(workout.template.id, workout.template.name)} · ${stringResource(Res.string.wk_minutes, workout.minutes)}", 15, weight = FontWeight.Bold, color = Color.White)
     }
     PillButton(stringResource(Res.string.plan_train_anyway), { actions.startWorkout(workout.template.id) }, Fill.padding(top = 10.dp), ButtonStyle.OUTLINE, height = 48.dp)
 }
@@ -360,9 +360,10 @@ private const val LONGEST_TILE_WORD = 10
 private fun Tiles(plan: ActivePlan) {
     val items = plan.current.items
     val next = items.firstOrNull { it.status == PlanStatus.OPEN }?.workout?.key
+    val names = contentNames()
     BoxWithConstraints(Fill) {
         val longest = items.maxOfOrNull { item ->
-            plan.nameOf(item.workout.workoutId).split(' ', '-').maxOf { it.length }
+            names.workoutName(item.workout.workoutId, plan.nameOf(item.workout.workoutId)).split(' ', '-').maxOf { it.length }
         } ?: 0
         if (maxWidth >= 280.dp && longest <= LONGEST_TILE_WORD) {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -405,7 +406,7 @@ private fun TileIcon(status: PlanStatus, next: Boolean) {
 private fun TileRow(plan: ActivePlan, workout: PlannedWorkout, status: PlanStatus, next: Boolean) {
     Row(Fill.tileLook(status, next).padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         TileIcon(status, next)
-        Txt(plan.nameOf(workout.workoutId), 13, Modifier.weight(1f), FontWeight.Bold)
+        Txt(contentNames().workoutName(workout.workoutId, plan.nameOf(workout.workoutId)), 13, Modifier.weight(1f), FontWeight.Bold)
     }
 }
 
@@ -413,7 +414,7 @@ private fun TileRow(plan: ActivePlan, workout: PlannedWorkout, status: PlanStatu
 private fun Tile(plan: ActivePlan, workout: PlannedWorkout, status: PlanStatus, next: Boolean, modifier: Modifier) {
     Column(modifier.tileLook(status, next).padding(PaddingValues(8.dp)), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         TileIcon(status, next)
-        Txt(plan.nameOf(workout.workoutId), 13, weight = FontWeight.Bold)
+        Txt(contentNames().workoutName(workout.workoutId, plan.nameOf(workout.workoutId)), 13, weight = FontWeight.Bold)
     }
 }
 
