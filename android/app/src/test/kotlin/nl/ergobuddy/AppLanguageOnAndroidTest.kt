@@ -40,13 +40,14 @@ class AppLanguageOnAndroidTest {
 
     @Test
     fun aGermanPhoneHasTheEnglishName() {
-        assertEquals("ErgMate", app.getString(R.string.app_name))
+        // the unit tests run on the debug build, which has "test" behind its name
+        assertEquals("ErgMate test", app.getString(R.string.app_name))
     }
 
     @Test
     @Config(qualifiers = "nl-rBE")
     fun aDutchPhoneHasTheDutchName() {
         AppLanguage.use(Language.ENGLISH)
-        assertEquals("the name under the icon follows the phone", "Ergo-Buddy", app.getString(R.string.app_name))
+        assertEquals("the name under the icon follows the phone", "Ergo-Buddy test", app.getString(R.string.app_name))
     }
 }

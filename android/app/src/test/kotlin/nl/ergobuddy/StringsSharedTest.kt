@@ -21,4 +21,11 @@ class StringsSharedTest {
         assertEquals(appName("../shared/src/commonMain/composeResources/values/strings.xml"), appName("src/main/res/values-nl/strings.xml"))
         assertEquals(appName("../shared/src/commonMain/composeResources/values-en/strings.xml"), appName("src/main/res/values/strings.xml"))
     }
+
+    /** A Dutch name in `values-nl` wins from a debug build's own name in `values`, so the debug build needs both. */
+    @Test
+    fun theDebugBuildHasItsOwnNameInBothLanguages() {
+        assertEquals("Ergo-Buddy test", appName("src/debug/res/values-nl/strings.xml"))
+        assertEquals("ErgMate test", appName("src/debug/res/values/strings.xml"))
+    }
 }

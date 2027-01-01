@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only, on a Dutch phone: see values/strings.xml. -->
+<resources>
+    <string name="app_name">Ergo-Buddy test</string>
+</resources>

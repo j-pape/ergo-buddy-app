@@ -76,6 +76,12 @@ import nl.ergobuddy.ui.app.LocalAccountAvailable
 import nl.ergobuddy.ui.app.NavShell
 import nl.ergobuddy.ui.settings.SettingsChips
 import nl.ergobuddy.ui.plan.WizardStep
+import java.io.File
+import kotlin.test.BeforeTest
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.core.language.LanguageChoice
+import nl.ergobuddy.language.AppLanguage
+import nl.ergobuddy.ui.components.LocalLanguage
 import kotlin.test.Test
 import kotlin.test.assertTrue
 
@@ -85,7 +91,20 @@ import kotlin.test.assertTrue
  * (a one-word text on more than one line, or more lines than words). A new screen that squeezes a value or a button fails here.
  */
 @OptIn(ExperimentalComposeUiApi::class, androidx.compose.ui.InternalComposeUiApi::class)
-class AllScreensLayoutTest : ViewModelTestBase() {
+open class AllScreensLayoutTest : ViewModelTestBase() {
+    /** The language every screen is shown in; [AllScreensLayoutEnglishTest] runs all of these in English. */
+    protected open val language: Language = Language.DUTCH
+
+    /** A text of the screens in [language], to find a button or a title. */
+    private fun t(dutch: String, english: String) = if (language == Language.DUTCH) dutch else english
+
+    private val screenshots: File get() = if (language == Language.DUTCH) ReferencePhone.dir else File(ReferencePhone.dir.path + "-en")
+
+    @BeforeTest
+    fun useTheLanguage() = AppLanguage.use(language)
+
+    private fun chosen(vm: AppViewModel) = vm.setLanguage(if (language == Language.DUTCH) LanguageChoice.DUTCH else LanguageChoice.ENGLISH)
+
     // many full-screen renders; on a busy machine they take more than the default 90 s
     override val watchdogMs: Long = 300_000L
     private val profile = UserProfile(
@@ -152,6 +171,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
         "settings-profile" to { vm -> vm.openSettings(SettingsPage.PROFILE) },
         "settings-zones" to { vm -> vm.openSettings(SettingsPage.ZONES) },
         "settings-power" to { vm -> vm.openSettings(SettingsPage.POWER) },
+        "settings-language" to { vm -> vm.openSettings(SettingsPage.LANGUAGE) },
         "settings-devices" to { vm -> vm.openSettings(SettingsPage.DEVICES) },
         "settings-privacy" to { vm -> vm.openSettings(SettingsPage.PRIVACY) },
         "settings-about" to { vm -> vm.openSettings(SettingsPage.ABOUT) },
@@ -264,19 +284,20 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             val vm = track(AppViewModel(host.data, AppEnv(host), host.devices))
             runBlocking { while (vm.profile.value == ProfileLoad.Loading) Thread.sleep(20) }
             vm.setPowerDisplay(display)
+            chosen(vm)
             val expected = runBlocking { host.data.sessions.all().size }
             runBlocking { withTimeout(10_000) { vm.sessions.first { it.size >= expected } } }
             if (sc.plan != null) runBlocking { withTimeout(10_000) { vm.plan.content.first { it is PlanContent.Active } } }
             sc.go(vm)
             val scene = ImageComposeScene(w, h, Density(ReferencePhone.DENSITY, fontScale)) {
-                ErgoTheme(1f) { CompositionLocalProvider(LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) { AppContent(vm, host) } }
+                ErgoTheme(1f) { CompositionLocalProvider(LocalLanguage provides language, LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) { AppContent(vm, host) } }
             }
             try {
                 var nanos = 0L
                 nanos = scene.settle(nanos, steps = 6)
                 if (name == "result-delete") {
                     // the confirmation dialog of "Training verwijderen"
-                    val button = Probe(scene).nodes().first { Probe(scene).text(it) == "Training verwijderen" }
+                    val button = Probe(scene).nodes().first { Probe(scene).text(it) == t("Training verwijderen", "Delete session") }
                     val c = button.boundsInRoot.center
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, androidx.compose.ui.geometry.Offset(c.x, c.y))
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, androidx.compose.ui.geometry.Offset(c.x, c.y))
@@ -286,7 +307,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
                 scene.render(nanos).close()
                 val label = "$name ${if (landscape) "landscape" else "portrait"} font $fontScale"
                 found += problems(label, Probe(scene))
-                if (fontScale == 1f) ReferencePhone.shot(ReferencePhone.dir, "layout-${if (display == nl.ergobuddy.core.present.PowerDisplay.SPLIT) "split-" else ""}$name", landscape, fontScale) { AppContent(vm, host) }
+                if (fontScale == 1f) ReferencePhone.shot(screenshots, "layout-${if (display == nl.ergobuddy.core.present.PowerDisplay.SPLIT) "split-" else ""}$name", landscape, fontScale) { AppContent(vm, host) }
             } finally { scene.close() }
         }
         return found
@@ -334,7 +355,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             val (chip, content) = page
             val scene = ImageComposeScene(w, h, Density(ReferencePhone.DENSITY, fontScale)) {
                 ErgoTheme(1f) {
-                    CompositionLocalProvider(LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets(), LocalAccountAvailable provides true, nl.ergobuddy.ui.app.LocalAccountLinked provides name.startsWith("linked-")) {
+                    CompositionLocalProvider(LocalLanguage provides language, LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets(), LocalAccountAvailable provides true, nl.ergobuddy.ui.app.LocalAccountLinked provides name.startsWith("linked-")) {
                         NavShell(NavItem.SETTINGS, {}) { l ->
                             if (l) Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { SettingsChips(chip, {}); content() }
                             else Box(Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 14.dp)) { content() }
@@ -346,13 +367,13 @@ class AllScreensLayoutTest : ViewModelTestBase() {
                 var nanos = scene.settle(0L, steps = 6)
                 if (name == "account-unlink") {
                     // the confirmation dialog of "Ontkoppelen"
-                    val c = Probe(scene).nodes().first { Probe(scene).text(it) == "Ontkoppelen" }.boundsInRoot.center
+                    val c = Probe(scene).nodes().first { Probe(scene).text(it) == t("Ontkoppelen", "Unlink") }.boundsInRoot.center
                     val at = androidx.compose.ui.geometry.Offset(c.x, c.y)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Move, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Press, at)
                     scene.sendPointerEvent(androidx.compose.ui.input.pointer.PointerEventType.Release, at)
                     nanos = scene.settle(nanos, steps = 4)
-                    assertTrue(Probe(scene).nodes().count { Probe(scene).text(it) == "Ontkoppelen" } > 1, "the unlink dialog is not shown")
+                    assertTrue(Probe(scene).nodes().count { Probe(scene).text(it) == t("Ontkoppelen", "Unlink") } > 1, "the unlink dialog is not shown")
                 }
                 scene.render(nanos).close()
                 found += problems("$name ${if (landscape) "landscape" else "portrait"} font $fontScale", Probe(scene))
@@ -376,7 +397,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             val state = OnboardingState(step, ProfileDraft(name = "Thomas", birthYear = "1990", weightKg = "81", maxHr = "190", restHr = "58", ftp = "230"))
             val scene = ImageComposeScene(w, h, Density(ReferencePhone.DENSITY, fontScale)) {
                 ErgoTheme(1f) {
-                    CompositionLocalProvider(LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets(), LocalAccountAvailable provides true) {
+                    CompositionLocalProvider(LocalLanguage provides language, LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets(), LocalAccountAvailable provides true) {
                         OnboardingScreen(state, 2026, OnboardingActions())
                     }
                 }
@@ -384,19 +405,19 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             try {
                 val nanos = scene.settle(0L, steps = 6)
                 scene.render(nanos).close()
-                if (fontScale == 1f) ReferencePhone.shot(ReferencePhone.dir, "layout-onboarding-${step.name.lowercase()}", landscape) {
-                    CompositionLocalProvider(LocalAccountAvailable provides true) { OnboardingScreen(state, 2026, OnboardingActions()) }
+                if (fontScale == 1f) ReferencePhone.shot(screenshots, "layout-onboarding-${step.name.lowercase()}", landscape) {
+                    CompositionLocalProvider(LocalAccountAvailable provides true, LocalLanguage provides language) { OnboardingScreen(state, 2026, OnboardingActions()) }
                 }
                 val label = "onboarding $step ${if (landscape) "landscape" else "portrait"} font $fontScale"
                 found += problems(label, Probe(scene))
                 // at the normal font size the first screen needs no scrolling
                 if (step == OnboardingStep.WELCOME && fontScale == 1f) {
-                    for (text in listOf("Aan de slag", "Ik heb een export")) {
+                    for (text in listOf(t("Aan de slag", "Get started"), t("Ik heb een export", "I have an export"))) {
                         val node = Probe(scene).nodes().firstOrNull { Probe(scene).text(it) == text }
                         if (node == null || node.boundsInRoot.height < 30f || node.boundsInRoot.bottom > usable) found += "$label: \"$text\" is not fully on the screen (${node?.boundsInRoot})"
                     }
                 }
-                val button = when (step) { OnboardingStep.ABOUT, OnboardingStep.HEART, OnboardingStep.DEVICES -> "Volgende"; OnboardingStep.POWER -> "Klaar"; else -> null }
+                val button = when (step) { OnboardingStep.ABOUT, OnboardingStep.HEART, OnboardingStep.DEVICES -> t("Volgende", "Next"); OnboardingStep.POWER -> t("Klaar", "Done"); else -> null }
                 if (button != null) {
                     val node = Probe(scene).nodes().firstOrNull { Probe(scene).text(it) == button }
                     if (node == null || node.boundsInRoot.width < 30f || node.boundsInRoot.right > w || node.boundsInRoot.bottom > usable) found += "$label: \"$button\" is not fully on the screen (${node?.boundsInRoot})"
@@ -431,6 +452,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
         runBlocking { host.data.profile.save(profile) }
         val vm = track(AppViewModel(host.data, AppEnv(host), host.devices))
         runBlocking { while (vm.profile.value == ProfileLoad.Loading) Thread.sleep(20) }
+        chosen(vm)
         for (scale in listOf(1f, 1.1f, 1.15f)) for (item in NavItem.entries) {
             vm.open(item)
             val scene = ImageComposeScene(ReferencePhone.SHORT, ReferencePhone.LONG, Density(ReferencePhone.DENSITY, scale)) {
@@ -442,7 +464,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
                 val p = Probe(scene)
                 // the icons are evenly spread; the pill of the chosen item holds its label with room to spare, stays on the screen, and no label touches its neighbour
                 if (p.nodes().none { p.text(it) == "Dashboard" && it.positionInRoot.y > ReferencePhone.LONG / 2 }) continue   // the schema wizard has no bar
-                val names = listOf("Dashboard", "Workouts", "Schema", "Historie", "Instellingen")
+                val names = listOf("Dashboard", "Workouts", t("Schema", "Plan"), t("Historie", "History"), t("Instellingen", "Settings"))
                 val labels = names.map { n -> p.nodes().firstOrNull { p.text(it) == n && it.positionInRoot.y > ReferencePhone.LONG / 2 } ?: error("label $n not in the bottom bar") }
                 labels.forEachIndexed { i, label ->
                     // the dark pill is the label with 8 dp on each side (and the icon above it)
@@ -465,14 +487,14 @@ class AllScreensLayoutTest : ViewModelTestBase() {
     private fun stopDialog(landscape: Boolean, fontScale: Float, inRamp: Boolean) {
         val (w, h) = if (landscape) ReferencePhone.LONG to ReferencePhone.SHORT else ReferencePhone.SHORT to ReferencePhone.LONG
         val scene = ImageComposeScene(w, h, Density(ReferencePhone.DENSITY, fontScale)) {
-            ErgoTheme(1f) { CompositionLocalProvider(LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) { nl.ergobuddy.ui.workout.StopDialog(inRamp, {}, {}, {}, {}) } }
+            ErgoTheme(1f) { CompositionLocalProvider(LocalLanguage provides language, LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) { nl.ergobuddy.ui.workout.StopDialog(inRamp, {}, {}, {}, {}) } }
         }
         try {
             var nanos = 0L
             nanos = scene.settle(nanos, steps = 6)
             scene.render(nanos).close()
             val found = problems("stop dialog ramp=$inRamp landscape=$landscape font $fontScale", Probe(scene))
-            assertTrue(Probe(scene).nodes().any { Probe(scene).text(it) == "Weggooien" }, "dialog not shown")
+            assertTrue(Probe(scene).nodes().any { Probe(scene).text(it) == t("Weggooien", "Discard") }, "dialog not shown")
             assertTrue(found.isEmpty(), found.joinToString("\n"))
         } finally { scene.close() }
     }
@@ -482,7 +504,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             val (w, h) = if (landscape) ReferencePhone.LONG to ReferencePhone.SHORT else ReferencePhone.SHORT to ReferencePhone.LONG
             val scene = ImageComposeScene(w, h, Density(ReferencePhone.DENSITY, scale)) {
                 ErgoTheme(1f) {
-                    CompositionLocalProvider(LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) {
+                    CompositionLocalProvider(LocalLanguage provides language, LocalAppInsets provides ReferencePhone.insets(landscape).toAppInsets()) {
                         nl.ergobuddy.ui.plan.StartQuestion(long = true, replaces = true, onCancel = {}, onStart = {})
                     }
                 }
@@ -490,7 +512,7 @@ class AllScreensLayoutTest : ViewModelTestBase() {
             try {
                 scene.render(scene.settle(steps = 4)).close()
                 val found = problems("start question landscape=$landscape font $scale", Probe(scene))
-                assertTrue(Probe(scene).nodes().any { Probe(scene).text(it) == "Lees dit eerst" }, "dialog not shown")
+                assertTrue(Probe(scene).nodes().any { Probe(scene).text(it) == t("Lees dit eerst", "Read this first") }, "dialog not shown")
                 assertTrue(found.isEmpty(), found.joinToString("\n"))
             } finally { scene.close() }
         }

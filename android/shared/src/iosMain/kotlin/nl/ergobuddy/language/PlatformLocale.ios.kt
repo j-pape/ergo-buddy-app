@@ -1,7 +1,6 @@
 package nl.ergobuddy.language
 
 import nl.ergobuddy.core.language.Language
-import platform.Foundation.NSGlobalDomain
 import platform.Foundation.NSLocale
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.preferredLanguages
@@ -18,9 +17,9 @@ actual fun phoneLanguageTag(): String? {
     val now = preferred()
     val written = defaults.stringForKey(WRITTEN)
     if (written == null || written != now) return now
-    // what is preferred now is the app's own override: the phone's languages are in the global domain
-    val global = defaults.persistentDomainForName(NSGlobalDomain)?.get(APPLE_LANGUAGES) as? List<*>
-    return global?.firstOrNull() as? String ?: now
+    // what is preferred now is the app's own override: without it for a moment iOS tells the phone's own language (an app may not read the global list itself)
+    defaults.removeObjectForKey(APPLE_LANGUAGES)
+    return preferred().also { defaults.setObject(listOf(written), APPLE_LANGUAGES) }
 }
 
 internal actual fun setPlatformLocale(language: Language) {
