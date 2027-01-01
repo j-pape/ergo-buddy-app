@@ -15,7 +15,7 @@
     <string name="ko_until_fall">until the lowest goes out</string>
     <string name="ko_final">final: highest wins</string>
     <string name="ko_under_line">BELOW THE LINE: OUT</string>
-    <string name="ko_bottom">You're in last place: push harder!</string>
+    <string name="ko_bottom">You're in last place, push harder!</string>
     <string name="ko_sinks">%1$s sinks and is out. You're still in: %2$d rowers left.</string>
     <string name="ko_you_out">You finished No. %1$d. Row easy and watch.</string>
     <string name="ko_out_in">out · minute %1$d</string>
