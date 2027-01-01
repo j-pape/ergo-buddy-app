@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- Anonymous counts of workouts and games (started, finished, alone or in a group) and of how often the app is opened: asked once in the first start and once more for everybody who answered an older wording, and a switch in Settings > Privacy &amp; data. -->
-    <string name="usage_title">Can we count you in?</string>
+    <string name="usage_title">May we count how the app is used?</string>
     <string name="usage_text">ErgMate will then anonymously count how often the app is opened (on Android or iPhone), which workouts and games are started and finished, and whether you row alone or in a group. Without your name, your account or your training data.</string>
     <string name="usage_new">New: we also count how often the app is opened and whether you row alone or in a group. That's why we're asking you again.</string>
     <string name="usage_yes">Yes, that's fine</string>
