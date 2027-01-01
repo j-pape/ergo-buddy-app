@@ -1,0 +1,133 @@
+<resources>
+    <!-- The optional account at ergo-buddy.nl and importing an export. -->
+    <string name="set_account">Link account</string>
+    <string name="set_account_sub">Optional: your data on ergo-buddy.nl too.</string>
+    <string name="acc_intro_title">Link to ergo-buddy.nl</string>
+    <string name="acc_intro">The app works fully without an account. If you link one, your sessions also appear on the website and workouts from the website appear in the app.</string>
+    <string name="acc_sent_title">TO THE WEBSITE</string>
+    <string name="acc_sent_sessions">The sessions you've done, with their second-by-second data</string>
+    <string name="acc_sent_profile">FTP, zones, weight and heart rate values</string>
+    <string name="acc_sent_changes">Favourites, and sessions you delete are removed there too</string>
+    <string name="acc_sent_heart">Heart rate only if you give consent for it on the website</string>
+    <string name="acc_received_title">TO YOUR PHONE</string>
+    <string name="acc_received">Your own and shared workouts, and favourites</string>
+    <string name="acc_sent_phone">Your phone's name and version</string>
+    <!-- With schedules switched on (SCHEDULES_ENABLED): the lists above and below say that schedules may go to the account, after a Ja. -->
+    <string name="acc_sent_schedules">Training plans, only if you choose Yes to that</string>
+    <string name="acc_received_schedules">Your own and shared workouts, your training plans, and favourites</string>
+    <string name="acc_never_schedules">Never sent to your account: your name, year of birth, sex (unless you take part in the leaderboard) and height from your profile, fitness measurements, demo sessions and Bluetooth logs.</string>
+    <string name="acc_never">Never sent to your account: your name, year of birth, sex (unless you take part in the leaderboard) and height from your profile, training plans, fitness measurements, demo sessions and Bluetooth logs.</string>
+    <string name="acc_link_title">Enter the code</string>
+    <string name="acc_link_help">On ergo-buddy.nl, go to Account, Linked app. There you'll find an 8-digit code that's valid for 10 minutes.</string>
+    <string name="acc_code_label">Code</string>
+    <string name="acc_code_hint">1234-5678</string>
+    <string name="acc_link">Link</string>
+    <string name="acc_linking">Linking</string>
+    <string name="acc_err_invalid">A code has 8 digits.</string>
+    <string name="acc_err_rejected">That code is wrong or has expired. Make a new one on the website.</string>
+    <string name="acc_err_attempts">Too many attempts. Wait a moment and try again.</string>
+    <string name="acc_err_unavailable">Can't connect to ergo-buddy.nl. Check your internet connection and try again, with a new code if necessary.</string>
+    <string name="acc_err_update">Update the app first: this version can no longer link.</string>
+    <string name="acc_linked_to">Linked to the account of %1$s</string>
+    <string name="acc_linked_check">Not right? Unlink straight away.</string>
+    <string name="acc_delete">Delete account</string>
+    <string name="acc_older_title">Send older sessions too?</string>
+    <string name="acc_older_text">This phone has sessions from before this version (%1$d). The app doesn't know whether they were demos. If there are no demos among them that you'd rather not see on the website, send them too.</string>
+    <string name="acc_older_send">Send them</string>
+    <string name="acc_older_skip">Don't send</string>
+    <string name="acc_sync_title">Sync</string>
+    <string name="acc_sync_never">Not synced yet.</string>
+    <string name="acc_sync_last">Last synced: %1$s at %2$s</string>
+    <string name="acc_sync_pending">Still to send: %1$d</string>
+    <string name="acc_sync_rejected">Refused by the website: %1$d. A new version of the app will try again.</string>
+    <string name="acc_sync_now">Sync now</string>
+    <string name="acc_syncing">Syncing</string>
+    <string name="acc_sync_auto">Happens by itself after a session and when you open the app.</string>
+    <string name="acc_sync_failed">Sync failed (no connection or the website can't be reached). Try again later.</string>
+    <string name="acc_sync_waiting">The last attempt failed. Tap Sync now to try again straight away.</string>
+    <string name="acc_sync_update">Update the app to be able to sync again.</string>
+    <string name="acc_no_heart">Heart rate isn't sent: you haven't given consent for it on the website.</string>
+    <string name="acc_unlink">Unlink</string>
+    <string name="acc_unlink_title">Unlink?</string>
+    <string name="acc_unlink_text">Everything on your phone stays. What's already on the website stays there too. Nothing more will be synced with your account.</string>
+    <string name="acc_revoked">The link has been removed. All your data is still on your phone. Link again to resume syncing.</string>
+    <string name="acc_unavailable">Linking isn't possible on this device.</string>
+    <string name="priv_import">Import data</string>
+    <string name="priv_footer_account">No tracking, no adverts. Only if you say yes, the app anonymously counts which workouts and games are started and finished, how often the app is opened and whether you row alone or in a group. Only if you link an account do your sessions go to ergo-buddy.nl. In a group, others see your display name and whether you're on target. In a game they see your result; you can read exactly what that is before you join. Never your heart rate, weight or FTP.</string>
+    <string name="priv_on_site">Also on ergo-buddy.nl</string>
+    <!-- With schedules switched on, and only while schedules may be at the account (schedulesOnSite). -->
+    <string name="wipe_text_linked_schedules">This deletes everything on this phone, including anything not yet sent. Nothing is deleted on ergo-buddy.nl: your sessions, profile, favourites and training plans stay there, and this phone stays in the list there. If you want that gone, do it on the website. This can't be undone.</string>
+    <string name="priv_footer_account_schedules">No tracking, no adverts. Only if you say yes, the app anonymously counts which workouts and games are started and finished, how often the app is opened and whether you row alone or in a group. Only if you link an account do your sessions, and your training plans if you choose that, go to ergo-buddy.nl. In a group, others see your display name and whether you're on target. In a game they see your result; you can read exactly what that is before you join. Never your heart rate, weight or FTP.</string>
+    <string name="wipe_text_linked">This deletes everything on this phone, including anything not yet sent. Nothing is deleted on ergo-buddy.nl: your sessions, profile and favourites stay there, and this phone stays in the list there. If you want that gone, do it on the website. This can't be undone.</string>
+
+    <!-- What is said about where the data is, once an account is linked. -->
+    <string name="set_profile_sub_linked">On this device. FTP, zones, weight and, with consent, heart rate are on ergo-buddy.nl too.</string>
+    <string name="prof_local_linked">Profile on this device, partly on ergo-buddy.nl too</string>
+    <string name="priv_profile_sub_linked">FTP, zones, weight; heart rate only with consent</string>
+    <string name="priv_person">Name and personal details</string>
+    <string name="priv_person_sub">Name, year of birth, sex (unless you take part in the leaderboard) and height</string>
+    <string name="priv_workouts_linked">Sessions and favourites</string>
+    <string name="priv_workouts_sub_linked">With second-by-second data; not demos</string>
+    <string name="priv_plans">Training plans and fitness</string>
+    <string name="priv_plans_sub">And demo sessions and Bluetooth logs</string>
+    <!-- With schedules switched on: the row above is two rows. -->
+    <string name="priv_schedules">Training plans</string>
+    <string name="priv_schedules_sub">Your goal, race, training days and weeks</string>
+    <string name="priv_fitness">Fitness</string>
+    <string name="priv_fitness_sub">And demo sessions and Bluetooth logs</string>
+    <string name="priv_footer_linked">No tracking, no adverts. Only if you say yes, the app anonymously counts which workouts and games are started and finished, how often the app is opened and whether you row alone or in a group. Linked: the app sends your sessions, favourites, FTP, zones, weight and your phone's name and version to ergo-buddy.nl. Heart rate only with your consent. In a group, others see your display name and whether you're on target. In a game they see your result; you can read exactly what that is before you join. Never your heart rate, weight or FTP. If you take part in the leaderboard, the app also sends whether you're female or male, if you've filled that in.</string>
+    <string name="priv_footer_linked_schedules">No tracking, no adverts. Only if you say yes, the app anonymously counts which workouts and games are started and finished, how often the app is opened and whether you row alone or in a group. Linked: the app sends your sessions, favourites, FTP, zones, weight and your phone's name and version to ergo-buddy.nl. Heart rate only with your consent. Training plans only if you choose Yes to that. In a group, others see your display name and whether you're on target. In a game they see your result; you can read exactly what that is before you join. Never your heart rate, weight or FTP. If you take part in the leaderboard, the app also sends whether you're female or male, if you've filled that in.</string>
+    <string name="priv_your_data_text_linked">Save a copy of everything on this device. Download what's on the website from there.</string>
+    <string name="priv_danger_text_linked">Deletes everything from this device. It stays on ergo-buddy.nl.</string>
+    <string name="del_text_linked">This session will be removed from your history and your totals, and from ergo-buddy.nl when you sync. This can't be undone.</string>
+    <string name="priv_statement">Privacy statement of ergo-buddy.nl</string>
+
+    <!-- Onboarding, in a build that can link an account. -->
+    <string name="ob_no_account_optional">No account needed. Your data stays on your device unless you link an account or join a group.</string>
+    <string name="ob_stays_local_optional">Stays on this device, unless you link an account or join a group.</string>
+    <string name="imp_title">Import data</string>
+    <string name="imp_sub">Restore an export from this app.</string>
+    <string name="imp_intro">Choose a file you made with Export my data. You'll see what's in it first; nothing changes yet.</string>
+    <string name="imp_choose">Choose file</string>
+    <string name="imp_busy">One moment</string>
+    <string name="imp_preview_title">This is what will happen</string>
+    <string name="imp_done_title">Imported</string>
+    <string name="imp_nothing">Nothing new: everything in this file is already on your phone.</string>
+    <string name="imp_new">New</string>
+    <string name="imp_replaced">Replaced</string>
+    <string name="imp_present">Already there</string>
+    <string name="imp_kept">Differs: the one on your phone is kept</string>
+    <string name="imp_plan_active">Training plan not imported: you already have one running</string>
+    <string name="imp_kind_profile">Profile</string>
+    <string name="imp_kind_device">Devices</string>
+    <string name="imp_kind_session">Sessions</string>
+    <string name="imp_kind_favorite">Favourites</string>
+    <string name="imp_kind_workout">Workouts</string>
+    <string name="imp_kind_measurement">Fitness measurements</string>
+    <string name="imp_kind_plan">Training plans</string>
+    <string name="imp_kind_test_advice">Test suggestion</string>
+    <string name="imp_replace_profile">Replace my profile with the one in the file</string>
+    <string name="imp_confirm">Import</string>
+    <string name="imp_done">Done</string>
+    <string name="imp_chosen_file">Chosen file</string>
+    <!-- The first screen of the introduction: restore an export instead. -->
+    <string name="ob_have_export">I have an export</string>
+    <string name="imp_other">Another file</string>
+    <string name="imp_err_read">The file couldn't be read.</string>
+    <string name="imp_err_invalid">This isn't a usable ErgMate export. Nothing has changed.</string>
+    <string name="imp_err_store">Couldn't save, for example because there isn't enough space. Nothing has changed.</string>
+    <string name="imp_err_detail">Where it went wrong: %1$s</string>
+
+    <!-- Schedules in the account (proposals) -->
+    <string name="acc_schedules_question_title">Send training plans too?</string>
+    <string name="acc_schedules_question_text">Do you want the app to put your training plans in your account? Then you'll see them on the website too and can use them on another phone.\n\nWhat we send: your goal, your race (if you have one), your training days, the weeks with their sessions and how far you've got.\n\nThe goal Weight loss and health says something about your health. We only send it if you choose Yes here. You can always change this later under Account.</string>
+    <string name="acc_schedules_yes">Yes</string>
+    <string name="acc_schedules_no">No</string>
+    <string name="acc_schedules_title">Send training plans</string>
+    <string name="acc_schedules_switch">Send training plans</string>
+    <string name="acc_schedules_off_title">Delete what's already there too?</string>
+    <string name="acc_schedules_off_text">You're no longer sending your training plans. Do you also want to delete what the app has already put in your account from your plans? Plans you made on the website yourself are kept.</string>
+    <string name="acc_schedules_off_wipe">Yes, delete</string>
+    <string name="acc_schedules_off_keep">No, keep it</string>
+    <string name="acc_schedules_limit">Your account holds the maximum number of training plans. New plans stay on this phone only. Delete old plans on the website to make room.</string>
+</resources>
