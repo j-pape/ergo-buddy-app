@@ -76,7 +76,7 @@ class ComparisonsTest {
     }
 
     @Test
-    fun `suitable is 0,9 to 50`() {
+    fun `suitable is 0 point 9 to 50`() {
         assertNull(EnergyComparisons.choose(5.0, emptyList(), first))
         assertTrue(EnergyComparisons.suitable(5.0).isEmpty())
         assertTrue(EnergyComparisons.suitable(7.1).isEmpty())
