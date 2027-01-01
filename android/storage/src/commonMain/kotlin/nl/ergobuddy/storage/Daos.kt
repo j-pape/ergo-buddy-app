@@ -80,6 +80,30 @@ interface SessionDao {
     @Query("SELECT * FROM session_blocks WHERE sessionId = :id ORDER BY idx")
     suspend fun blocksOf(id: Long): List<SessionBlockEntity>
 
+    /** Sessions whose energy is not computed by the current rule, oldest first. */
+    @Query("SELECT * FROM sessions WHERE energyVersion < :version ORDER BY startedAt, id LIMIT :limit")
+    suspend fun pendingEnergy(version: Int, limit: Int): List<SessionEntity>
+
+    @Query("UPDATE sessions SET energyWh = :wh, energyVersion = :version, comparisonId = :comparisonId WHERE id = :id")
+    suspend fun setEnergy(id: Long, wh: Double?, version: Int, comparisonId: String?)
+
+    /** Several at once in one transaction, so what observes the sessions is told once. */
+    @Transaction
+    suspend fun setEnergies(stamps: List<Triple<Long, Double?, String?>>) {
+        for ((id, wh, comparisonId) in stamps) setEnergy(id, wh, nl.ergobuddy.core.energy.Energy.VERSION, comparisonId)
+    }
+
+    @Query("UPDATE sessions SET comparisonId = :comparisonId WHERE id = :id")
+    suspend fun setComparison(id: Long, comparisonId: String?)
+
+    /** The comparisons shown for the newest sessions, newest first. */
+    @Query("SELECT comparisonId FROM sessions WHERE comparisonId IS NOT NULL ORDER BY startedAt DESC, id DESC LIMIT :limit")
+    suspend fun recentComparisonIds(limit: Int): List<String>
+
+    /** The comparisons of the sessions that started before [before], newest first. */
+    @Query("SELECT comparisonId FROM sessions WHERE comparisonId IS NOT NULL AND startedAt < :before ORDER BY startedAt DESC, id DESC LIMIT :limit")
+    suspend fun comparisonIdsBefore(before: Long, limit: Int): List<String>
+
     @Query("SELECT samplesPath FROM sessions WHERE samplesPath IS NOT NULL")
     suspend fun allSamplesPaths(): List<String>
 

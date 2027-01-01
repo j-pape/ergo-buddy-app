@@ -60,7 +60,7 @@ class MigrationTest {
         val old = helper.createDatabase(1)
         old.fill()
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -96,7 +96,7 @@ class MigrationTest {
 
     @Test fun anEmptyDatabaseMigratesToo() = runTest {
         helper.createDatabase(1).close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
     }
 
     /** What a backup does not hold: favourites, own and shared workouts, and changes still waiting to be sent to a linked account. */
@@ -139,7 +139,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -161,7 +161,7 @@ class MigrationTest {
                 "'[55,75,90,105,120]', '[111,130,148,167]', 6, 1)",
         )
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -210,7 +210,7 @@ class MigrationTest {
             )
         }
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -264,7 +264,7 @@ class MigrationTest {
                 "1, 'c-1', 1, 2, NULL, 0, 0, NULL)",
         )
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -317,7 +317,7 @@ class MigrationTest {
             FileSystem.SYSTEM.sink(folder.toOkioPath() / "s-uuid-$i.ebs").buffer().use { SampleFile.write(it, samples) }
         }
         old.close()
-        helper.runMigrationsAndValidate(6, Migrations.ALL.toList()).close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
 
         val db = openErgoDatabase(dbPath.toOkioPath())
         try {
@@ -340,6 +340,73 @@ class MigrationTest {
             val id = data.sessions.save(all.first().let { data.sessions.get(it.id)!!.record }.copy(workoutId = "race-500", workoutName = "Race 500 m", game = game))
             assertEquals(game, data.sessions.get(id)!!.record.game)
             assertEquals(4, db.sessions().allEntities().size)
+        } finally { db.close() }
+    }
+
+    /**
+     * Version 7 adds the energy columns to the sessions. A filled version 6 (sessions with samples, a game, a demo session and one without a sample
+     * file) comes out the same, its energy is not computed yet, and the background fill then gives it the energy and a comparison, oldest first.
+     */
+    @Test fun versionSixSessionsStayAndGetTheirEnergyInTheBackground() = runTest {
+        val old = helper.createDatabase(6)
+        old.execSQL("INSERT INTO devices (address, name, kind, lastSeen) VALUES ('AA:01', 'PM5', 'PM5', 9)")
+        val watts = listOf(100, 150, 200)
+        for (i in 1..3) {
+            old.execSQL(
+                "INSERT INTO sessions (id, workoutId, workoutName, startedAt, durationS, distanceM, avgPowerW, avgHr, avgSplitS, avgSpm, timeInTargetPct, " +
+                    "ftpUsedW, ftpEstimated, completed, ftpCandidateW, samplesPath, uuid, demo, machineKind, machineId, heartRateSource, ftpTest, game) " +
+                    "VALUES ($i, 'duur-45', 'Duur 45 min', ${startedAt + i * 1000}, 2700, 9000, ${watts[i - 1]}, 120, 151, 21, 80, 200, 0, 1, NULL, " +
+                    "'s-uuid-$i.ebs', 'uuid-$i', ${if (i == 3) 1 else 0}, 'PM5', NULL, 'STRAP', 0, NULL)",
+            )
+            old.execSQL(
+                "INSERT INTO session_blocks (sessionId, idx, name, kind, targetText, durationS, inTargetPct, avgPowerW, avgHr) " +
+                    "VALUES ($i, 0, 'Warming-up', 'WARMUP', '100-130 W', 600, 70, 115, 110)",
+            )
+            FileSystem.SYSTEM.sink(folder.toOkioPath() / "s-uuid-$i.ebs").buffer().use {
+                SampleFile.write(it, List(3600) { t -> SamplePoint(t, watts[i - 1], 120, 22, 140) })
+            }
+        }
+        // one without a sample file and one whose file is gone: their blocks and average are used
+        old.execSQL(
+            "INSERT INTO sessions (id, workoutId, workoutName, startedAt, durationS, avgPowerW, ftpEstimated, completed, uuid, ftpTest) " +
+                "VALUES (4, 'duur-45', 'Zonder', ${startedAt + 4000}, 1800, 120, 0, 1, 'uuid-4', 0)",
+        )
+        old.execSQL("INSERT INTO session_blocks (sessionId, idx, name, kind, targetText, durationS, inTargetPct, avgPowerW, avgHr) VALUES (4, 0, 'A', 'FREE', '', 1800, NULL, 120, NULL)")
+        old.execSQL(
+            "INSERT INTO sessions (id, workoutId, workoutName, startedAt, durationS, ftpEstimated, completed, samplesPath, uuid, ftpTest) " +
+                "VALUES (5, 'duur-45', 'Geen vermogen', ${startedAt + 5000}, 600, 0, 1, 's-weg.ebs', 'uuid-5', 0)",
+        )
+        old.close()
+        helper.runMigrationsAndValidate(7, Migrations.ALL.toList()).close()
+
+        val db = openErgoDatabase(dbPath.toOkioPath())
+        try {
+            val data = AppData(db, FileSystem.SYSTEM, folder.toOkioPath())
+            val before = db.sessions().allEntities().sortedBy { it.id }
+            assertEquals(5, before.size)
+            for (e in before) {
+                assertNull(e.energyWh)
+                assertEquals(0, e.energyVersion, "not computed yet")
+                assertNull(e.comparisonId)
+            }
+            // what existed is unchanged and readable while the energy is not there yet
+            assertEquals(listOf("uuid-1", "uuid-2", "uuid-3", "uuid-4", "uuid-5"), before.map { it.uuid })
+            assertEquals(9000, before[0].distanceM)
+            assertEquals(null, data.sessions.get(1)!!.energyWh)
+
+            assertEquals(5, data.sessions.backfillEnergy(batchSize = 2))
+            val after = db.sessions().allEntities().sortedBy { it.id }
+            assertEquals(listOf(100 * 3600 / 3600.0, 150.0, 200.0), after.take(3).map { it.energyWh })
+            assertEquals(120 * 1800 / 3600.0, after[3].energyWh, "no file: the blocks")
+            assertNull(after[4].energyWh, "no power at all: none")
+            assertTrue(after.all { it.energyVersion >= 1 })
+            assertNull(after[4].comparisonId)
+            val picks = after.take(4).map { it.comparisonId }
+            assertTrue(picks.all { it != null })
+            assertEquals(picks.size, picks.toSet().size, "neighbours differ: $picks")
+            // and the rest of the row is what it was
+            for ((b, a) in before.zip(after)) assertEquals(b.copy(energyWh = a.energyWh, energyVersion = a.energyVersion, comparisonId = a.comparisonId), a)
+            assertEquals(0, data.sessions.backfillEnergy(), "done once")
         } finally { db.close() }
     }
 }

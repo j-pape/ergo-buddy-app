@@ -78,6 +78,10 @@ class Importer(private val db: ErgoDatabase, private val fileSystem: FileSystem,
         } finally {
             if (!done) files.forEach { fileSystem.delete(it, mustExist = false) }
         }
+        // the imported sessions get their energy (and what fits beside their neighbours) now; a problem there never fails the import, the app fills it in later
+        if (!dryRun && (tally.added[ImportKind.SESSION] ?: 0) > 0) {
+            try { sessions.backfillEnergy() } catch (e: kotlin.coroutines.cancellation.CancellationException) { throw e } catch (_: Exception) { }
+        }
         return ImportReport.Imported(data.format, tally.added, tally.replaced, tally.skipped)
     }
 

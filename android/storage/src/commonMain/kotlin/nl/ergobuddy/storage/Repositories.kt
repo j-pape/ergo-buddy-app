@@ -1,6 +1,17 @@
 package nl.ergobuddy.storage
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.yield
+import nl.ergobuddy.core.energy.Energy
+import nl.ergobuddy.core.energy.EnergyComparisons
+import nl.ergobuddy.core.energy.EnergyStamp
+import nl.ergobuddy.core.energy.EnergyStore
+import nl.ergobuddy.core.energy.SeededPick
+import nl.ergobuddy.core.energy.fnv1a
+import nl.ergobuddy.core.session.BlockRecord
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -31,7 +42,13 @@ class ProfileRepository(private val dao: ProfileDao) {
 }
 
 /** A stored session: its database id, its stable [uuid] and the record (with block results; samples are loaded separately with [SessionRepository.loadSamples]). */
-data class StoredSession(val id: Long, val record: SessionRecord, val uuid: String)
+data class StoredSession(
+    val id: Long, val record: SessionRecord, val uuid: String,
+    /** The energy generated in Wh (unrounded); null = none known (no power, or not computed yet). */
+    val energyWh: Double? = null,
+    /** The comparison shown with the energy, or null. */
+    val comparisonId: String? = null,
+)
 
 /**
  * Sessions: the summary and block results in the database, the 1 Hz sample series as a file under [root] (`s-<uuid>.ebs`, older ones `s<id>.ebs`, see [SampleFile]); the
@@ -41,7 +58,7 @@ class SessionRepository(
     private val db: ErgoDatabase,
     private val fileSystem: FileSystem,
     private val root: Path,
-) : SessionSink {
+) : SessionSink, EnergyStore {
     private val dao get() = db.sessions()
 
     /** Distance derived from watts per old session, so each sample file is read only once. */
@@ -54,7 +71,12 @@ class SessionRepository(
     private fun stored(entity: SessionEntity, blocks: List<SessionBlockEntity>): StoredSession {
         val record = entity.toDomain(blocks)
         val derived = entity.samplesPath?.let { derivedDistance(entity.id, root / it) }
-        return StoredSession(entity.id, if (derived != null) record.copy(distanceM = derived) else record, entity.uuid)
+        // the energy is only read when the current rule computed it; before that (0) the background fill has not reached the session yet
+        val current = entity.energyVersion >= Energy.VERSION
+        return StoredSession(
+            entity.id, if (derived != null) record.copy(distanceM = derived) else record, entity.uuid,
+            energyWh = if (current) entity.energyWh else null, comparisonId = if (current) entity.comparisonId else null,
+        )
     }
 
     private fun derivedDistance(id: Long, file: Path): Int? {
@@ -85,7 +107,12 @@ class SessionRepository(
         // once started the insert is finished even when the caller is cancelled: a cancellation that arrives after the commit must not cost the file of a
         // session that exists. Only a real failure removes the file again.
         try {
-            return withContext(NonCancellable) { dao.insertWithBlocks(record.toEntity(name, uuid), record.blocks.map { it.toEntity(0) }) }
+            return withContext(NonCancellable) {
+                // the energy never makes a save fail: whatever goes wrong there leaves the session without it (the background fill tries again)
+                val stamp = runCatching { stampOf(record.samples, record.blocks, record.avgPowerW, record.durationSec, uuid, null, dao.recentComparisonIds(RECENT_KNOWN)) }.getOrNull()
+                val entity = record.toEntity(name, uuid).let { if (stamp == null) it else it.copy(energyWh = stamp.wh, energyVersion = Energy.VERSION, comparisonId = stamp.comparisonId) }
+                dao.insertWithBlocks(entity, record.blocks.map { it.toEntity(0) })
+            }
         } catch (e: Exception) {
             name?.let { fileSystem.delete(root / it, mustExist = false) }
             throw e
@@ -121,7 +148,63 @@ class SessionRepository(
         return removed
     }
 
+    // ---- energy
+
+    override suspend fun stamp(sessionId: Long): EnergyStamp? = dao.get(sessionId)?.let {
+        if (it.energyVersion >= Energy.VERSION) EnergyStamp(it.energyWh, it.comparisonId) else EnergyStamp(null, null)
+    }
+
+    override suspend fun recentComparisonIds(limit: Int): List<String> = dao.recentComparisonIds(limit)
+
+    override suspend fun setComparison(sessionId: Long, comparisonId: String) = dao.setComparison(sessionId, comparisonId)
+
+    /**
+     * Computes the energy of the sessions that have none by the current rule ([Energy.VERSION]), oldest first and a comparison for each that fits
+     * the ones before it, so that neighbours differ. Safe to run again at any time (after a crash or a restart it goes on where it was, and it
+     * does nothing when everything is done); a missing or broken sample file only means the blocks or the average are used. Works in small batches
+     * off the main thread, so the app stays usable. Returns how many sessions it filled in.
+     */
+    suspend fun backfillEnergy(batchSize: Int = 20): Int = backfillLock.withLock {
+        var done = 0
+        while (true) {
+            val batch = dao.pendingEnergy(Energy.VERSION, batchSize)
+            if (batch.isEmpty()) break
+            val stamps = ArrayList<Triple<Long, Double?, String?>>()
+            val chosen = ArrayList<String>() // comparisons of this batch, oldest first: not written yet, but the next session must differ from them
+            for (row in batch) {
+                val stamp = withContext(Dispatchers.Default) {
+                    runCatching {
+                        val samples = runCatching { loadSamples(row.id) }.getOrDefault(emptyList())
+                        val keep = row.comparisonId?.takeIf { row.energyWh != null && row.energyVersion > 0 }
+                        stampOf(samples, dao.blocksOf(row.id).map { it.toDomain() }, row.avgPowerW, row.durationS, row.uuid, keep, chosen.asReversed() + dao.comparisonIdsBefore(row.startedAt, RECENT_KNOWN))
+                    }.getOrNull()
+                }
+                stamps += Triple(row.id, stamp?.wh, stamp?.comparisonId)
+                stamp?.comparisonId?.let { chosen += it }
+            }
+            dao.setEnergies(stamps)
+            done += stamps.size
+            yield()
+        }
+        done
+    }
+
+    private val backfillLock = Mutex()
+
+    /** Energy and comparison for a session. [keep] is a comparison it already has: kept while it still fits. */
+    private fun stampOf(
+        samples: List<SamplePoint>, blocks: List<BlockRecord>, avgPowerW: Int?, durationSec: Int, uuid: String, keep: String?, recent: List<String>,
+    ): EnergyStamp {
+        val wh = Energy.of(samples, blocks, avgPowerW, durationSec) ?: return EnergyStamp(null, null)
+        val suitable = EnergyComparisons.suitable(wh).map { it.id }
+        val comparison = if (keep != null && keep in suitable) keep
+        else EnergyComparisons.choose(wh, recent, SeededPick(fnv1a(uuid))::next)?.id
+        return EnergyStamp(wh, comparison)
+    }
+
     private companion object {
+        /** How many earlier comparisons are looked at when choosing (the last five are skipped, the rest tells what was not shown for longest). */
+        const val RECENT_KNOWN = 30
         const val UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
         val NEW_FILE = Regex("s-$UUID\\.ebs")
         val TEMP_FILE = Regex("(s-$UUID|s[0-9]+)\\.ebs\\.tmp")
