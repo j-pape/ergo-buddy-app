@@ -78,6 +78,7 @@
 
     <string name="bingo_done_solo">Done! Your score after %1$d rounds</string>
     <string name="bingo_stopped_title">Stopped after %1$d rounds</string>
+    <string name="bingo_stopped_title_one">Stopped after %1$d round</string>
     <string name="bingo_stopped_note">A stopped game is no record. Only save it if you want to look back at it.</string>
     <string name="bingo_interrupted_note">There was an interruption: this game doesn't count as a record.</string>
     <string name="bingo_new_record">new record!</string>

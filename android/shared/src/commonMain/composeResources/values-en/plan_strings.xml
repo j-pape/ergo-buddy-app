@@ -114,6 +114,7 @@
     <string name="plan_dropped">%1$d dropped</string>
     <string name="plan_paused_chip">Paused</string>
     <string name="plan_left_weeks">%1$d weeks to go</string>
+    <string name="plan_left_weeks_one">%1$d week to go</string>
     <string name="plan_left_week">1 week to go</string>
     <string name="plan_last_week">Last week</string>
     <string name="plan_light_next">week %1$d is easier</string>
@@ -229,6 +230,9 @@
     <string name="plan_rest_week">Rest week: there are no sessions this week.</string>
     <string name="plan_offers_title">Plans from your account</string>
     <string name="plan_offer_meta">%1$d weeks · %2$d sessions</string>
+    <string name="plan_offer_meta_one_week">%1$d week · %2$d sessions</string>
+    <string name="plan_offer_meta_one_session">%1$d weeks · %2$d session</string>
+    <string name="plan_offer_meta_one_each">%1$d week · %2$d session</string>
     <string name="plan_offer_start">Start this plan</string>
     <string name="plan_offer_takeover">Take over here</string>
     <string name="plan_offer_elsewhere">This plan is running on another phone.</string>

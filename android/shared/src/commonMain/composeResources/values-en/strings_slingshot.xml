@@ -53,6 +53,7 @@
     <string name="slingshot_discard">Discard</string>
     <!-- (proposal) a game that was stopped -->
     <string name="slingshot_stopped_title">Stopped after %1$d rounds</string>
+    <string name="slingshot_stopped_title_one">Stopped after %1$d round</string>
     <string name="slingshot_stopped_note">A stopped game is no record. Only save it if you want to look back at it.</string>
     <string name="slingshot_stop">Stop</string>
     <string name="slingshot_stop_hold">hold for 2 s</string>

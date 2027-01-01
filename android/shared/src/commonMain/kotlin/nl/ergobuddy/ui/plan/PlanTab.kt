@@ -164,7 +164,7 @@ private fun WorkoutRow(plan: ActivePlan, week: WeekView, item: WorkoutStatus, in
             val moved = item.movedFrom
             val pair = week.items.filter { WorkoutLibrary.longSpellMinutesOf(it.workout.workoutId) != null && it.workout.weekday == item.workout.weekday }
             val text = if (pair.size > 1 && item in pair) "${stringResource(Res.string.plan_block_of, pair.indexOf(item) + 1, pair.size)} · $minutes" else minutes
-            Muted(if (moved == null) text else "${stringResource(Res.string.plan_moved_from, weekdayShort(moved).lowercase())} · $text", size = 13)
+            Muted(if (moved == null) text else "${stringResource(Res.string.plan_moved_from, weekdayShort(moved).midSentence())} · $text", size = 13)
             item.workout.note?.let { Muted(it, Modifier.padding(top = 2.dp), 13) }
             // in a narrow column the chip goes below, so the name keeps the width
             if (narrow) Box(Modifier.padding(top = 4.dp)) { status() }

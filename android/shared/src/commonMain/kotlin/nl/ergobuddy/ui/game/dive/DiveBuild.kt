@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.game.dive
 
+import nl.ergobuddy.ui.components.counted
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -58,7 +59,7 @@ private fun DiveResultExtra(info: ResultInfo) {
         val prizes = DiveCourse.of(route).prizes
         Txt(stringResource(Res.string.dive_found_coins, n("coins").toString(), prizes.count { !it.chest }.toString()), 14)
         Txt(stringResource(Res.string.dive_found_chests, n("chests").toString(), prizes.count { it.chest }.toString()), 14)
-        Txt(stringResource(Res.string.dive_found_rocks, n("rocks").toString()), 14)
+        Txt(counted(n("rocks"), Res.string.dive_found_rocks_one, Res.string.dive_found_rocks, n("rocks").toString()), 14)
         Muted(stringResource(if (n("middle") >= 60) Res.string.dive_middle_all else Res.string.dive_middle, n("middle").toString()), size = 13)
     }
 }

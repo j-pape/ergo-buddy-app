@@ -192,7 +192,7 @@ internal fun GroupRaceResult(course: RaceCourse, race: GroupRaceUi?, own: RaceRe
     PageBody {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Title(stringResource(Res.string.grace_result), size = if (landscape) 28 else 26)
-            Muted(stringResource(Res.string.grace_result_sub, courseName, rows.size), size = 13)
+            Muted(counted(rows.size, Res.string.grace_result_sub_one, Res.string.grace_result_sub, courseName, rows.size), size = 13)
         }
         val table: @Composable () -> Unit = {
             Card(Modifier.fillMaxWidth(), radius = 22.dp, padding = PaddingValues(10.dp)) {
@@ -248,7 +248,7 @@ private fun Headline(rows: List<RankedRower>, people: Map<String, RaceRower>) {
     val row = rows.firstOrNull { people[it.id]?.you == true } ?: return
     val time = row.scoredMs ?: return
     Card(Modifier.fillMaxWidth(), radius = 22.dp) {
-        Txt(if (row.place == 1) stringResource(Res.string.grace_won) else stringResource(Res.string.grace_place, row.place, rows.size), 26, weight = FontWeight.Bold)
+        Txt(if (row.place == 1) stringResource(Res.string.grace_won) else stringResource(Res.string.grace_place, ordinal(row.place), rows.size), 26, weight = FontWeight.Bold)
         val other = rows.firstOrNull { it.id != row.id && it.scoredMs != null }
         val name = other?.let { people[it.id]?.name }
         val theirs = other?.scoredMs

@@ -293,7 +293,7 @@ fun PlanWeekCard(plan: ActivePlan, actions: PlanActions) {
             val rest = when (left) {
                 0 -> stringResource(Res.string.plan_last_week)
                 1 -> stringResource(Res.string.plan_left_week)
-                else -> stringResource(Res.string.plan_left_weeks, left)
+                else -> counted(left, Res.string.plan_left_weeks_one, Res.string.plan_left_weeks, left)
             }
             val light = plan.weeks.drop(week.week.number).firstOrNull { it.week.kind == WeekKind.LIGHT }?.week?.number
             val note = when {

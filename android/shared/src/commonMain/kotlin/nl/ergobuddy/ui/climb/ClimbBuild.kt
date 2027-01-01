@@ -21,6 +21,7 @@ import nl.ergobuddy.core.climb.ClimbDetail
 import nl.ergobuddy.core.climb.ClimbModel
 import nl.ergobuddy.core.climb.ClimbRun
 import nl.ergobuddy.shared.resources.*
+import nl.ergobuddy.ui.components.LocalLanguage
 import nl.ergobuddy.ui.components.Muted
 import nl.ergobuddy.ui.components.Txt
 import nl.ergobuddy.ui.game.GameMark
@@ -52,16 +53,17 @@ private fun Intro() {
 /** "DE BERGEN OP JE WEG": the eleven tops in two columns, as drawn, with a tick for each one the own best has climbed. */
 @Composable
 private fun Mountains(best: nl.ergobuddy.core.game.GameOutcome?) {
+    val tops = ClimbModel.shownTops(LocalLanguage.current)
     val climbed = (best?.detail?.get(ClimbDetail.TOPS) as? JsonPrimitive)?.intOrNull ?: 0
     if (best != null) Muted(
-        if (climbed > 0) stringResource(Res.string.climb_last_top, ClimbModel.TOPS[climbed - 1].name, climbed.toString()) else stringResource(Res.string.climb_no_top_yet), size = 13,
+        if (climbed > 0) stringResource(Res.string.climb_last_top, tops[climbed - 1].name, climbed.toString()) else stringResource(Res.string.climb_no_top_yet), size = 13,
     )
     Muted(stringResource(Res.string.climb_mountains), size = 12)
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         for (column in 0..1) Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             for (i in ClimbModel.TOPS.indices) {
                 if (i % 2 != column) continue
-                val t = ClimbModel.TOPS[i]
+                val t = tops[i]
                 val done = i < climbed
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     if (done) androidx.compose.foundation.layout.Box(Modifier.width(20.dp)) { GameMarkIcon(GameMark.CHECK, 12.dp, Color(0xFF0E7C45)) } else Txt((i + 1).toString(), 11, Modifier.width(20.dp), FontWeight.Bold, Color(0xFF5F5A7E), maxLines = 1)
@@ -76,17 +78,18 @@ private fun Mountains(best: nl.ergobuddy.core.game.GameOutcome?) {
 @Composable
 private fun Result(info: ResultInfo) {
     val d = info.outcome.detail
+    val names = ClimbModel.shownTops(LocalLanguage.current)
     val tops = (d[ClimbDetail.TOPS] as? JsonPrimitive)?.intOrNull ?: 0
     val avg = (d[ClimbDetail.AVG_EFFORT] as? JsonPrimitive)?.intOrNull ?: 0
     Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(Color.White).padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
         if (info.outcome.complete && tops > 0) Txt(stringResource(Res.string.climb_result_joke), 15, weight = FontWeight.Bold)
         if (info.outcome.complete) Muted(stringResource(Res.string.climb_result_rolled, thousands(info.outcome.score)), size = 13)
         Muted(
-            if (tops > 0) stringResource(Res.string.climb_result_last_top, ClimbModel.TOPS[tops - 1].name, avg.toString()) else stringResource(Res.string.climb_result_no_top, avg.toString()),
+            if (tops > 0) stringResource(Res.string.climb_result_last_top, names[tops - 1].name, avg.toString()) else stringResource(Res.string.climb_result_no_top, avg.toString()),
             size = 13,
         )
         Muted(stringResource(Res.string.climb_result_list, tops.toString()), Modifier.padding(top = 4.dp), size = 11)
-        for ((i, t) in ClimbModel.TOPS.withIndex()) {
+        for ((i, t) in names.withIndex()) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 if (i < tops) GameMarkIcon(GameMark.CHECK, 10.dp, Color(0xFF0E7C45)) else androidx.compose.foundation.layout.Spacer(Modifier.padding(5.dp))
                 Txt(t.name, 12, Modifier.weight(1f), if (i < tops) FontWeight.Bold else FontWeight.Normal, if (i < tops) Color(0xFF1F1B3A) else Color(0xFF9A96B4))

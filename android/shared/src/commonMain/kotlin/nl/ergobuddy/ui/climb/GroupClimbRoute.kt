@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.climb
 
+import nl.ergobuddy.ui.components.counted
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -203,7 +204,7 @@ internal fun Standings(board: GameBoard?, expanded: Boolean, s: Float = 1f, resu
     Column(verticalArrangement = Arrangement.spacedBy((3 * s).dp)) {
         for (l in shown) {
             val r = l.rower
-            if (r == null) { GameText(stringResource(Res.string.gclimb_others, l.hidden), 11f, s, color = Color(0xFF5F5A7E)); continue }
+            if (r == null) { GameText(counted(l.hidden, Res.string.gclimb_others_one, Res.string.gclimb_others, l.hidden), 11f, s, color = Color(0xFF5F5A7E)); continue }
             Row(
                 Modifier.fillMaxWidth().height((24 * s).dp).clip(RoundedCornerShape((10 * s).dp)).background(if (r.you) Palette.accent else Color(0xFFFBF6EE)).padding(horizontal = (6 * s).dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy((6 * s).dp),

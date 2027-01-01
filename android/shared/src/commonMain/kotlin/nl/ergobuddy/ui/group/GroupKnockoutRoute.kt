@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.ordinal
 import androidx.compose.foundation.background
 import nl.ergobuddy.ui.race.RaceBoatColours
 import androidx.compose.foundation.shape.CircleShape
@@ -231,7 +232,7 @@ internal fun GroupKnockoutResult(board: GameBoard?, watts: Boolean, result: Fram
         val wide = maxWidth > maxHeight
         Column(Modifier.fillMaxSize().padding(horizontal = 20.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Txt(if (place == 1) stringResource(Res.string.ko_won) else stringResource(Res.string.ko_done, place), 26, weight = FontWeight.Bold)
+                Txt(if (place == 1) stringResource(Res.string.ko_won) else stringResource(Res.string.ko_done, ordinal(place)), 26, weight = FontWeight.Bold)
                 Muted(
                     if (place == 1 && second > 0) stringResource(Res.string.ko_won_with, minutes, rowers.size, winner, second, word) else stringResource(Res.string.ko_summary, minutes, rowers.size),
                     size = 14,

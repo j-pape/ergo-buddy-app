@@ -196,6 +196,9 @@ data class GroupUiState(
     val linkOpened: Boolean = false,
     /** The workout of the group this phone was in when the app was closed; null when there is nothing to go back to. */
     val resume: String? = null,
+    /** Of [resume], to name it in the language of the app. */
+    val resumeLibraryId: String? = null,
+    val resumeGame: Game? = null,
 )
 
 /** What the controller needs of the phone's own data. */
@@ -385,6 +388,7 @@ class GroupController(
             SavedGroup(
                 running.lobby.code, running.name, running.seat.memberId, running.lobby.starter, running.ticket(), running.lobby.workoutName,
                 running.lobby.plannedAtMs, wallMs(), start?.let { wallMs() + (running.session.endAtMs - now) }, running.session.progress(now), left,
+                running.lobby.preview?.libraryId, running.lobby.preview?.game,
             ).encode(),
         )
     }
@@ -393,7 +397,7 @@ class GroupController(
         // only reads the phone's own file: nothing goes over the network until the user chooses to go back
         scope.launch {
             val saved = saved()?.takeIf { !it.left } ?: return@launch
-            _state.update { if (group == null && it.step == GroupStep.Start) it.copy(resume = saved.workoutName, linkOpened = true) else it }
+            _state.update { if (group == null && it.step == GroupStep.Start) it.copy(resume = saved.workoutName, resumeLibraryId = saved.libraryId, resumeGame = saved.game, linkOpened = true) else it }
         }
     }
 

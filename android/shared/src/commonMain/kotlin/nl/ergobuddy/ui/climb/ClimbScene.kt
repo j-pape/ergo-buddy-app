@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.core.climb.ClimbModel
 import nl.ergobuddy.core.climb.ClimbRun
+import nl.ergobuddy.ui.components.LocalLanguage
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.game.GameMark
 import nl.ergobuddy.ui.game.GameMarkIcon
@@ -80,8 +81,10 @@ private fun At(x: Float, y: Float, s: Float, left: androidx.compose.ui.unit.Dp, 
 @Composable
 private fun Hud(run: ClimbRun, input: SceneInput, s: Float, left: androidx.compose.ui.unit.Dp, top: androidx.compose.ui.unit.Dp) {
     val h = run.height.toInt()
-    val tops = ClimbModel.TOPS
+    val tops = ClimbModel.shownTops(LocalLanguage.current)
     val next = tops.getOrNull(run.topsReached)
+    // the distance to go is to where the top counts, which is not always the height it is shown with
+    val nextAt = ClimbModel.TOPS.getOrNull(run.topsReached)?.metres ?: 0
     At(16f, 6f, s, left, top) {
         Column {
             GameText(stringResource(Res.string.climb_height), 12f, s, weight = FontWeight.Bold, color = Mute)
@@ -89,7 +92,7 @@ private fun Hud(run: ClimbRun, input: SceneInput, s: Float, left: androidx.compo
                 GameText(thousands(h), 52f, s, weight = FontWeight.Bold)
                 GameText("m", 22f, s, weight = FontWeight.Bold, modifier = Modifier.padding(bottom = (7 * s).dp))
             }
-            GameText(if (next != null) stringResource(Res.string.climb_next, thousands(next.metres - h), next.name) else stringResource(Res.string.climb_summit), 16f, s, weight = FontWeight.Medium, color = Mute)
+            GameText(if (next != null) stringResource(Res.string.climb_next, thousands(nextAt - h), next.name) else stringResource(Res.string.climb_summit), 16f, s, weight = FontWeight.Medium, color = Mute)
         }
     }
     // the tops that were climbed, the last three

@@ -10,7 +10,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import nl.ergobuddy.AppHost
+import nl.ergobuddy.core.bingo.BingoNames
+import nl.ergobuddy.core.game.SoloGameNames
 import nl.ergobuddy.core.group.GroupLibrary
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.core.language.contentTexts
+import nl.ergobuddy.core.race.RaceNames
+import nl.ergobuddy.core.slingshot.SlingshotNames
 import nl.ergobuddy.core.voice.VoiceTemplates
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.workout.library.resolveContext
@@ -22,8 +28,6 @@ import nl.ergobuddy.storage.AccountStatus
 import nl.ergobuddy.ui.app.AppViewModel
 import nl.ergobuddy.ui.app.NavItem
 import nl.ergobuddy.ui.app.SettingsPage
-import nl.ergobuddy.shared.resources.*
-import org.jetbrains.compose.resources.stringResource
 
 /** The group screens wired to the controller. */
 @Composable
@@ -44,40 +48,19 @@ fun GroupRoute(
     // only a linked app can make a group, and it talks to the server already
     LaunchedEffect(controller, linked) { if (linked) controller.askGames() }
     val games by controller.games.collectAsState()
-    val races = if ("race" in games && host.raceEnabled) {
-        nl.ergobuddy.core.race.RaceCourse.ALL.map {
-            GroupChoice("race-${it.id}", stringResource(nl.ergobuddy.ui.race.raceNameRes(it)).let { name -> if (it.isBroken) name else stringResource(Res.string.race_group_choice, name) }, 0, GroupWorkoutRef.Game("race", course = it.id))
-        }
-    } else emptyList()
-    val slingshot = if ("slingshot" in games && host.raceEnabled) {
-        listOf(GroupChoice("slingshot", stringResource(Res.string.slingshot_title), 0, GroupWorkoutRef.Game("slingshot")))
-    } else emptyList()
-    val climb = if ("climb" in games && host.raceEnabled) {
-        listOf(GroupChoice("climb", stringResource(Res.string.gnew_climb_title), 0, GroupWorkoutRef.Game("climb")))
-    } else emptyList()
+    // the name that goes with a game is the Dutch one (it is kept); the screens name a game by what it is (gameName)
+    val dutch = contentTexts(Language.CANONICAL).workouts
+    fun game(id: String, ref: GroupWorkoutRef.Game, canonical: String) = GroupChoice(id, dutch[canonical]?.name ?: canonical, 0, ref)
+    val on = { type: String -> type in games && host.raceEnabled }
+    val races = if (on("race")) nl.ergobuddy.core.race.RaceCourse.ALL.map { game("race-${it.id}", GroupWorkoutRef.Game("race", course = it.id), RaceNames.workoutId(it)) } else emptyList()
+    val slingshot = if (on("slingshot")) listOf(game("slingshot", GroupWorkoutRef.Game("slingshot"), SlingshotNames.WORKOUT_ID)) else emptyList()
+    val climb = if (on("climb")) listOf(game("climb", GroupWorkoutRef.Game("climb"), SoloGameNames.CLIMB_ID)) else emptyList()
     // the starter picks the level
-    val bingo = if ("bingo" in games && host.raceEnabled) {
-        nl.ergobuddy.core.group.BingoLevel.entries.map {
-            GroupChoice("bingo-${it.id}", "${stringResource(Res.string.bingo_title)} ${bingoLevelName(it)}", 0, GroupWorkoutRef.Game("bingo", level = it.id))
-        }
-    } else emptyList()
-    val dive = if ("dive" in games && host.raceEnabled) {
-        nl.ergobuddy.core.group.DiveRoute.entries.map {
-            GroupChoice("dive-${it.id}", "${stringResource(Res.string.gnew_dive_title)} ${stringResource(if (it.id == "cave") Res.string.dive_route_cave else Res.string.dive_route_reef)}", 0, GroupWorkoutRef.Game("dive", route = it.id))
-        }
-    } else emptyList()
-    val command = if ("command" in games && host.raceEnabled) {
-        listOf(GroupChoice("command", stringResource(Res.string.gnew_command_title), 0, GroupWorkoutRef.Game("command")))
-    } else emptyList()
-    val tug = if ("tug" in games && host.raceEnabled) {
-        listOf(GroupChoice("tug", stringResource(Res.string.gnew_tug_title), 0, GroupWorkoutRef.Game("tug")))
-    } else emptyList()
-    val knockout = if ("knockout" in games && host.raceEnabled) {
-        nl.ergobuddy.core.group.KnockoutMeasure.entries.map {
-            val unit = stringResource(if (it == nl.ergobuddy.core.group.KnockoutMeasure.FTP) Res.string.ko_ftp else Res.string.ko_watt)
-            GroupChoice("knockout-${it.id}", "${stringResource(Res.string.ko_title)} $unit", 0, GroupWorkoutRef.Game("knockout", measure = it.id))
-        }
-    } else emptyList()
+    val bingo = if (on("bingo")) nl.ergobuddy.core.group.BingoLevel.entries.map { game("bingo-${it.id}", GroupWorkoutRef.Game("bingo", level = it.id), BingoNames.WORKOUT_ID) } else emptyList()
+    val dive = if (on("dive")) nl.ergobuddy.core.group.DiveRoute.entries.map { game("dive-${it.id}", GroupWorkoutRef.Game("dive", route = it.id), SoloGameNames.DIVE_ID) } else emptyList()
+    val command = if (on("command")) listOf(game("command", GroupWorkoutRef.Game("command"), SoloGameNames.COMMAND_ID)) else emptyList()
+    val tug = if (on("tug")) listOf(game("tug", GroupWorkoutRef.Game("tug"), SoloGameNames.TUG_ID)) else emptyList()
+    val knockout = if (on("knockout")) nl.ergobuddy.core.group.KnockoutMeasure.entries.map { game("knockout-${it.id}", GroupWorkoutRef.Game("knockout", measure = it.id), SoloGameNames.KNOCKOUT_ID) } else emptyList()
     val workouts = remember(profile, year) {
         GroupLibrary.offers(profile.resolveContext(year))
             .map { GroupChoice(it.template.id, it.template.name, (it.totalSec + 30) / 60, GroupWorkoutRef.Library(it.template.id)) }

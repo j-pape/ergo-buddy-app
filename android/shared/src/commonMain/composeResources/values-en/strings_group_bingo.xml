@@ -4,14 +4,14 @@
     <string name="gbi_winner">Level %1$s · most points wins</string>
     <string name="gbi_rules">Everyone gets the same target.</string>
     <string name="gbi_name_note">Others see your display name, your points and how many bingos you've had in a row. No heart rate, weight or watts.</string>
-    <string name="gbi_stand_after">Standings after round %1$d · you're No. %2$d of %3$d</string>
+    <string name="gbi_stand_after">Standings after round %1$d · you're %2$s of %3$d</string>
     <string name="gbi_title_many">Rest · standings · %1$d rowers</string>
     <string name="gbi_round_plus">+%1$d round</string>
     <string name="gbi_your_round_caps">YOUR ROUND</string>
-    <string name="gbi_round_place">points in round %1$d · No. %2$d of %3$d</string>
+    <string name="gbi_round_place">points in round %1$d · %2$s of %3$d</string>
     <string name="gbi_won">Done! You won with %1$d points</string>
     <!-- (proposal) -->
-    <string name="gbi_placed">Done! You finished No. %1$d with %2$d points</string>
+    <string name="gbi_placed">Done! You finished %1$s with %2$d points</string>
     <string name="gbi_sub">5 rounds · level %1$s</string>
     <!-- (proposal) -->
     <string name="gbi_own">%1$d bingos · longest streak %2$d in a row</string>

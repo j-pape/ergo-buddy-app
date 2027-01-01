@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.counted
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -139,7 +140,7 @@ internal fun DiveOthers(board: GameBoard?, spm: Int?, heartRate: Int?, splitSec:
                 .background(Color.White).padding(horizontal = (10 * s).dp, vertical = (8 * s).dp),
             verticalArrangement = Arrangement.spacedBy((4 * s).dp),
         ) {
-            GameText(stringResource(Res.string.board_title, lines.size), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
+            GameText(counted(lines.size, Res.string.board_title_one, Res.string.board_title, lines.size), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
             Box(Modifier.weight(1f)) { BoardRows(shownBoard(lines), s) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Mini(stringResource(Res.string.board_spm), spm?.toString() ?: "–", s)

@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.plan
 
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.ui.components.LocalLanguage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -57,7 +59,7 @@ fun ScheduleStartQuestion(offer: ScheduleOffer, replacing: Boolean, onCancel: ()
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Txt(stringResource(Res.string.plan_offer_dialog_title), 19, weight = FontWeight.Bold)
         Txt(offer.name, 15, weight = FontWeight.Bold)
-        Muted(stringResource(Res.string.plan_offer_meta, offer.weeks, offer.trainings), size = 13)
+        Muted(offerMeta(offer.weeks, offer.trainings), size = 13)
         if (replacing) Txt(stringResource(Res.string.plan_offer_replace), 13, color = Palette.high)
         if (offer.elsewhere) {
             Muted(stringResource(Res.string.plan_offer_elsewhere), size = 13)
@@ -75,7 +77,7 @@ fun ScheduleStartQuestion(offer: ScheduleOffer, replacing: Boolean, onCancel: ()
 private fun OfferRow(offer: ScheduleOffer, onStart: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Txt(offer.name, 15, weight = FontWeight.Bold)
-        Muted(stringResource(Res.string.plan_offer_meta, offer.weeks, offer.trainings), size = 13)
+        Muted(offerMeta(offer.weeks, offer.trainings), size = 13)
         when {
             !offer.readable -> Muted(stringResource(Res.string.plan_offer_unreadable), size = 12)
             offer.runningHere -> Muted(stringResource(Res.string.plan_offer_running), size = 12)
@@ -114,4 +116,16 @@ fun ScheduleRemoteCard(plan: ActivePlan, actions: PlanActions, syncProblem: nl.e
         }
         else -> Unit
     }
+}
+
+@Composable
+private fun offerMeta(weeks: Int, sessions: Int): String {
+    val english = LocalLanguage.current == Language.ENGLISH
+    val res = when {
+        english && weeks == 1 && sessions == 1 -> Res.string.plan_offer_meta_one_each
+        english && weeks == 1 -> Res.string.plan_offer_meta_one_week
+        english && sessions == 1 -> Res.string.plan_offer_meta_one_session
+        else -> Res.string.plan_offer_meta
+    }
+    return stringResource(res, weeks, sessions)
 }

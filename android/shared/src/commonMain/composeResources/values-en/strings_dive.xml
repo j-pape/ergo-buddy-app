@@ -11,6 +11,7 @@
     <string name="dive_found_coins">%1$s of %2$s coins</string>
     <string name="dive_found_chests">%1$s of %2$s treasures</string>
     <string name="dive_found_rocks">%1$s rocks hit</string>
+    <string name="dive_found_rocks_one">%1$s rock hit</string>
     <string name="dive_middle">You kept your submarine in the middle %1$s per cent of the time. Row harder to get the treasure up top.</string>
     <string name="dive_middle_all">You kept your submarine in the middle %1$s per cent of the time.</string>
     <string name="dive_hint_up">Rock in the middle: a bit harder and you'll pass over it</string>
@@ -22,7 +23,9 @@
     <string name="dive_route_cave">Deep cave</string>
     <string name="dive_route_cave_sub">6 minutes · narrow passages, more rocks</string>
     <string name="board_title">STANDINGS · %1$d ROWERS</string>
+    <string name="board_title_one">STANDINGS · %1$d ROWER</string>
     <string name="board_others">· · · %1$d others</string>
+    <string name="board_others_one">· · · %1$d other</string>
     <string name="board_done_title">Done! Your treasure: %1$s points</string>
     <string name="board_provisional">Not everyone's finished yet: the standings may still change.</string>
     <string name="board_wait_starter">Wait for the host to start again, or save your game.</string>

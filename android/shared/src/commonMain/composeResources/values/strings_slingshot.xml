@@ -53,6 +53,7 @@
     <string name="slingshot_discard">Weggooien</string>
     <!-- (proposal) a game that was stopped -->
     <string name="slingshot_stopped_title">Gestopt na %1$d rondes</string>
+    <string name="slingshot_stopped_title_one">Gestopt na %1$d ronde</string>
     <string name="slingshot_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
     <string name="slingshot_stop">Stop</string>
     <string name="slingshot_stop_hold">houd 2 s vast</string>

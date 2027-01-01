@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.counted
+import nl.ergobuddy.ui.components.ordinal
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -119,7 +121,7 @@ private fun Head(result: FinalResult?, me: FinalRow?, title: String, ownName: St
             result == null -> Txt(stringResource(Res.string.grp_res_waiting), 24, Modifier.padding(top = 4.dp), weight = FontWeight.Bold)
             else -> {
                 Txt(
-                    if (behind) (if (ownName.isBlank()) stringResource(Res.string.grp_res_well_done) else stringResource(Res.string.grp_res_well_done_name, ownName.trim())) else stringResource(Res.string.grp_res_place, rank!!, of),
+                    if (behind) (if (ownName.isBlank()) stringResource(Res.string.grp_res_well_done) else stringResource(Res.string.grp_res_well_done_name, ownName.trim())) else stringResource(Res.string.grp_res_place, ordinal(rank!!), of),
                     if (compact) 22 else 30, Modifier.padding(top = 2.dp), weight = FontWeight.Bold,
                 )
                 Txt(
@@ -130,7 +132,7 @@ private fun Head(result: FinalResult?, me: FinalRow?, title: String, ownName: St
                     // lying down there is no room for the badge; the place is in the big line
                     if (rank != null && !compact) {
                         Box(Modifier.size(60.dp).clip(CircleShape).background(Palette.ink).border(4.dp, Palette.accent, CircleShape), contentAlignment = Alignment.Center) {
-                            Txt(stringResource(Res.string.grp_res_badge, rank), 20, weight = FontWeight.Bold, color = Color.White)
+                            Txt(stringResource(Res.string.grp_res_badge, ordinal(rank)), 20, weight = FontWeight.Bold, color = Color.White)
                         }
                     }
                     Column(Modifier.weight(1f)) {
@@ -178,7 +180,7 @@ private fun Blocks(result: FinalResult, names: List<String>, compact: Boolean) {
             Muted(stringResource(Res.string.grp_res_from_to, own.first().percent, name(own.first()), own.last().percent, name(own.last())), size = 12)
         } else if (strongest != null) {
             Txt(stringResource(Res.string.grp_res_strongest, name(strongest)) + if (strongest.won) " ★" else "", 16, weight = FontWeight.Bold)
-            val text = if (won > 0) stringResource(Res.string.grp_res_strongest_text, strongest.percent, won, own.size)
+            val text = if (won > 0) counted(own.size, Res.string.grp_res_strongest_text_one, Res.string.grp_res_strongest_text, strongest.percent, won, own.size)
             else stringResource(Res.string.grp_res_strongest_none, strongest.percent)
             Muted(text, size = 12)
         }
@@ -250,7 +252,7 @@ private fun People(rows: List<Any?>, compact: Boolean) {
         Column(Modifier.padding(top = if (compact) 4.dp else 8.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 6.dp)) {
             for (row in rows) {
                 if (row is FinalRow) Person(row, bar, compact)
-                else Muted(stringResource(Res.string.grp_others, row as Int), Modifier.fillMaxWidth(), size = 11, align = TextAlign.Center)
+                else Muted(counted(row as Int, Res.string.grp_others_one, Res.string.grp_others, row), Modifier.fillMaxWidth(), size = 11, align = TextAlign.Center)
             }
         }
     }

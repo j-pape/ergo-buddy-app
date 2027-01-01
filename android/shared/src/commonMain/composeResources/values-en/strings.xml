@@ -9,7 +9,8 @@
 
     <!-- Workout screen -->
     <string name="wk_total_done">Total done</string>
-    <string name="wk_total_left">left:</string>
+    <string name="wk_total_left"></string>
+    <string name="wk_total_left_after">left</string>
     <string name="wk_total_of">of</string>
     <string name="wk_title_line">%1$s · Block %2$d of %3$d · </string>
     <string name="wk_device_demo">Demo rowing machine</string>
@@ -406,6 +407,7 @@
     <string name="wk_minutes">%1$d min</string>
     <string name="wk_minutes_long">%1$d minutes</string>
     <string name="wk_goal_in">target in</string>
+    <string name="wk_goal_open">open target</string>
     <string name="wk_all">All workouts</string>
     <string name="wk_total">Total</string>
     <string name="wk_blocks">%1$d blocks</string>
@@ -525,6 +527,7 @@
     <string name="dev_none_sub">No devices found nearby.</string>
     <string name="dev_too_frequent_title">Wait a moment before searching</string>
     <string name="dev_too_frequent">Android only allows a few searches every half minute. Try again in %1$d seconds.</string>
+    <string name="dev_too_frequent_one">Android only allows a few searches every half minute. Try again in %1$d second.</string>
     <string name="dev_bt_off_title">Bluetooth is off</string>
     <string name="dev_need_permission_title">Permission needed</string>
     <string name="dev_hint_wake">Nothing found yet. Row a few strokes to wake the rowing machine. Still searching.</string>
@@ -672,20 +675,22 @@
     <string name="grp_keep_done">Saved. You'll find it in Workouts, under Shared.</string>
     <string name="grp_keep_starter">Anyone rowing with you can save this workout afterwards.</string>
     <string name="grp_under_bar">%1$s's group · %2$d rowers</string>
+    <string name="grp_under_bar_one">%1$s's group · %2$d rower</string>
     <string name="grp_res_done_title">Group workout done · %1$s · %2$s</string>
     <string name="grp_res_waiting">Results on their way…</string>
-    <string name="grp_res_place">You finished No. %1$d of %2$d!</string>
+    <string name="grp_res_place">You finished %1$s of %2$d!</string>
     <string name="grp_res_well_done_name">Great work, %1$s!</string>
     <string name="grp_res_well_done">Great work!</string>
     <string name="grp_res_good">Well done.</string>
     <string name="grp_res_held_on">You stuck with it to the end.</string>
-    <string name="grp_res_badge">#%1$d</string>
+    <string name="grp_res_badge">%1$s</string>
     <string name="grp_res_percent">You were on your own target %1$d% of the time.</string>
     <string name="grp_res_watts">How many watts you pulled doesn't matter.</string>
     <string name="grp_res_no_data">Not enough data to give you a place.</string>
     <string name="grp_res_too_late">You joined too late to get a place.</string>
     <string name="grp_res_strongest">Strongest block: %1$s</string>
     <string name="grp_res_strongest_text">%1$d% on target. You won %2$d of the %3$d blocks.</string>
+    <string name="grp_res_strongest_text_one">%1$d% on target. You won %2$d of the %3$d block.</string>
     <string name="grp_res_strongest_none">%1$d% on target.</string>
     <string name="grp_res_weakest">Weakest block: %1$s, %2$d% on target.</string>
     <string name="grp_res_better">You got better every block</string>
@@ -701,13 +706,13 @@
     <string name="grp_resume_no">No thanks</string>
     <string name="grp_dot_you">YOU</string>
     <string name="grp_together">All together · %1$d</string>
-    <string name="grp_place">No. %1$d of %2$d</string>
+    <string name="grp_place">%1$s of %2$d</string>
     <string name="grp_behind">%1$d% behind</string>
     <string name="grp_ahead">%1$d% ahead of</string>
     <string name="grp_equal">level with</string>
     <string name="grp_total">overall</string>
     <string name="grp_short_block">Result after this block</string>
-    <string name="grp_block_place">Block %1$d: No. %2$d</string>
+    <string name="grp_block_place">Block %1$d: %2$s</string>
     <string name="grp_block_done">Block %1$d done</string>
     <string name="grp_block_percent">%1$d% on target</string>
     <string name="grp_you_won">you won this block</string>
@@ -716,6 +721,7 @@
     <string name="grp_standing_unit">% of all work time on target</string>
     <string name="grp_show_all">See all %1$d</string>
     <string name="grp_others">· · · %1$d others</string>
+    <string name="grp_others_one">· · · %1$d other</string>
     <string name="grp_you_short">You</string>
     <string name="grp_moved">from %1$d to %2$d</string>
     <string name="grp_rest_power">Rest · %1$s</string>

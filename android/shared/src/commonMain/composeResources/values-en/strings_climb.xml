@@ -19,6 +19,7 @@
     <string name="climb_result_list">CLIMBED (%1$s OF 11)</string>
     <string name="gclimb_standing">STANDINGS · %1$s ROWERS (M)</string>
     <string name="gclimb_others">· · · %1$s others</string>
+    <string name="gclimb_others_one">· · · %1$s other</string>
     <string name="gclimb_you">YOU</string>
     <string name="gframe_hr_short">HR</string>
     <string name="gframe_split_short">SPLIT</string>

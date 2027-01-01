@@ -473,7 +473,7 @@ fun WorkoutDetailScreen(
         val origin = v.own?.let { stringResource(if (it.shared) Res.string.filter_shared else Res.string.filter_own) }
         val kind = listOfNotNull(origin, v.category?.localized()).joinToString(" · ")
         PageHeader(
-            contentNames().workoutName(t.id, t.name), "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${stringResource(Res.string.wk_goal_in)} ${primaryLabel(t.primaryTarget, LocalPowerDisplay.current.display).lowercase()}", landscape,
+            contentNames().workoutName(t.id, t.name), "$kind · ${stringResource(if (v.estimated) Res.string.wk_about_minutes_long else Res.string.wk_minutes_long, v.minutes)} · ${if (t.primaryTarget == PrimaryTarget.OPEN) stringResource(Res.string.wk_goal_open) else stringResource(Res.string.wk_goal_in) + " " + primaryLabel(t.primaryTarget, LocalPowerDisplay.current.display).lowercase()}", landscape,
             stringResource(Res.string.wk_all), onBack,
             action = {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {

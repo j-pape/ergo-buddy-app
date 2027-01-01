@@ -1,5 +1,8 @@
 package nl.ergobuddy.ui.game.frame
 
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.core.language.wholeNumberText
+import nl.ergobuddy.language.AppLanguage
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
@@ -103,13 +106,8 @@ object SoloGames {
     fun byId(id: String): SoloGameDef? = (all + KnockoutGame).firstOrNull { it.id == id }
 }
 
-/** "3.940": whole numbers with a point for the thousands. */
-fun thousands(n: Int): String {
-    val s = kotlin.math.abs(n).toString()
-    val out = StringBuilder()
-    for (i in s.indices) { if (i > 0 && (s.length - i) % 3 == 0) out.append('.'); out.append(s[i]) }
-    return (if (n < 0) "−" else "") + out
-}
+/** "3.940" in Dutch, "3,940" in English: whole numbers with their thousands separated. */
+fun thousands(n: Int, language: Language = AppLanguage.current): String = wholeNumberText(n, language)
 
 /** The score as it is shown. */
 @Composable

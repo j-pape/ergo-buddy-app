@@ -59,11 +59,11 @@ private val weekdaysLong = listOf(Res.string.wd_l_1, Res.string.wd_l_2, Res.stri
 internal fun weekdayShort(weekday: Int): String = stringResource(weekdaysShort[weekday - 1])
 
 @Composable
-internal fun weekdayLong(weekday: Int): String = stringResource(weekdaysLong[weekday - 1]).lowercase()
+internal fun weekdayLong(weekday: Int): String = stringResource(weekdaysLong[weekday - 1]).midSentence()
 
 /** `maandag 28 december` */
 @Composable
-internal fun dayText(epochDay: Long, withYear: Boolean = false): String = dateLong(civil(epochDay), withYear).replaceFirstChar { it.lowercase() }
+internal fun dayText(epochDay: Long, withYear: Boolean = false): String = dateLong(civil(epochDay), withYear).let { it.take(1).midSentence() + it.drop(1) }
 
 internal fun PlanGoal.title(): StringResource = when (this) {
     PlanGoal.FASTER_2K -> Res.string.plan_goal_2000

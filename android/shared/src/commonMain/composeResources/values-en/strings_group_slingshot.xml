@@ -7,7 +7,7 @@
     <!-- the standings (designs/slingshot/definitief: rust, rust-20, eindstand, landing-groep) -->
     <string name="gsl_metres">%1$s m</string>
     <string name="gsl_no_score">no score</string>
-    <string name="gsl_place">No. %1$d of %2$d · round %3$d of %4$d</string>
+    <string name="gsl_place">%1$s of %2$d · round %3$d of %4$d</string>
     <string name="gsl_rest_title">Rest · round %1$d starts in %2$d s</string>
     <string name="gsl_rest_sub">round %1$d of %2$d is done · %3$d rowers</string>
     <string name="gsl_this_round">This round</string>
@@ -15,6 +15,7 @@
     <!-- (proposal) -->
     <string name="gsl_total_after_one">Total after 1 round</string>
     <string name="gsl_others">· · · %1$d others</string>
+    <string name="gsl_others_one">· · · %1$d other</string>
     <string name="gsl_done">Done! Final standings after %1$d rounds</string>
     <string name="gsl_won_both">%1$s won with the highest total and the longest shot (%2$s m)</string>
     <string name="gsl_won_two">%1$s won with the highest total, %2$s had the longest shot (%3$s m)</string>

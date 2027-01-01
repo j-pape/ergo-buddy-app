@@ -192,7 +192,7 @@ object ShareImageRenderer {
         figs += labels.time to formatClock(data.durationSec)
         data.avgPowerW?.let { figs += labels.avgPower to "$it W" }
         if (data.inTargetPct != null) figs += labels.inTarget to "${data.inTargetPct}%"
-        else data.distanceM?.let { figs += labels.distance to "${formatDutchNumber(it)} m" }
+        else data.distanceM?.let { figs += labels.distance to "${formatShareNumber(it)} m" }
         val gap = 24f
         val w = (960f - gap * (figs.size - 1)) / figs.size
         figs.forEachIndexed { i, (label, value) ->
@@ -380,7 +380,7 @@ object ShareImageRenderer {
         val y0 = if (head.titleLines == 2) 400f else 330f
         var yy = y0
         if (data.distanceM != null) {
-            tile(c, 60f, y0, 960f, 230f, labels.distance, formatDutchNumber(data.distanceM), "m", true, 140f, 34f, 36f)
+            tile(c, 60f, y0, 960f, 230f, labels.distance, formatShareNumber(data.distanceM), "m", true, 140f, 34f, 36f)
             yy = y0 + 254f
         }
         // (label, value, unit, bar fraction)

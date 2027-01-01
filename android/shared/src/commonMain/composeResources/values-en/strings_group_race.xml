@@ -8,7 +8,7 @@
     <!-- (proposal) -->
     <string name="grace_name_note">Others in the race see your display name, your metres and your time. No heart rate, weight or watts.</string>
     <!-- (proposal) -->
-    <string name="grace_kicker">No. %1$d of %2$d</string>
+    <string name="grace_kicker">%1$s of %2$d</string>
     <string name="grace_ahead">ahead of %1$s</string>
     <string name="grace_behind">behind %1$s</string>
     <!-- under a boat (designs/race/definitief) -->
@@ -20,9 +20,10 @@
     <string name="grace_gone">stopped</string>
     <string name="grace_result">Results</string>
     <string name="grace_result_sub">%1$s · %2$d rowers</string>
+    <string name="grace_result_sub_one">%1$s · %2$d rower</string>
     <string name="grace_won">You won!</string>
     <!-- (proposal) -->
-    <string name="grace_place">You finished No. %1$d of %2$d!</string>
+    <string name="grace_place">You finished %1$s of %2$d!</string>
     <string name="grace_stopped_at">stopped at %1$s m</string>
     <!-- (proposal) -->
     <string name="grace_rowing">still going: %1$s m</string>

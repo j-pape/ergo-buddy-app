@@ -111,7 +111,7 @@ fun GroupPage(state: GroupUiState, context: GroupContext, actions: GroupActions,
         state.trouble?.let { Trouble(it) }
         when (step) {
             GroupStep.Start -> {
-                state.resume?.let { Resume(it, state.busy, actions) }
+                state.resume?.let { Resume(groupWorkoutName(it, state.resumeLibraryId, state.resumeGame), state.busy, actions) }
                 Start(state.busy, context, actions, landscape, entry)
             }
             is GroupStep.Invited -> Invited(step, state.busy, context, actions)
@@ -256,7 +256,8 @@ private fun Make(name: String, onName: (String) -> Unit, busy: Boolean, context:
 @Composable
 private fun choiceText(choice: GroupChoice): String {
     // the choice itself keeps the canonical name: that is what the group is made with
-    val name = contentNames().workoutName((choice.ref as? GroupWorkoutRef.Library)?.id, choice.name)
+    val game = (choice.ref as? GroupWorkoutRef.Game)?.let { nl.ergobuddy.core.group.Game.of(it.type, it.course, it.level, it.route, it.measure) }
+    val name = groupWorkoutName(choice.name, (choice.ref as? GroupWorkoutRef.Library)?.id, game)
     return if (choice.minutes > 0) "$name · ${stringResource(Res.string.grp_minutes, choice.minutes)}" else name
 }
 
@@ -266,7 +267,7 @@ private fun Invited(step: GroupStep.Invited, busy: Boolean, context: GroupContex
     val invitation = step.invitation
     Card(radius = 22.dp) {
         Title(stringResource(Res.string.grp_invites, invitation.starterName), size = 22)
-        Txt(contentNames().workoutName(step.preview?.libraryId, invitation.workoutName), 17, Modifier.padding(top = 10.dp), weight = FontWeight.Bold)
+        Txt(groupWorkoutName(invitation.workoutName, step.preview?.libraryId, step.preview?.game), 17, Modifier.padding(top = 10.dp), weight = FontWeight.Bold)
         val game = step.preview?.game
         if (game == null) {
             Txt(stringResource(Res.string.grp_minutes, (invitation.seconds + 30) / 60), 14)

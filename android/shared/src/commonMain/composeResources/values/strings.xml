@@ -10,6 +10,7 @@
     <!-- Workout-scherm -->
     <string name="wk_total_done">Totaal gedaan</string>
     <string name="wk_total_left">nog</string>
+    <string name="wk_total_left_after"></string>
     <string name="wk_total_of">van</string>
     <string name="wk_title_line">%1$s · Blok %2$d van %3$d · </string>
     <string name="wk_device_demo">Demo-roeimachine</string>
@@ -406,6 +407,7 @@
     <string name="wk_minutes">%1$d min</string>
     <string name="wk_minutes_long">%1$d minuten</string>
     <string name="wk_goal_in">doel in</string>
+    <string name="wk_goal_open">doel in open</string>
     <string name="wk_all">Alle workouts</string>
     <string name="wk_total">Totaal</string>
     <string name="wk_blocks">%1$d blokken</string>
@@ -525,6 +527,7 @@
     <string name="dev_none_sub">Geen apparaten in de buurt gevonden.</string>
     <string name="dev_too_frequent_title">Even wachten met zoeken</string>
     <string name="dev_too_frequent">Android laat maar een paar keer per halve minuut zoeken. Probeer het over %1$d seconden opnieuw.</string>
+    <string name="dev_too_frequent_one">Android laat maar een paar keer per halve minuut zoeken. Probeer het over %1$d seconde opnieuw.</string>
     <string name="dev_bt_off_title">Bluetooth staat uit</string>
     <string name="dev_need_permission_title">Toestemming nodig</string>
     <string name="dev_hint_wake">Nog niets gevonden. Roei een paar slagen, dan wordt de roeimachine wakker. Het zoeken gaat door.</string>
@@ -672,20 +675,22 @@
     <string name="grp_keep_done">Bewaard. Je vindt hem bij Workouts, onder Gedeeld.</string>
     <string name="grp_keep_starter">Wie meeroeit, kan deze workout daarna zelf bewaren.</string>
     <string name="grp_under_bar">Groep van %1$s · %2$d roeiers</string>
+    <string name="grp_under_bar_one">Groep van %1$s · %2$d roeier</string>
     <string name="grp_res_done_title">Groepsworkout klaar · %1$s · %2$s</string>
     <string name="grp_res_waiting">De uitslag komt eraan…</string>
-    <string name="grp_res_place">Je werd %1$de van %2$d!</string>
+    <string name="grp_res_place">Je werd %1$se van %2$d!</string>
     <string name="grp_res_well_done_name">Goed bezig, %1$s!</string>
     <string name="grp_res_well_done">Goed bezig!</string>
     <string name="grp_res_good">Goed gedaan.</string>
     <string name="grp_res_held_on">Je hield het tot het einde vol.</string>
-    <string name="grp_res_badge">%1$de</string>
+    <string name="grp_res_badge">%1$se</string>
     <string name="grp_res_percent">%1$d% van de tijd zat je in je eigen doel.</string>
     <string name="grp_res_watts">Hoeveel watt je trok, doet er niet toe.</string>
     <string name="grp_res_no_data">Te weinig meetgegevens voor een plaats.</string>
     <string name="grp_res_too_late">Je stapte te laat in voor een plaats.</string>
     <string name="grp_res_strongest">Sterkste blok: %1$s</string>
     <string name="grp_res_strongest_text">%1$d% in je doel. Je won %2$d van de %3$d blokken.</string>
+    <string name="grp_res_strongest_text_one">%1$d% in je doel. Je won %2$d van de %3$d blok.</string>
     <string name="grp_res_strongest_none">%1$d% in je doel.</string>
     <string name="grp_res_weakest">Zwakste blok: %1$s, %2$d% in je doel.</string>
     <string name="grp_res_better">Je werd elk blok beter</string>
@@ -701,13 +706,13 @@
     <string name="grp_resume_no">Niet meer</string>
     <string name="grp_dot_you">JIJ</string>
     <string name="grp_together">Samen weg · %1$d</string>
-    <string name="grp_place">%1$de van %2$d</string>
+    <string name="grp_place">%1$se van %2$d</string>
     <string name="grp_behind">%1$d% achter</string>
     <string name="grp_ahead">voorsprong %1$d%</string>
     <string name="grp_equal">gelijk met</string>
     <string name="grp_total">totaal</string>
     <string name="grp_short_block">Uitslag na dit blok</string>
-    <string name="grp_block_place">Blok %1$d: %2$de</string>
+    <string name="grp_block_place">Blok %1$d: %2$se</string>
     <string name="grp_block_done">Blok %1$d klaar</string>
     <string name="grp_block_percent">%1$d% in je doel</string>
     <string name="grp_you_won">jij won dit blok</string>
@@ -716,6 +721,7 @@
     <string name="grp_standing_unit">% van alle werktijd in je doel</string>
     <string name="grp_show_all">Alle %1$d bekijken</string>
     <string name="grp_others">· · · %1$d anderen</string>
+    <string name="grp_others_one">· · · %1$d ander</string>
     <string name="grp_you_short">Jij</string>
     <string name="grp_moved">van %1$d naar %2$d</string>
     <string name="grp_rest_power">Rust · %1$s</string>

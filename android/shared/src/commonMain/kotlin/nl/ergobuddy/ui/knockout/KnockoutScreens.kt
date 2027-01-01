@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.knockout
 
+import nl.ergobuddy.ui.components.counted
+import nl.ergobuddy.ui.components.ordinal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -226,7 +228,7 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
         // with many rowers: where you stand, at the top right
         if (many && !view.over && view.place == null && own != null) Column(Modifier.align(Alignment.TopEnd).padding(top = (8 * s).dp, end = (14 * s).dp), horizontalAlignment = Alignment.End) {
             val at = alive.sortedByDescending { it.value }.indexOfFirst { it.id == own.id } + 1
-            GameText(stringResource(Res.string.ko_where_stand, at, alive.size), 14f, s, weight = FontWeight.Bold)
+            GameText(stringResource(Res.string.ko_where_stand, ordinal(at), alive.size), 14f, s, weight = FontWeight.Bold)
             if (!view.finale) GameText(if (falling == 1) stringResource(Res.string.ko_bottom_one_falls) else stringResource(Res.string.ko_bottom_fall, falling), 12f, s, weight = FontWeight.Bold, color = Color(0xFFB32D1A))
         }
         var y = top
@@ -234,7 +236,7 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
         for (row in rows) when (row) {
             is LaneRow.Others -> {
                 Box(Modifier.offset((14 * s).dp, y.dp).width((width - 28 * s).dp).height(gapH.dp), contentAlignment = Alignment.Center) {
-                    GameText(stringResource(Res.string.ko_others, row.count), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
+                    GameText(counted(row.count, Res.string.ko_others_one, Res.string.ko_others, row.count), 12f, s, weight = FontWeight.Bold, color = Palette.mute)
                 }
                 y += gapH + space
             }
@@ -311,7 +313,7 @@ internal fun KnockoutScene(input: SceneInput, watts: Boolean, who: (String) -> L
         val sunkLast = view.falls.lastOrNull { it.id in sinking }
         val message: Triple<String, Color, Color>? = when {
             view.over -> null
-            view.place != null -> Triple(stringResource(Res.string.ko_you_out, view.place!!), Color(0xFFEFE6D5), Palette.ink)
+            view.place != null -> Triple(stringResource(Res.string.ko_you_out, ordinal(view.place!!)), Color(0xFFEFE6D5), Palette.ink)
             sunkLast != null -> Triple(stringResource(Res.string.ko_sinks, who(sunkLast.id).name, alive.size), Color(0xFFFFF0C2), Color(0xFF7A5A00))
             own != null && !view.finale && view.lowest == own.id -> Triple(stringResource(Res.string.ko_bottom), Color(0xFFFFE1DC), Color(0xFF8A1F10))
             view.finale -> Triple(stringResource(Res.string.ko_final_note), Color.Transparent, Palette.mute)

@@ -98,11 +98,8 @@ private fun mood(ui: RaceUiState): Mood = when {
 
 private const val SPRINT_METRES = 150.0
 
-/** "3.464" for 3464 (the Dutch thousands point). */
-internal fun metresText(m: Double): String {
-    val n = ceil(m - 1e-9).toInt().coerceAtLeast(0)
-    return if (n >= 1000) "${n / 1000}.${(n % 1000).toString().padStart(3, '0')}" else "$n"
-}
+/** "3.464" for 3464 in Dutch, "3,464" in English; rounded up. */
+internal fun metresText(m: Double): String = nl.ergobuddy.ui.game.frame.thousands(ceil(m - 1e-9).toInt().coerceAtLeast(0))
 
 /**
  * The race screen of a solo race, landscape, in the layout of designs/race/definitief: the metres to go and what the opponent does, the boats on their
@@ -251,7 +248,7 @@ private fun Statement(ui: RaceUiState, mood: Mood, s: Float) {
 /** In a group instead of the ghost: the own place, how far to the rower next to this one by name, and whether that is being won or lost. */
 @Composable
 private fun GroupStatement(line: GroupRaceLine, s: Float) {
-    T(stringResource(Res.string.grace_kicker, line.place, line.of), 17f, s, weight = FontWeight.Bold, color = Palette.subtle)
+    T(stringResource(Res.string.grace_kicker, ordinal(line.place), line.of), 17f, s, weight = FontWeight.Bold, color = Palette.subtle)
     val rival = line.rival ?: return
     val seconds = line.seconds
     val value = seconds ?: line.metres ?: return
