@@ -1,5 +1,7 @@
 package nl.ergobuddy.ios
 
+import nl.ergobuddy.core.voice.VoicePack
+import nl.ergobuddy.core.language.Language
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
@@ -47,7 +49,9 @@ import kotlinx.cinterop.usePinned
 internal class IosRecordedVoiceSpeaker(
     private val fallback: Speaker,
     private val settings: SpeechSettings = SpeechSettings(),
+    override val language: Language = fallback.language,
 ) : Speaker {
+    private val clips = VoicePack.of(language).clipDirectory
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private var available: Set<String> = emptySet()
     private val library = ClipLibrary { it in available }
@@ -64,7 +68,7 @@ internal class IosRecordedVoiceSpeaker(
         IosAudio.onInterrupted { stopClips(); fallback.stop() }
         manifestRead = scope.launch {
             runCatching {
-                val manifest = Json.parseToJsonElement(Res.readBytes("files/voice/nl/manifest.json").decodeToString()).jsonObject
+                val manifest = Json.parseToJsonElement(Res.readBytes("$clips/manifest.json").decodeToString()).jsonObject
                 available = manifest["clips"]!!.jsonArray.map { (it as JsonObject)["id"]!!.jsonPrimitive.content }.toHashSet()
             }
         }
@@ -117,7 +121,7 @@ internal class IosRecordedVoiceSpeaker(
     }
 
     private suspend fun decode(id: String): AVAudioPCMBuffer {
-        val bytes = Res.readBytes("files/voice/nl/$id.caf")
+        val bytes = Res.readBytes("$clips/$id.caf")
         val dir = NSTemporaryDirectory() + "ergo-voice/"
         NSFileManager.defaultManager.createDirectoryAtPath(dir, withIntermediateDirectories = true, attributes = null, error = null)
         val path = "$dir$id.caf"

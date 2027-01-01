@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.command
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.game.Effort
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,7 +34,7 @@ class CommandRunTest {
         fun tick() {
             val ago = if (strokes == 0) null else t - lastStrokeAt
             run.update(t, Effort(75.0, 150.0, lastPercent, strokes, false, ago))
-            run.spoken().forEach { said += it.text }
+            run.spoken(VoiceTemplates.of(Language.DUTCH)).forEach { said += it.text }
         }
 
         var lastPercent = 75.0
@@ -117,7 +119,7 @@ class CommandDemoTest {
         fun tick() {
             val ago = if (strokes == 0) null else t - lastStrokeAt
             run.update(t, Effort(percent, percent * 2, percent, strokes, false, ago))
-            val lines = run.spoken()
+            val lines = run.spoken(VoiceTemplates.of(Language.DUTCH))
             val urgent = run.interruptsSpeech
             lines.forEach { said += Said(t, it.text, urgent) }
         }
@@ -184,5 +186,5 @@ class CommandDemoTest {
 }
 
 private object VoiceTexts {
-    fun line(c: CommandCall): String = nl.ergobuddy.core.voice.VoiceTemplates.commandOrderLine(CommandRun.word(c.order), c.withCommand)!!
+    fun line(c: CommandCall): String = nl.ergobuddy.core.voice.VoiceTemplates.of(Language.DUTCH).commandOrderLine(CommandRun.word(c.order), c.withCommand)!!
 }

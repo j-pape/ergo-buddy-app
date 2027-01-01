@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui
 
+import nl.ergobuddy.core.language.Language
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CoroutineScope
@@ -75,7 +76,7 @@ class GroupCountdownViewModelTest : ViewModelTestBase() {
             }
             advanceTimeBy(2_000)
             assertEquals(null, shown())
-            assertEquals((3 downTo 1).map { VoiceTemplates.countdown(it).text }, speaker.said.filter { s -> (1..3).any { VoiceTemplates.countdown(it).text == s } })
+            assertEquals((3 downTo 1).map { VoiceTemplates.of(Language.DUTCH).countdown(it).text }, speaker.said.filter { s -> (1..3).any { VoiceTemplates.of(Language.DUTCH).countdown(it).text == s } })
         } finally {
             vm.viewModelScope.cancel()
         }
@@ -121,7 +122,7 @@ class GroupCountdownViewModelTest : ViewModelTestBase() {
             assertEquals(5, vm.ui.value.countdownSec)
             advanceTimeBy(6_000)
             assertEquals(null, vm.ui.value.countdownSec)
-            assertEquals(3, speaker.said.count { s -> (1..3).any { VoiceTemplates.countdown(it).text == s } })
+            assertEquals(3, speaker.said.count { s -> (1..3).any { VoiceTemplates.of(Language.DUTCH).countdown(it).text == s } })
         } finally {
             vm.viewModelScope.cancel()
         }

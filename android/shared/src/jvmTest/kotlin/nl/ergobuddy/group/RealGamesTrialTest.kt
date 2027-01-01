@@ -1,5 +1,7 @@
 package nl.ergobuddy.group
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -158,7 +160,7 @@ class RealGamesTrialTest {
             if (want > 0.0 && t >= nextStroke) { percent = want; strokes++; lastAt = t; nextStroke = t + (60_000.0 / run.demoSpm(t)).toLong() }
             if (want <= 0.0 && t >= nextStroke) nextStroke = t + 100
             run.update(t, Effort(percent, percent * 2, percent, strokes, false, if (strokes == 0) null else t - lastAt))
-            run.spoken().forEach { if (it.text.endsWith("!") && it.text !in setOf("Goed zo!", "Goed gehoord!", "Gefopt!", "Je bent af!")) lines += it.text }
+            run.spoken(VoiceTemplates.of(Language.DUTCH)).forEach { if (it.text.endsWith("!") && it.text !in setOf("Goed zo!", "Goed gehoord!", "Gefopt!", "Je bent af!")) lines += it.text }
         }
         return lines
     }

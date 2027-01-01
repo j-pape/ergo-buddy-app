@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.voice
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationConfig
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.motivation.MotivationEvent
@@ -39,7 +40,7 @@ class CalmAndCountdownTest {
             now += 250
             // steady rowing, so that a distance block comes to its end too
             val state = engine.onSample(WorkoutSample(now, powerW = 200.0, strokeCount = (now / 1000).toInt()))
-            for (event in motivation.onState(state, now)) out += Said(now, event, state, VoiceTemplates.compose(event, state, workout.blocks)?.text)
+            for (event in motivation.onState(state, now)) out += Said(now, event, state, VoiceTemplates.of(Language.DUTCH).compose(event, state, workout.blocks)?.text)
             if (state.status == RunStatus.FINISHED) return out
         }
     }

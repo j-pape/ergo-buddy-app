@@ -1,5 +1,6 @@
 package nl.ergobuddy.speech
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.voice.VoiceTemplates
 import java.io.File
 import kotlin.test.Test
@@ -17,7 +18,7 @@ class VoiceFilesTest {
     @Test
     fun everyRequiredClipHasAFileAndViceVersa() {
         if (!present) return println("no voice clips: skipped")
-        val required = VoiceTemplates.requiredClips().keys
+        val required = VoiceTemplates.of(Language.DUTCH).requiredClips().keys
         assertEquals(required, files.keys, "clips on disk differ from the template table: run tools/voice/generate.mjs")
         assertTrue(files.values.all { it.length() > 500 }, "an empty or truncated clip")
     }
@@ -31,7 +32,7 @@ class VoiceFilesTest {
     @Test
     fun manifestTextsMatchTheTemplateTexts() {
         if (!present) return println("no voice clips: skipped")
-        for ((id, text) in VoiceTemplates.requiredClips()) {
+        for ((id, text) in VoiceTemplates.of(Language.DUTCH).requiredClips()) {
             assertTrue(manifest.contains("\"text\": \"${text.replace("\"", "\\\"")}\""), "manifest text for $id differs: $text")
         }
     }
@@ -50,7 +51,7 @@ class VoiceFilesTest {
         val synth = Regex("\"id\": \"([a-z0-9_]+)\",\\s*\"text\": \"[^\"]*\",\\s*(?:\"synthesisText\": \"([^\"]*)\",)?").findAll(manifest)
             .associate { it.groupValues[1] to it.groupValues[2] }
         var checked = 0
-        for ((id, text) in VoiceTemplates.requiredClips()) {
+        for ((id, text) in VoiceTemplates.of(Language.DUTCH).requiredClips()) {
             if (!word.containsMatchIn(text)) continue
             checked++
             val spoken = synth[id].orEmpty()
@@ -62,7 +63,7 @@ class VoiceFilesTest {
 
     @Test
     fun pronunciationMapIsOnlyInTheConfigNotInTheTemplates() {
-        assertTrue(VoiceTemplates.requiredClips().values.none { it.contains("zône", ignoreCase = true) }, "displayed and fallback texts keep the normal spelling")
+        assertTrue(VoiceTemplates.of(Language.DUTCH).requiredClips().values.none { it.contains("zône", ignoreCase = true) }, "displayed and fallback texts keep the normal spelling")
     }
 
     @Test

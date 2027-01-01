@@ -1,5 +1,7 @@
 package nl.ergobuddy
 
+import nl.ergobuddy.core.voice.VoicePack
+import nl.ergobuddy.core.language.Language
 import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
@@ -34,7 +36,9 @@ class RecordedVoiceSpeaker(
     private val context: Context,
     private val fallback: Speaker,
     private val settings: SpeechSettings = SpeechSettings(),
+    override val language: Language = fallback.language,
 ) : Speaker {
+    private val clips = VoicePack.of(language).clipDirectory
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -60,7 +64,7 @@ class RecordedVoiceSpeaker(
         // the clip list comes from the manifest next to the clips; until it is loaded every sentence uses the device voice
         worker.execute {
             try {
-                val json = JSONObject(runBlocking { Res.readBytes("files/voice/nl/manifest.json") }.decodeToString())
+                val json = JSONObject(runBlocking { Res.readBytes("$clips/manifest.json") }.decodeToString())
                 val clips = json.getJSONArray("clips")
                 available = (0 until clips.length()).map { clips.getJSONObject(it).getString("id") }.toHashSet()
                 // warm up the countdown: it must start on time
@@ -139,7 +143,7 @@ class RecordedVoiceSpeaker(
     /** Decoded 48 kHz mono PCM of a clip, cached. Runs on the worker thread. */
     private fun decoded(id: String): ShortArray {
         synchronized(cache) { cache[id]?.let { return it } }
-        val pcm = decode(runBlocking { Res.readBytes("files/voice/nl/$id.ogg") })
+        val pcm = decode(runBlocking { Res.readBytes("$clips/$id.ogg") })
         synchronized(cache) { cache[id] = pcm }
         return pcm
     }

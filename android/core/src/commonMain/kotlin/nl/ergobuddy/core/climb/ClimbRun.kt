@@ -73,7 +73,7 @@ class ClimbRun : GameRun {
     private val stop = StopRule()
 
     // the coach: what is to be said, taken by [spoken]
-    private val said = ArrayList<Utterance>(4)
+    private val said = ArrayList<ClimbCue>(4)
     private var pushSaid = false
     private var lastPushMs = Long.MIN_VALUE / 2
     private var lastRollBackMs = Long.MIN_VALUE / 2
@@ -81,11 +81,11 @@ class ClimbRun : GameRun {
     private var minuteSaid = false
     private var doneSaid = false
 
-    private fun say(cue: ClimbCue) { said += VoiceTemplates.climb(cue) }
+    private fun say(cue: ClimbCue) { said += cue }
 
-    override fun spoken(): List<Utterance> {
+    override fun spoken(voice: VoiceTemplates): List<Utterance> {
         if (said.isEmpty()) return emptyList()
-        val out = said.toList()
+        val out = said.map(voice::climb)
         said.clear()
         return out
     }

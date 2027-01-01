@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.slingshot
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.voice.VoiceTemplates
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -81,11 +82,11 @@ class SlingshotCoachTest {
     }
 
     @Test fun theTextsAreTheApprovedOnesAndAllHaveClips() {
-        val clips = VoiceTemplates.requiredClips().values.toSet()
+        val clips = VoiceTemplates.of(Language.DUTCH).requiredClips().values.toSet()
         val expected = mapOf(
             SlingshotCue.ROUND_START to "Trek de katapult strak!", SlingshotCue.TEN_SECONDS to "Nog tien seconden, alles eruit!", SlingshotCue.SHOT to "Los!",
             SlingshotCue.REST to "Rust even uit.", SlingshotCue.LAST_ROUND_NEXT to "Nog één ronde.", SlingshotCue.DONE to "Klaar, goed geschoten!",
         )
-        for ((cue, text) in expected) { assertEquals(text, VoiceTemplates.slingshot(cue).text); assertTrue(text in clips) }
+        for ((cue, text) in expected) { assertEquals(text, VoiceTemplates.of(Language.DUTCH).slingshot(cue).text); assertTrue(text in clips) }
     }
 }

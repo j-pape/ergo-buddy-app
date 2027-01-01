@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.voice
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.group.groupVersion
 import nl.ergobuddy.core.motivation.MotivationConfig
 import nl.ergobuddy.core.motivation.MotivationEngine
@@ -43,7 +44,7 @@ class GroupVoiceTest {
             val state = engine.onSample(WorkoutSample(now, powerW = watts(now), heartRate = 150.0, spm = 18.0 + seed, strokeCount = (now / 2_000).toInt()))
             for (event in motivation.onState(state, now)) {
                 if (event.type !in shared) own++
-                else VoiceTemplates.compose(event, state, workout.blocks, together = true)?.let { lines += now to it }
+                else VoiceTemplates.of(Language.DUTCH).compose(event, state, workout.blocks, together = true)?.let { lines += now to it }
             }
         } while (state.status != RunStatus.FINISHED)
         return lines to own
@@ -64,7 +65,7 @@ class GroupVoiceTest {
             assertEquals(first.first.map { it.first to it.second.text }, second.first.map { it.first to it.second.text }, template.id)
             assertEquals(first.first.map { it.second.clipIds }, second.first.map { it.second.clipIds }, template.id)
             for (index in one.blocks.indices) {
-                assertEquals(VoiceTemplates.blockLines(one.blocks, index), VoiceTemplates.blockLines(other.blocks, index), "${template.id} $index")
+                assertEquals(VoiceTemplates.of(Language.DUTCH).blockLines(one.blocks, index), VoiceTemplates.of(Language.DUTCH).blockLines(other.blocks, index), "${template.id} $index")
             }
             workouts++
             lines += first.first.size
@@ -81,7 +82,7 @@ class GroupVoiceTest {
         for (template in WorkoutLibrary.all.filterNot { it.openEnded }) {
             val workout = template.resolve(strong)
             for (index in workout.blocks.indices) {
-                val texts = VoiceTemplates.blockLines(workout.blocks, index).map { it.text }
+                val texts = VoiceTemplates.of(Language.DUTCH).blockLines(workout.blocks, index).map { it.text }
                 assertTrue(texts.none { text -> units.any { it in text } }, "${template.id}: $texts")
                 if (workout.blocks[index].target is Target.StrokeRate && texts.any { "op tempo" in it }) tempo++
             }

@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.bingo
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.voice.VoiceTemplates
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -119,11 +120,11 @@ class BingoCoachTest {
     }
 
     @Test fun theTextsAreTheApprovedOnesAndAllHaveClips() {
-        val clips = VoiceTemplates.requiredClips().values.toSet()
+        val clips = VoiceTemplates.of(Language.DUTCH).requiredClips().values.toSet()
         val expected = mapOf(
             BingoCue.NEW_DRAW to "Nieuwe trekking!", BingoCue.BINGO to "Bingo!", BingoCue.DOUBLE_BINGO to "Dubbele bingo!", BingoCue.TRIPLE_BINGO to "Triple bingo!", BingoCue.THIRTY_SECONDS to "Nog dertig seconden.",
             BingoCue.ROUND_DONE to "Ronde klaar, volgende trekking straks.", BingoCue.DONE to "Klaar, goed gespeeld!",
         )
-        for ((cue, text) in expected) { assertEquals(text, VoiceTemplates.bingo(cue).text); assertTrue(text in clips) }
+        for ((cue, text) in expected) { assertEquals(text, VoiceTemplates.of(Language.DUTCH).bingo(cue).text); assertTrue(text in clips) }
     }
 }

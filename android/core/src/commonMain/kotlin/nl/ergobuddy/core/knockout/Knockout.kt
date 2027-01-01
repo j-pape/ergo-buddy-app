@@ -89,7 +89,7 @@ class Rolling(private val windowMs: Long = KnockoutRules.MINUTE_MS) {
 class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, private val solo: Boolean) : GameRun {
     private val rolling = Rolling()
     private var lastMs = 0L
-    private val lines = ArrayList<Utterance>()
+    private val lines = ArrayList<KnockoutCue>()
     private var saidFinale = false
     private var saidOut = false
     private var saidWon = false
@@ -111,8 +111,8 @@ class KnockoutRun(private val field: KnockoutField, private val watts: Boolean, 
     override fun timeLeftMs(elapsedMs: Long): Long? = if (view.over) null else view.leftMs
     override val endHoldMs: Long = 4_000
 
-    override fun spoken(): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.toList().also { lines.clear() }
-    private fun say(cue: KnockoutCue) { lines += VoiceTemplates.knockout(cue) }
+    override fun spoken(voice: VoiceTemplates): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.map(voice::knockout).also { lines.clear() }
+    private fun say(cue: KnockoutCue) { lines += cue }
 
     override fun update(elapsedMs: Long, effort: Effort) {
         val step = (elapsedMs - lastMs).coerceIn(0, 1_000)

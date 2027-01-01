@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.voice
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationEvent
 import nl.ergobuddy.core.motivation.MotivationPriority
 import nl.ergobuddy.core.motivation.MotivationType
@@ -24,7 +25,7 @@ import kotlin.test.assertTrue
 
 /** The coach names power targets and corrections in the unit the rower reads (watts or split), with the same numbers as the screen. */
 class VoiceSplitTest {
-    private val required = VoiceTemplates.requiredClips()
+    private val required = VoiceTemplates.of(Language.DUTCH).requiredClips()
     private val recorded = ClipLibrary { it in required }
 
     private fun event(type: MotivationType, variant: Int, block: Int, params: Map<String, Int> = emptyMap()) =
@@ -44,25 +45,25 @@ class VoiceSplitTest {
     fun aPowerBlockIsAnnouncedAsASplitWhenTheRowerReadsSplits() {
         val state = stateAtPower(215.0)
         val ev = event(MotivationType.BLOCK_START, 0, 0)
-        val watts = VoiceTemplates.compose(ev, state, powerWorkout.blocks)!!.text
-        val split = VoiceTemplates.compose(ev, state, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
+        val watts = VoiceTemplates.of(Language.DUTCH).compose(ev, state, powerWorkout.blocks)!!.text
+        val split = VoiceTemplates.of(Language.DUTCH).compose(ev, state, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
         assertTrue("watt" in watts, watts)
         assertTrue("split" in split && "watt" !in split, split)
         // 2:01 to 1:55, fast end first like the recorded phrase for a split target
         assertTrue("één vijfenvijftig" in split && "twee nul één" in split, split)
-        assertEquals(watts, VoiceTemplates.compose(ev, state, powerWorkout.blocks, display = PowerDisplay.WATT)!!.text, "watts are what they were")
+        assertEquals(watts, VoiceTemplates.of(Language.DUTCH).compose(ev, state, powerWorkout.blocks, display = PowerDisplay.WATT)!!.text, "watts are what they were")
     }
 
     @Test
     fun aCorrectionIsInSecondsWhenTheRowerReadsSplits() {
         val low = stateAtPower(180.0)
         val ev = event(MotivationType.WENT_OUT_OF_RANGE_LOW, 0, 0)
-        val watts = VoiceTemplates.compose(ev, low, powerWorkout.blocks)!!.text
-        val split = VoiceTemplates.compose(ev, low, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
+        val watts = VoiceTemplates.of(Language.DUTCH).compose(ev, low, powerWorkout.blocks)!!.text
+        val split = VoiceTemplates.of(Language.DUTCH).compose(ev, low, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
         assertTrue("watt onder de zone" in watts, watts)
         assertTrue("te langzaam" in split && "watt" !in split, split)
         val high = stateAtPower(260.0)
-        val hi = VoiceTemplates.compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 0), high, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
+        val hi = VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.WENT_OUT_OF_RANGE_HIGH, 0, 0), high, powerWorkout.blocks, display = PowerDisplay.SPLIT)!!.text
         assertTrue("te snel" in hi, hi)
     }
 
@@ -71,11 +72,11 @@ class VoiceSplitTest {
         val blocks = listOf(Block("Interval", BlockKind.INTERVAL, BlockDuration.Time(240), Target.Split(110, 118)))
         val state = WorkoutEngine(Workout("s", blocks)).start(0)
         val ev = event(MotivationType.BLOCK_START, 0, 0)
-        val asMade = VoiceTemplates.compose(ev, state, blocks)!!.text
-        val inWatts = VoiceTemplates.compose(ev, state, blocks, display = PowerDisplay.WATT)!!.text
+        val asMade = VoiceTemplates.of(Language.DUTCH).compose(ev, state, blocks)!!.text
+        val inWatts = VoiceTemplates.of(Language.DUTCH).compose(ev, state, blocks, display = PowerDisplay.WATT)!!.text
         assertTrue("split" in asMade && "watt" !in asMade)
         assertTrue("watt" in inWatts && "split" !in inWatts, inWatts)
-        assertEquals(asMade, VoiceTemplates.compose(ev, state, blocks, display = PowerDisplay.SPLIT)!!.text)
+        assertEquals(asMade, VoiceTemplates.of(Language.DUTCH).compose(ev, state, blocks, display = PowerDisplay.SPLIT)!!.text)
     }
 
     @Test
@@ -83,14 +84,14 @@ class VoiceSplitTest {
         val blocks = listOf(Block("Duur", BlockKind.INTERVAL, BlockDuration.Time(600), Target.HeartRate(140, 150)))
         val state = WorkoutEngine(Workout("h", blocks)).start(0)
         val ev = event(MotivationType.BLOCK_START, 0, 0)
-        assertEquals(VoiceTemplates.compose(ev, state, blocks)!!.text, VoiceTemplates.compose(ev, state, blocks, display = PowerDisplay.SPLIT)!!.text)
+        assertEquals(VoiceTemplates.of(Language.DUTCH).compose(ev, state, blocks)!!.text, VoiceTemplates.of(Language.DUTCH).compose(ev, state, blocks, display = PowerDisplay.SPLIT)!!.text)
     }
 
     /** What a rower alone hears for block [i]: its start line and the preview of it, in every variant (in a group the targets are not said at all). */
     private fun soloLines(blocks: List<Block>, i: Int, display: PowerDisplay?): List<nl.ergobuddy.core.voice.Utterance> {
         val state = WorkoutEngine(Workout("", blocks)).start(0)
-        val start = (0..3).mapNotNull { VoiceTemplates.compose(event(MotivationType.BLOCK_START, it, i), state, blocks, display = display) }
-        val preview = if (i > 0) (0..3).mapNotNull { VoiceTemplates.compose(event(MotivationType.NEXT_BLOCK_PREVIEW, it, i - 1, mapOf("next_block" to i)), state, blocks, display = display) } else emptyList()
+        val start = (0..3).mapNotNull { VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.BLOCK_START, it, i), state, blocks, display = display) }
+        val preview = if (i > 0) (0..3).mapNotNull { VoiceTemplates.of(Language.DUTCH).compose(event(MotivationType.NEXT_BLOCK_PREVIEW, it, i - 1, mapOf("next_block" to i)), state, blocks, display = display) } else emptyList()
         return start + preview
     }
 
@@ -131,7 +132,7 @@ class VoiceSplitTest {
         for (power in listOf(120.0, 160.0, 185.0, 195.0, 238.0, 250.0, 280.0, 340.0)) {
             val state = stateAtPower(power)
             for (type in listOf(MotivationType.WENT_OUT_OF_RANGE_LOW, MotivationType.WENT_OUT_OF_RANGE_HIGH)) for (v in 0..2) {
-                val u = VoiceTemplates.compose(event(type, v, 0), state, powerWorkout.blocks, display = PowerDisplay.SPLIT) ?: continue
+                val u = VoiceTemplates.of(Language.DUTCH).compose(event(type, v, 0), state, powerWorkout.blocks, display = PowerDisplay.SPLIT) ?: continue
                 if (u.clipsIn(recorded) == null) u.segs.filter { it.id == null || it.id !in required }.forEach { missing += "${it.id} \"${it.text}\"" }
             }
         }

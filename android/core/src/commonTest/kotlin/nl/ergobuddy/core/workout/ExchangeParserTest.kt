@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.workout
 
+import nl.ergobuddy.core.voice.VoicePack
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.profile.EffectiveFtp
 import nl.ergobuddy.core.voice.ClipLibrary
@@ -82,13 +84,13 @@ class ExchangeParserTest {
         engine.start(0)
         var spoken = 0
         var fallbacks = 0
-        val recorded = ClipLibrary { it in VoiceTemplates.requiredClips() }
+        val recorded = ClipLibrary { it in VoiceTemplates.of(Language.DUTCH).requiredClips() }
         var t = 0L
         while (t < (workout.totalDurationSec + 30) * 1000L) {
             t += 500
             val state = engine.onSample(WorkoutSample(timeMs = t, powerW = 110.0, spm = 22.0))
             for (event in coach.onState(state, t)) {
-                val utterance = VoiceTemplates.compose(event, state, workout.blocks) ?: continue
+                val utterance = VoiceTemplates.of(Language.DUTCH).compose(event, state, workout.blocks) ?: continue
                 spoken++
                 assertTrue(utterance.text.isNotBlank())
                 if (utterance.clipsIn(recorded) == null) fallbacks++
@@ -97,6 +99,6 @@ class ExchangeParserTest {
         assertEquals(RunStatus.FINISHED, engine.onSample(WorkoutSample(timeMs = t + 1000)).status)
         assertTrue(spoken > names.size, "$spoken lines")
         assertTrue(fallbacks > 0, "an unrecorded name takes the whole sentence to the device voice")
-        assertNull(VoiceTemplates.slug("🔥").ifEmpty { null })
+        assertNull(VoicePack.slug("🔥").ifEmpty { null })
     }
 }

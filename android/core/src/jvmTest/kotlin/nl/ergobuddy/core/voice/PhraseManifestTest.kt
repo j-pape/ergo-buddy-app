@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.voice
 
+import nl.ergobuddy.core.language.Language
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,7 +24,7 @@ class PhraseManifestTest {
 
     @Test
     fun phraseFileMatchesTheTemplateTable() {
-        val expected = render(VoiceTemplates.requiredClips())
+        val expected = render(VoiceTemplates.of(Language.DUTCH).requiredClips())
         if (System.getProperty("ergobuddy.exportPhrases") == "true") file.writeText(expected)
         assertEquals(expected, file.readText(), "phrases.nl.json is out of date: regenerate with -PexportPhrases=true")
         assertTrue(expected.length > 10_000)

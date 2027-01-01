@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui
 
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.core.language.Language
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.ImageComposeScene
@@ -36,8 +38,8 @@ class CommandGameScreenshotTest {
         fun tick() = run.update(t, Effort(percent, percent * 2, percent, strokes, false, if (strokes == 0) null else t - lastAt))
         fun stroke(percent: Double = 75.0, interval: Long = 2500) {
             val end = t + interval
-            while (t + 100 < end) { t += 100; tick(); run.spoken() }
-            t = end; strokes++; lastAt = t; this.percent = percent; tick(); run.spoken()
+            while (t + 100 < end) { t += 100; tick(); run.spoken(VoiceTemplates.of(Language.DUTCH)) }
+            t = end; strokes++; lastAt = t; this.percent = percent; tick(); run.spoken(VoiceTemplates.of(Language.DUTCH))
         }
         fun toOrder() { tick(); var g = 0; while (run.call == null && g++ < 40) stroke() }
     }

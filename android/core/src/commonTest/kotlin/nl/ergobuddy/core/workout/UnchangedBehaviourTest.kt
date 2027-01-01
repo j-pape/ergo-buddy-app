@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.workout
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationConfig
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.motivation.MotivationType
@@ -46,7 +47,7 @@ class UnchangedBehaviourTest {
             out.append(state.status).append(state.blockIndex).append(',').append(state.blockElapsedMs).append(',').append(state.blockRemainingMs)
                 .append(',').append(state.totalElapsedMs).append(',').append(state.totalRemainingMs).append(state.target?.status).append(state.spm?.status)
             for (event in coach.onState(state, t)) {
-                val text = VoiceTemplates.compose(event, state, workout.blocks)?.text
+                val text = VoiceTemplates.of(Language.DUTCH).compose(event, state, workout.blocks)?.text
                 // one halfway sentence was reworded later
                 out.append(event.key).append(text?.replace("Halverwege, goed bezig!", "Halverwege, mooi bezig!"))
             }

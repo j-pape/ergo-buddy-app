@@ -112,6 +112,8 @@ class SoloGameViewModel(
     /** Times how long a silent machine has been silent; a test gives its virtual time. */
     private val timeSource: TimeSource = TimeSource.Monotonic,
 ) : ViewModel() {
+    private val voice get() = VoiceTemplates.of(speaker.language)
+
     private fun count(event: nl.ergobuddy.usage.UsageEvent) { if (devices.demo == null) { if (event == nl.ergobuddy.usage.UsageEvent.GAME_STARTED) usage.recordStart(event, def.id, usageRole) else usage.record(event, def.id) } }
     private val spec = def.spec
     private val historyNow = history
@@ -204,7 +206,7 @@ class SoloGameViewModel(
     private fun lookAtCountdown(): Int? {
         val look = countdown.look(devices.countdownClock())
         look.beginsGoInMs?.let { if (voiceOn) speaker.countdownStarts(it) }
-        look.say?.let { say(VoiceTemplates.countdown(it), interrupt = true) }
+        look.say?.let { say(voice.countdown(it), interrupt = true) }
         return look.left
     }
 
@@ -228,7 +230,7 @@ class SoloGameViewModel(
         val effort = meter.effort(now)
         if (go != null) {
             run.update(elapsed, effort)
-            for (u in run.spoken()) say(u, interrupt = run.interruptsSpeech)
+            for (u in run.spoken(voice)) say(u, interrupt = run.interruptsSpeech)
             devices.demo?.setEffort(demoWatts(elapsed), run.demoSpm(elapsed))
             onTick?.invoke(elapsed, run, effort)
             if (endedAt == null && (run.over || elapsed >= run.durationMs)) endedAt = now

@@ -1,10 +1,14 @@
 package nl.ergobuddy.speech
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.voice.Utterance
 import nl.ergobuddy.core.voice.VoiceTemplates
 
 /** Speaks coach lines. Android and iOS: recorded clips with the device voice as fallback. */
 interface Speaker {
+    /** The language this speaker speaks: lines for it come from the coach of this language. */
+    val language: Language get() = Language.CANONICAL
+
     /** Says [utterance]. With [interrupt] a message in progress is cut off (used for urgent messages such as the countdown). */
     fun speak(utterance: Utterance, interrupt: Boolean)
 
@@ -19,7 +23,7 @@ interface Speaker {
      * the go, so that every word starts at once.
      */
     fun countdownStarts(goInMs: Long, goLines: List<Utterance> = emptyList()) {
-        (3 downTo 1).forEach { prepare(VoiceTemplates.countdown(it)) }
+        (3 downTo 1).forEach { prepare(VoiceTemplates.of(language).countdown(it)) }
         goLines.forEach { prepare(it) }
     }
 

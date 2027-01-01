@@ -56,7 +56,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
 
     /** The rower reached the last order with a life left. */
     var madeIt = false; private set
-    private val queue = ArrayList<Utterance>(2)
+    private val queue = ArrayList<CommandCue>(2)
     private var urgent = false
     private var nextUrgent = false
     private val demoSeed = seed
@@ -73,7 +73,7 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
             effort.lastStrokePercent?.let { judgment = engine.onSample(WorkoutSample(at, powerW = it, strokeCount = effort.strokes)).judgment }
         }
         if (judgment == null) judgment = engine.tick(elapsedMs).judgment
-        if (!measuringSaid && elapsedMs >= 0) { measuringSaid = true; VoiceTemplates.command(CommandCue.Measuring)?.let { queue += it } }
+        if (!measuringSaid && elapsedMs >= 0) { measuringSaid = true; queue += CommandCue.Measuring }
         judgment?.let { verdict(it, elapsedMs) }
         // the reaction goes when its time is over; then the next order may come
         if (reaction != null && !over && elapsedMs - reactionAtMs >= REACTION_MS) reaction = null
@@ -81,7 +81,8 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
             val next = engine.issueNext(elapsedMs)
             if (next != null) {
                 call = next; issuedAtMs = elapsedMs
-                VoiceTemplates.command(CommandCue.Order(word(next.order), next.withCommand))?.let { queue += it; nextUrgent = true }
+                queue += CommandCue.Order(word(next.order), next.withCommand)
+                nextUrgent = true
             }
         }
     }
@@ -96,18 +97,18 @@ class CommandRun(seed: Long, private val ftpWatts: Int, private val demoMistakes
             CommandOutcome.FOOLED -> CommandCue.Fooled
             CommandOutcome.MISSED -> null
         }
-        cue?.let { c -> VoiceTemplates.command(c)?.let { queue += it } }
+        cue?.let { queue += it }
         // the fortieth order done and a life left: made it, the game ends
         if (!j.out && j.call.index >= CommandEngine.MAX_ORDERS) { madeIt = true; over = true }
         if (j.out) {
             fell = j; over = true
-            VoiceTemplates.command(CommandCue.Out)?.let { queue += it }
+            queue += CommandCue.Out
         }
     }
 
-    override fun spoken(): List<Utterance> {
+    override fun spoken(voice: VoiceTemplates): List<Utterance> {
         if (queue.isEmpty()) return emptyList()
-        val out = queue.toList()
+        val out = queue.mapNotNull(voice::command)
         queue.clear()
         // read by the owner right after this call: an order is cut in at once, a reaction waits for what is being said
         urgent = nextUrgent

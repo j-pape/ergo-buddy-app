@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.workout
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.motivation.MotivationEngine
 import nl.ergobuddy.core.motivation.MotivationEvent
 import nl.ergobuddy.core.motivation.MotivationType
@@ -182,7 +183,7 @@ class DistanceBlockTest {
             for (e in coach.onState(state, t * 1000L)) {
                 if (state.blockIndex != 0) continue
                 heard += e to state.blockRemainingM
-                spoken += VoiceTemplates.compose(e, state, workout.blocks)!!.text
+                spoken += VoiceTemplates.of(Language.DUTCH).compose(e, state, workout.blocks)!!.text
             }
             t++
         }
@@ -256,7 +257,7 @@ class StrokeRateTargetTest {
         val spoken = ArrayList<String>()
         for (second in 1..40) {
             state = engine.onSample(WorkoutSample(second * 1000L, 180.0, 15.0, strokeCount = second))
-            for (e in coach.onState(state, second * 1000L)) spoken += assertNotNull(VoiceTemplates.compose(e, state, workout.blocks)).text
+            for (e in coach.onState(state, second * 1000L)) spoken += assertNotNull(VoiceTemplates.of(Language.DUTCH).compose(e, state, workout.blocks)).text
         }
         assertEquals("Blok één, Tempo. vijf minuten op tempo achttien.", spoken.first().replace("Daar gaan we: Tempo.", "Blok één, Tempo.").removeSuffix(" Je kunt het!"))
         assertTrue(spoken.any { it.endsWith("twee slagen onder je tempo.") }, "$spoken")

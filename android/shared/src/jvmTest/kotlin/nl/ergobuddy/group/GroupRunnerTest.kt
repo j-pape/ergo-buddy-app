@@ -1,5 +1,6 @@
 package nl.ergobuddy.group
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.group.RowingStatus
 import nl.ergobuddy.core.motivation.MotivationType
 import nl.ergobuddy.core.session.SessionRecord
@@ -153,10 +154,10 @@ class GroupRunnerTest {
 
     @Test
     fun theLinesOfTheComingBlockCanBeMadeReady() {
-        val lines = VoiceTemplates.blockLines(listOf(block, block.copy(name = "Tempo")), 1).map { it.text }
+        val lines = VoiceTemplates.of(Language.DUTCH).blockLines(listOf(block, block.copy(name = "Tempo")), 1).map { it.text }
         assertTrue(lines.any { "Blok twee" in it })
         assertTrue(lines.any { it.startsWith("Nog dertig seconden, straks") })
         assertTrue("Twee." in lines)
-        assertEquals(emptyList(), VoiceTemplates.blockLines(listOf(block), 1))
+        assertEquals(emptyList(), VoiceTemplates.of(Language.DUTCH).blockLines(listOf(block), 1))
     }
 }

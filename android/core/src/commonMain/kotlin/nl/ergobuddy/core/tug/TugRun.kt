@@ -59,7 +59,7 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private var effortSum = 0.0
     private var teamSum = 0.0
     private val solo = teams is SoloTugTeams
-    private val lines = ArrayList<Utterance>()
+    private val lines = ArrayList<TugCue>()
     private var saidPull = -1
     private var saidTen = -1
     private var saidRounds = 0
@@ -67,9 +67,9 @@ class TugRun(private val teams: TugTeams) : GameRun {
     private var saidWord = TugLead.Word.LEVEL
     private var saidWordAt = 0L
 
-    override fun spoken(): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.toList().also { lines.clear() }
+    override fun spoken(voice: VoiceTemplates): List<Utterance> = if (lines.isEmpty()) emptyList() else lines.map(voice::tug).also { lines.clear() }
 
-    private fun say(cue: TugCue) { lines += VoiceTemplates.tug(cue) }
+    private fun say(cue: TugCue) { lines += cue }
 
     private fun coach(elapsedMs: Long, view: TugView) {
         val state = view.state
