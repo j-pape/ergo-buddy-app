@@ -579,7 +579,7 @@
     <string name="wk_ramp_cant">Ik kan niet meer</string>
     <string name="wk_ramp_finish_cooldown">Cooldown afronden</string>
     <string name="safety_title">Voor je begint</string>
-    <string name="safety_text">Deze test vraagt een maximale inspanning. Doe hem niet als je ziek bent, of bij hartproblemen, pijn op de borst of flauwvallen, tenzij je arts akkoord is. Stop meteen bij pijn op de borst, duizeligheid of misselijkheid. Roei daarna rustig door.</string>
+    <string name="safety_text">Deze test vraagt een maximale inspanning. Doe hem niet als je ziek bent, of bij hartproblemen, pijn op de borst of flauwvallen, tenzij je arts akkoord is. Stop meteen bij pijn op de borst, duizeligheid of misselijkheid. Gaat alles goed, roei dan na de test rustig uit.</string>
     <string name="safety_start">Ik begrijp het, start</string>
     <string name="ramp_tip">Je begint rustig en elke minuut wordt het wat zwaarder. Houd vol tot je niet meer kunt.</string>
     <string name="ramp_result_title">Uitkomst van de ramp-test</string>
