@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The group pages of the games of 0.7.0. The sentences about what others see: approved by the owner, literal. The rules: from designs/nieuwe-games. -->
+<resources>
+    <string name="gnew_never">Never your FTP, heart rate or weight.</string>
+    <string name="gnew_tug_seen">Others see your display name, your team and how hard you're pulling, as a percentage of your own FTP.</string>
+    <string name="gnew_dive_seen">Others see your display name, how deep your submarine is and your points.</string>
+    <string name="gnew_climb_seen">Others see your display name and how high you are.</string>
+    <string name="gnew_command_seen">Others see your display name, whether you're still in and which order you went out on.</string>
+    <string name="gnew_knockout_seen">Others see your display name, whether you're still in and your effort as a percentage of your FTP, or in watts if the host chooses that.</string>
+    <string name="gnew_tug_rules">Two teams, one rope. The harder you pull, the faster the rope moves.</string>
+    <string name="gnew_dive_rules">Row harder to rise, easier to sink. Grab coins and treasure.</string>
+    <string name="gnew_dive_wins">Most points wins</string>
+    <string name="gnew_climb_rules">Push your boulder up real mountains. Row harder and it rolls further.</string>
+    <string name="gnew_command_rules">Only follow orders that start with “Command”. Get it wrong and you're out.</string>
+    <string name="gnew_command_wins">Last one standing wins</string>
+    <string name="gnew_knockout_rules">Everyone keeps rowing. Every minute the lowest goes out, until two are left for the 1-minute final.</string>
+</resources>

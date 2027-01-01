@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Tug of War (designs/nieuwe-games/touwtrekken). -->
+<resources>
+    <string name="tug_round_of">ROUND %1$d OF %2$d</string>
+    <string name="tug_lead_ahead">Your team's ahead</string>
+    <string name="tug_lead_behind">Your team's behind</string>
+    <string name="tug_warm">Take the strain: %1$d s to go</string>
+    <string name="tug_level">All square</string>
+    <string name="tug_almost">Nearly!</string>
+    <!-- alone against the app (proposal, after the approved spoken lines) -->
+    <string name="tug_you_ahead">You're ahead</string>
+    <string name="tug_you_behind">You're behind</string>
+    <string name="tug_rounds">ROUNDS</string>
+    <string name="tug_score">%1$d – %2$d</string>
+    <string name="tug_team_blue">Team Blue</string>
+    <string name="tug_team_orange">Team Orange</string>
+    <string name="tug_blue_wins">BLUE WINS</string>
+    <string name="tug_orange_wins">ORANGE WINS</string>
+    <string name="tug_round_won">Round %1$d: %2$s wins</string>
+    <string name="tug_next_round">Next round in %1$d s</string>
+    <string name="tug_match_won">%1$s wins %2$d – %3$d</string>
+    <string name="tug_app_team">The app</string>
+    <string name="tug_intro">Every stroke pulls the rope your way. More power pulls harder. Pull the rope over the line to win the round. Best of 3 rounds, each round 60 seconds at most.</string>
+    <string name="tug_solo">SOLO AGAINST THE APP</string>
+    <string name="tug_easy">Easy</string>
+    <string name="tug_normal">Normal</string>
+    <string name="tug_hard">Hard</string>
+    <string name="tug_level_note">The app pulls with %1$d per cent of your FTP</string>
+    <string name="tug_teams">Teams</string>
+    <string name="tug_teams_drawn">Drawn by lot: the host can move people</string>
+    <string name="tug_redraw">Draw again</string>
+    <string name="tug_rowers">%1$d rowers</string>
+    <string name="tug_rower_one">1 rower</string>
+    <string name="tug_your_pull">YOUR PULL</string>
+    <string name="tug_percent_ftp">% FTP</string>
+    <string name="tug_team_average">Your team pulled %1$d per cent on average</string>
+    <string name="tug_strongest">You were the strongest puller in your team</string>
+    <string name="tug_wait_starter">The host can start again</string>
+    <string name="tug_fair_note">Even uneven teams are fair: the rope counts effort as a percentage of each person's own FTP. No FTP is shared.</string>
+    <!-- between the rounds, large and readable from the seat -->
+    <string name="tug_round_you_won">Round %1$d won!</string>
+    <string name="tug_round_you_lost">Round %1$d lost</string>
+    <string name="tug_round_team_won">Your team wins round %1$d!</string>
+    <string name="tug_round_other_won">%1$s wins round %2$d</string>
+    <string name="tug_name_blue">Blue</string>
+    <string name="tug_name_orange">Orange</string>
+    <string name="tug_next_begins">Round %1$d starts in</string>
+    <string name="tug_rest">Take a breather</string>
+    <string name="tug_warm_title">Take the strain</string>
+    <string name="tug_warm_note">The rope's about to start</string>
+    <string name="tug_pull_now">Pull!</string>
+    <string name="tug_final_you_won">You've won!</string>
+    <string name="tug_final_app_won">The app has won</string>
+    <string name="tug_final_team_won">Your team wins!</string>
+    <string name="tug_final_other_won">%1$s has won</string>
+</resources>

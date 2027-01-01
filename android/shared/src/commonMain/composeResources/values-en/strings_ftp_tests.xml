@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The three FTP tests: who each suits, the choice, and the result of the 2 x 8 minute test. -->
+    <string name="ftp_aud_beginners">For beginners</string>
+    <string name="ftp_aud_beginners_why">No pacing needed: it gets harder by itself. Only the end is really hard.</string>
+    <string name="ftp_aud_good">For good rowers</string>
+    <string name="ftp_aud_good_why">Twice 8 minutes as hard as you can. Easier to pace than 20 minutes.</string>
+    <string name="ftp_aud_pros">For pros</string>
+    <string name="ftp_aud_pros_why">20 minutes as hard and as evenly as you can. You need to pace yourself well for this one.</string>
+    <string name="ftp_choice_title">Choose your FTP test</string>
+    <string name="ftp_choice_default">Standard</string>
+    <string name="ftp8_calc">Average power of your two blocks times 0.90. Saving updates your zones and targets.</string>
+    <string name="ftp8_estimate">The factors come from cycling, so the result is an estimate for rowing.</string>
+    <string name="ftp8_lower">Your second block was %1$d% lower than your first.</string>
+    <string name="ftp8_higher">Your second block was %1$d% higher than your first.</string>
+    <string name="ftp8_equal">Your two blocks were equally strong.</string>
+    <string name="wk_allout_title">As hard as you can</string>
+    <string name="wk_allout_sub">Pace yourself</string>
+    <string name="ftp_tip">Can't get through your threshold sessions after this? Then your FTP is probably set too high.</string>
+</resources>

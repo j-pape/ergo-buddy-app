@@ -1,0 +1,16 @@
+<resources>
+    <!-- Own and shared workouts and favourites in the workout library. -->
+    <string name="filter_favorites">Favourites</string>
+    <string name="filter_own">My own</string>
+    <string name="filter_shared">Shared</string>
+    <string name="own_from">From %1$s</string>
+    <string name="own_update_title">Update the app</string>
+    <string name="own_update_text">This workout was made with a newer version of the website.</string>
+    <string name="own_unreadable_title">Can't be read</string>
+    <string name="own_unreadable_text">Edit this workout on the website.</string>
+    <string name="fav_empty_title">No favourites yet</string>
+    <string name="fav_empty_text">Tap the star on a workout.</string>
+    <string name="own_one_block">1 block</string>
+    <string name="fav_add">Add to favourites</string>
+    <string name="fav_remove">Remove favourite</string>
+</resources>

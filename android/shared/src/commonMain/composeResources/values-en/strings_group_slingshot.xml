@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slingshot with a group. All proposals: the owner has not approved these yet. -->
+    <string name="gsl_winner">Longest total distance wins</string>
+    <string name="gsl_rules">5 rounds of 30 seconds. All the watts of a round together decide how far you shoot.</string>
+    <string name="gsl_name_note">Others see your display name and, after each round, the watts of all your strokes in that round added up. No heart rate or weight.</string>
+    <!-- the standings (designs/slingshot/definitief: rust, rust-20, eindstand, landing-groep) -->
+    <string name="gsl_metres">%1$s m</string>
+    <string name="gsl_no_score">no score</string>
+    <string name="gsl_place">No. %1$d of %2$d · round %3$d of %4$d</string>
+    <string name="gsl_rest_title">Rest · round %1$d starts in %2$d s</string>
+    <string name="gsl_rest_sub">round %1$d of %2$d is done · %3$d rowers</string>
+    <string name="gsl_this_round">This round</string>
+    <string name="gsl_total_after">Total after %1$d rounds</string>
+    <!-- (proposal) -->
+    <string name="gsl_total_after_one">Total after 1 round</string>
+    <string name="gsl_others">· · · %1$d others</string>
+    <string name="gsl_done">Done! Final standings after %1$d rounds</string>
+    <string name="gsl_won_both">%1$s won with the highest total and the longest shot (%2$s m)</string>
+    <string name="gsl_won_two">%1$s won with the highest total, %2$s had the longest shot (%3$s m)</string>
+    <string name="gsl_total_shots">Total of %1$d shots</string>
+    <string name="gsl_best_shot">Longest shot of the day</string>
+    <!-- (proposal) -->
+    <string name="gsl_provisional">Not all scores are in yet.</string>
+</resources>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Race: the card under Workouts. Texts of the approved designs (designs/race/schermen); the ones marked (proposal) are new. -->
+    <string name="game_again">One more go!</string>
+    <string name="games_title">Games</string>
+    <string name="res_race_time">Race time</string>
+    <string name="race_title">Race</string>
+    <string name="race_sub">Row a distance as fast as you can.</string>
+    <string name="race_back">Games</string>
+
+    <!-- the distances -->
+    <string name="race_500">500 m</string>
+    <string name="race_1000">1 km</string>
+    <string name="race_2000">2 km</string>
+    <string name="race_2000_sub">The classic</string>
+    <string name="race_6000">6 km</string>
+    <string name="race_broken">Broken 2k</string>
+    <string name="race_broken_sub">1 km, 500 m easy, 500 m</string>
+
+    <!-- who against -->
+    <string name="race_best">My best time</string>
+    <string name="race_best_sub">%1$s for the %2$s</string>
+    <string name="race_best_none">No time for the %1$s yet</string>
+    <string name="race_best_split">split %1$s</string>
+    <string name="race_target">Target time</string>
+    <string name="race_target_sub">Set your own time</string>
+    <string name="race_target_split">Split %1$s</string>
+    <string name="race_target_watts">%1$d W</string>
+    <string name="race_target_ftp">%1$d % of your FTP = %2$d W</string>
+    <string name="race_nobody">No opponent</string>
+    <string name="race_nobody_sub">Just your own time</string>
+    <string name="race_best_times">Your best times</string>
+    <string name="race_best_times_none">No time yet</string>
+
+    <!-- the race screen -->
+    <string name="race_to_go">to go</string>
+    <string name="race_to_go_sprint">to go: sprint!</string>
+    <string name="race_hard_to_go">hard metres to go</string>
+    <string name="race_kicker_solo_best">Solo · against your best %1$s</string>
+    <string name="race_kicker_solo_target">Solo · against your target %1$s</string>
+    <string name="race_kicker_solo_none">Solo · just your time</string>
+    <string name="race_ready">READY</string>
+    <string name="race_start_in">Starting in</string>
+    <string name="race_waiting">Waiting for the rowing machine</string>
+    <string name="race_waiting_sub">Row a few strokes to wake the rowing machine.</string>
+    <string name="race_ahead_ghost">ahead of your ghost</string>
+    <string name="race_behind_ghost">behind your ghost</string>
+    <string name="race_gaining">gaining %1$s m per 10 s</string>
+    <string name="race_losing">losing %1$s m per 10 s</string>
+    <string name="race_expected">expected</string>
+    <string name="race_expected_finish">Expected finish time</string>
+    <string name="race_easy_kicker">EASY PADDLE</string>
+    <string name="race_easy_sub">until it's hard again</string>
+    <string name="race_hard_only">Only hard metres count</string>
+    <string name="race_hard_standing">Standing = time on hard metres</string>
+    <string name="race_secs_ahead">s ahead of your ghost</string>
+    <string name="race_secs_behind">s behind your ghost</string>
+    <string name="race_ahead_target">ahead of target time</string>
+    <string name="race_behind_target">behind target time</string>
+    <string name="race_secs_ahead_target">s ahead of target time</string>
+    <string name="race_secs_behind_target">s behind target time</string>
+    <string name="race_target_lane">Target time</string>
+    <string name="race_you">YOU</string>
+    <string name="race_ghost">Ghost</string>
+    <string name="race_whole">WHOLE RACE</string>
+    <string name="race_ghost_flag">ghost</string>
+    <string name="race_finish">FINISH</string>
+    <string name="race_finish_time">finish time</string>
+    <string name="race_split">SPLIT /500 m</string>
+    <string name="race_split_avg">SPLIT /500 m · AVG</string>
+    <string name="race_spm">SPM</string>
+    <string name="race_spm_unit">/min</string>
+    <string name="race_hr">HEART RATE</string>
+    <string name="race_hr_unit">bpm</string>
+    <string name="race_end_time">Finish time</string>
+    <string name="race_hard_parts">Hard parts</string>
+    <string name="race_time">time</string>
+    <string name="race_stop">Stop</string>
+    <string name="race_stop_hold">hold for 2 s</string>
+    <string name="race_more_ahead">« %1$d m ahead of you</string>
+    <string name="race_not_found">%1$s not found</string>
+
+    <!-- the result -->
+    <string name="race_done_title">Finished!</string>
+    <string name="race_done_sub">Your race is over.</string>
+    <string name="race_stopped_title">Stopped</string>
+    <string name="race_stopped_sub">You didn't finish your race.</string>
+    <string name="race_stopped_at">Stopped at %1$s m</string>
+    <string name="race_new_record">New record!</string>
+    <string name="race_first_time">First time for the %1$s! This is now your best.</string>
+    <string name="race_faster_than_best">%1$s faster than your best (%2$s)</string>
+    <string name="race_slower_than_best">%1$s slower than your best (%2$s)</string>
+    <string name="race_level_with_best">Exactly level with your best (%1$s)</string>
+    <string name="race_gap_note">The connection with your rowing machine dropped for a moment: this time is in the result but doesn't count as a record.</string>
+    <string name="race_stopped_note">A stopped race is no record. Only save it if you want to look back at it.</string>
+    <string name="race_splits_title">Split per 500 m</string>
+    <string name="race_legs_title">The three pieces</string>
+    <string name="race_leg_hard">%1$d m hard</string>
+    <string name="race_leg_easy">%1$d m easy</string>
+    <string name="race_range">%1$d–%2$d m</string>
+    <string name="race_fastest">fastest</string>
+    <string name="race_avg_split">Avg split</string>
+    <string name="race_avg_spm">Avg SPM</string>
+    <string name="race_avg_hr">Avg heart rate</string>
+    <string name="race_save">Save</string>
+    <string name="race_saved">Saved</string>
+    <string name="race_discard">Discard</string>
+    <string name="race_save_failed">Couldn't save. The race is still on screen.</string>
+    <string name="race_result_line">%1$s · %2$s</string>
+    <string name="race_s">s</string>
+    <!-- the entry of a time in minutes and seconds -->
+    <string name="time_entry_minutes">minutes</string>
+    <string name="time_entry_minutes_value">Minutes, %1$d</string>
+    <string name="time_entry_seconds">seconds</string>
+    <string name="time_entry_seconds_value">Seconds, %1$d</string>
+    <string name="time_entry_minutes_up">Add one minute</string>
+    <string name="time_entry_minutes_down">Take off one minute</string>
+    <string name="time_entry_seconds_up">Add five seconds</string>
+    <string name="time_entry_seconds_down">Take off five seconds</string>
+    <string name="time_entry_minutes_say">Type the minutes</string>
+    <string name="time_entry_seconds_say">Type the seconds</string>
+</resources>
