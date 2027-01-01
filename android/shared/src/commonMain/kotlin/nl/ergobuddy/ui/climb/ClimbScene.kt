@@ -29,6 +29,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.core.climb.ClimbModel
 import nl.ergobuddy.core.climb.ClimbRun
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.ui.components.LocalLanguage
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.game.GameMark
@@ -43,6 +44,9 @@ import nl.ergobuddy.ui.theme.Palette
 import org.jetbrains.compose.resources.stringResource
 
 private val Mute = Color(0xFF5F5A7E)
+
+/** From this many characters on, an English message of Bergop is set smaller. */
+private const val LONG_MESSAGE = 50
 
 /**
  * The scene of Bergop: the climb (canvas, every frame) and the figures on top of it (height, next top, the tops that were climbed, time, effort, the message).
@@ -123,10 +127,19 @@ private fun Hud(run: ClimbRun, input: SceneInput, s: Float, left: androidx.compo
         run.rollingBack -> (if (run.topsReached > 0) stringResource(Res.string.climb_too_calm, tops[run.topsReached - 1].name) else stringResource(Res.string.climb_too_calm_none)) to false
         else -> null
     }
-    if (msg != null && input.ui.phase == FramePhase.PLAYING) At(40f, 318f, s, left, top) {
+    // the English sentences with a long name ("Roseberry Topping") do not fit the bar: a wider one, and smaller letters for the longest
+    val english = LocalLanguage.current == Language.ENGLISH
+    if (msg != null && input.ui.phase == FramePhase.PLAYING) At(if (english) 12f else 40f, 318f, s, left, top) {
         Box(
-            Modifier.size((520 * s).dp, (34 * s).dp).clip(RoundedCornerShape((17 * s).dp)).background(if (msg.second) Color(0xFFFFF0C7) else Color(0xE6FFFFFF)),
+            Modifier.size(((if (english) 574 else 520) * s).dp, (34 * s).dp).clip(RoundedCornerShape((17 * s).dp)).background(if (msg.second) Color(0xFFFFF0C7) else Color(0xE6FFFFFF)),
             contentAlignment = Alignment.Center,
-        ) { GameText(msg.first, if (msg.second) 19f else 17f, s, weight = FontWeight.Bold, color = if (msg.second) Color(0xFF7A5A00) else Palette.ink) }
+        ) {
+            val size = when {
+                english && msg.first.length > LONG_MESSAGE -> 15f
+                msg.second -> 19f
+                else -> 17f
+            }
+            GameText(msg.first, size, s, weight = FontWeight.Bold, color = if (msg.second) Color(0xFF7A5A00) else Palette.ink)
+        }
     }
 }
