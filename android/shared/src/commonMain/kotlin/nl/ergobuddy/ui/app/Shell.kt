@@ -186,6 +186,12 @@ private fun BottomBar(selected: NavItem, onSelect: (NavItem) -> Unit, insets: an
             // (the first one sticks to the left edge, the last one to the right edge of the screen)
             Box(
                 Modifier.weight(1f).height(MenuSizes.tapHeight).clickable { onSelect(item) },
+                // the short English words ("Plan") need to be put in the middle of their slot; the Dutch bar stays as it was
+                contentAlignment = when {
+                    nl.ergobuddy.ui.components.LocalLanguage.current == nl.ergobuddy.core.language.Language.DUTCH || item == NavItem.entries.first() -> Alignment.TopStart
+                    item == NavItem.entries.last() -> Alignment.TopEnd
+                    else -> Alignment.TopCenter
+                },
             ) {
                 Column(
                     Modifier.wrapContentWidth(when (item) { NavItem.entries.first() -> Alignment.Start; NavItem.entries.last() -> Alignment.End; else -> Alignment.CenterHorizontally }, unbounded = true).fillMaxHeight().padding(horizontal = 1.dp).clip(RoundedCornerShape(18.dp)).background(if (on) Palette.dark else Color.Transparent).padding(horizontal = 8.dp),
