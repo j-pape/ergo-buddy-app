@@ -19,7 +19,7 @@ import kotlinx.coroutines.runBlocking
 import nl.ergobuddy.shared.resources.Res
 import nl.ergobuddy.shared.resources.notif_channel
 import nl.ergobuddy.shared.resources.app_name
-import org.jetbrains.compose.resources.getString
+import nl.ergobuddy.language.appString
 
 /**
  * Foreground service (type `connectedDevice`) that keeps the process, and so the running workout and its Bluetooth connection, alive when the screen
@@ -35,7 +35,7 @@ class WorkoutService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: runBlocking { getString(Res.string.app_name) }
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: runBlocking { appString(Res.string.app_name) }
         val text = intent?.getStringExtra(EXTRA_TEXT).orEmpty()
         ensureChannel()
         val notification = build(title, text)
@@ -46,7 +46,7 @@ class WorkoutService : Service() {
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java)
         if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val name = runBlocking { getString(Res.string.notif_channel) }
+            val name = runBlocking { appString(Res.string.notif_channel) }
             nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW))
         }
     }

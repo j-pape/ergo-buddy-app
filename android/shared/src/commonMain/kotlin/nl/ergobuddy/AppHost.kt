@@ -25,6 +25,9 @@ interface AppHost {
     /** The debug panel of the workout screen (tap the title line): steers the demo rower and plays the celebrations. Off in release builds. */
     val debugTools: Boolean get() = true
 
+    /** The language of the phone itself (BCP 47), which the language choice "phone language" follows; null when it cannot be told. */
+    val phoneLanguageTag: String? get() = nl.ergobuddy.language.phoneLanguageTag()
+
     /** Current time in epoch milliseconds. */
     fun nowMs(): Long
 

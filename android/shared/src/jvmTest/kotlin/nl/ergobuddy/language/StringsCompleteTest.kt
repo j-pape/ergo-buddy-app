@@ -24,4 +24,21 @@ class StringsCompleteTest {
             assertEquals(emptySet(), dutch - keys(folder), folder.name)
         }
     }
+
+    /** Key to the arguments its text takes (`1s 2d`), for every string of a folder. */
+    private fun arguments(folder: File): Map<String, List<String>> =
+        folder.listFiles().orEmpty().filter { it.extension == "xml" }.flatMap { f ->
+            Regex("""<string name="([^"]+)">(.*?)</string>|<string name="([^"]+)"\s*/>""", RegexOption.DOT_MATCHES_ALL).findAll(f.readText()).map { m ->
+                m.groupValues[1].ifEmpty { m.groupValues[3] } to Regex("""%(\d+)\$([sd])""").findAll(m.groupValues[2]).map { it.groupValues[1] + it.groupValues[2] }.distinct().sorted().toList()
+            }
+        }.toMap()
+
+    @Test
+    fun everyLanguageTakesTheSameArguments() {
+        val dutch = arguments(resources.resolve("values"))
+        for (folder in resources.listFiles().orEmpty().filter { it.name.startsWith("values-") }) {
+            val other = arguments(folder)
+            assertEquals(emptyList(), dutch.keys.filter { dutch[it] != other[it] }.map { "$it: ${dutch[it]} != ${other[it]}" }, folder.name)
+        }
+    }
 }

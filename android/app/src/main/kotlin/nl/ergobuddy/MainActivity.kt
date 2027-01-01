@@ -27,6 +27,8 @@ import nl.ergobuddy.ble.RawLogRetention
 import java.io.File
 import nl.ergobuddy.device.RepositoryDeviceStore
 import nl.ergobuddy.group.GroupController
+import nl.ergobuddy.language.AppLanguage
+import nl.ergobuddy.speech.CoachSpeaker
 import nl.ergobuddy.device.DeviceManager
 import nl.ergobuddy.speech.Speaker
 import nl.ergobuddy.storage.AppData
@@ -122,7 +124,7 @@ class MainActivity : ComponentActivity(), AppHost {
         false
     }
 
-    override val speaker: Speaker by lazy { RecordedVoiceSpeaker(this, AndroidSpeaker(this)) }
+    override val speaker: Speaker by lazy { CoachSpeaker(RecordedVoiceSpeaker(this, AndroidSpeaker(this))) }
     private var workoutActive = false
     private var lastTitle = ""
     private var lastText = ""
@@ -161,6 +163,7 @@ class MainActivity : ComponentActivity(), AppHost {
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { /* the service runs either way */ }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        AppLanguage.reapply()
         super.onCreate(savedInstanceState)
         // edge to edge with always-dark system bar icons: the app is light (also when the phone is in dark mode), the default style would turn the icons white
         enableEdgeToEdge(
@@ -246,6 +249,12 @@ class MainActivity : ComponentActivity(), AppHost {
         lastTitle = title
         lastText = text
         if (workoutActive && realDevice) WorkoutService.update(this, title, text)
+    }
+
+    /** Android puts the phone's own locale back at a configuration change (a rotation too): the app's language goes on top again before it draws. */
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        AppLanguage.reapply()
+        super.onConfigurationChanged(newConfig)
     }
 
     override fun onStop() {

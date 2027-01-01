@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.core.language.LanguageChoice
+import nl.ergobuddy.language.AppLanguage
 import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
@@ -51,7 +54,7 @@ enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 /** The two sides of the Workouts tab. */
 enum class WorkoutsSide { WORKOUTS, GAMES }
 
-enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
+enum class SettingsPage { PROFILE, ZONES, POWER, LANGUAGE, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
 const val IMPORT_DETAIL = "import"
@@ -160,8 +163,11 @@ data class OnboardingState(
 )
 
 /** The environment the view model needs from the host (so tests can pass a fixed clock). */
-class AppEnv(val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val appVersion: String) {
-    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion)
+class AppEnv(
+    val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val appVersion: String,
+    val phoneLanguage: () -> String? = { nl.ergobuddy.language.phoneLanguageTag() },
+) {
+    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion, { host.phoneLanguageTag })
 }
 
 /**
@@ -217,6 +223,36 @@ class AppViewModel(
     fun setPowerDisplay(display: PowerDisplay) {
         _powerDisplay.value = display
         viewModelScope.launch { runCatching { data.setPowerDisplayMarker(display.name) } }
+    }
+
+    private val _languageChoice = MutableStateFlow(LanguageChoice.parse(runCatching { data.languageMarker() }.getOrNull()))
+    /** What is chosen under Settings, Language; null only for the moment of the very first start. */
+    val languageChoice: StateFlow<LanguageChoice?> = _languageChoice.asStateFlow()
+
+    private val _language = MutableStateFlow(_languageChoice.value?.let(::useLanguage))
+    /** The language the app runs in; null while that is not decided yet (the very first start, for a moment). */
+    val language: StateFlow<Language?> = _language.asStateFlow()
+
+    init {
+        // the first start of a version with languages: who already has a profile stays Dutch, a new install follows the phone
+        if (_languageChoice.value == null) viewModelScope.launch {
+            val hasProfile = profile.first { it != ProfileLoad.Loading } is ProfileLoad.Loaded
+            if (_languageChoice.value == null) setLanguage(LanguageChoice.atFirstStart(hasProfile))
+        }
+    }
+
+    private fun useLanguage(choice: LanguageChoice): Language = choice.language(env.phoneLanguage()).also(AppLanguage::use)
+
+    /** Takes effect at once: every screen follows [language]. Only offered under Settings, so never during a workout. */
+    fun setLanguage(choice: LanguageChoice) {
+        _languageChoice.value = choice
+        _language.value = useLanguage(choice)
+        runCatching { data.setLanguageMarker(choice.name) }
+    }
+
+    /** The screens are built anew (Android recreates the activity when the language of the phone changes): the phone's language is asked again. */
+    fun refreshLanguage() {
+        _languageChoice.value?.let { _language.value = useLanguage(it) }
     }
 
     private val _exportFirst = MutableStateFlow(true)
@@ -621,6 +657,8 @@ class AppViewModel(
             if (exportFirst) host.exportFile(exportFileName(), "application/json", data.exportJson(env.nowMs(), env.appVersion))
             data.wipeAll()
             _powerDisplay.value = PowerDisplay.DEFAULT
+            // as a new install: the app follows the phone again
+            setLanguage(LanguageChoice.PHONE)
             host.groups?.wipe()
             host.deleteAllRawLogs()
             _onboarding.value = OnboardingState()

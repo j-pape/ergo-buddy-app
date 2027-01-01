@@ -29,6 +29,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.shared.resources.*
+import nl.ergobuddy.core.language.LanguageChoice
+import nl.ergobuddy.core.voice.VoicePack
+import org.jetbrains.compose.resources.StringResource
 import nl.ergobuddy.ui.devices.DemoDeviceRow
 import nl.ergobuddy.ui.devices.DeviceActions
 import nl.ergobuddy.ui.devices.DeviceRows
@@ -68,9 +71,35 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
                     Txt(stringResource(p.label()), 16, Modifier.weight(1f), FontWeight.Medium)
                     // the one setting that is a choice: its value is on the row
                     if (p == SettingsPage.POWER) Muted(stringResource(if (LocalPowerDisplay.current.display == PowerDisplay.SPLIT) Res.string.wk_tile_split else Res.string.wk_tile_power), size = 14)
+                    if (p == SettingsPage.LANGUAGE) LocalLanguageControl.current.choice?.let { Muted(stringResource(it.shortName()), size = 14) }
                     GlyphIcon(Glyph.CHEVRON_RIGHT, 16.dp, Palette.mute)
                 }
             }
+        }
+    }
+}
+
+private fun LanguageChoice.shortName(): StringResource = when (this) {
+    LanguageChoice.PHONE -> Res.string.lang_value_phone
+    LanguageChoice.DUTCH -> Res.string.lang_dutch
+    LanguageChoice.ENGLISH -> Res.string.lang_english
+}
+
+/** "Taal": the language of the app, of the phone or chosen. A change shows at once. */
+@Composable
+fun LanguagePage(landscape: Boolean, onBack: () -> Unit) {
+    val control = LocalLanguageControl.current
+    PageBody {
+        PageHeader(stringResource(Res.string.set_language), stringResource(Res.string.set_language_sub), landscape, stringResource(Res.string.nav_settings), onBack)
+        Card(radius = 22.dp) {
+            for (choice in LanguageChoice.entries) {
+                PillButton(
+                    stringResource(if (choice == LanguageChoice.PHONE) Res.string.lang_phone else choice.shortName()),
+                    { control.set(choice) }, Modifier.fillMaxWidth().padding(bottom = 8.dp), if (choice == control.choice) ButtonStyle.DARK else ButtonStyle.OUTLINE,
+                )
+            }
+            Muted(stringResource(Res.string.lang_phone_note), Modifier.padding(top = 4.dp), size = 13)
+            if (!VoicePack.isSpoken(LocalLanguage.current)) Muted(stringResource(Res.string.lang_coach_silent), Modifier.padding(top = 8.dp), size = 13)
         }
     }
 }

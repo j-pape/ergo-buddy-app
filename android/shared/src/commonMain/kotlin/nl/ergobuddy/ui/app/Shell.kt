@@ -83,6 +83,7 @@ fun SettingsPage.glyph() = when (this) {
     SettingsPage.PROFILE -> Glyph.USER
     SettingsPage.ZONES -> Glyph.CHART
     SettingsPage.POWER -> Glyph.BOLT
+    SettingsPage.LANGUAGE -> Glyph.GLOBE
     SettingsPage.DEVICES -> Glyph.BLUETOOTH
     SettingsPage.ACCOUNT -> Glyph.REFRESH
     SettingsPage.PRIVACY -> Glyph.SHIELD
@@ -94,6 +95,7 @@ fun SettingsPage.label(): StringResource = when (this) {
     SettingsPage.PROFILE -> Res.string.set_profile
     SettingsPage.ZONES -> Res.string.set_zones
     SettingsPage.POWER -> Res.string.set_power
+    SettingsPage.LANGUAGE -> Res.string.set_language
     SettingsPage.DEVICES -> Res.string.set_devices
     SettingsPage.ACCOUNT -> Res.string.set_account
     SettingsPage.PRIVACY -> Res.string.set_privacy

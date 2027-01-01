@@ -42,7 +42,7 @@ internal class IosAppHost(
     override fun shareText(text: String): Boolean = IosHostActions.shareText(text)
     override fun pickImportFile(onPicked: (PickedFile) -> Unit) = IosHostActions.pickImportFile(onPicked)
 
-    override val speaker: Speaker by lazy { IosRecordedVoiceSpeaker(IosDeviceVoice()) }
+    override val speaker: Speaker by lazy { nl.ergobuddy.speech.CoachSpeaker(IosRecordedVoiceSpeaker(IosDeviceVoice())) }
     override val devices: DeviceManager by lazy { IosDeviceManager(RepositoryDeviceStore(data.devices)) }
 
     override fun requestBlePermissions(onDone: () -> Unit) {
