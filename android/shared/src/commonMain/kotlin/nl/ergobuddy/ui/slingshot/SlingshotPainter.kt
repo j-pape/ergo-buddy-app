@@ -66,7 +66,7 @@ class SlingshotFrameInput {
  * Draws the scene of Slingshot in the 822 x 369 design units of the prototype (designs/slingshot/definitief/prototype.html, block VIEW), scaled to the
  * canvas. One instance per screen; nothing is allocated per frame (paths, stones and the camera are reused).
  */
-class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compose.ui.text.font.FontFamily?) {
+class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compose.ui.text.font.FontFamily?, lastTimeText: String, youText: String) {
     private val family = font
     private val cam = SlingshotModel.Camera()
     private val stone = SlingshotModel.Stone()
@@ -75,8 +75,8 @@ class SlingshotPainter(private val measurer: TextMeasurer, font: androidx.compos
     private val ink = Color(0xFF1F1B3A)
     private val mute = Color(0xFF5F5A7E)
     private val labels = (0..1500 step 50).associateWith { measurer.measure(it.toString(), TextStyle(fontFamily = font, fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF5A3A10), textAlign = TextAlign.Center)) }
-    private val ghostLabel = measurer.measure("vorige keer", TextStyle(fontFamily = font, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = mute, textAlign = TextAlign.Center))
-    private val jijLabel = measurer.measure("JIJ", TextStyle(fontFamily = font, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ink))
+    private val ghostLabel = measurer.measure(lastTimeText, TextStyle(fontFamily = font, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = mute, textAlign = TextAlign.Center))
+    private val jijLabel = measurer.measure(youText, TextStyle(fontFamily = font, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = ink))
 
     private fun tens(f: Double): Color {
         val a = floatArrayOf(255f, 154f, 74f); val b = floatArrayOf(217f, 71f, 43f); val c = floatArrayOf(150f, 20f, 40f)

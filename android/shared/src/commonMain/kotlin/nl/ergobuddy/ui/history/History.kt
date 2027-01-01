@@ -74,7 +74,7 @@ fun HistoryScreen(
                     val total = formatTotalDuration(last7.seconds)
                     Column { Txt(total.value, 32, weight = FontWeight.Bold); Muted(stringResource(if (total.inMinutes) Res.string.dash_minutes else Res.string.dash_hours), size = 12) }
                     Column {
-                        Row(verticalAlignment = Alignment.Bottom) { Txt(formatKm(last7.distanceM), 32, weight = FontWeight.Bold); Muted("km", Modifier.padding(start = 3.dp, bottom = 6.dp), size = 12) }
+                        Row(verticalAlignment = Alignment.Bottom) { Txt(formatKm(last7.distanceM, LocalLanguage.current), 32, weight = FontWeight.Bold); Muted("km", Modifier.padding(start = 3.dp, bottom = 6.dp), size = 12) }
                         Muted(stringResource(Res.string.hist_distance), size = 12)
                     }
                 }
@@ -123,7 +123,7 @@ fun HistoryScreen(
                         Box(Modifier.weight(1.0f)) {
                             // a race has no target: its time instead of the bar
                             val race = RaceGame.from(r.game)
-                            if (race != null) Txt(race.scoredMs?.let { RaceTime.format(it) } ?: "–", 14, weight = FontWeight.Bold, maxLines = 1) else InTargetBar(r.timeInTargetPct)
+                            if (race != null) Txt(race.scoredMs?.let { RaceTime.format(it, LocalLanguage.current) } ?: "–", 14, weight = FontWeight.Bold, maxLines = 1) else InTargetBar(r.timeInTargetPct)
                         }
                         GlyphIcon(Glyph.CHEVRON_RIGHT, 14.dp, Palette.mute)
                     }
@@ -209,7 +209,7 @@ fun ResultScreen(
             Triple(stringResource(Res.string.res_avg_hr), r.avgHeartRate?.toString() ?: "–", "bpm"),
             Triple(stringResource(Res.string.res_avg_split), r.displayAvgSplitSec?.let { formatClock(it) } ?: "–", null),
             RaceGame.from(r.game).let { race ->
-                if (race != null) Triple(stringResource(Res.string.res_race_time), race.scoredMs?.let { RaceTime.format(it) } ?: "–", null)
+                if (race != null) Triple(stringResource(Res.string.res_race_time), race.scoredMs?.let { RaceTime.format(it, LocalLanguage.current) } ?: "–", null)
                 else Triple(stringResource(Res.string.res_in_target), r.timeInTargetPct?.toString() ?: "–", "%")
             },
         )

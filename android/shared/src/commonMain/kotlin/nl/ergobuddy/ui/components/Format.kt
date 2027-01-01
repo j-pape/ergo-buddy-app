@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.components
 
+import nl.ergobuddy.core.language.decimalText
+import nl.ergobuddy.core.language.Language
 import androidx.compose.runtime.Composable
 import nl.ergobuddy.core.present.formatClock
 import nl.ergobuddy.core.profile.CivilDate
@@ -40,10 +42,7 @@ fun formatTotalDuration(seconds: Int): TotalDuration =
     if (seconds < 3600) TotalDuration(if (seconds <= 0) "0" else maxOf(1, (seconds + 30) / 60).toString(), true)
     else TotalDuration(formatHoursMinutes(seconds), false)
 
-fun formatKm(distanceM: Int): String {
-    val t = (distanceM / 100.0 + 0.5).toInt()
-    return "${t / 10},${t % 10}"
-}
+fun formatKm(distanceM: Int, language: Language): String = decimalText((distanceM / 100.0 + 0.5).toLong(), language)
 
 @Composable
 fun WorkoutCategory.localized(): String = stringResource(

@@ -70,8 +70,9 @@ internal fun soloKnockoutBuild(ftp: Int): GameBuild = GameBuild(
     scene = { input ->
         // the names of the app's rowers: one list, to be agreed with the owner
         val names = stringResource(Res.string.ko_app_names).split(",")
+        val you = stringResource(Res.string.race_you)
         KnockoutScene(input, KnockoutChoice.watts) { id ->
-            if (id == "you") LaneWho("JIJ", "JIJ", 0, true)
+            if (id == "you") LaneWho(you, you, 0, true)
             else {
                 val n = id.removePrefix("app").toInt()
                 val name = names[n % names.size]

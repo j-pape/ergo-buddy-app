@@ -1,5 +1,8 @@
 package nl.ergobuddy.ui.tug
 
+import org.jetbrains.compose.resources.stringResource
+import nl.ergobuddy.shared.resources.race_you
+import nl.ergobuddy.shared.resources.Res
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -90,7 +93,8 @@ fun TugScene(ui: TugSceneUi, nowMs: () -> Long, modifier: Modifier = Modifier, r
     CompositionLocalProvider(LocalDensity provides Density(density.density, 1f)) {
         val measurer = rememberTextMeasurer()
         val font = LocalFont.current
-        val painter = remember(measurer, font) { TugPainter(measurer, font) }
+        val you = stringResource(Res.string.race_you)
+        val painter = remember(measurer, font, you) { TugPainter(measurer, font, you) }
         Canvas(modifier.clipToBounds()) {
             frame.let { }
             painter.draw(this, state, clock(), reducedMotion)
@@ -152,7 +156,7 @@ private class Puller(team: Int) {
 }
 
 /** Draws the scene and keeps the feet and strokes of everybody. Nothing is made while drawing, except when a rower or a label is new. */
-private class TugPainter(private val measurer: TextMeasurer, private val font: FontFamily) {
+private class TugPainter(private val measurer: TextMeasurer, private val font: FontFamily, private val youText: String) {
     private val pullers = HashMap<String, Puller>()
     private val order = ArrayList<Puller>()
     private var lastMs = 0L
@@ -268,7 +272,7 @@ private class TugPainter(private val measurer: TextMeasurer, private val font: F
                 p.labelled = true
                 p.name = r.name
                 p.you = r.you
-                p.label = measure(if (r.you) "JIJ" else r.name.take(2).uppercase(), 11f)
+                p.label = measure(if (r.you) youText else r.name.take(2).uppercase(), 11f)
             }
             p.effort = r.effort
             val n = if (r.team == 0) left else right

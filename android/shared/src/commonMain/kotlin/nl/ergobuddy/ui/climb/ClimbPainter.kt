@@ -35,7 +35,7 @@ import kotlin.math.sin
  * design (`duwer.js`, `teken.js`). Drawn in design units (the screens are 822 x 369); the paths are made once and reused, the texts are measured once, so a
  * frame allocates nothing. Main thread only.
  */
-class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFamily?, private val density: Float) {
+class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFamily?, private val density: Float, youText: String) {
     private val ink = Color(0xFF1F1B3A)
     private val stone = Color(0xFFF4EFE6)
     private val edge = Color(0xFFCFC6B5)
@@ -44,7 +44,7 @@ class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFam
     private fun style(units: Float, color: Color = ink) = TextStyle(fontSize = (units / density).sp, fontWeight = FontWeight.Bold, color = color, fontFamily = font)
     private val names: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(ClimbModel.TOPS[it].name, style(12f)) }
     private val heights: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(thousandsM(ClimbModel.TOPS[it].metres), style(10.5f, Color(0xFF5F5A7E))) }
-    private val you: TextLayoutResult = measurer.measure("JIJ", style(11f, Color.White))
+    private val you: TextLayoutResult = measurer.measure(youText, style(11f, Color.White))
 
     private val p = Path()
 
@@ -235,7 +235,7 @@ class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFam
         }
     }
 
-    /** "JIJ" at the rear foot, on the grass line: the pill with a ring of the colour of the own rower, so that it reads on the grass at any size. */
+    /** The word for "you" at the rear foot, on the grass line: the pill with a ring of the colour of the own rower, so that it reads on the grass at any size. */
     private fun DrawScope.badge(run: ClimbRun) {
         val pz = run.pose
         val x = min(pz.ankle[0][0], pz.ankle[1][0]).toFloat()

@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.app
 
+import nl.ergobuddy.ui.game.frame.scoreText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -145,7 +146,7 @@ fun HistoryRoute(vm: AppViewModel, host: AppHost, profile: UserProfile, landscap
 @Composable
 private fun gameBest(vm: AppViewModel, def: nl.ergobuddy.ui.game.frame.SoloGameDef): String? {
     val sessions by vm.sessions.collectAsState()
-    return remember(sessions, def) { vm.newGameHistory(def).best?.let { def.formatScore(it.score) } }
+    return remember(sessions, def) { vm.newGameHistory(def).best?.score }?.let { def.scoreText(it) }
 }
 
 /** The own best of each game for the cards on the Games side. */
@@ -158,9 +159,10 @@ private fun gameBests(vm: AppViewModel): nl.ergobuddy.ui.workouts.GameBests {
     val bingo = remember(level, sessionCount) { vm.bingoHistory(level).best }
     // the 2 km when there is a time on it, else the first other distance that has one
     val raceCourse = listOf("2000", "1000", "500", "6000", "broken-2000").firstOrNull { it in raceBests }?.let(nl.ergobuddy.core.race.RaceCourse::byId)
+    val language = nl.ergobuddy.ui.components.LocalLanguage.current
     return nl.ergobuddy.ui.workouts.GameBests(
         raceCourse = raceCourse,
-        race = raceCourse?.let { raceBests[it.id] }?.let { nl.ergobuddy.core.race.RaceTime.format(it.scoredMs) },
+        race = raceCourse?.let { raceBests[it.id] }?.let { nl.ergobuddy.core.race.RaceTime.format(it.scoredMs, language) },
         slingshot = slingshot.best?.let { nl.ergobuddy.ui.slingshot.metresText(it.metres) },
         bingo = bingo?.points?.toString(),
     )

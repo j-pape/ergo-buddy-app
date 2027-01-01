@@ -1,5 +1,6 @@
 package nl.ergobuddy.core.energy
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.present.roundHalfUpInt
 import kotlin.math.floor
 
@@ -101,7 +102,7 @@ object EnergyComparisons {
     }
 
     /** Says an amount: see [AmountPrefix] and the rules of the spec (below 1: `bijna 1`; 1 to 10 by the decimal; from 10 whole numbers). */
-    fun word(amount: Double): WordedAmount {
+    fun word(amount: Double, language: Language = Language.CANONICAL): WordedAmount {
         val a = amount + EPSILON
         if (a < 1.0) return WordedAmount(AmountPrefix.ALMOST, "1", false)
         if (a >= 10.0) return WordedAmount(AmountPrefix.NONE, roundHalfUpInt(amount).toString(), true)
@@ -110,7 +111,7 @@ object EnergyComparisons {
         return when {
             frac < 0.15 -> WordedAmount(AmountPrefix.NONE, whole.toString(), whole >= 2)
             frac < 0.4 -> WordedAmount(AmountPrefix.MORE_THAN, whole.toString(), whole >= 2)
-            frac < 0.75 -> WordedAmount(AmountPrefix.ABOUT, "$whole,5", whole >= 2)
+            frac < 0.75 -> WordedAmount(AmountPrefix.ABOUT, "$whole${language.decimalSeparator}5", whole >= 2)
             else -> WordedAmount(AmountPrefix.ALMOST, (whole + 1).toString(), whole + 1 >= 2)
         }
     }

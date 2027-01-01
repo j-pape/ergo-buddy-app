@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.energy
 
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.ui.components.LocalLanguage
 import androidx.compose.runtime.Composable
 import nl.ergobuddy.core.energy.AmountPrefix
 import nl.ergobuddy.core.energy.EnergyComparisons
@@ -53,13 +55,13 @@ fun comparisonShort(id: String?, wh: Double): String? = comparisonText(id, wh, s
 private fun comparisonText(id: String?, wh: Double, short: Boolean): String? {
     val c = EnergyComparisons.byId(id) ?: return null
     val t = comparisonTexts[c.id] ?: return null
-    val w = EnergyComparisons.word(EnergyComparisons.amount(wh, c))
+    val w = EnergyComparisons.word(EnergyComparisons.amount(wh, c), LocalLanguage.current)
     val res = if (short) (if (w.plural) t.shortMany else t.shortOne) else (if (w.plural) t.many else t.one)
     return stringResource(res, amountText(w))
 }
 
 /** `115 Wh`, `6,9 kWh`; null when it rounds to nothing (then nothing is shown). */
-fun energyText(wh: Double?): String? = wh?.let { EnergyFormat.text(it)?.toString() }
+fun energyText(wh: Double?, language: Language): String? = wh?.let { EnergyFormat.text(it, language)?.toString() }
 
 /** "Dit seizoen", "Seizoen 2025/2026", "November 2026", "Week van 14 december", "Alles". */
 @Composable

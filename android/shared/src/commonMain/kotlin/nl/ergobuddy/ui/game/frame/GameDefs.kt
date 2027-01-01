@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.game.frame
 
+import nl.ergobuddy.shared.resources.gframe_score_points
 import androidx.compose.ui.graphics.Color
 import nl.ergobuddy.core.game.GameSpec
 import nl.ergobuddy.core.game.SoloGameNames
@@ -31,7 +32,7 @@ val ClimbGame = SoloGameDef(
 /** Schatduiken: a submarine that follows the effort; the score is the points. */
 val DiveGame = SoloGameDef(
     GameSpec(SoloGameNames.DIVE_ID, SoloGameNames.DIVE, durationSec = 240), GamePicture.DIVE, Color(0xFFDDF1FA), Res.string.gnew_dive_title, Res.string.games_dive_text,
-    groupChoice = "dive", minutes = 4, formatScore = { thousands(it) + " punten" },
+    groupChoice = "dive", minutes = 4, formatScore = { thousands(it) }, scoreWords = Res.string.gframe_score_points,
     // the boat follows the last stroke: 0.8 new and 0.2 old (the run holds small differences and lets the boat sink when the rower stops)
     smoothing = 0.8,
     build = nl.ergobuddy.ui.game.dive.DiveBuild,

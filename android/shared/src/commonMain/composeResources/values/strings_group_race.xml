@@ -41,4 +41,5 @@
     <string name="grace_pinned_ahead">%1$d m voor »</string>
     <string name="grace_pinned_behind_s">« +%1$d s</string>
     <string name="grace_pinned_ahead_s">−%1$d s »</string>
+    <string name="race_group_choice">Race %1$s</string>
 </resources>

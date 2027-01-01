@@ -46,7 +46,7 @@ fun GroupRoute(
     val games by controller.games.collectAsState()
     val races = if ("race" in games && host.raceEnabled) {
         nl.ergobuddy.core.race.RaceCourse.ALL.map {
-            GroupChoice("race-${it.id}", "Race ${stringResource(nl.ergobuddy.ui.race.raceNameRes(it))}".replace("Race Broken", "Broken"), 0, GroupWorkoutRef.Game("race", course = it.id))
+            GroupChoice("race-${it.id}", stringResource(nl.ergobuddy.ui.race.raceNameRes(it)).let { name -> if (it.isBroken) name else stringResource(Res.string.race_group_choice, name) }, 0, GroupWorkoutRef.Game("race", course = it.id))
         }
     } else emptyList()
     val slingshot = if ("slingshot" in games && host.raceEnabled) {

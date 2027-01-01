@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.race
 
+import nl.ergobuddy.core.language.Language
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -89,14 +90,14 @@ private fun TimeCard(course: RaceCourse, result: RaceResultUi, utcOffsetMinutes:
             Txt(stringResource(Res.string.race_new_record), 13, weight = FontWeight.Bold)
         }
         if (g.complete && result.scoredMs != null) {
-            Txt(RaceTime.format(result.scoredMs), 44, weight = FontWeight.Bold, maxLines = 1)
+            Txt(RaceTime.format(result.scoredMs, LocalLanguage.current), 44, weight = FontWeight.Bold, maxLines = 1)
             val against = result.againstBestMs
             val best = result.best
             when {
                 result.firstTime -> Txt(stringResource(Res.string.race_first_time, course.plainName()), 14, weight = FontWeight.Bold, color = Color(0xFF0B7A43))
-                against != null && best != null && against < 0 -> Txt(stringResource(Res.string.race_faster_than_best, secondsText(-against), RaceTime.format(best.scoredMs)), 14, weight = FontWeight.Bold, color = Color(0xFF0B7A43))
-                against != null && best != null && against > 0 -> Txt(stringResource(Res.string.race_slower_than_best, secondsText(against), RaceTime.format(best.scoredMs)), 14, weight = FontWeight.Bold, color = Palette.high)
-                against != null && best != null -> Txt(stringResource(Res.string.race_level_with_best, RaceTime.format(best.scoredMs)), 14, weight = FontWeight.Bold)
+                against != null && best != null && against < 0 -> Txt(stringResource(Res.string.race_faster_than_best, secondsText(-against, LocalLanguage.current), RaceTime.format(best.scoredMs, LocalLanguage.current)), 14, weight = FontWeight.Bold, color = Color(0xFF0B7A43))
+                against != null && best != null && against > 0 -> Txt(stringResource(Res.string.race_slower_than_best, secondsText(against, LocalLanguage.current), RaceTime.format(best.scoredMs, LocalLanguage.current)), 14, weight = FontWeight.Bold, color = Palette.high)
+                against != null && best != null -> Txt(stringResource(Res.string.race_level_with_best, RaceTime.format(best.scoredMs, LocalLanguage.current)), 14, weight = FontWeight.Bold)
             }
         } else {
             Txt(stringResource(Res.string.race_stopped_at, thousands(result.stoppedAtMetres ?: 0)), 28, weight = FontWeight.Bold)
@@ -106,7 +107,7 @@ private fun TimeCard(course: RaceCourse, result: RaceResultUi, utcOffsetMinutes:
 
 /** `4 s` or `0,4 s` for a difference in ms. */
 @Composable
-private fun secondsText(ms: Long): String = RaceTime.signedSeconds(abs(ms)).removePrefix("+").removePrefix("-")
+private fun secondsText(ms: Long, language: Language): String = RaceTime.signedSeconds(abs(ms), language).removePrefix("+").removePrefix("-")
 
 internal fun thousands(n: Int): String = if (n >= 1000) "${n / 1000}.${(n % 1000).toString().padStart(3, '0')}" else "$n"
 
@@ -154,7 +155,7 @@ private fun Splits(course: RaceCourse, splitsMs: List<Long>) {
                     Box(Modifier.fillMaxWidth(((ms - base) / (slowest - base)).coerceIn(0.05f, 1f)).height(8.dp).clip(CircleShape).background(if (i == fastest && splitsMs.size > 1) Palette.good else Palette.low))
                 }
                 // a split per 500 m is the time of that stretch; a leg of a broken 2k is shown as its time
-                Txt(RaceTime.format(ms), 14, Modifier.padding(start = 4.dp), FontWeight.Bold, maxLines = 1)
+                Txt(RaceTime.format(ms, LocalLanguage.current), 14, Modifier.padding(start = 4.dp), FontWeight.Bold, maxLines = 1)
                 if (i == fastest && splitsMs.size > 1 && !course.isBroken) Badge(stringResource(Res.string.race_fastest), bg = Palette.softIn, fg = Palette.good)
             }
         }

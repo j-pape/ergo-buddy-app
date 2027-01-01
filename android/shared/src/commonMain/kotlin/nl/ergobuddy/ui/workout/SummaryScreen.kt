@@ -105,7 +105,7 @@ fun SummaryScreen(
                         // a distance block: the time it took is the result
                         b.distanceM?.let { meters ->
                             if (r.elapsedMs > 0) nl.ergobuddy.ui.components.Txt(
-                                formatMeters(roundHalfUpInt(minOf(r.distanceM, meters.toDouble()))) + " in " + formatElapsed(r.elapsedMs + 500),
+                                stringResource(Res.string.sum_distance_in, formatMeters(roundHalfUpInt(minOf(r.distanceM, meters.toDouble()))), formatElapsed(r.elapsedMs + 500)),
                                 13, Modifier.padding(start = 20.dp), weight = FontWeight.Bold,
                             )
                         }

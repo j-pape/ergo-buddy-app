@@ -93,10 +93,10 @@ internal class BoardKnockoutField(
     override fun propose(fall: Fall) = decide(fall.step, fall.minute, fall.id)
 }
 
-private fun who(board: GameBoard?, id: String): LaneWho {
+private fun who(board: GameBoard?, id: String, you: String): LaneWho {
     val rower = board?.rowers?.firstOrNull { it.id == id }
     return LaneWho(
-        if (rower?.you == true) "JIJ" else rower?.name.orEmpty(), if (rower?.you == true) "JIJ" else rower?.letters ?: rower?.name?.take(2)?.uppercase().orEmpty(),
+        if (rower?.you == true) you else rower?.name.orEmpty(), if (rower?.you == true) you else rower?.letters ?: rower?.name?.take(2)?.uppercase().orEmpty(),
         rower?.colour ?: 0, rower?.you == true,
     )
 }
@@ -118,7 +118,10 @@ fun GroupKnockoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControl
             tile = { nl.ergobuddy.ui.knockout.KnockoutTile(it, watts) },
             create = { KnockoutRun(BoardKnockoutField({ controller.board.value }, { step, minute, id -> controller.decide(step, minute, id) }), watts, solo = false) },
             intro = {},
-            scene = { input -> KnockoutScene(input, watts) { who(controller.board.value, it) } },
+            scene = { input ->
+                val you = stringResource(Res.string.race_you)
+                KnockoutScene(input, watts) { who(controller.board.value, it, you) }
+            },
         )
     }
     val gvm: SoloGameViewModel = viewModel(key = "group-knockout-$run-$play") {
@@ -195,9 +198,9 @@ internal fun GroupKnockoutResult(board: GameBoard?, watts: Boolean, result: Fram
                             Modifier.size(18.dp).clip(CircleShape).background(if (rower.you) Palette.ink else RaceBoatColours[(rower.colour ?: 0).mod(RaceBoatColours.size)]),
                             contentAlignment = Alignment.Center,
                         ) {
-                            Txt(if (rower.you) "JIJ" else rower.letters ?: rower.name.take(2).uppercase(), 7, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
+                            Txt(if (rower.you) stringResource(Res.string.race_you) else rower.letters ?: rower.name.take(2).uppercase(), 7, weight = FontWeight.Bold, color = if (rower.you) Color.White else Palette.ink)
                         }
-                        Txt(if (rower.you) "JIJ" else rower.name, 15, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
+                        Txt(if (rower.you) stringResource(Res.string.race_you) else rower.name, 15, Modifier.weight(1f), weight = FontWeight.Bold, maxLines = 1)
                         Muted(
                             when (i) {
                                 0 -> stringResource(Res.string.ko_winner)
