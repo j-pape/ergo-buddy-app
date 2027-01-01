@@ -4,6 +4,9 @@ import XCTest
 /// and the accessibility tree of every step to the folder in SHOT_DIR (passed as TEST_RUNNER_SHOT_DIR), so that a run without a phone still shows what the app
 /// looks like. It only taps elements of type button. It fails only when the app crashes; which screens it reaches is reported in the files, not asserted.
 final class ProofTests: XCTestCase {
+    /// The app in Dutch, whatever the language of the simulator: the walks below look for the Dutch texts. [testLanguageSwitch] leaves the language alone.
+    private static let dutch = ["-AppleLanguages", "(nl)", "-AppleLocale", "nl_NL"]
+
     private var dir: String { ProcessInfo.processInfo.environment["SHOT_DIR"] ?? NSTemporaryDirectory() }
     private var shots = 0
 
@@ -67,6 +70,7 @@ final class ProofTests: XCTestCase {
 
     func testWalkThrough() {
         let app = XCUIApplication()
+        app.launchArguments += Self.dutch
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app does not come to the foreground")
         Thread.sleep(forTimeInterval: 6) // the first frame of Compose, the database and the first screen
@@ -154,7 +158,7 @@ final class ProofTests: XCTestCase {
     /// `-ergoGames YES`, which switches the games on in a build that has them off.
     private func game(_ name: String, open: String, start: String, choose: String? = nil) {
         let app = XCUIApplication()
-        app.launchArguments += ["-ergoGames", "YES"]
+        app.launchArguments += ["-ergoGames", "YES"] + Self.dutch
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app does not come to the foreground")
         Thread.sleep(forTimeInterval: 6)
@@ -212,6 +216,68 @@ final class ProofTests: XCTestCase {
         Thread.sleep(forTimeInterval: 8); record(app, "\(name)-running-later")
         XCTAssertEqual(app.state, .runningForeground, "the app crashed in \(name)")
         XCUIDevice.shared.orientation = .portrait
+    }
+
+    /// Taps the first button, or else text, with this label.
+    private func tapLabel(_ app: XCUIApplication, _ label: String) -> Bool {
+        if tapButton(app, [label], wait: 4) { return true }
+        let text = app.staticTexts[label]
+        guard text.waitForExistence(timeout: 3) else { return false }
+        text.tap()
+        return true
+    }
+
+    /// The language of the app without a launch argument, on the English simulator of CI: a new install is English, the choice under Settings changes every
+    /// screen at once (Compose reads `NSLocale.preferredLanguages`, which the app overrides) and is still there after a restart. Unlike the walks above this
+    /// asserts: it is the only proof of the language on iOS.
+    func testLanguageSwitch() {
+        // "-ergoGames YES" also keeps this walk out of the usage counts
+        let app = XCUIApplication()
+        app.launchArguments += ["-ergoGames", "YES"]
+        app.launch()
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 30), "the app does not come to the foreground")
+        Thread.sleep(forTimeInterval: 6)
+        record(app, "language-start")
+        // an app kept from an earlier test of this run has a profile already
+        if !app.buttons["Workouts"].exists {
+            XCTAssertTrue(app.buttons["Get started"].waitForExistence(timeout: 10), "a new install on an English phone is not English")
+            for _ in 0..<10 {
+                if app.staticTexts["Your heart rate"].exists {
+                    let estimate = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Use '")).firstMatch
+                    if estimate.exists && estimate.isHittable { estimate.tap(); Thread.sleep(forTimeInterval: 1) }
+                } else if app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'Name or nickname'")).firstMatch.exists {
+                    let values = ["Test", "1985", "75"]
+                    for (i, field) in app.textViews.allElementsBoundByIndex.enumerated() where i < values.count && field.exists && field.isHittable {
+                        field.tap(); field.typeText(values[i])
+                    }
+                    app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.09)).tap()
+                    Thread.sleep(forTimeInterval: 1)
+                }
+                let last = app.buttons["Go to home screen"].exists
+                guard tapButton(app, ["Done", "Go to home screen", "Get started", "Next", "No, thank you", "Skip"], wait: 3) else { break }
+                Thread.sleep(forTimeInterval: 1.5)
+                if last { break }
+            }
+        }
+        XCTAssertTrue(tapButton(app, ["Settings"], wait: 10), "no Settings tab")
+        Thread.sleep(forTimeInterval: 1.5); record(app, "language-settings-en")
+        XCTAssertTrue(tapLabel(app, "Language"), "no row Language")
+        Thread.sleep(forTimeInterval: 1.5); record(app, "language-page-en")
+        XCTAssertTrue(tapLabel(app, "Nederlands"), "no choice Nederlands")
+        Thread.sleep(forTimeInterval: 2); record(app, "language-page-nl")
+        XCTAssertTrue(app.staticTexts["Taal"].waitForExistence(timeout: 5), "the page did not change to Dutch")
+        XCTAssertTrue(app.buttons["Instellingen"].exists, "the menu did not change to Dutch")
+
+        app.terminate()
+        app.launch()
+        Thread.sleep(forTimeInterval: 6); record(app, "language-restart-nl")
+        XCTAssertTrue(app.buttons["Instellingen"].waitForExistence(timeout: 10), "Dutch did not survive the restart")
+        XCTAssertTrue(tapButton(app, ["Instellingen"], wait: 5))
+        XCTAssertTrue(tapLabel(app, "Taal"), "no row Taal")
+        Thread.sleep(forTimeInterval: 1.5)
+        XCTAssertTrue(tapLabel(app, "Taal van de telefoon"), "no choice for the language of the phone")
+        Thread.sleep(forTimeInterval: 2); record(app, "language-back-to-phone")
+        XCTAssertTrue(app.staticTexts["Language"].waitForExistence(timeout: 5), "the phone's language, English, did not come back")
     }
 
     func testSlingshotOnTheDemoRower() { game("slingshot", open: "Slingshot", start: "Start solo") }
