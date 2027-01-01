@@ -414,4 +414,28 @@ class EnergyUiTest : ViewModelTestBase() {
         // result page of one session
         shotAll("5-resultaatpagina") { l -> ResultScreen(list.first(), emptyList(), HeartRateZones(185), "maandag 21 december 2026", null, 200, l, {}, {}) }
     }
+
+    @Test fun theEndScreenOfAnFtpTestKeepsTheResultFirstAndTheEnergyBelowIt() = runTest {
+        useTestMain()
+        val store = Store()
+        val workout = WorkoutLibrary.ftpTest8.resolve(ResolveContext(EffectiveFtp(200, false), HeartRateZones(185)))
+        val vm = track(
+            WorkoutViewModel(
+                workout, SilentSpeaker, { DemoErgometerSource(it, timeScale = 20.0).let { d -> WorkoutSources(d, null, d) } }, sessionSink = StoringSink(store),
+                sessionInfo = SessionInfo(nl.ergobuddy.core.profile.FtpTest.EIGHT_MIN_ID, EffectiveFtp(200, false)), energyStore = store, random = SeededPick(3)::next,
+            ),
+        )
+        try {
+            advanceTimeBy(461_000)
+            runCurrent()
+            val summary = assertNotNull(vm.summary.value)
+            val energy = assertNotNull(vm.energy.value)
+            val page = texts(1080, 3000) { SummaryScreen(summary, {}, {}, false, 180, energy = energy) }
+            val offer = page.indexOfFirst { it.startsWith("Nieuwe FTP") }
+            val card = page.indexOfFirst { it.endsWith("opgewekt") }
+            assertTrue(offer in 0 until card, "the FTP offer comes before the energy card: $page")
+            shotAll("6-eindscherm-ftp-test") { _ -> SummaryScreen(summary, {}, {}, false, 180, energy = energy) }
+            ReferencePhone.shot(dir, "6-eindscherm-ftp-test-onderaan", false, scroll = 8) { SummaryScreen(summary, {}, {}, false, 180, energy = energy) }
+        } finally { vm.viewModelScope.cancel() }
+    }
 }
