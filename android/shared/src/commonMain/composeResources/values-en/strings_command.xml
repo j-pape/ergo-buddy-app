@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Command: the texts of the design (README of designs/nieuwe-games/commando) and a few new ones -->
+    <string name="cmd_how_1">The coach calls out orders: “Command: quicker!” Do it. If you just hear “Quicker!”, you mustn't do it. You don't have to be precise: noticeably quicker, slower, harder or lighter is enough. The app watches your stroke rate and your power per stroke.</string>
+    <string name="cmd_how_2">It gets faster and faster, and you get fewer strokes to react. Get it wrong and you're out.</string>
+    <string name="cmd_heading">ORDER</string>
+    <string name="cmd_strokes">YOUR STROKES</string>
+    <string name="cmd_rate">RATE</string>
+    <string name="cmd_power">POWER</string>
+    <string name="cmd_unit_rate">/min</string>
+    <string name="cmd_unit_power">W</string>
+    <string name="cmd_measure_words">Just keep rowing</string>
+    <string name="cmd_measure_note">We're measuring your normal pace</string>
+    <string name="cmd_done">Nicely done!</string>
+    <string name="cmd_heard">Good listening!</string>
+    <string name="cmd_fooled">Gotcha!</string>
+    <string name="cmd_out">You're out!</string>
+    <string name="cmd_fooled_sub_alive">No “Command”, but you did it anyway.</string>
+    <string name="cmd_missed_words">Missed it!</string>
+    <string name="cmd_lives_left">%1$s lives left.</string>
+    <string name="cmd_lives_last">Last life!</string>
+    <string name="cmd_fooled_sub">No “Command”, but you did it anyway. You're out.</string>
+    <string name="cmd_missed_sub">The order started with “Command”, but you didn't do it.</string>
+    <string name="cmd_footer_group">%1$s of %2$s still in · if you're out, you're in the water with the rubber duck</string>
+    <string name="cmd_held">You lasted %1$s orders.</string>
+    <string name="cmd_held_one">You lasted one order.</string>
+    <string name="cmd_fell_at">You went out on order %1$s.</string>
+    <string name="cmd_board_in">still in</string>
+    <string name="cmd_board_out">out on %1$s</string>
+    <string name="cmd_board_title">Done! Whoever lasted longest wins.</string>
+</resources>

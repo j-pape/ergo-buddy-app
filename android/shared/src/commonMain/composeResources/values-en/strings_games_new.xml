@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The games of version 0.7.0 on the Games side: names and the line on the card (the rules of each game are in its own file) -->
+    <string name="gnew_climb_title">Uphill</string>
+    <string name="gnew_dive_title">Treasure Dive</string>
+    <string name="gnew_tug_title">Tug of War</string>
+    <string name="gnew_command_title">Command</string>
+    <string name="games_climb_text">Push your boulder up real mountains. Row harder and it rolls further.</string>
+    <string name="games_dive_text">Row harder to rise, easier to sink. Grab coins and treasure.</string>
+    <string name="gframe_score_points">%1$s points</string>
+    <string name="games_tug_text">Two teams, one rope. The harder you pull, the faster the rope moves.</string>
+    <string name="games_command_text">Only follow orders that start with “Command”. Get it wrong and you're out.</string>
+    <string name="games_best_generic">Your best: %1$s</string>
+
+    <!-- The frame every new game uses: start page, screen, result -->
+    <string name="gframe_best_none">No record yet. Have a go and set the first one.</string>
+    <string name="gframe_best_line">Your best: %1$s</string>
+    <string name="gframe_how_title">How it works</string>
+    <string name="gframe_split">SPLIT /500 M</string>
+    <string name="gframe_split_unit">W</string>
+    <string name="gframe_get_ready">Get ready</string>
+    <string name="gframe_effort">effort %1$s % FTP</string>
+    <string name="gframe_effort_none">effort – % FTP</string>
+    <string name="gframe_estimated">estimated</string>
+    <string name="gframe_done_title">Done!</string>
+    <string name="gframe_stopped_title">Stopped</string>
+    <string name="gframe_stopped_note">A stopped game is no record. Only save it if you want to look back at it.</string>
+    <string name="gframe_new_record">New personal best</string>
+    <string name="gframe_vs_previous">VS LAST TIME</string>
+    <string name="gframe_vs_best">VS YOUR BEST</string>
+    <string name="gframe_score">SCORE</string>
+    <string name="gframe_save">Save</string>
+    <string name="gframe_discard">Discard</string>
+    <string name="gframe_diff_up">+%1$s</string>
+    <string name="gframe_diff_down">−%1$s</string>
+    <string name="gframe_ftp_note">Effort is your power as a share of your FTP. Your FTP is estimated: set it in Settings, Profile, or take an FTP test.</string>
+    <string name="gframe_choose_option">CHOOSE YOUR ROUTE</string>
+    <string name="frame_time_left">TO GO</string>
+</resources>

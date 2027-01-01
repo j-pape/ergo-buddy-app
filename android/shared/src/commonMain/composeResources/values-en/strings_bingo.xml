@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bingo, solo. Texts of designs/bingo/definitief; lines marked (proposal) are not in the design. -->
+    <string name="bingo_title">Bingo</string>
+    <string name="bingo_sub">5 rounds, a new target every round.</string>
+    <string name="bingo_rules">5 rounds of 2 minutes. Each round the drum draws a target: a split and a stroke rate. Hit both exactly and it's bingo. The more in a row, the more points.</string>
+    <string name="bingo_level_caps">LEVEL</string>
+    <string name="bingo_level_easy">Easy</string>
+    <string name="bingo_level_medium">Medium</string>
+    <string name="bingo_level_hard">Hard</string>
+    <string name="bingo_level_easy_note">Low targets: easy rowing with little power and a low rate.</string>
+    <string name="bingo_level_medium_note">Targets from easy to firm.</string>
+    <string name="bingo_level_hard_note">High targets: more power and a higher rate.</string>
+    <string name="bingo_level_now">Level %1$s</string>
+    <string name="bingo_best_line">Your best at this level: %1$d points</string>
+    <string name="bingo_best_none">No earlier go at this level yet.</string>
+    <string name="bingo_back">Games</string>
+
+    <string name="bingo_asked">TARGET</string>
+    <string name="bingo_you">YOU</string>
+    <string name="bingo_split_head">SPLIT</string>
+    <string name="bingo_split_unit">/500 m</string>
+    <string name="bingo_rate_head">RATE</string>
+    <string name="bingo_rate_unit">/min</string>
+    <string name="bingo_streak_caps">STREAK</string>
+    <string name="bingo_in_a_row">in a row</string>
+    <string name="bingo_start_again">start again</string>
+    <string name="bingo_points_caps">POINTS</string>
+    <string name="bingo_this_round">this round</string>
+    <string name="bingo_total_line">total %1$d</string>
+    <string name="bingo_time_caps">TIME</string>
+    <string name="bingo_round_of">round %1$d of %2$d</string>
+    <string name="bingo_hr_caps">HEART RATE</string>
+    <string name="bingo_bpm">bpm</string>
+    <string name="bingo_no_band">no strap, connect one</string>
+
+    <string name="bingo_force_ok">Power good</string>
+    <string name="bingo_rate_ok">Rate good</string>
+    <string name="bingo_force_more_little">A bit more power</string>
+    <string name="bingo_force_more_much">Much more power</string>
+    <string name="bingo_force_less_little">A bit less power</string>
+    <string name="bingo_force_less_much">Much less power</string>
+    <string name="bingo_rate_faster_little">Rate up a bit</string>
+    <string name="bingo_rate_faster_much">Rate right up</string>
+    <string name="bingo_rate_calmer_little">Rate down a bit</string>
+    <string name="bingo_rate_calmer_much">Rate right down</string>
+    <string name="bingo_end_less">less power</string>
+    <string name="bingo_end_more">more power</string>
+    <string name="bingo_end_faster">rate up</string>
+    <string name="bingo_end_calmer">rate down</string>
+    <string name="bingo_wait_stroke">Take a stroke to begin</string>
+    <string name="bingo_bingo_1">BINGO! +%1$d</string>
+    <string name="bingo_bingo_n">BINGO! %1$d in a row · +%1$d</string>
+    <string name="bingo_row_broken">Streak of %1$d broken</string>
+
+    <string name="bingo_how_title">How Bingo works</string>
+    <string name="bingo_how_begins">the first round starts in %1$d s</string>
+    <string name="bingo_how_1">The drum asks for this</string>
+    <string name="bingo_how_2">Follow the arrow</string>
+    <string name="bingo_how_3">Hit it = bingo</string>
+    <string name="bingo_how_1_note">A new target every round</string>
+    <string name="bingo_how_2_note">Move your dot to the middle</string>
+    <string name="bingo_how_3_note">More in a row is more points</string>
+    <string name="bingo_get_ready">Get ready, the first target</string>
+    <string name="bingo_first_target">The target for round 1</string>
+    <string name="bingo_rest_title">Rest · standings</string>
+    <string name="bingo_round_done">round %1$d of %2$d is done</string>
+    <string name="bingo_your_round">Your round</string>
+    <string name="bingo_points_in_round">points in round %1$d</string>
+    <string name="bingo_soon_draw">The drum is about to draw a new target.</string>
+    <string name="bingo_tombola">The draw · new target</string>
+    <string name="bingo_split_box">SPLIT /500 M</string>
+    <string name="bingo_rate_box">STROKES /MIN</string>
+    <string name="bingo_new_target">New target · round %1$d of %2$d</string>
+    <string name="bingo_round_begins_in">round %1$d starts in %2$d s</string>
+    <string name="bingo_target_for">The target for round %1$d</string>
+    <string name="bingo_exact_is_bingo">Exactly this rate and this power in one stroke is bingo.</string>
+
+    <string name="bingo_done_solo">Done! Your score after %1$d rounds</string>
+    <string name="bingo_stopped_title">Stopped after %1$d rounds</string>
+    <string name="bingo_stopped_note">A stopped game is no record. Only save it if you want to look back at it.</string>
+    <string name="bingo_interrupted_note">There was an interruption: this game doesn't count as a record.</string>
+    <string name="bingo_new_record">new record!</string>
+    <string name="bingo_points_total_caps">POINTS</string>
+    <string name="bingo_hits_caps">BINGOS</string>
+    <string name="bingo_best_streak_caps">LONGEST STREAK</string>
+    <string name="bingo_vs_previous">VS LAST TIME</string>
+    <string name="bingo_vs_best">VS YOUR BEST</string>
+    <string name="bingo_save">Save</string>
+    <string name="bingo_discard">Discard</string>
+    <string name="bingo_stop">Stop</string>
+    <string name="bingo_stop_hold">hold for 2 s</string>
+</resources>

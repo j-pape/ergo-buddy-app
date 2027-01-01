@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Energy generated: after a workout and in the history. %1$s is the amount in words, for example "almost 4" or "about 4.5". Singular for a number below 2. -->
+    <string name="energy_generated">%1$s generated</string>
+    <string name="energy_another">Another one</string>
+    <string name="energy_almost">almost</string>
+    <string name="energy_more">over</string>
+    <string name="energy_about">about</string>
+
+    <string name="energy_period_week">Week</string>
+    <string name="energy_period_month">Month</string>
+    <string name="energy_period_season">Season</string>
+    <string name="energy_period_all">All</string>
+    <string name="energy_name_week">This week</string>
+    <string name="energy_name_month">This month</string>
+    <string name="energy_name_season">This season</string>
+    <string name="energy_name_all">All time</string>
+    <string name="energy_name_week_of">Week of %1$s</string>
+    <string name="energy_name_month_of">%1$s %2$d</string>
+    <string name="energy_name_season_of">Season %1$d/%2$d</string>
+    <string name="energy_total_line">%1$s: %2$s · %3$s</string>
+    <string name="energy_workouts_one">1 workout</string>
+    <string name="energy_workouts_many">%1$d workouts</string>
+
+    <string name="cmp_led_uur_one">Enough to light an LED bulb for %1$s hour.</string>
+    <string name="cmp_led_uur_many">Enough to light an LED bulb for %1$s hours.</string>
+    <string name="cmp_led_uur_short_one">%1$s hour of LED light</string>
+    <string name="cmp_led_uur_short_many">%1$s hours of LED light</string>
+
+    <string name="cmp_telefoon_one">Enough to charge your phone %1$s time.</string>
+    <string name="cmp_telefoon_many">Enough to charge your phone %1$s times.</string>
+    <string name="cmp_telefoon_short_one">%1$s phone charge</string>
+    <string name="cmp_telefoon_short_many">%1$s phone charges</string>
+
+    <string name="cmp_thee_one">Enough to make %1$s cup of tea.</string>
+    <string name="cmp_thee_many">Enough to make %1$s cups of tea.</string>
+    <string name="cmp_thee_short_one">%1$s cup of tea</string>
+    <string name="cmp_thee_short_many">%1$s cups of tea</string>
+
+    <string name="cmp_tosti_one">Enough to make %1$s toastie.</string>
+    <string name="cmp_tosti_many">Enough to make %1$s toasties.</string>
+    <string name="cmp_tosti_short_one">%1$s toastie</string>
+    <string name="cmp_tosti_short_many">%1$s toasties</string>
+
+    <string name="cmp_tv_uur_one">Enough to watch %1$s hour of TV.</string>
+    <string name="cmp_tv_uur_many">Enough to watch %1$s hours of TV.</string>
+    <string name="cmp_tv_uur_short_one">%1$s hour of TV</string>
+    <string name="cmp_tv_uur_short_many">%1$s hours of TV</string>
+
+    <string name="cmp_auto_km_one">Enough to drive an electric car %1$s km.</string>
+    <string name="cmp_auto_km_many">Enough to drive an electric car %1$s km.</string>
+    <string name="cmp_auto_km_short_one">%1$s km by electric car</string>
+    <string name="cmp_auto_km_short_many">%1$s km by electric car</string>
+
+    <string name="cmp_douche_min_one">Enough for %1$s minute of hot shower.</string>
+    <string name="cmp_douche_min_many">Enough for %1$s minutes of hot shower.</string>
+    <string name="cmp_douche_min_short_one">%1$s minute of hot shower</string>
+    <string name="cmp_douche_min_short_many">%1$s minutes of hot shower</string>
+
+    <string name="cmp_was_one">Enough for %1$s load of washing.</string>
+    <string name="cmp_was_many">Enough for %1$s loads of washing.</string>
+    <string name="cmp_was_short_one">%1$s load of washing</string>
+    <string name="cmp_was_short_many">%1$s loads of washing</string>
+
+
+    <string name="cmp_stofzuigen_min_one">Enough for %1$s minute of hoovering.</string>
+    <string name="cmp_stofzuigen_min_many">Enough for %1$s minutes of hoovering.</string>
+    <string name="cmp_stofzuigen_min_short_one">%1$s minute of hoovering</string>
+    <string name="cmp_stofzuigen_min_short_many">%1$s minutes of hoovering</string>
+
+    <string name="cmp_koelkast_dag_one">Enough to run a fridge for %1$s day.</string>
+    <string name="cmp_koelkast_dag_many">Enough to run a fridge for %1$s days.</string>
+    <string name="cmp_koelkast_dag_short_one">%1$s day of fridge</string>
+    <string name="cmp_koelkast_dag_short_many">%1$s days of fridge</string>
+
+    <string name="cmp_vaatwasser_one">Enough to run the dishwasher %1$s time.</string>
+    <string name="cmp_vaatwasser_many">Enough to run the dishwasher %1$s times.</string>
+    <string name="cmp_vaatwasser_short_one">%1$s dishwasher run</string>
+    <string name="cmp_vaatwasser_short_many">%1$s dishwasher runs</string>
+
+    <string name="cmp_huishouden_dag_one">Enough to power an average household for %1$s day.</string>
+    <string name="cmp_huishouden_dag_many">Enough to power an average household for %1$s days.</string>
+    <string name="cmp_huishouden_dag_short_one">%1$s day of household power</string>
+    <string name="cmp_huishouden_dag_short_many">%1$s days of household power</string>
+</resources>

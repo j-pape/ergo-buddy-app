@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- A race with a group. Texts of the approved designs (designs/race/schermen 05 and 08); those marked (proposal) still need the owner. -->
+    <string name="grace_wins">Fastest wins</string>
+    <string name="grace_same">Everyone rows the same distance and starts together.</string>
+    <!-- (proposal) -->
+    <string name="grace_machines">Different rowing machines don't measure exactly the same.</string>
+    <!-- (proposal) -->
+    <string name="grace_name_note">Others in the race see your display name, your metres and your time. No heart rate, weight or watts.</string>
+    <!-- (proposal) -->
+    <string name="grace_kicker">No. %1$d of %2$d</string>
+    <string name="grace_ahead">ahead of %1$s</string>
+    <string name="grace_behind">behind %1$s</string>
+    <!-- under a boat (designs/race/definitief) -->
+    <string name="grace_to_go">%1$s m to go</string>
+    <string name="grace_fastest">fastest</string>
+    <string name="grace_easy">easy stretch</string>
+    <string name="grace_plus">+%1$s s</string>
+    <!-- (proposal) -->
+    <string name="grace_gone">stopped</string>
+    <string name="grace_result">Results</string>
+    <string name="grace_result_sub">%1$s · %2$d rowers</string>
+    <string name="grace_won">You won!</string>
+    <!-- (proposal) -->
+    <string name="grace_place">You finished No. %1$d of %2$d!</string>
+    <string name="grace_stopped_at">stopped at %1$s m</string>
+    <!-- (proposal) -->
+    <string name="grace_rowing">still going: %1$s m</string>
+    <!-- (proposal) -->
+    <string name="grace_provisional">Not everyone's in yet.</string>
+    <string name="grace_easy_note">The easy part (500 m) doesn't count.</string>
+    <string name="grace_total">Total</string>
+    <string name="grace_metres">%1$d m</string>
+    <string name="grace_broken_head">Results · the two hard pieces</string>
+    <!-- (proposal) -->
+    <string name="grace_averages">Your averages</string>
+    <string name="grace_won_by">%1$s, %2$s ahead of %3$s</string>
+    <string name="grace_lost_by">%1$s, %2$s behind %3$s</string>
+    <!-- a boat too far away for the picture, pinned at its edge (designs/race/definitief, max) -->
+    <string name="grace_pinned_behind">« %1$d m behind</string>
+    <string name="grace_pinned_ahead">%1$d m ahead »</string>
+    <string name="grace_pinned_behind_s">« +%1$d s</string>
+    <string name="grace_pinned_ahead_s">−%1$d s »</string>
+    <string name="race_group_choice">Race %1$s</string>
+</resources>

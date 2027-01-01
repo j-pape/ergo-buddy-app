@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Knockout Race, a choice within Race (designs/nieuwe-games/afvalrace). -->
+<resources>
+    <string name="ko_distance">Distance</string>
+    <string name="ko_title">Knockout Race</string>
+    <string name="ko_sub">Row a distance as fast as you can, or be the last one left.</string>
+    <string name="ko_count_in">SCORE IN</string>
+    <string name="ko_ftp">% of your FTP</string>
+    <string name="ko_ftp_sub">Rowers of different levels can take part (standard)</string>
+    <string name="ko_watt">Watts</string>
+    <string name="ko_watt_sub">Whoever puts out the most power wins</string>
+    <string name="ko_how">How it works</string>
+    <string name="ko_how_text">Everyone keeps rowing. Every minute the lowest goes out, until two are left for the 1-minute final. If you're out, you row on gently and watch. Solo: you race nine of the app's rowers, who get a bit harder every minute. A Knockout Race lasts 10 minutes at most and doesn't count towards your best times.</string>
+    <string name="ko_minute">MINUTE %1$d</string>
+    <string name="ko_until_fall">until the lowest goes out</string>
+    <string name="ko_final">final: highest wins</string>
+    <string name="ko_under_line">BELOW THE LINE: OUT</string>
+    <string name="ko_bottom">You're in last place, push harder!</string>
+    <string name="ko_sinks">%1$s sinks and is out. You're still in: %2$d rowers left.</string>
+    <string name="ko_you_out">You finished No. %1$d. Row easy and watch.</string>
+    <string name="ko_out_in">out · minute %1$d</string>
+    <string name="ko_won">You won the Knockout Race!</string>
+    <string name="ko_done">You finished No. %1$d.</string>
+    <string name="ko_summary">%1$d minutes · %2$d rowers</string>
+    <string name="ko_lasted">You lasted %1$d minutes</string>
+    <string name="ko_result">RESULTS</string>
+    <string name="ko_winner">winner</string>
+    <string name="ko_finalist">final</string>
+    <string name="ko_fell_in">out in minute %1$d</string>
+    <string name="ko_no_best">A Knockout Race doesn't count towards your best times or the leaderboard: there's no time to compare.</string>
+    <string name="ko_new_minute">new minute</string>
+    <string name="ko_until_two_fall">until two go out</string>
+    <string name="ko_where_stand">You're No. %1$d of %2$d</string>
+    <string name="ko_bottom_fall">the bottom %1$d go out</string>
+    <string name="ko_bottom_one_falls">the bottom one goes out</string>
+    <string name="ko_others">· · · %1$d others</string>
+    <string name="ko_others_as_dots">the others as dots</string>
+    <string name="ko_final_note">The highest average effort over this minute wins.</string>
+    <string name="ko_effort">EFFORT (60 S)</string>
+    <string name="ko_your_effort">YOUR EFFORT</string>
+    <string name="ko_unit_ftp">% FTP</string>
+    <string name="ko_unit_watt">W</string>
+    <string name="ko_average_race">average over the whole race</string>
+    <string name="ko_average_final">average over the whole race, in the final %1$d %2$s</string>
+    <string name="ko_won_with">%1$d minutes · %2$d rowers · final won %3$d to %4$d %5$s</string>
+    <string name="ko_percent_word">per cent</string>
+    <string name="ko_watt_word">watts</string>
+    <!-- the rowers of the app, alone: water animals; names as the owner chose -->
+    <string name="ko_app_names">Duck,Swan,Heron,Gull,Otter,Pike,Carp,Beaver,Frog</string>
+</resources>
