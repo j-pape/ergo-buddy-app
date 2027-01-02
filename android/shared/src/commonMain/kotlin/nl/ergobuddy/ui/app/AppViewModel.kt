@@ -250,9 +250,10 @@ class AppViewModel(
     /** Takes effect at once: every screen follows [language]. Only offered under Settings, so never during a workout. */
     fun setLanguage(choice: LanguageChoice) {
         if (!englishEnabled) return
+        // stored first: whoever sees the new language can count on the file being written and closed (a wipe deletes it from another thread)
+        runCatching { data.setLanguageMarker(choice.name) }
         _languageChoice.value = choice
         _language.value = useLanguage(choice)
-        runCatching { data.setLanguageMarker(choice.name) }
     }
 
     /** The screens are built anew (Android recreates the activity when the language of the phone changes): the phone's language is asked again. */
