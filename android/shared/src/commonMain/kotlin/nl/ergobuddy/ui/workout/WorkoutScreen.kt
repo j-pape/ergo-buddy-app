@@ -120,8 +120,10 @@ private fun WorkoutContent(
                 buildAnnotatedString {
                     // with a distance block ahead the total depends on how fast you row: marked as an estimate
                     val estimated = s.totalEstimated
-                    withStyle(SpanStyle(fontSize = su(22f), color = Palette.mute)) { append(stringResource(Res.string.wk_total_left) + if (estimated) " ± " else " ") }
+                    withStyle(SpanStyle(fontSize = su(22f), color = Palette.mute)) { append(stringResource(Res.string.wk_total_left).let { if (it.isEmpty()) "" else "$it " } + if (estimated) "± " else "") }
                     withStyle(SpanStyle(fontSize = su(22f), color = Palette.good, fontWeight = FontWeight.Bold)) { append(formatRemaining(s.totalRemainingMs)) }
+                    val after = stringResource(Res.string.wk_total_left_after)
+                    if (after.isNotEmpty()) withStyle(SpanStyle(fontSize = su(22f), color = Palette.mute)) { append(" $after") }
                     val total = if (estimated) stringResource(Res.string.wk_about_minutes, roundHalfUpInt(s.totalDurationMs / 60_000.0)) else formatClock((s.totalDurationMs / 1000).toInt())
                     withStyle(SpanStyle(fontSize = su(22f), color = Palette.mute)) { append(" · " + stringResource(Res.string.wk_total_of) + " " + total) }
                 },

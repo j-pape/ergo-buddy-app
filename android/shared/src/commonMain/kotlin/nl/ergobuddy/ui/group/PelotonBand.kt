@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.ordinal
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,7 +69,7 @@ fun PelotonBand(frame: PelotonFrame?, workout: Workout, blockIndex: Int, blockFr
             Box(Modifier.size(u(width), u(LINE_HEIGHT))) {
                 val rank = outcome.rank
                 Txt(
-                    if (rank != null) stringResource(Res.string.grp_block_place, outcome.blockNumber, rank) else stringResource(Res.string.grp_block_done, outcome.blockNumber),
+                    if (rank != null) stringResource(Res.string.grp_block_place, outcome.blockNumber, ordinal(rank)) else stringResource(Res.string.grp_block_done, outcome.blockNumber),
                     size(30f), weight = FontWeight.Bold, maxLines = 1,
                 )
                 val won = when {
@@ -125,7 +126,7 @@ private fun Label(frame: PelotonFrame, shortBlock: Boolean, modifier: Modifier, 
                 size(if (shortBlock) 18f else 22f), weight = FontWeight.Bold, maxLines = 2,
             )
             is RankLabel.Place -> {
-                Txt(stringResource(Res.string.grp_place, label.rank, label.of), size(30f), weight = FontWeight.Bold, maxLines = 1)
+                Txt(stringResource(Res.string.grp_place, ordinal(label.rank), label.of), size(30f), weight = FontWeight.Bold, maxLines = 1)
                 // during the rest it is the standing over the whole workout, not a gap to the next one
                 val gap = label.gap.takeUnless { label.total }
                 val words = if (label.total) stringResource(Res.string.grp_total) else when (gap) {

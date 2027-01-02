@@ -109,7 +109,7 @@ private fun TimeCard(course: RaceCourse, result: RaceResultUi, utcOffsetMinutes:
 @Composable
 private fun secondsText(ms: Long, language: Language): String = RaceTime.signedSeconds(abs(ms), language).removePrefix("+").removePrefix("-")
 
-internal fun thousands(n: Int): String = if (n >= 1000) "${n / 1000}.${(n % 1000).toString().padStart(3, '0')}" else "$n"
+internal fun thousands(n: Int): String = nl.ergobuddy.ui.game.frame.thousands(n)
 
 @Composable
 private fun Notes(result: RaceResultUi) {

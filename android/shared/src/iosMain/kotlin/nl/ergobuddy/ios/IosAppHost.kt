@@ -1,5 +1,6 @@
 package nl.ergobuddy.ios
 
+import platform.Foundation.*
 import nl.ergobuddy.AppHost
 import nl.ergobuddy.ImageSharing
 import nl.ergobuddy.PickedFile
@@ -42,7 +43,10 @@ internal class IosAppHost(
     override fun shareText(text: String): Boolean = IosHostActions.shareText(text)
     override fun pickImportFile(onPicked: (PickedFile) -> Unit) = IosHostActions.pickImportFile(onPicked)
 
-    override val speaker: Speaker by lazy { IosRecordedVoiceSpeaker(IosDeviceVoice()) }
+    /** The build switch: `ErgoEnglishEnabled` in Info.plist, filled from `ERGO_ENGLISH_ENABLED` (project.yml). */
+    override val englishEnabled: Boolean = NSBundle.mainBundle.objectForInfoDictionaryKey("ErgoEnglishEnabled") == "YES"
+
+    override val speaker: Speaker by lazy { nl.ergobuddy.speech.CoachSpeaker(IosRecordedVoiceSpeaker(IosDeviceVoice())) }
     override val devices: DeviceManager by lazy { IosDeviceManager(RepositoryDeviceStore(data.devices)) }
 
     override fun requestBlePermissions(onDone: () -> Unit) {

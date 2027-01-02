@@ -47,4 +47,5 @@ private val dutch: ContentTexts by lazy {
 
 fun contentTexts(language: Language): ContentTexts = when (language) {
     Language.DUTCH -> dutch
+    Language.ENGLISH -> english
 }

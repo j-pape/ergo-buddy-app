@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.history
 
+import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.core.race.RaceGame
 import nl.ergobuddy.core.race.RaceTime
 import nl.ergobuddy.ui.app.LocalAccountLinked
@@ -112,7 +113,9 @@ fun HistoryScreen(
                 for (s in sessions) {
                     val r = s.record
                     Row(Modifier.fillMaxWidth().heightIn(min = 46.dp).padding(vertical = 4.dp).noIndicationClick { onOpen(s.id) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Muted(dateShort(r.startedAtMs, utcOffsetMinutes).replace(' ', '\u00A0'), Modifier.weight(1.35f), size = 14)
+                        // day and month stay together; the English day of the week is wider and may go on the line above
+                        val date = dateShort(r.startedAtMs, utcOffsetMinutes).replace(' ', '\u00A0')
+                        Muted(if (LocalLanguage.current == Language.ENGLISH) date.replaceFirst('\u00A0', ' ') else date, Modifier.weight(1.35f), size = 14)
                         Column(Modifier.weight(2.0f)) {
                             Txt(names.workoutName(r.workoutId, r.workoutName), 14, weight = FontWeight.Bold, maxLines = 3)
                             nl.ergobuddy.ui.energy.energyLine(s.energyWh, s.comparisonId)?.let { Muted(it, size = 12) }

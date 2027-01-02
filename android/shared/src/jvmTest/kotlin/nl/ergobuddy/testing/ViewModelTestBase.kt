@@ -106,6 +106,8 @@ abstract class ViewModelTestBase {
             closeables.clear()
             scheduler = null
             Dispatchers.resetMain()
+            // a test that showed English leaves the next one in Dutch again
+            nl.ergobuddy.language.AppLanguage.use(nl.ergobuddy.core.language.Language.DUTCH)
         }
         // a coroutine that failed on its own (nobody awaited it) is reported by the next runTest as "uncaught exceptions before the test": do that here,
         // so it is blamed on this test

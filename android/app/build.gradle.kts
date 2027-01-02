@@ -25,6 +25,11 @@ val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled
 val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) != "false"
 val raceEnabledDebug = (project.findProperty("raceEnabled") as String?) != "false"
 
+// English (and with it the name ErgMate): on in debug builds and tests, off in a release build until the recordings with the English voice are in.
+// -PenglishEnabled=true/false sets it for a build; the release default is the line below. Off: always Dutch, no "Taal" under Settings, the name Ergo-Buddy.
+val englishEnabledRelease = (project.findProperty("englishEnabled") as String?) == "true"
+val englishEnabledDebug = (project.findProperty("englishEnabled") as String?) != "false"
+
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
 val appVersion = (project.findProperty("appVersion") as String?) ?: "0.7.4"
 
@@ -37,6 +42,13 @@ val signingProps = Properties().apply { signingFolder?.let { File(it, "keystore.
 val releaseMinify = (project.findProperty("releaseMinify") as String?) == "true"
 // A build for the public (store) must not contain voice clips of edge-tts: -PpublicRelease=true fails unless the clip manifest says azure.
 val publicRelease = (project.findProperty("publicRelease") as String?) == "true"
+
+/** The switch for English in one build type: for the code, for tools/release/check-apk.sh, and the name under the icon (see res/values/strings.xml). */
+fun com.android.build.api.dsl.ApplicationBuildType.english(enabled: Boolean) {
+    buildConfigField("boolean", "ENGLISH_ENABLED", "$enabled")
+    resValue("bool", "english_enabled", "$enabled")
+    manifestPlaceholders["appLabel"] = if (enabled) "@string/app_name" else "@string/app_name_dutch"
+}
 
 android {
     namespace = "nl.ergobuddy"
@@ -83,10 +95,12 @@ android {
             // next to the released app, not over it: a test build never touches the data or the account link of the real one (docs/release.md)
             applicationIdSuffix = ".debug"
             buildConfigField("boolean", "RACE_ENABLED", "$raceEnabledDebug")
+            english(englishEnabledDebug)
             // for a local test server only: -PsyncBaseUrl=http://localhost:8787
             buildConfigField("String", "SYNC_BASE_URL", "\"${project.findProperty("syncBaseUrl") ?: ""}\"")
         }
         release {
+            english(englishEnabledRelease)
             isDebuggable = false
             isMinifyEnabled = releaseMinify
             isShrinkResources = releaseMinify

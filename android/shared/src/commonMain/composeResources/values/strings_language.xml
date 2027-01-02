@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_language">Taal</string>
+    <string name="set_language_sub">Kies de taal van de app.</string>
+    <string name="lang_value_phone">Telefoon</string>
+    <string name="lang_phone">Taal van de telefoon</string>
+    <string name="lang_dutch">Nederlands</string>
+    <string name="lang_english">English</string>
+    <string name="lang_phone_note">Staat je telefoon op Nederlands, dan is de app Nederlands. Bij elke andere taal Engels.</string>
+    <string name="lang_coach_silent">De coach spreekt nog geen Engels en blijft stil.</string>
+</resources>

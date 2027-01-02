@@ -1,9 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- The texts of the permission questions are shown to the user (Dutch). -->
+<!-- What is shown to the user (the name and the permission questions) is here in Dutch, and per language in Localization/*.lproj/InfoPlist.strings. -->
 <plist version="1.0">
 <dict>
-    <key>CFBundleDevelopmentRegion</key><string>nl</string>
+    <!-- English is a build switch (ERGO_ENGLISH_ENABLED in project.yml). With it: "en", the language for a phone in a language the app has not, and the
+         texts of Localization/*.lproj/InfoPlist.strings over the ones here. Without it: "nl", and those files are left out, so the Dutch below counts. -->
+    <key>CFBundleDevelopmentRegion</key><string>$(ERGO_DEVELOPMENT_REGION)</string>
+    <key>ErgoEnglishEnabled</key><string>$(ERGO_ENGLISH_ENABLED)</string>
     <key>CFBundleExecutable</key><string>$(EXECUTABLE_NAME)</string>
     <key>CFBundleIdentifier</key><string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
     <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>

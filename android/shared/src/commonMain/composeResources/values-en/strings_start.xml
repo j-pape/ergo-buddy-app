@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Workouts page with its two sides, and the two start buttons (placeholders until the texts of the designs are approved). -->
+    <string name="start_solo">Start solo</string>
+    <string name="start_group">Start group</string>
+    <string name="enter_code">Enter code</string>
+    <string name="start_group_needs_account">You need a linked account to create a group.</string>
+    <string name="grp_choice_missing">A group can't be created for this right now.</string>
+    <string name="games_race_text">Row a distance as fast as you can.</string>
+    <string name="games_slingshot_text">Pull back the slingshot and shoot as far as you can.</string>
+    <string name="games_bingo_text">Row the target from the draw. Hit it and it's bingo.</string>
+    <string name="games_best_race">Your best %1$s: %2$s</string>
+    <string name="games_best_slingshot">Your best: %1$s m</string>
+    <string name="games_best_bingo">Your best: %1$s points</string>
+    <string name="games_not_played">Not played yet</string>
+    <string name="games_solo_or_group">Solo or group</string>
+    <string name="games_more_soon">More games coming later</string>
+    <string name="grp_make_page_title">Create group</string>
+    <string name="grp_other_workout">Another workout</string>
+    <string name="grp_have_code">Already got a code?</string>
+    <string name="grp_join_intro">Enter the code or link you've been given.</string>
+    <string name="grp_join_no_account">You can join without a linked account.</string>
+    <string name="race_distance_label">DISTANCE</string>
+    <string name="race_against_label">SOLO AGAINST</string>
+    <string name="race_group_note">In a group, everyone starts together. Fastest wins.</string>
+    <string name="bingo_level_range">Split %1$s–%2$s · rate %3$d–%4$d</string>
+    <string name="bingo_level_a11y">%1$s, split %2$s to %3$s, rate %4$d to %5$d</string>
+    <string name="dev_share_logs">Share raw logs</string>
+    <string name="dev_share_logs_sub">Test version only: shares the latest raw Bluetooth logs of your rowing machine (no heart rate, no account or profile data), so that you can pass them on.</string>
+    <string name="explore_title">Examine unknown device</string>
+    <string name="explore_sub">Test version only: searches for devices nearby, connects to the device you choose (only reads and listens, nothing is written to it) and saves everything it says for one minute in a log.</string>
+    <string name="explore_scanning">Searching for devices…</string>
+    <string name="explore_list">Devices nearby: tap the one you want to examine.</string>
+    <string name="explore_none">No devices found. Switch the device on and try again.</string>
+    <string name="explore_no_name">No name</string>
+    <string name="explore_connecting">Connecting…</string>
+    <string name="explore_listening">Connected, keep rowing for a minute. %1$s seconds left.</string>
+    <string name="explore_done">Done, share the log.</string>
+    <string name="explore_failed">Couldn't connect. Move closer and try again.</string>
+    <string name="explore_scan">Find devices</string>
+    <string name="explore_again">Again</string>
+    <string name="explore_stop">Stop</string>
+</resources>

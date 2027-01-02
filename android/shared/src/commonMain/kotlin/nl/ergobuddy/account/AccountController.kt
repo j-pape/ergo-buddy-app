@@ -9,10 +9,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import nl.ergobuddy.core.session.SessionRecord
 import nl.ergobuddy.core.session.SessionSink
-import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.storage.AccountStatus
-import nl.ergobuddy.ui.plan.title
-import org.jetbrains.compose.resources.getString
 import nl.ergobuddy.storage.AppData
 import nl.ergobuddy.storage.sync.DeviceInfo
 import nl.ergobuddy.storage.sync.LinkResult
@@ -58,12 +55,9 @@ class AccountController(
         }
     }
 
-    /** What the account lists a plan as: what the Schema tab shows under its title, for example "Sneller op 2000 m · 8 weken". */
-    private suspend fun scheduleName(running: nl.ergobuddy.core.plan.RunningPlan): String {
-        val weeks = running.plan.weeks.size
-        val length = if (weeks == 1) getString(Res.string.plan_chip_week) else getString(Res.string.plan_chip_weeks, weeks)
-        return getString(Res.string.plan_subtitle, getString(running.plan.request.goal.title()), length)
-    }
+    /** What the account lists a plan as: what the Schema tab shows under its title in Dutch, whatever the language of the app (it is sent). */
+    private fun scheduleName(running: nl.ergobuddy.core.plan.RunningPlan): String =
+        nl.ergobuddy.core.language.CanonicalNames.scheduleName(running.plan.request.goal, running.plan.weeks.size)
 
     /** The answer to the question whether schedules may go to the account. */
     fun setSchedulesConsent(consent: Boolean, wipe: Boolean = false) {

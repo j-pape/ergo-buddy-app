@@ -1,5 +1,9 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.core.group.DiveRoute
+import nl.ergobuddy.core.group.KnockoutMeasure
+import nl.ergobuddy.ui.components.contentNames
+import nl.ergobuddy.ui.race.raceNameRes
 import androidx.compose.runtime.Composable
 import nl.ergobuddy.core.group.BingoLevel
 import nl.ergobuddy.core.group.Game
@@ -36,3 +40,24 @@ internal fun bingoLevelName(level: BingoLevel): String = stringResource(
 /** What the others see, as the owner approved it, with what never leaves the phone. */
 @Composable
 private fun seen(text: StringResource): String = stringResource(text) + " " + stringResource(Res.string.gnew_never)
+
+/** What a game is called, with the choice that was made in it (a distance, a level, a water). */
+@Composable
+internal fun gameName(game: Game): String = when (game) {
+    is Game.Race -> stringResource(raceNameRes(game.course)).let { if (game.course.isBroken) it else stringResource(Res.string.race_group_choice, it) }
+    is Game.Bingo -> "${stringResource(Res.string.bingo_title)} ${bingoLevelName(game.level)}"
+    is Game.Dive -> "${stringResource(Res.string.gnew_dive_title)} ${stringResource(if (game.route == DiveRoute.CAVE) Res.string.dive_route_cave else Res.string.dive_route_reef)}"
+    is Game.Knockout -> "${stringResource(Res.string.ko_title)} ${stringResource(if (game.measure == KnockoutMeasure.FTP) Res.string.ko_ftp else Res.string.ko_watt)}"
+    Game.Slingshot -> stringResource(Res.string.slingshot_title)
+    Game.Climb -> stringResource(Res.string.gnew_climb_title)
+    Game.Command -> stringResource(Res.string.gnew_command_title)
+    Game.Tug -> stringResource(Res.string.gnew_tug_title)
+}
+
+/**
+ * The name of what a group does, for showing: a game by what it is, a library workout in the language of the app, anything else as it was given. The
+ * name that is kept and sent stays the Dutch one.
+ */
+@Composable
+internal fun groupWorkoutName(stored: String, libraryId: String?, game: Game?): String =
+    if (game != null) gameName(game) else contentNames().workoutName(libraryId, stored)

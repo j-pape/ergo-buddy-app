@@ -1,0 +1,5 @@
+/* What iOS shows outside the app, for every language but Dutch. */
+"CFBundleName" = "ErgMate";
+"CFBundleDisplayName" = "ErgMate";
+"NSBluetoothAlwaysUsageDescription" = "ErgMate uses Bluetooth to connect to your rowing machine (WaterRower or Concept2) and your heart rate strap. The app only connects to devices that you choose.";
+"NSPhotoLibraryAddUsageDescription" = "ErgMate saves the images of your workout to Photos when you choose \"Save to Photos\". The app does not read your photos.";

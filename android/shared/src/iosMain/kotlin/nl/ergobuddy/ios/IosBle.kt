@@ -8,7 +8,7 @@ import nl.ergobuddy.device.hexOf
 import nl.ergobuddy.device.shortId
 import nl.ergobuddy.device.unhex
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
+import nl.ergobuddy.language.appString
 
 // The iOS Bluetooth transport. CoreBluetooth lives in Swift (iosApp/Sources/Ble/SwiftBleBackend.swift, handed over through [BleBridge]); this file is the Kotlin side:
 // it turns the bridge into scanning and per-device links ([IosGattLink], [IosErgometerSource], [IosHeartRateSource]) that use the same parsers, plans and queue of :core
@@ -64,7 +64,7 @@ object BleBridge {
 }
 
 /** Dutch text from the shared resources for non-composable code; called on the main thread, the resources are tiny. */
-internal fun str(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
+internal fun str(res: StringResource, vararg args: Any): String = runBlocking { appString(res, *args) }
 
 /** What one device on the bridge hears (the part of [IosBleCallbacks] that belongs to an address). */
 internal interface IosLinkHandler {

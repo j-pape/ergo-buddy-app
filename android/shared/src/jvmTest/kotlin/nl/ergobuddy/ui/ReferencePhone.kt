@@ -8,7 +8,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.unit.Density
 import nl.ergobuddy.ui.components.Edges
+import nl.ergobuddy.language.AppLanguage
 import nl.ergobuddy.ui.components.LocalAppInsets
+import nl.ergobuddy.ui.components.LocalLanguage
 import nl.ergobuddy.ui.components.RootInsets
 import nl.ergobuddy.ui.theme.ErgoTheme
 import org.jetbrains.skia.EncodedImageFormat
@@ -43,7 +45,7 @@ object ReferencePhone {
         dir.mkdirs()
         val (w, h) = if (landscape) LONG to SHORT else SHORT to LONG
         val scene = ImageComposeScene(w, h, Density(DENSITY, fontScale)) {
-            ErgoTheme(1f) { CompositionLocalProvider(LocalAppInsets provides insets(landscape).toAppInsets()) { content() } }
+            ErgoTheme(1f) { CompositionLocalProvider(LocalAppInsets provides insets(landscape).toAppInsets(), LocalLanguage provides AppLanguage.current) { content() } }
         }
         try {
             var nanos = scene.settle()

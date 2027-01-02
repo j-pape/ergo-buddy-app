@@ -16,10 +16,10 @@ import nl.ergobuddy.shared.resources.ble_err_no_ble
 import nl.ergobuddy.shared.resources.ble_err_perm_29
 import nl.ergobuddy.shared.resources.ble_err_perm_31
 import org.jetbrains.compose.resources.StringResource
-import org.jetbrains.compose.resources.getString
+import nl.ergobuddy.language.appString
 
 /** Dutch text from the shared resources for non-composable code (shown in the debug screen). Called on the main thread; resources are tiny. */
-internal fun str(res: StringResource, vararg args: Any): String = runBlocking { getString(res, *args) }
+internal fun str(res: StringResource, vararg args: Any): String = runBlocking { appString(res, *args) }
 
 /** Checks of what Bluetooth needs before it can work: BLE hardware, permissions, adapter on, location on (API 29 and 30 only). */
 object BlePrerequisites {

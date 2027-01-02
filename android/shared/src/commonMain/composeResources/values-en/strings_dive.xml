@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Treasure Dive: the texts of the start page and the result (from the approved design) -->
+    <string name="dive_how_1">The submarine follows your effort compared with your own level (FTP). Row at your easy pace and it stays mid-water. Harder: up. Easier: down.</string>
+    <string name="dive_how_2">So a heavyweight and a lightweight have just as much work to do.</string>
+    <string name="dive_how_3">Coins are worth 10 points, a treasure chest 50. Hitting a rock costs 20 points and your submarine blinks for a moment.</string>
+    <string name="dive_harder_word">HARDER</string>
+    <string name="dive_easier_word">EASIER</string>
+    <string name="dive_points">points</string>
+    <string name="dive_found_title">WHAT YOU FOUND</string>
+    <string name="dive_found_coins">%1$s of %2$s coins</string>
+    <string name="dive_found_chests">%1$s of %2$s treasures</string>
+    <string name="dive_found_rocks">%1$s rocks hit</string>
+    <string name="dive_found_rocks_one">%1$s rock hit</string>
+    <string name="dive_middle">You kept your submarine in the middle %1$s per cent of the time. Row harder to get the treasure up top.</string>
+    <string name="dive_middle_all">You kept your submarine in the middle %1$s per cent of the time.</string>
+    <string name="dive_hint_up">Rock in the middle: a bit harder and you'll pass over it</string>
+    <string name="dive_hint_down">Rock in the middle: a bit easier and you'll pass under it</string>
+    <string name="dive_hint_chest">Treasure chest just ahead: hold this pace a little longer</string>
+    <string name="dive_hint_cave">Narrow passage: stay steady in the middle, the walls are closing in</string>
+    <string name="dive_route_reef">Coral reef</string>
+    <string name="dive_route_reef_sub">4 minutes · gentle start, then deeper</string>
+    <string name="dive_route_cave">Deep cave</string>
+    <string name="dive_route_cave_sub">6 minutes · narrow passages, more rocks</string>
+    <string name="board_title">STANDINGS · %1$d ROWERS</string>
+    <string name="board_title_one">STANDINGS · %1$d ROWER</string>
+    <string name="board_others">· · · %1$d others</string>
+    <string name="board_others_one">· · · %1$d other</string>
+    <string name="board_done_title">Done! Your treasure: %1$s points</string>
+    <string name="board_provisional">Not everyone's finished yet: the standings may still change.</string>
+    <string name="board_wait_starter">Wait for the host to start again, or save your game.</string>
+    <string name="board_spm">SPM</string>
+    <string name="board_hr">HR</string>
+    <string name="board_split">SPLIT</string>
+</resources>

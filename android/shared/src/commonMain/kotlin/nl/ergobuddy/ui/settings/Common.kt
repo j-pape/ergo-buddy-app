@@ -148,6 +148,7 @@ internal fun settingsSubtitle(page: SettingsPage): org.jetbrains.compose.resourc
     SettingsPage.PROFILE -> Res.string.set_profile_sub
     SettingsPage.ZONES -> Res.string.set_zones_sub
     SettingsPage.POWER -> Res.string.set_power_sub
+    SettingsPage.LANGUAGE -> Res.string.set_language_sub
     SettingsPage.DEVICES -> Res.string.set_devices_sub
     SettingsPage.ACCOUNT -> Res.string.set_account_sub
     SettingsPage.PRIVACY -> Res.string.set_privacy_sub

@@ -114,6 +114,7 @@
     <string name="plan_dropped">%1$d vervallen</string>
     <string name="plan_paused_chip">Gepauzeerd</string>
     <string name="plan_left_weeks">Nog %1$d weken</string>
+    <string name="plan_left_weeks_one">Nog %1$d week</string>
     <string name="plan_left_week">Nog 1 week</string>
     <string name="plan_last_week">Laatste week</string>
     <string name="plan_light_next">week %1$d is rustiger</string>
@@ -229,6 +230,9 @@
     <string name="plan_rest_week">Rustweek: deze week staan er geen trainingen in.</string>
     <string name="plan_offers_title">Schema’s uit je account</string>
     <string name="plan_offer_meta">%1$d weken · %2$d trainingen</string>
+    <string name="plan_offer_meta_one_week">%1$d week · %2$d trainingen</string>
+    <string name="plan_offer_meta_one_session">%1$d weken · %2$d training</string>
+    <string name="plan_offer_meta_one_each">%1$d week · %2$d training</string>
     <string name="plan_offer_start">Start dit schema</string>
     <string name="plan_offer_takeover">Hier overnemen</string>
     <string name="plan_offer_elsewhere">Dit schema loopt op een andere telefoon.</string>

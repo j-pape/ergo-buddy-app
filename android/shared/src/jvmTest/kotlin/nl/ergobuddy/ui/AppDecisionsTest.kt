@@ -101,7 +101,7 @@ class AppDecisionsTest : ViewModelTestBase() {
             var nanos = 0L
             fun frames(n: Int = 12) { nanos = scene.settle(nanos, steps = maxOf(3, n / 4), stepMs = 400, pauseMs = 25) }
             frames(30)
-            val labels = mapOf(SettingsPage.PROFILE to "Profiel", SettingsPage.ZONES to "Zones", SettingsPage.POWER to "Watt of split", SettingsPage.DEVICES to "Apparaten", SettingsPage.ACCOUNT to "Account koppelen", SettingsPage.SHARE to "Deel de app", SettingsPage.PRIVACY to "Privacy", SettingsPage.ABOUT to "Over")
+            val labels = mapOf(SettingsPage.PROFILE to "Profiel", SettingsPage.ZONES to "Zones", SettingsPage.POWER to "Watt of split", SettingsPage.LANGUAGE to "Taal", SettingsPage.DEVICES to "Apparaten", SettingsPage.ACCOUNT to "Account koppelen", SettingsPage.SHARE to "Deel de app", SettingsPage.PRIVACY to "Privacy", SettingsPage.ABOUT to "Over")
             for (page in SettingsPage.entries) {
                 var tries = 0
                 while (true) {
@@ -113,13 +113,16 @@ class AppDecisionsTest : ViewModelTestBase() {
                     }
                     if (chip == null) {
                         // a chip that is completely outside the visible row is not in the semantics tree yet: scroll the row (its y is that of the first chip)
-                        check(tries++ < 6) { "no chip for $page, also not after scrolling" }
+                        check(tries++ < 40) { "no chip for $page, also not after scrolling" }
                         val row = (0..5).firstNotNullOf {
-                            runCatching { nodes(scene).filter { n -> text(n) == "Profiel" || text(n)?.startsWith("Privacy") == true }.first { n -> n.boundsInRoot.width > 0f }.boundsInRoot }.getOrElse { _ -> frames(2); null }
+                            runCatching { nodes(scene).filter { n -> labels.values.any { l -> text(n)?.startsWith(l) == true } && n.boundsInRoot.width > 0f }.minBy { n -> n.boundsInRoot.top }.boundsInRoot }.getOrElse { _ -> frames(2); null }
                         }
                         val at = Offset(w / 2f, row.center.y)
+                        // back when a chip of a later page is in view (the row keeps its place from page to page), else onwards
+                        val later = SettingsPage.entries.drop(page.ordinal + 1).mapNotNull { labels[it] }
+                        val back = nodes(scene).any { n -> later.any { text(n)?.startsWith(it) == true } && n.boundsInRoot.width > 0f && kotlin.math.abs(n.boundsInRoot.center.y - row.center.y) < 10f }
                         scene.sendPointerEvent(PointerEventType.Move, at)
-                        scene.sendPointerEvent(PointerEventType.Scroll, at, scrollDelta = Offset(400f, 0f))
+                        scene.sendPointerEvent(PointerEventType.Scroll, at, scrollDelta = Offset(if (back) -10f else 10f, 0f))
                         frames()
                         continue
                     }

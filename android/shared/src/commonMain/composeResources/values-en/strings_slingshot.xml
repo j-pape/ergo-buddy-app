@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Slingshot. Texts of the approved design (designs/slingshot/definitief/README.md, "Teksten ter goedkeuring"); the ones marked (proposal) are new. -->
+    <string name="slingshot_title">Slingshot</string>
+    <string name="slingshot_sub">30 seconds flat out, then your shot flies.</string>
+    <string name="slingshot_rules">Row as hard as you can for 30 seconds: every stroke pulls the slingshot further back. Then your stone flies. 5 rounds of 30 seconds; your score is the total.</string>
+    <string name="slingshot_surprise">You only see how far you've shot when your stone lands.</string>
+    <string name="slingshot_ghost_note">You're shooting against your last go: you only see whether you're further, not yet by how much.</string>
+    <string name="slingshot_back">Games</string>
+    <!-- (proposal) the line about the record on the start page -->
+    <string name="slingshot_best_line">Your longest: %1$s m over 5 rounds</string>
+    <string name="slingshot_best_none">No record yet: play a whole game.</string>
+
+    <!-- in the game -->
+    <string name="slingshot_left">TO GO</string>
+    <string name="slingshot_round_of">ROUND %1$d OF %2$d</string>
+    <string name="slingshot_left_round">TO GO · ROUND %1$d OF %2$d</string>
+    <string name="slingshot_last_stroke">LAST STROKE</string>
+    <string name="slingshot_ahead">further than last time</string>
+    <string name="slingshot_behind">still a bit behind</string>
+    <string name="slingshot_last_time">last time</string>
+    <string name="slingshot_release">RELEASE!</string>
+    <string name="slingshot_get_ready">Get ready, the round's starting</string>
+    <string name="slingshot_seconds_unit">s</string>
+    <string name="slingshot_watt_unit">W</string>
+    <string name="slingshot_spm">SPM</string>
+    <string name="slingshot_spm_unit">/min</string>
+    <string name="slingshot_hr">HEART RATE</string>
+    <string name="slingshot_hr_unit">bpm</string>
+    <string name="slingshot_no_band">no strap, connect one</string>
+
+    <!-- flight and landing -->
+    <string name="slingshot_your_shot">your shot · round %1$d of %2$d</string>
+    <string name="slingshot_round_total">round %1$d of %2$d · total %3$s m</string>
+    <string name="slingshot_further_than">further than last time (%1$s m)</string>
+    <string name="slingshot_less_far_than">not as far as last time (%1$s m)</string>
+    <string name="slingshot_metre_unit">m</string>
+    <!-- (proposal) the next round, in the rest -->
+    <string name="slingshot_next_in">next round in %1$d s</string>
+    <string name="slingshot_interrupted_note">The connection dropped for a moment: this round counts, but not towards a record.</string>
+
+    <!-- the end -->
+    <string name="slingshot_done_solo">Done! Your total after %1$d rounds</string>
+    <string name="slingshot_total_caps">TOTAL</string>
+    <string name="slingshot_new_record">new record!</string>
+    <string name="slingshot_your_shots">YOUR %1$d SHOTS</string>
+    <string name="slingshot_furthest_note">longest shot: %1$s m in round %2$d</string>
+    <string name="slingshot_vs_previous">VS LAST TIME</string>
+    <string name="slingshot_vs_best">VS YOUR BEST</string>
+    <string name="slingshot_total_row">Total</string>
+    <string name="slingshot_furthest_row">Longest shot</string>
+    <string name="slingshot_save">Save</string>
+    <string name="slingshot_discard">Discard</string>
+    <!-- (proposal) a game that was stopped -->
+    <string name="slingshot_stopped_title">Stopped after %1$d rounds</string>
+    <string name="slingshot_stopped_title_one">Stopped after %1$d round</string>
+    <string name="slingshot_stopped_note">A stopped game is no record. Only save it if you want to look back at it.</string>
+    <string name="slingshot_stop">Stop</string>
+    <string name="slingshot_stop_hold">hold for 2 s</string>
+</resources>

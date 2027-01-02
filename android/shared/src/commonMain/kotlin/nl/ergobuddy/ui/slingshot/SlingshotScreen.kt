@@ -46,8 +46,8 @@ import org.jetbrains.compose.resources.stringResource
 import kotlin.math.ceil
 import kotlin.math.min
 
-/** "1.561": whole metres with a point for the thousands, as in the design. */
-internal fun metresText(m: Int): String = if (m < 1000) m.toString() else "${m / 1000}.${(m % 1000).toString().padStart(3, '0')}"
+/** "1.561" in Dutch: whole metres with their thousands separated. */
+internal fun metresText(m: Int): String = nl.ergobuddy.ui.game.frame.thousands(m)
 
 private val Ahead = Color(0xFF0E7C45)
 private val Behind = Color(0xFFB4561C)

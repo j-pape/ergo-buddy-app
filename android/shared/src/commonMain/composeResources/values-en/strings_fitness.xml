@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Fitness tracking -->
+    <string name="fit_tab_workouts">Workouts</string>
+    <string name="fit_tab_fitness">Fitness</string>
+    <string name="fit_chart_title">Power at the same heart rate</string>
+    <string name="fit_chart_sub">Each dot is one session at ±%1$d bpm. Only solid blocks count.</string>
+    <string name="fit_chart_gap">no sessions</string>
+    <string name="fit_legend_first">first 6: ±%1$d W</string>
+    <string name="fit_legend_last">last 5: ±%1$d W</string>
+
+    <string name="fit_none_title">No measurements yet</string>
+    <string name="fit_none_text">A session counts if, after at least 5 minutes of rowing, it has a work block of at least 6 minutes that's even and hard enough, with heart rate recorded.</string>
+    <string name="fit_more_one">1 more session until your first comparison</string>
+    <string name="fit_more">%1$d more sessions until your first comparison</string>
+    <string name="fit_more_new_one">1 more session until a new comparison</string>
+    <string name="fit_more_new">%1$d more sessions until a new comparison</string>
+    <string name="fit_collected">%1$d of %2$d sessions collected</string>
+    <string name="fit_more_text">We compare your heart rate with your power for each training block (rest doesn't count). This takes a while; you don't need to do anything.</string>
+
+    <string name="fit_wait_title">No comparison yet</string>
+    <string name="fit_wait_close">Your latest measurements are still too close together. We can compare after a few more sessions.</string>
+    <string name="fit_wait_spread">Your last 5 measurements are too far apart. Row a bit more regularly and it'll work again.</string>
+    <string name="fit_wait_intensity">You used to row much easier, or much harder, than now. We don't compare those.</string>
+
+    <string name="fit_more_watts">±%1$d W more</string>
+    <string name="fit_less_watts">±%1$d W less</string>
+    <string name="fit_same_watts">About the same</string>
+    <string name="fit_compare_sub">at the same heart rate, last 5 against first 6</string>
+    <string name="fit_chip_better">Better</string>
+    <string name="fit_chip_lower">Lower</string>
+    <string name="fit_chip_same">Stable</string>
+    <string name="fit_last_test">FTP test · %1$s</string>
+
+    <string name="fit_stale_title">No recent measurements</string>
+    <string name="fit_stale_text">The last measurement was on %1$s. Since then your sessions have been easy, or there haven't been any. Easy sessions don't measure; only solid blocks count.</string>
+
+    <string name="fit_skip_title">Your last session didn't count</string>
+    <string name="fit_skip_hr">Heart rate was (partly) missing. Wear the strap and check that it's connected.</string>
+    <string name="fit_skip_short">There was no work block of 6 minutes or longer.</string>
+    <string name="fit_skip_warmup">There was less than 5 minutes of rowing before it.</string>
+    <string name="fit_skip_sprint">The long block came after a very hard block.</string>
+    <string name="fit_skip_uneven">The power wasn't even enough.</string>
+    <string name="fit_skip_easy">It was too easy: below 60% of your FTP.</string>
+    <string name="fit_skip_hard">It was too hard: above 95% of your FTP.</string>
+    <string name="fit_skip_hr_low">Your heart rate stayed below 70% of your maximum. That's fine for an easy session, but we can't measure from it.</string>
+    <string name="fit_skip_hr_high">Your heart rate was above 90% of your maximum.</string>
+    <string name="fit_skip_no_block">There was no suitable work block in it.</string>
+
+    <string name="fit_planned_title">Your FTP test is ready</string>
+    <string name="fit_planned_text">You'll find the test on your dashboard.</string>
+    <string name="fit_planned_cancel">Cancel it</string>
+
+    <string name="fit_msg_done">Well done!</string>
+    <string name="fit_msg_session">%1$s · %2$s · %3$d W</string>
+    <string name="fit_msg_session_short">%1$s · %2$s</string>
+    <string name="fit_msg_up_title">Your fitness seems to be improving</string>
+    <string name="fit_msg_up_text">Over the past few weeks you've been rowing more watts at the same heart rate. Time for a test?</string>
+    <string name="fit_msg_down_title">Time for a new test?</string>
+    <string name="fit_msg_down_text">At the same power your heart rate has been higher over the past few weeks. That could be heat, poor sleep, a busy spell, a cold or a bit less training. A test shows where you are now.</string>
+    <string name="fit_msg_first">First 6</string>
+    <string name="fit_msg_last">Last 5</string>
+    <string name="fit_msg_watts">%1$d W</string>
+    <string name="fit_msg_at">at ±%1$d bpm</string>
+    <string name="fit_msg_plan">Plan a test</string>
+    <string name="fit_msg_plan_note">It'll then be on your dashboard.</string>
+    <string name="fit_msg_not_now">Not now</string>
+    <string name="fit_plan">Plan it</string>
+    <string name="fit_unplan">Remove from plan</string>
+    <string name="fit_notice">FTP test planned. You'll find it on your dashboard.</string>
+    <string name="fit_notice_plan">FTP test planned. It's on your dashboard below today's session.</string>
+    <string name="fit_notice_later">FTP test planned. It'll appear on your dashboard as soon as your plan shows sessions again.</string>
+</resources>

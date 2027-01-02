@@ -1,5 +1,7 @@
 package nl.ergobuddy.ui.share
 
+import nl.ergobuddy.core.language.wholeNumberText
+import nl.ergobuddy.language.AppLanguage
 import nl.ergobuddy.core.history.HistoryStats
 import nl.ergobuddy.core.language.ContentNames
 import nl.ergobuddy.core.language.Language
@@ -100,14 +102,5 @@ data class ShareImageData(
     }
 }
 
-/** Whole number with a dot between the thousands, as written in Dutch: `9.466`. */
-fun formatDutchNumber(n: Int): String {
-    val digits = kotlin.math.abs(n).toString()
-    val grouped = buildString {
-        digits.forEachIndexed { i, c ->
-            if (i > 0 && (digits.length - i) % 3 == 0) append('.')
-            append(c)
-        }
-    }
-    return if (n < 0) "-$grouped" else grouped
-}
+/** Whole number for an image: `9.466` in Dutch, `9,466` in English; with a hyphen as minus, which the image font certainly has. */
+fun formatShareNumber(n: Int, language: Language = AppLanguage.current): String = wholeNumberText(n, language).replace('−', '-')

@@ -26,7 +26,7 @@ import nl.ergobuddy.ui.theme.Palette
 /** The few line icons of the app, drawn with a canvas (no icon font or image files). */
 enum class Glyph {
     HOME, LIST, CALENDAR, CHART, GAMEPAD, SLIDERS, USER, HEART, BOLT, BLUETOOTH, SHIELD, INFO, CHECK, CHEVRON_RIGHT, CHEVRON_LEFT, PENCIL, TRASH, DOWNLOAD, PLAY, PLUS,
-    SCALE, ROWER, CLOSE, LOCK, TIMER, FLAG, LEAF, REFRESH, EXTERNAL, STAR, STAR_FILLED, PEOPLE,
+    SCALE, ROWER, CLOSE, LOCK, TIMER, FLAG, LEAF, REFRESH, EXTERNAL, STAR, STAR_FILLED, PEOPLE, GLOBE,
 }
 
 @Composable
@@ -66,6 +66,7 @@ private fun DrawScope.draw(g: Glyph, c: Color) {
         Glyph.BOLT -> path(0.58f to 0.08f, 0.22f to 0.55f, 0.48f to 0.55f, 0.4f to 0.92f, 0.78f to 0.42f, 0.52f to 0.42f, close = true)
         Glyph.BLUETOOTH -> path(0.28f to 0.3f, 0.72f to 0.7f, 0.5f to 0.9f, 0.5f to 0.1f, 0.72f to 0.3f, 0.28f to 0.7f)
         Glyph.SHIELD -> path(0.5f to 0.08f, 0.84f to 0.2f, 0.82f to 0.55f, 0.5f to 0.92f, 0.18f to 0.55f, 0.16f to 0.2f, close = true)
+        Glyph.GLOBE -> { drawCircle(c, s * 0.4f, p(0.5f, 0.5f), style = st); line(0.1f, 0.5f, 0.9f, 0.5f); drawOval(c, p(0.32f, 0.1f), Size(0.36f * s, 0.8f * s), style = st) }
         Glyph.INFO -> { drawCircle(c, s * 0.4f, p(0.5f, 0.5f), style = st); line(0.5f, 0.45f, 0.5f, 0.72f); drawCircle(c, w * 0.7f, p(0.5f, 0.3f)) }
         Glyph.CHECK -> path(0.2f to 0.52f, 0.43f to 0.74f, 0.82f to 0.28f)
         Glyph.CHEVRON_RIGHT -> path(0.36f to 0.18f, 0.7f to 0.5f, 0.36f to 0.82f)

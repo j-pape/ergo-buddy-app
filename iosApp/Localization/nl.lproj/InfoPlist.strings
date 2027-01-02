@@ -1,0 +1,5 @@
+/* Wat iOS buiten de app toont op een Nederlandse telefoon. */
+"CFBundleName" = "Ergo-Buddy";
+"CFBundleDisplayName" = "Ergo-Buddy";
+"NSBluetoothAlwaysUsageDescription" = "Ergo-Buddy gebruikt Bluetooth om te verbinden met je roeimachine (WaterRower of Concept2) en je hartslagband. De app verbindt alleen met apparaten die jij kiest.";
+"NSPhotoLibraryAddUsageDescription" = "Ergo-Buddy bewaart de afbeeldingen van je workout in Foto's als jij kiest voor \"Opslaan in Foto's\". De app leest je foto's niet.";

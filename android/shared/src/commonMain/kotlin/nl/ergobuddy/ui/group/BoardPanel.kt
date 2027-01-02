@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.counted
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -71,7 +72,7 @@ internal fun BoardRows(shown: List<BoardShown>, s: Float, gap: Float = 3f) {
         for (item in shown) {
             val line = item.line
             if (line == null) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.board_others, item.hidden), 12f, s, color = Palette.mute) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(counted(item.hidden, Res.string.board_others_one, Res.string.board_others, item.hidden), 12f, s, color = Palette.mute) }
                 continue
             }
             val r = line.rower

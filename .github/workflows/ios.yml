@@ -54,6 +54,9 @@ jobs:
           xcodebuild -project ErgoBuddy.xcodeproj -scheme ErgoBuddy -configuration Debug -sdk iphonesimulator \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath build ARCHS=arm64 ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO -quiet build
           test -d build/Build/Products/Debug-iphonesimulator/Ergo-Buddy.app/Frameworks/Shared.framework
+          # a debug build has English: both sets of localised texts
+          test -f build/Build/Products/Debug-iphonesimulator/Ergo-Buddy.app/en.lproj/InfoPlist.strings
+          test -f build/Build/Products/Debug-iphonesimulator/Ergo-Buddy.app/nl.lproj/InfoPlist.strings
       - name: Voice clip format, decoded by iOS (two synthetic tones, not the real clips)
         run: |
           brew install ffmpeg

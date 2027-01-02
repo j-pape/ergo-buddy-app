@@ -1,5 +1,6 @@
 package nl.ergobuddy.group
 
+import nl.ergobuddy.core.group.Game
 import kotlin.io.encoding.Base64
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -45,6 +46,9 @@ internal data class SavedGroup(
     val endsAtMs: Long?,
     val progress: GroupProgress,
     val left: Boolean = false,
+    /** What the group does, to name it in the language of the app; null in a file of an earlier version, and for a workout that is no library one. */
+    val libraryId: String? = null,
+    val game: Game? = null,
 ) {
     fun encode(): String = buildJsonObject {
         put("version", VERSION)
@@ -55,6 +59,19 @@ internal data class SavedGroup(
         put("ticket", ticket)
         if (left) put("left", true)
         put("workout", workoutName)
+        libraryId?.let { put("library", it) }
+        game?.let { g ->
+            put("game", buildJsonObject {
+                put("type", g.type)
+                when (g) {
+                    is Game.Race -> put("course", g.course.id)
+                    is Game.Bingo -> put("level", g.level.id)
+                    is Game.Dive -> put("route", g.route.id)
+                    is Game.Knockout -> put("measure", g.measure.id)
+                    else -> Unit
+                }
+            })
+        }
         plannedAtMs?.let { put("plannedAt", it) }
         put("savedAt", savedAtMs)
         endsAtMs?.let { put("endsAt", it) }
@@ -82,6 +99,11 @@ internal data class SavedGroup(
                     messages.filterIsInstance<GroupMessage.Start>().firstOrNull(), messages.filterIsInstance<GroupMessage.End>().firstOrNull(),
                 ),
                 left = (o["left"] as? JsonPrimitive)?.booleanOrNull == true,
+                libraryId = text("library"),
+                game = (o["game"] as? JsonObject)?.let { g ->
+                    fun part(key: String) = (g[key] as? JsonPrimitive)?.contentOrNull
+                    part("type")?.let { Game.of(it, part("course"), part("level"), part("route"), part("measure")) }
+                },
             )
         } catch (_: RuntimeException) {
             null

@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Uphill: the texts of the design (designs/nieuwe-games/bergop) -->
+    <string name="climb_rules">10 minutes. Every stroke pushes your boulder up; between strokes it rolls back a little. The higher you are, the steeper it gets. Once you've reached a summit, your boulder never rolls below it again.</string>
+    <string name="climb_effort_note">Only your effort counts, as a share of your own FTP. Row harder than your FTP and you'll get to the top sooner.</string>
+    <string name="climb_mountains">THE MOUNTAINS ON YOUR WAY</string>
+    <string name="climb_height">HEIGHT</string>
+    <string name="climb_next">%1$s m to %2$s</string>
+    <string name="climb_summit">You're at the top of Mount Everest!</string>
+    <string name="climb_climbed">CLIMBED</string>
+    <string name="climb_climbed_none">no summit yet</string>
+    <string name="climb_too_calm">Too easy: the boulder's rolling back, but not below %1$s</string>
+    <string name="climb_too_calm_none">Too easy: the boulder's rolling back to the foot of the mountain</string>
+    <string name="climb_top_reached">%1$s, %2$s m! Your boulder won't roll below this.</string>
+    <string name="climb_result_joke">Unlike Sisyphus, you actually made it up!</string>
+    <string name="climb_result_rolled">You rolled your boulder %1$s m uphill in 10 minutes.</string>
+    <string name="climb_result_last_top">Your last summit: %1$s · avg %2$s % FTP</string>
+    <string name="climb_result_no_top">No summit reached yet · avg %1$s % FTP</string>
+    <string name="climb_result_list">CLIMBED (%1$s OF 11)</string>
+    <string name="gclimb_standing">STANDINGS · %1$s ROWERS (M)</string>
+    <string name="gclimb_others">· · · %1$s others</string>
+    <string name="gclimb_others_one">· · · %1$s other</string>
+    <string name="gclimb_you">YOU</string>
+    <string name="gframe_hr_short">HR</string>
+    <string name="gframe_split_short">SPLIT</string>
+    <string name="climb_last_top">last summit: %1$s · %2$s of 11 summits</string>
+    <string name="climb_no_top_yet">no summit reached yet</string>
+    <string name="gclimb_winner">Winner: %1$s with %2$s m</string>
+    <string name="gclimb_you_won">You win with %1$s m!</string>
+    <string name="gclimb_waiting">Waiting for the others…</string>
+</resources>

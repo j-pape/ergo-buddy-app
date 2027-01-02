@@ -134,7 +134,7 @@ fun GroupSlingshotRoute(vm: AppViewModel, host: AppHost, controller: GroupContro
 internal fun placeLine(rounds: GroupRoundsUi?): String? {
     val mine = rounds?.ofRound?.firstOrNull { it.you }
     return if (rounds == null || mine?.points == null) null
-    else stringResource(Res.string.gsl_place, mine.place, rounds.ofRound.size, rounds.round, SlingshotConfig.ROUNDS)
+    else stringResource(Res.string.gsl_place, ordinal(mine.place), rounds.ofRound.size, rounds.round, SlingshotConfig.ROUNDS)
 }
 
 private fun colourOf(row: RoundsRow) = RaceBoatColours[(row.colour ?: 0).mod(RaceBoatColours.size)]
@@ -208,7 +208,7 @@ private fun Rows(lines: List<StandLine>, s: Float, gapTo: Int?) {
     for (line in lines) {
         val row = line.row
         if (row == null) {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.gsl_others, line.hidden), 12f, s, color = Palette.mute) }
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(counted(line.hidden, Res.string.gsl_others_one, Res.string.gsl_others, line.hidden), 12f, s, color = Palette.mute) }
             continue
         }
         Row(

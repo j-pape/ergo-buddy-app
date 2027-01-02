@@ -78,6 +78,7 @@
 
     <string name="bingo_done_solo">Klaar! Je score na %1$d rondes</string>
     <string name="bingo_stopped_title">Gestopt na %1$d rondes</string>
+    <string name="bingo_stopped_title_one">Gestopt na %1$d ronde</string>
     <string name="bingo_stopped_note">Een gestopt spel is geen record. Bewaar het alleen als je het wilt terugzien.</string>
     <string name="bingo_interrupted_note">Er zat een onderbreking in: dit spel telt niet als record.</string>
     <string name="bingo_new_record">nieuw record!</string>

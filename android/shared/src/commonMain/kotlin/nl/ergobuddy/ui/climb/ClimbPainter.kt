@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import nl.ergobuddy.core.climb.ClimbModel
 import nl.ergobuddy.core.climb.ClimbRun
+import nl.ergobuddy.language.AppLanguage
 import nl.ergobuddy.core.climb.Pusher
 import kotlin.math.PI
 import kotlin.math.cos
@@ -42,8 +43,9 @@ class ClimbPainter(private val measurer: TextMeasurer, private val font: FontFam
 
     // measured so that one pixel of the text is one design unit once the canvas is scaled
     private fun style(units: Float, color: Color = ink) = TextStyle(fontSize = (units / density).sp, fontWeight = FontWeight.Bold, color = color, fontFamily = font)
-    private val names: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(ClimbModel.TOPS[it].name, style(12f)) }
-    private val heights: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(thousandsM(ClimbModel.TOPS[it].metres), style(10.5f, Color(0xFF5F5A7E))) }
+    private val shown = ClimbModel.shownTops(AppLanguage.current)
+    private val names: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(shown[it].name, style(12f)) }
+    private val heights: Array<TextLayoutResult> = Array(ClimbModel.TOPS.size) { measurer.measure(thousandsM(shown[it].metres), style(10.5f, Color(0xFF5F5A7E))) }
     private val you: TextLayoutResult = measurer.measure(youText, style(11f, Color.White))
 
     private val p = Path()

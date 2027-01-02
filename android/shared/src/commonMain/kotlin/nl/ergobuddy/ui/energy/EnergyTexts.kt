@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.energy
 
+import nl.ergobuddy.ui.components.midSentence
 import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.ui.components.LocalLanguage
 import androidx.compose.runtime.Composable
@@ -70,7 +71,7 @@ fun periodName(total: PeriodTotal): String {
     return when (total.id.type) {
         PeriodType.ALL -> stringResource(Res.string.energy_name_all)
         PeriodType.WEEK -> if (total.current) stringResource(Res.string.energy_name_week)
-        else stringResource(Res.string.energy_name_week_of, start!!.day.toString() + " " + monthName(start.month).lowercase())
+        else stringResource(Res.string.energy_name_week_of, start!!.day.toString() + " " + monthName(start.month).midSentence())
         PeriodType.MONTH -> if (total.current) stringResource(Res.string.energy_name_month)
         else stringResource(Res.string.energy_name_month_of, monthName(start!!.month).replaceFirstChar { it.uppercase() }, start.year)
         PeriodType.SEASON -> if (total.current) stringResource(Res.string.energy_name_season)

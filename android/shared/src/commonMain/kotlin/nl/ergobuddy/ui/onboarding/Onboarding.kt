@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.onboarding
 
+import androidx.compose.foundation.layout.widthIn
 import nl.ergobuddy.core.language.decimalText
 import nl.ergobuddy.core.language.Language
 import nl.ergobuddy.ui.components.PowerDisplayPicker
@@ -253,7 +254,7 @@ private fun WelcomeArt() {
                 stringResource(Res.string.wk_tile_split) to "1:52", stringResource(Res.string.wk_tile_spm) to "25", stringResource(Res.string.wk_hr_label) to "164",
             )
             for ((l, v) in sample) {
-                Column(Modifier.width(62.dp).clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f)).padding(8.dp)) {
+                Column(Modifier.widthIn(min = 62.dp).clip(RoundedCornerShape(10.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = 0.1f)).padding(8.dp)) {
                     Txt(l, 9, color = Palette.darkMute)
                     Txt(v, 16, weight = FontWeight.Bold, color = androidx.compose.ui.graphics.Color.White)
                 }

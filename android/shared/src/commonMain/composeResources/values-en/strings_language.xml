@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_language">Language</string>
+    <string name="set_language_sub">Choose the language of the app.</string>
+    <string name="lang_value_phone">Phone</string>
+    <string name="lang_phone">Phone language</string>
+    <string name="lang_dutch">Nederlands</string>
+    <string name="lang_english">English</string>
+    <string name="lang_phone_note">A phone set to Dutch gets Dutch. Every other language gets English.</string>
+    <string name="lang_coach_silent">The coach doesn't speak English yet and stays quiet.</string>
+</resources>

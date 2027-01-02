@@ -6,6 +6,9 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import nl.ergobuddy.core.language.Language
+import nl.ergobuddy.core.language.LanguageChoice
+import nl.ergobuddy.language.AppLanguage
 import nl.ergobuddy.core.race.RaceBest
 import nl.ergobuddy.core.race.RaceCourse
 import nl.ergobuddy.core.race.RaceGame
@@ -51,7 +54,7 @@ enum class NavItem { DASHBOARD, WORKOUTS, SCHEMA, HISTORY, SETTINGS }
 /** The two sides of the Workouts tab. */
 enum class WorkoutsSide { WORKOUTS, GAMES }
 
-enum class SettingsPage { PROFILE, ZONES, POWER, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
+enum class SettingsPage { PROFILE, ZONES, POWER, LANGUAGE, DEVICES, ACCOUNT, PRIVACY, SHARE, ABOUT }
 
 /** The detail page "Gegevens importeren" under [SettingsPage.PRIVACY]. */
 const val IMPORT_DETAIL = "import"
@@ -160,8 +163,12 @@ data class OnboardingState(
 )
 
 /** The environment the view model needs from the host (so tests can pass a fixed clock). */
-class AppEnv(val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val appVersion: String) {
-    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion)
+class AppEnv(
+    val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val appVersion: String,
+    val phoneLanguage: () -> String? = { nl.ergobuddy.language.phoneLanguageTag() },
+    val englishEnabled: Boolean = true,
+) {
+    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion, { host.phoneLanguageTag }, host.englishEnabled)
 }
 
 /**
@@ -217,6 +224,42 @@ class AppViewModel(
     fun setPowerDisplay(display: PowerDisplay) {
         _powerDisplay.value = display
         viewModelScope.launch { runCatching { data.setPowerDisplayMarker(display.name) } }
+    }
+
+    /** False in a build without English: always Dutch, nothing chosen and nothing stored, so the first start of a build with it still decides. */
+    val englishEnabled: Boolean = env.englishEnabled
+
+    private val _languageChoice = MutableStateFlow(if (englishEnabled) LanguageChoice.parse(runCatching { data.languageMarker() }.getOrNull()) else null)
+    /** What is chosen under Settings, Language; null for the moment of the very first start, and in a build without English. */
+    val languageChoice: StateFlow<LanguageChoice?> = _languageChoice.asStateFlow()
+
+    private val _language = MutableStateFlow(if (englishEnabled) _languageChoice.value?.let(::useLanguage) else Language.DUTCH.also(AppLanguage::use))
+    /** The language the app runs in; null while that is not decided yet (the very first start, for a moment). */
+    val language: StateFlow<Language?> = _language.asStateFlow()
+
+    init {
+        // the first start of a version with languages: who already has a profile stays Dutch, a new install follows the phone
+        if (englishEnabled && _languageChoice.value == null) viewModelScope.launch {
+            val hasProfile = profile.first { it != ProfileLoad.Loading } is ProfileLoad.Loaded
+            if (_languageChoice.value == null) setLanguage(LanguageChoice.atFirstStart(hasProfile))
+        }
+    }
+
+    private fun useLanguage(choice: LanguageChoice): Language = choice.language(env.phoneLanguage()).also(AppLanguage::use)
+
+    /** Takes effect at once: every screen follows [language]. Only offered under Settings, so never during a workout. */
+    fun setLanguage(choice: LanguageChoice) {
+        if (!englishEnabled) return
+        // stored first: whoever sees the new language can count on the file being written and closed (a wipe deletes it from another thread)
+        runCatching { data.setLanguageMarker(choice.name) }
+        // the language before the choice: whoever sees the new choice also sees its language
+        _language.value = useLanguage(choice)
+        _languageChoice.value = choice
+    }
+
+    /** The screens are built anew (Android recreates the activity when the language of the phone changes): the phone's language is asked again. */
+    fun refreshLanguage() {
+        _languageChoice.value?.let { _language.value = useLanguage(it) }
     }
 
     private val _exportFirst = MutableStateFlow(true)
@@ -621,6 +664,8 @@ class AppViewModel(
             if (exportFirst) host.exportFile(exportFileName(), "application/json", data.exportJson(env.nowMs(), env.appVersion))
             data.wipeAll()
             _powerDisplay.value = PowerDisplay.DEFAULT
+            // as a new install: the app follows the phone again
+            setLanguage(LanguageChoice.PHONE)
             host.groups?.wipe()
             host.deleteAllRawLogs()
             _onboarding.value = OnboardingState()

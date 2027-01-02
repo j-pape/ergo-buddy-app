@@ -104,11 +104,11 @@ internal fun BingoStanding(rounds: GroupRoundsUi, compact: Boolean, round: Int, 
     val x = if (compact) 16f else 48f
     val top = if (many) 70f else 72f
     Column(Modifier.offset((x * s).dp, (top * s).dp).width(((if (compact) 256f else 400f) * s).dp), verticalArrangement = Arrangement.spacedBy(((if (many) 2 else 4) * s).dp)) {
-        if (many && mine != null && !compact) GameText(stringResource(Res.string.gbi_stand_after, round, mine.place, count), 17f, s, weight = FontWeight.Bold)
+        if (many && mine != null && !compact) GameText(stringResource(Res.string.gbi_stand_after, round, ordinal(mine.place), count), 17f, s, weight = FontWeight.Bold)
         for (line in bingoRows(rounds.totals)) {
             val row = line.row
             if (row == null) {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(stringResource(Res.string.gsl_others, line.hidden), 11f, s, color = Palette.mute) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { GameText(counted(line.hidden, Res.string.gsl_others_one, Res.string.gsl_others, line.hidden), 11f, s, color = Palette.mute) }
                 continue
             }
             BingoRow(row, (if (many) 29f else 38f), if (compact) 15f else 18f, s) {
@@ -126,7 +126,7 @@ internal fun BingoStanding(rounds: GroupRoundsUi, compact: Boolean, round: Int, 
         GameText("+${rounds.ofRound.firstOrNull { it.you }?.points ?: ownRoundPoints}", 56f, s, weight = FontWeight.Bold)
         val place = rounds.ofRound.firstOrNull { it.you }?.place
         GameText(
-            if (many && place != null) stringResource(Res.string.gbi_round_place, round, place, count) else stringResource(Res.string.bingo_points_in_round, round),
+            if (many && place != null) stringResource(Res.string.gbi_round_place, round, ordinal(place), count) else stringResource(Res.string.bingo_points_in_round, round),
             12f, s, color = Palette.mute, maxLines = 2,
         )
     }
@@ -161,7 +161,7 @@ internal fun GroupBingoResult(level: BingoLevel, rounds: GroupRoundsUi?, own: Bi
             val mine = rounds?.totals?.firstOrNull { it.you }
             val points = mine?.points ?: own.attempt.points
             GameText(
-                if (mine == null || mine.place == 1) stringResource(Res.string.gbi_won, points) else stringResource(Res.string.gbi_placed, mine.place, points),
+                if (mine == null || mine.place == 1) stringResource(Res.string.gbi_won, points) else stringResource(Res.string.gbi_placed, ordinal(mine.place), points),
                 22f, s, weight = FontWeight.Bold, maxLines = 2,
             )
             GameText(stringResource(Res.string.gbi_sub, bingoLevelName(level)), 12f, s, color = Palette.mute)

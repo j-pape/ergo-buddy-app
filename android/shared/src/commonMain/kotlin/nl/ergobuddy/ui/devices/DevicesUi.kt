@@ -203,7 +203,7 @@ fun SearchHeader(state: DevicesUiState, actions: DeviceActions) {
         SearchPhase.SEARCHING, SearchPhase.SEARCHING_HINT -> stringResource(Res.string.dev_search_sub)
         SearchPhase.DONE_FOUND -> stringResource(Res.string.dev_found_count, state.foundCount)
         SearchPhase.DONE_NOTHING -> stringResource(Res.string.dev_none_sub)
-        SearchPhase.TOO_FREQUENT -> stringResource(Res.string.dev_too_frequent, (state.scanState as? ErgConnState.ScanTooFrequent)?.retryAfterSec ?: 30)
+        SearchPhase.TOO_FREQUENT -> ((state.scanState as? ErgConnState.ScanTooFrequent)?.retryAfterSec ?: 30).let { counted(it, Res.string.dev_too_frequent_one, Res.string.dev_too_frequent, it) }
         SearchPhase.BLUETOOTH_OFF -> stringResource(Res.string.dev_bt_off)
         SearchPhase.NO_PERMISSION -> stringResource(if (nl.ergobuddy.ui.app.LocalAppPlatform.current == nl.ergobuddy.ui.app.AppPlatform.IOS) Res.string.dev_need_permission_ios else Res.string.dev_need_permission)
         SearchPhase.FAILED -> (state.scanState as? ErgConnState.Failed)?.reason.orEmpty()

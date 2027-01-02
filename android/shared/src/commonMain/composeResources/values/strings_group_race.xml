@@ -8,7 +8,7 @@
     <!-- (proposal) -->
     <string name="grace_name_note">Anderen in de race zien je roepnaam, je meters en je tijd. Geen hartslag, gewicht of watt.</string>
     <!-- (proposal) -->
-    <string name="grace_kicker">%1$de van %2$d</string>
+    <string name="grace_kicker">%1$se van %2$d</string>
     <string name="grace_ahead">voor %1$s</string>
     <string name="grace_behind">achter %1$s</string>
     <!-- under a boat (designs/race/definitief) -->
@@ -20,9 +20,10 @@
     <string name="grace_gone">gestopt</string>
     <string name="grace_result">Uitslag</string>
     <string name="grace_result_sub">%1$s · %2$d roeiers</string>
+    <string name="grace_result_sub_one">%1$s · %2$d roeier</string>
     <string name="grace_won">Je won!</string>
     <!-- (proposal) -->
-    <string name="grace_place">Je werd %1$de van %2$d!</string>
+    <string name="grace_place">Je werd %1$se van %2$d!</string>
     <string name="grace_stopped_at">gestopt bij %1$s m</string>
     <!-- (proposal) -->
     <string name="grace_rowing">nog bezig: %1$s m</string>

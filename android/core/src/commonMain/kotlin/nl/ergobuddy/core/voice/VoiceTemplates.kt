@@ -363,9 +363,7 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
 
         private val dutch by lazy { VoiceTemplates(DutchVoicePack) }
 
-        /** The coach of [language]. */
-        fun of(language: Language): VoiceTemplates = when (language) {
-            Language.DUTCH -> dutch
-        }
+        /** The coach of [language]; only for a language that is spoken, see [VoicePack.isSpoken]. */
+        fun of(language: Language): VoiceTemplates = if (language == Language.DUTCH) dutch else VoiceTemplates(VoicePack.of(language))
     }
 }

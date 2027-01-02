@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.slingshot
 
+import nl.ergobuddy.ui.components.counted
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +48,7 @@ fun SlingshotResultScreen(result: SlingshotResultUi, onSave: () -> Unit, onDisca
         val wide = maxWidth > 560.dp
         Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Txt(
-                if (a.complete) stringResource(Res.string.slingshot_done_solo, a.rounds.size) else stringResource(Res.string.slingshot_stopped_title, a.rounds.size), 24, weight = FontWeight.Bold,
+                if (a.complete) stringResource(Res.string.slingshot_done_solo, a.rounds.size) else counted(a.rounds.size, Res.string.slingshot_stopped_title_one, Res.string.slingshot_stopped_title, a.rounds.size), 24, weight = FontWeight.Bold,
             )
             if (wide) Row(Modifier.weight(1f).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                 Column(Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) { Left(result) }

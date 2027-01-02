@@ -173,6 +173,6 @@ private fun gameBests(vm: AppViewModel): nl.ergobuddy.ui.workouts.GameBests {
 private fun groupResume(vm: AppViewModel, host: AppHost): nl.ergobuddy.ui.workouts.GroupResume? {
     val groups = host.groups ?: return null
     val state by groups.state.collectAsState()
-    val name = state.resume ?: return null
+    val name = nl.ergobuddy.ui.group.groupWorkoutName(state.resume ?: return null, state.resumeLibraryId, state.resumeGame)
     return nl.ergobuddy.ui.workouts.GroupResume(name, { groups.resume(); vm.openGroup() }, groups::forget)
 }

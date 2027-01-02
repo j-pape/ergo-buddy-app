@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.counted
 import nl.ergobuddy.ui.components.LocalPowerDisplay
 import nl.ergobuddy.core.present.powerLabel
 import nl.ergobuddy.core.present.powerRangeLabel
@@ -99,7 +100,7 @@ fun RestStanding(frame: PelotonFrame, powerW: Double?, target: Target.Power?) {
 private fun StandingRow(row: RestRow, height: Float, detail: Boolean) {
     when (row) {
         is RestRow.Others -> Box(Modifier.fillMaxWidth().height(du(height)), contentAlignment = Alignment.Center) {
-            Txt(stringResource(Res.string.grp_others, row.count), sized(14f), color = Palette.mute, weight = FontWeight.Bold, maxLines = 1)
+            Txt(counted(row.count, Res.string.grp_others_one, Res.string.grp_others, row.count), sized(14f), color = Palette.mute, weight = FontWeight.Bold, maxLines = 1)
         }
         is RestRow.Person -> {
             val shape = RoundedCornerShape(du(14f))

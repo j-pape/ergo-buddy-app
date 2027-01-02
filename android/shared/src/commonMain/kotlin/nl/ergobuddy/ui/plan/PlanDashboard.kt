@@ -293,7 +293,7 @@ fun PlanWeekCard(plan: ActivePlan, actions: PlanActions) {
             val rest = when (left) {
                 0 -> stringResource(Res.string.plan_last_week)
                 1 -> stringResource(Res.string.plan_left_week)
-                else -> stringResource(Res.string.plan_left_weeks, left)
+                else -> counted(left, Res.string.plan_left_weeks_one, Res.string.plan_left_weeks, left)
             }
             val light = plan.weeks.drop(week.week.number).firstOrNull { it.week.kind == WeekKind.LIGHT }?.week?.number
             val note = when {
@@ -337,7 +337,9 @@ private fun DayStrip(plan: ActivePlan) {
             }
             val color = when (state) { DayState.DONE -> Color.White; DayState.EMPTY -> Palette.mute; else -> Palette.ink }
             Column(box, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically)) {
-                Txt(weekdayShort(weekday), 13, weight = FontWeight.Bold, color = color, maxLines = 1)
+                // an English day ("Wed") is three letters in a narrow cell: a little smaller
+                val day = weekdayShort(weekday)
+                Txt(day, 13, weight = FontWeight.Bold, color = color, maxLines = 1, sizeSp = if (day.length > 2) 10.5f else null)
                 when (state) {
                     DayState.DONE -> GlyphIcon(Glyph.CHECK, 14.dp, Color.White)
                     DayState.HALF -> Txt(stringResource(Res.string.plan_block_half), 12, weight = FontWeight.Bold, maxLines = 1)

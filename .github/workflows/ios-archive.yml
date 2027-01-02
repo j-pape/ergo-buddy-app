@@ -83,6 +83,15 @@ jobs:
           plutil -p "$RUNNER_TEMP/app.xcarchive/Info.plist"
           echo "--- Info.plist of the app"
           plutil -p "$APP/Info.plist" | grep -E "CFBundle(ShortVersion|Version|Identifier)|MinimumOSVersion|UIBackgroundModes|DTPlatform|UIDeviceFamily|CFBundleIconName"
+          echo "--- English: as the build switch says (a release build has it off until the English voice is recorded)"
+          english=$(plutil -extract ErgoEnglishEnabled raw "$APP/Info.plist")
+          region=$(plutil -extract CFBundleDevelopmentRegion raw "$APP/Info.plist")
+          echo "ERGO_ENGLISH_ENABLED=$english, development region $region"
+          if [ "$english" = YES ]; then
+            [ "$region" = en ] && [ -f "$APP/en.lproj/InfoPlist.strings" ] && [ -f "$APP/nl.lproj/InfoPlist.strings" ]
+          else
+            [ "$english" = NO ] && [ "$region" = nl ] && [ ! -e "$APP/en.lproj" ] && [ ! -e "$APP/nl.lproj" ]
+          fi
           echo "--- entitlements after the ad hoc signature"
           codesign -d --entitlements :- "$APP"
           lipo -archs "$APP/Ergo-Buddy"

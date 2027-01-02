@@ -1,5 +1,7 @@
 package nl.ergobuddy.core.climb
 
+import nl.ergobuddy.core.language.Language
+
 /** A top on the way of Bergop: its [name] and its [metres] above sea level. */
 data class Top(val name: String, val metres: Int)
 
@@ -18,6 +20,26 @@ object ClimbModel {
         Top("Vaalserberg", 322), Top("Snowdon", 1085), Top("Ben Nevis", 1345), Top("Mont Ventoux", 1910), Top("Olympus", 2918), Top("Teide", 3715),
         Top("Matterhorn", 4478), Top("Mont Blanc", 4807), Top("Kilimanjaro", 5895), Top("Denali", 6190), Top("Mount Everest", 8849),
     )
+
+    /**
+     * The tops as the screens name them in [language]; English has another first mountain, shown lower than the 322 m where it counts. Only names and
+     * the shown heights differ: where a top is reached is the same for everybody ([TOPS]), so that a group and the bests compare.
+     */
+    fun shownTops(language: Language): List<Top> = when (language) {
+        Language.DUTCH -> TOPS
+        Language.ENGLISH -> englishTops
+    }
+
+    private val englishTops: List<Top> by lazy {
+        TOPS.map {
+            when (it.name) {
+                "Vaalserberg" -> Top("Roseberry Topping", 320)
+                "Olympus" -> Top("Mount Olympus", it.metres)
+                "Teide" -> Top("Mount Teide", it.metres)
+                else -> it
+            }
+        }
+    }
 
     /** The length of the game. */
     const val DURATION_MS = 600_000L

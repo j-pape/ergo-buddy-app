@@ -1,5 +1,6 @@
 package nl.ergobuddy.ui.group
 
+import nl.ergobuddy.ui.components.counted
 import nl.ergobuddy.ui.components.contentNames
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -90,7 +91,7 @@ fun GroupWorkoutRoute(vm: AppViewModel, host: AppHost, controller: GroupControll
     }
     // whose group and how many are still in it; gone when this phone lost the group
     val note = (state.step as? GroupStep.InLobby)?.lobby?.members?.takeIf { frame != null }?.let { members ->
-        members.firstOrNull { it.starter }?.let { stringResource(Res.string.grp_under_bar, shortName(it.name, 12), frame?.rowers ?: 0) }
+        members.firstOrNull { it.starter }?.let { counted(frame?.rowers ?: 0, Res.string.grp_under_bar_one, Res.string.grp_under_bar, shortName(it.name, 12), frame?.rowers ?: 0) }
     }
     WorkoutRoute(
         wvm, host,

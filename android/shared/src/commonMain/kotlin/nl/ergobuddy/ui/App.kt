@@ -108,11 +108,21 @@ fun App(host: AppHost) {
 fun AppContent(vm: AppViewModel, host: AppHost) {
     val account = host.account?.state?.collectAsState()
     val powerDisplay by vm.powerDisplay.collectAsState()
+    val chosenLanguage by vm.language.collectAsState()
+    val languageChoice by vm.languageChoice.collectAsState()
+    androidx.compose.runtime.LaunchedEffect(vm) { vm.refreshLanguage() }
+    // nothing is drawn before the language is decided (a moment at the very first start)
+    val language = chosenLanguage ?: return Box(Modifier.fillMaxSize().background(Palette.bg))
+    // before anything below reads a text: Compose Resources takes the language from the platform's locale
+    remember(language) { nl.ergobuddy.language.AppLanguage.use(language) }
     // text and choices that must survive turning the phone live here, above the pages that build portrait and landscape differently
     val held = androidx.compose.runtime.saveable.rememberSaveable(saver = nl.ergobuddy.ui.components.HeldState.Saver) { nl.ergobuddy.ui.components.HeldState() }
     CompositionLocalProvider(
         nl.ergobuddy.ui.app.LocalAppPlatform provides host.platform,
         nl.ergobuddy.ui.components.LocalHeldState provides held,
+        // static: a change recomposes the whole app (every text is read again) and keeps all state
+        nl.ergobuddy.ui.components.LocalLanguage provides language,
+        nl.ergobuddy.ui.components.LocalLanguageControl provides nl.ergobuddy.ui.components.LanguageControl(languageChoice, vm::setLanguage, vm.englishEnabled),
         LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
@@ -551,6 +561,7 @@ private fun SettingsRoute(vm: AppViewModel, host: AppHost, profile: UserProfile,
         SettingsPage.PROFILE -> ProfilePage(profile, vm.currentYear, landscape, vm::updateProfile, vm::chooseFtpTest, back, vm::utcOffsetMinutes)
         SettingsPage.ZONES -> ZonesPage(profile, vm.currentYear, landscape, vm::updateProfile, back)
         SettingsPage.POWER -> nl.ergobuddy.ui.settings.PowerDisplayPage(landscape, back)
+        SettingsPage.LANGUAGE -> nl.ergobuddy.ui.settings.LanguagePage(landscape, back)
         SettingsPage.DEVICES -> {
             val (ds, da) = rememberDevices(host, onForget = vm::forgetDevice)
             DevicesPage(ds, da, landscape, back, onShareLogs = if (host.canShareRawLogs) ({ host.shareRawLogs() }) else null, explorer = host.deviceExplorer)
