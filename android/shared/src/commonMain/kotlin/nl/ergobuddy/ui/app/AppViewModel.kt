@@ -252,8 +252,9 @@ class AppViewModel(
         if (!englishEnabled) return
         // stored first: whoever sees the new language can count on the file being written and closed (a wipe deletes it from another thread)
         runCatching { data.setLanguageMarker(choice.name) }
-        _languageChoice.value = choice
+        // the language before the choice: whoever sees the new choice also sees its language
         _language.value = useLanguage(choice)
+        _languageChoice.value = choice
     }
 
     /** The screens are built anew (Android recreates the activity when the language of the phone changes): the phone's language is asked again. */
