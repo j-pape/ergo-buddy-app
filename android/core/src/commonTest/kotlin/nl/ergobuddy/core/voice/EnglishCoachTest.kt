@@ -178,9 +178,9 @@ class EnglishCoachTest {
         }
     }
 
-    /** The sentences that the owner listens to before the recording (docs/engelse-proefzinnen.md). */
+    /** Whole sentences of a workout as the coach says them. */
     @Test
-    fun theTrialSentences() {
+    fun wholeSentences() {
         val id = WorkoutLibrary.drempel3x8.id
         val rest = block("Rust", 60, kind = BlockKind.REST)
         fun three(third: Block) = listOf(rest, rest, third)

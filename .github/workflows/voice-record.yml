@@ -1,0 +1,79 @@
+# Records the whole English voice set with Azure Speech, once for both apps: the rendered clips go into the cache that ios-testflight restores, and the
+# finished set is offered as a download for the Android release on the owner's computer. It costs characters of the owner's Azure resource, so it only
+# starts by hand, only from main, and waits for approval: the secrets live in the environment "release" (required reviewer: the maintainer). Only the
+# recording step gets the key. Nothing is committed. Explanation: docs/voice.md.
+name: voice-record
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: macos-latest # as ios-testflight, which restores what is saved here
+    environment: release
+    # The recording step below (30 at most) plus ffmpeg, the checks, the cache and the download.
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      # the key and the path are the ones of ios-testflight.yml (record.test.mjs holds them together)
+      - name: Restore rendered English voice clips
+        id: cache
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache-en
+          key: en-voice-${{ hashFiles('tools/voice/phrases.en.json', 'tools/voice/voice.config.en.json', 'tools/voice/generate.mjs', 'tools/voice/record.mjs') }}
+          restore-keys: en-voice-
+      - name: Count the characters (no key, no request)
+        run: node tools/voice/record.mjs en --dry-run
+      - name: ffmpeg
+        run: brew install ffmpeg
+      # 1,578 requests at 300 a minute (record.mjs) take at least 6 minutes; 30 leaves room for slow answers and for Azure asking to wait. A step
+      # limit, so that the clips made so far are still saved when it is hit.
+      - name: Record the English voice
+        id: record
+        timeout-minutes: 30
+        env:
+          # with an exact cache hit the step does not even get the key: no request is possible
+          AZURE_SPEECH_KEY: ${{ steps.cache.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_KEY || '' }}
+          AZURE_SPEECH_REGION: ${{ steps.cache.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_REGION || '' }}
+          EXACT_CACHE: ${{ steps.cache.outputs.cache-hit }}
+        run: |
+          [ "$EXACT_CACHE" = "true" ] || [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
+          node tools/voice/record.mjs en
+      - name: Check the clips
+        id: check
+        if: steps.record.outcome == 'success'
+        run: |
+          status=0
+          node tools/voice/verify-clips.mjs --lang en || status=1
+          node tools/voice/check-audio.mjs --lang en --drop-bad tools/voice/.cache-en || status=1
+          exit $status
+      - name: Save the complete set for ios-testflight
+        if: always() && steps.check.outcome == 'success' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache-en
+          key: en-voice-${{ hashFiles('tools/voice/phrases.en.json', 'tools/voice/voice.config.en.json', 'tools/voice/generate.mjs', 'tools/voice/record.mjs') }}
+      # Halfway or with failed clips: another key, which only restore-keys finds, so that the next run asks for what is missing
+      - name: Save what has been recorded so far
+        if: always() && steps.record.outcome != 'skipped' && steps.check.outcome != 'success' && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache-en
+          key: en-voice-partial-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Download with the set (also when a check failed, to listen to what it found)
+        if: always() && steps.record.outcome == 'success'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: voice-en
+          path: android/shared/src/commonMain/composeResources/files/voice/en
+          retention-days: 7
+          if-no-files-found: error

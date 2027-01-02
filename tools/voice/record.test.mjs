@@ -153,3 +153,15 @@ test('the English switch of the iPhone release build is read from project.yml', 
   assert.equal(read('YES', 'maybe').status, 1)
   assert.equal(spawnSync('sh', [script], { encoding: 'utf8' }).status, 0, 'the real project.yml has the switch')
 })
+
+test('voice-record saves the English clips where ios-testflight looks for them', () => {
+  const workflow = (name) => readFileSync(join(here, '../../.github/workflows', name), 'utf8')
+  const lines = (text, pattern) => [...new Set(text.split('\n').map((l) => l.trim()).filter((l) => pattern.test(l)))]
+  const record = workflow('voice-record.yml'), testflight = workflow('ios-testflight.yml')
+  const [key] = lines(testflight, /^key: en-voice-/)
+  assert.ok(lines(record, /^key: en-voice-/).includes(key), 'the same exact key')
+  for (const text of [record, testflight]) {
+    assert.ok(lines(text, /^restore-keys:/).includes('restore-keys: en-voice-'))
+    assert.ok(lines(text, /^path: /).includes('path: tools/voice/.cache-en'))
+  }
+})
