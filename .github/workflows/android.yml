@@ -34,8 +34,8 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;37.0.0" "platform-tools" > /dev/null
       - name: Libraries for headless screenshots
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libgl1 fontconfig > /dev/null
-      - name: Voice generator tests (no key or network)
-        run: node --test tools/voice/generate.test.mjs tools/voice/verify-clips.test.mjs tools/voice/check-audio.test.mjs tools/voice/record.test.mjs
+      - name: Voice generator and changelog tests (no key or network)
+        run: node --test tools/voice/generate.test.mjs tools/voice/verify-clips.test.mjs tools/voice/check-audio.test.mjs tools/voice/record.test.mjs tools/release/changelog.test.mjs
         working-directory: ${{ github.workspace }}
       - name: Core tests
         run: ./gradlew --no-daemon --console=plain :core:jvmTest :core:linuxX64Test
