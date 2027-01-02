@@ -34,5 +34,7 @@ Thumbs.db
 release-out/
 tools/voice/.venv/
 tools/voice/.cache/
+tools/voice/.cache-en/
+tools/voice/.generate-en.mjs
 hs_err_pid*.log
 .claude/
