@@ -1,0 +1,38 @@
+# Records the twenty English trial lines of the coach with Azure Speech and offers them as a download, to be heard before the whole set is recorded.
+# It costs characters of the owner's Azure resource, so it only starts by hand, only from main, and waits for approval: the secrets live in the
+# environment "release" (required reviewer: the maintainer), as for ios-testflight. Nothing is committed. Explanation: docs/voice.md.
+name: voice-trial
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: voice-trial
+  cancel-in-progress: false
+
+jobs:
+  record:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: release
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Count the characters (no key, no request)
+        run: node tools/voice/trial.mjs --out "$RUNNER_TEMP/trial" --max-chars 3000 --dry-run
+      - name: ffmpeg
+        run: command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+      - name: Record the trial lines
+        env:
+          AZURE_SPEECH_KEY: ${{ secrets.AZURE_SPEECH_KEY }}
+          AZURE_SPEECH_REGION: ${{ secrets.AZURE_SPEECH_REGION }}
+        run: node tools/voice/trial.mjs --out "$RUNNER_TEMP/trial" --max-chars 3000
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: voice-trial-en
+          path: ${{ runner.temp }}/trial
+          retention-days: 7
+          if-no-files-found: error
