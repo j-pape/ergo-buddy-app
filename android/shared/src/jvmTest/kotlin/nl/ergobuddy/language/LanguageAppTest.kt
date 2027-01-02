@@ -47,7 +47,7 @@ class LanguageAppTest : ViewModelTestBase() {
 
     /** The view model once it has decided its language. */
     private fun viewModel(host: TestHost): AppViewModel = track(AppViewModel(host.data, AppEnv(host), host.devices)).also { vm ->
-        runBlocking { withTimeout(10_000) { vm.language.first { it != null }; vm.profile.first { it != ProfileLoad.Loading } } }
+        runBlocking { withTimeout(10_000) { vm.language.first { it != null }; if (host.englishEnabled) vm.languageChoice.first { it != null }; vm.profile.first { it != ProfileLoad.Loading } } }
     }
 
     private fun language(phone: String?, withProfile: Boolean) = viewModel(host(phone, withProfile)).let { it.languageChoice.value to it.language.value }
