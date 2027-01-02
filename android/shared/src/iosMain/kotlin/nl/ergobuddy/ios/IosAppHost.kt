@@ -1,6 +1,6 @@
 package nl.ergobuddy.ios
 
-import platform.Foundation.NSBundle
+import platform.Foundation.*
 import nl.ergobuddy.AppHost
 import nl.ergobuddy.ImageSharing
 import nl.ergobuddy.PickedFile
