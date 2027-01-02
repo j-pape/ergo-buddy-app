@@ -12,3 +12,8 @@ De coach spreekt met vooraf opgenomen clips (`nl-NL-FennaNeural`, Azure Speech).
 Voor de iPhone moeten de clips daarna nog in een CAF-bestand: zie [ios.md](ios.md). De TestFlight-workflow doet dat zelf.
 
 De app vermeldt onder Instellingen, Over dat de stem door AI gemaakt is.
+
+## Engelse proef (twintig zinnen)
+Voor de hele Engelse set wordt opgenomen, eerst de twintig proefzinnen beluisteren: Actions, `voice-trial`, Run workflow (vanaf `main`), goedkeuren. Daarna het artefact `voice-trial-en` downloaden: `line-01.mp3` t/m `line-20.mp3`, opgebouwd uit losse opnames zoals de app ze achter elkaar zet, met `lines.txt` erbij (`|` is een naad, `/` een pauze). De workflow meldt vooraf het aantal tekens (ruim onder de 3000) en verstuurt niets boven die grens. Er wordt niets vastgelegd in de repository.
+
+Lokaal tellen zonder sleutel: `node tools/voice/trial.mjs --out <map> --dry-run`. De zinnen staan in `tools/voice/trial.en.json`; `TrialLinesTest` houdt ze gelijk aan de coach (`-PexportPhrases=true`).
