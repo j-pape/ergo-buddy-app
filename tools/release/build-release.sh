@@ -154,7 +154,7 @@ APK_CLIPS="$(python3 -I -c 'import sys,zipfile; print(sum(1 for n in zipfile.Zip
 [ "$APK_CLIPS" = "$CLIP_COUNT" ] || { echo "FOUT: in de APK zitten $APK_CLIPS van de $CLIP_COUNT stemclips; deel dit bestand niet." >&2; exit 1; }
 AAB_CLIPS="$(sed -n 's/^ASSETS [0-9]* VOICE \([0-9]*\) .*/\1/p' <<<"$AAB_CHECK")"
 [ "$AAB_CLIPS" = "$CLIP_COUNT" ] || { echo "FOUT: uit de bundle krijgt een telefoon $AAB_CLIPS van de $CLIP_COUNT stemclips; upload hem niet." >&2; exit 1; }
-ENGINE="$(for language in $LANGS; do sed -n 's/.*"engine"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$VOICE/$language/manifest.json" | head -1; done | sort -u | paste -sd+)"
+ENGINE="$(for language in $LANGS; do echo "$(sed -n 's/.*"engine"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$VOICE/$language/manifest.json" | head -1)"; done | sort -u | paste -sd+)"
 ON_MAIN="nee (geen release voor anderen)"; ! git -C "$ROOT" merge-base --is-ancestor HEAD origin/main 2>/dev/null || ON_MAIN=ja
 pkg="$(sed -n 's/^PKG //p' <<<"$CHECK")"; GROUPS_IN="$(sed -n 's/^GROUPS //p' <<<"$CHECK")"; SCHEDULES_IN="$(sed -n 's/^SCHEDULES //p' <<<"$CHECK")"; GAMES_IN="$(sed -n 's/^GAMES //p' <<<"$CHECK")"; ENGLISH_IN="$(sed -n 's/^ENGLISH //p' <<<"$CHECK")"; PERMS="$(sed -n 's/^PERMS //p' <<<"$CHECK")"; CERT_SHA="$(sed -n 's/^CERT //p' <<<"$CHECK")"
 WANT_SCHEDULES="nee"; ! $SCHEDULES || WANT_SCHEDULES="ja"
