@@ -25,13 +25,13 @@ val schedulesEnabled = accountEnabled && (project.findProperty("schedulesEnabled
 val raceEnabledRelease = (project.findProperty("raceEnabled") as String?) != "false"
 val raceEnabledDebug = (project.findProperty("raceEnabled") as String?) != "false"
 
-// English (and with it the name ErgMate): on in debug builds and tests, off in a release build until the recordings with the English voice are in.
-// -PenglishEnabled=true/false sets it for a build; the release default is the line below. Off: always Dutch, no "Taal" under Settings, the name Ergo-Buddy.
-val englishEnabledRelease = (project.findProperty("englishEnabled") as String?) == "true"
+// English (and with it the name ErgMate): on in every build, a release build included, unless -PenglishEnabled=false. Off: always Dutch, no "Taal" under
+// Settings, the name Ergo-Buddy. A release build with English needs the complete recorded English voice (checkEnglishVoice below).
+val englishEnabledRelease = (project.findProperty("englishEnabled") as String?) != "false"
 val englishEnabledDebug = (project.findProperty("englishEnabled") as String?) != "false"
 
 // Release builds (docs/release.md). The version can be set for one build: -PappVersion=0.2.0 (the default below is what the code says).
-val appVersion = (project.findProperty("appVersion") as String?) ?: "0.7.4"
+val appVersion = (project.findProperty("appVersion") as String?) ?: "0.8.0"
 
 // Signing of the release build: an untracked keystore.properties (see tools/release/create-keystore.sh). Looked up in android/signing/ (git ignores that
 // folder; tools/release/build-release.sh puts the signing files there for the build and removes them afterwards) and then next to this project; the

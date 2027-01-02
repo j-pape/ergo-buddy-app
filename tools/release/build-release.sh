@@ -8,10 +8,10 @@
 #   tools/release/build-release.sh --public              voor de store: faalt als de stemclips niet van Azure Speech komen (docs/voice.md)
 #   tools/release/build-release.sh --allow-dirty         proefbouw met niet-vastgelegde wijzigingen (alleen voor jezelf; het bestand krijgt -DIRTY en mag niet naar testers)
 #   tools/release/build-release.sh --clips <map>         map met de Nederlandse stemclips (*.ogg en manifest.json)
-#   tools/release/build-release.sh --clips-en <map>      map met de Engelse stemclips, alleen met --english
+#   tools/release/build-release.sh --clips-en <map>      map met de Engelse stemclips
 #   tools/release/build-release.sh --no-schedules        zonder schema's (standaard zitten ze erin, vanaf 0.5.0)
 #   tools/release/build-release.sh --no-games            zonder de games (standaard zitten ze erin, vanaf 0.7.0); --race mag nog, maar doet niets meer
-#   tools/release/build-release.sh --english             met Engels (ErgMate, Instellingen > Taal); standaard uit tot de Engelse stem is opgenomen; eist de volledige Engelse set
+#   tools/release/build-release.sh --no-english          zonder Engels: altijd Nederlands (standaard zit Engels erin, vanaf 0.8.0; --english mag nog)
 #   tools/release/build-release.sh --minify              met R8 (krimpen en versluieren); nog niet bewezen veilig, zie docs/release.md
 #
 # Wat het controleert (en bij een fout stopt): pakketnaam, versienaam en -code, ondertekend met JOUW sleutel (niet met de debug-sleutel), niet
@@ -21,14 +21,14 @@
 # De stemclips staan niet in de repository. Hij haalt ze uit ~/.ergo-buddy-voice (of --clips <map>), zet ze alleen voor de bouw in de app en haalt ze
 # daarna weer weg. Staan ze al in de app-map (tools/voice/add-clips.sh), dan gebruikt hij die. Zonder clips, of met clips die niet bij de zinnenlijst
 # horen, stopt hij. Azure is hierbij niet nodig. Vraagt node en ffprobe.
-# Met --english komen de Engelse clips uit ~/.ergo-buddy-voice-en (of --clips-en <map>); zonder --english kijkt hij daar niet naar.
+# De Engelse clips komen uit ~/.ergo-buddy-voice-en (of --clips-en <map>) en de set moet compleet zijn; met --no-english kijkt hij daar niet naar.
 # Voor tests: ERGO_SIGNING_DIR=..., ERGO_UPLOAD_SIGNING_DIR=..., ERGO_CLIPS_DIR=..., ERGO_CLIPS_EN_DIR=... en ERGO_BUILD_CMD=pad/naar/ergo-build.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SIGNING="${ERGO_SIGNING_DIR:-$HOME/.ergo-buddy-signing}"
 UPLOAD="${ERGO_UPLOAD_SIGNING_DIR:-$HOME/.ergo-buddy-upload}"
 IMAGE="${ERGO_BUILD_IMAGE:-ergo-buddy-android-build}"
-VERSION=""; BUILD=0; SCHEDULES=true; GAMES=true; ENGLISH=false; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"; CLIPS_EN_GIVEN="${ERGO_CLIPS_EN_DIR:-}"
+VERSION=""; BUILD=0; SCHEDULES=true; GAMES=true; ENGLISH=true; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"; CLIPS_EN_GIVEN="${ERGO_CLIPS_EN_DIR:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
@@ -37,7 +37,8 @@ while [ $# -gt 0 ]; do
         --minify) MINIFY=true; shift ;;
         --no-schedules) SCHEDULES=false; shift ;;
         --no-games) GAMES=false; shift ;;
-        --english) ENGLISH=true; shift ;;
+        --english) shift ;; # English is on by default; kept so that an old command line still works
+        --no-english) ENGLISH=false; shift ;;
         --race) shift ;; # the games are on by default; kept so that an old command line still works
         --clips) CLIPS_GIVEN="$2"; shift 2 ;;
         --clips-en) CLIPS_EN_GIVEN="$2"; shift 2 ;;
@@ -60,7 +61,7 @@ if $ENGLISH; then
         CLIPS_EN="$(cd "$CLIPS_EN" && pwd)"
     fi
 else
-    [ ! -e "$VOICE/en" ] || { echo "Engels staat uit, maar er staan Engelse stemclips in de app; haal $VOICE/en weg of gebruik --english." >&2; exit 1; }
+    [ ! -e "$VOICE/en" ] || { echo "Engels staat uit, maar er staan Engelse stemclips in de app; haal $VOICE/en weg of bouw zonder --no-english." >&2; exit 1; }
 fi
 if [ -e "$VOICE" ]; then
     [ -z "$CLIPS_GIVEN" ] || { echo "De clips staan al in de app ($VOICE); haal die map zelf weg of geef geen --clips." >&2; exit 1; }
