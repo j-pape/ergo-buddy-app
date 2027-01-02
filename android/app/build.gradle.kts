@@ -152,6 +152,30 @@ val checkVoiceOrigin by tasks.registering {
 }
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkVoiceOrigin) }
 
+// English in a release build needs the complete recorded set: every line of tools/voice/phrases.en.json with its clip, and for a public build from
+// Azure. Without English no English clip may go along. A debug build needs nothing: without clips the coach speaks with the voice of the device.
+val checkEnglishVoice by tasks.registering {
+    val clips = rootProject.file("shared/src/commonMain/composeResources/files/voice/en")
+    val phrases = rootProject.file("../tools/voice/phrases.en.json")
+    doLast {
+        if (!englishEnabledRelease) {
+            if (clips.exists()) throw GradleException("English is off in this release build, but there are English voice clips in $clips: remove that folder, or switch English on.")
+            return@doLast
+        }
+        fun incomplete(why: String): Nothing = throw GradleException("English is switched on, but there is no complete English voice set: $why. See docs/voice.md.")
+        val file = clips.resolve("manifest.json")
+        if (!file.isFile) incomplete("no manifest.json in $clips")
+        fun json(f: File) = groovy.json.JsonSlurper().parse(f, "UTF-8") as Map<*, *>
+        val manifest = json(file)
+        val wanted = json(phrases)["clips"] as Map<*, *>
+        val recorded = (manifest["clips"] as List<*>).map { it as Map<*, *> }.associate { it["id"] to it["text"] }
+        val wrong = wanted.keys.filter { recorded[it] != wanted[it] || !clips.resolve("$it.ogg").isFile }
+        if (wrong.isNotEmpty()) incomplete("${wrong.size} of ${wanted.size} lines are missing or have another text, for example ${wrong.take(3)}")
+        if (publicRelease && manifest["engine"] != "azure") incomplete("a public release needs Azure clips, the manifest says engine=${manifest["engine"]}")
+    }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkEnglishVoice) }
+
 tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // a JVM per test class: Robolectric keeps static fields, such as the one database instance of the app, from one class to the next
