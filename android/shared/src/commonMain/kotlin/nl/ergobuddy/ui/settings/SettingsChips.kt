@@ -34,7 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun SettingsChips(page: SettingsPage, onPage: (SettingsPage) -> Unit, modifier: Modifier = Modifier) {
     Row(modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        for (p in settingsPages(LocalAccountAvailable.current)) {
+        for (p in settingsPages(LocalAccountAvailable.current, nl.ergobuddy.ui.components.LocalLanguageControl.current.available)) {
             val on = p == page
             Row(
                 Modifier.heightIn(min = 48.dp).clip(CircleShape).background(if (on) Palette.dark else Color.White).clickable { onPage(p) }.padding(horizontal = 16.dp),

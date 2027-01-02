@@ -77,7 +77,8 @@ val LocalSchedulesEnabled = staticCompositionLocalOf { false }
 val LocalSchedulesOnSite = staticCompositionLocalOf { false }
 
 /** The settings pages of this build. */
-fun settingsPages(accountAvailable: Boolean): List<SettingsPage> = SettingsPage.entries.filter { accountAvailable || it != SettingsPage.ACCOUNT }
+fun settingsPages(accountAvailable: Boolean, languageAvailable: Boolean = true): List<SettingsPage> =
+    SettingsPage.entries.filter { (accountAvailable || it != SettingsPage.ACCOUNT) && (languageAvailable || it != SettingsPage.LANGUAGE) }
 
 fun SettingsPage.glyph() = when (this) {
     SettingsPage.PROFILE -> Glyph.USER

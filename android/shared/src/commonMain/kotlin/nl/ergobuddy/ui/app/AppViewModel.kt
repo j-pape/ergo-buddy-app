@@ -166,8 +166,9 @@ data class OnboardingState(
 class AppEnv(
     val nowMs: () -> Long, val utcOffsetMinutes: (Long) -> Int, val appVersion: String,
     val phoneLanguage: () -> String? = { nl.ergobuddy.language.phoneLanguageTag() },
+    val englishEnabled: Boolean = true,
 ) {
-    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion, { host.phoneLanguageTag })
+    constructor(host: AppHost) : this(host::nowMs, host::utcOffsetMinutes, host.appVersion, { host.phoneLanguageTag }, host.englishEnabled)
 }
 
 /**
@@ -225,17 +226,20 @@ class AppViewModel(
         viewModelScope.launch { runCatching { data.setPowerDisplayMarker(display.name) } }
     }
 
-    private val _languageChoice = MutableStateFlow(LanguageChoice.parse(runCatching { data.languageMarker() }.getOrNull()))
-    /** What is chosen under Settings, Language; null only for the moment of the very first start. */
+    /** False in a build without English: always Dutch, nothing chosen and nothing stored, so the first start of a build with it still decides. */
+    val englishEnabled: Boolean = env.englishEnabled
+
+    private val _languageChoice = MutableStateFlow(if (englishEnabled) LanguageChoice.parse(runCatching { data.languageMarker() }.getOrNull()) else null)
+    /** What is chosen under Settings, Language; null for the moment of the very first start, and in a build without English. */
     val languageChoice: StateFlow<LanguageChoice?> = _languageChoice.asStateFlow()
 
-    private val _language = MutableStateFlow(_languageChoice.value?.let(::useLanguage))
+    private val _language = MutableStateFlow(if (englishEnabled) _languageChoice.value?.let(::useLanguage) else Language.DUTCH.also(AppLanguage::use))
     /** The language the app runs in; null while that is not decided yet (the very first start, for a moment). */
     val language: StateFlow<Language?> = _language.asStateFlow()
 
     init {
         // the first start of a version with languages: who already has a profile stays Dutch, a new install follows the phone
-        if (_languageChoice.value == null) viewModelScope.launch {
+        if (englishEnabled && _languageChoice.value == null) viewModelScope.launch {
             val hasProfile = profile.first { it != ProfileLoad.Loading } is ProfileLoad.Loaded
             if (_languageChoice.value == null) setLanguage(LanguageChoice.atFirstStart(hasProfile))
         }
@@ -245,6 +249,7 @@ class AppViewModel(
 
     /** Takes effect at once: every screen follows [language]. Only offered under Settings, so never during a workout. */
     fun setLanguage(choice: LanguageChoice) {
+        if (!englishEnabled) return
         _languageChoice.value = choice
         _language.value = useLanguage(choice)
         runCatching { data.setLanguageMarker(choice.name) }

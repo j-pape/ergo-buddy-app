@@ -12,7 +12,12 @@ import nl.ergobuddy.core.language.Language
 val LocalLanguage = staticCompositionLocalOf { Language.CANONICAL }
 
 /** The language setting as Settings shows and changes it. */
-class LanguageControl(val choice: LanguageChoice? = null, val set: (LanguageChoice) -> Unit = {})
+class LanguageControl(
+    val choice: LanguageChoice? = null,
+    val set: (LanguageChoice) -> Unit = {},
+    /** False in a build without English: Settings then has no language. */
+    val available: Boolean = true,
+)
 
 val LocalLanguageControl = compositionLocalOf { LanguageControl() }
 

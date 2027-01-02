@@ -42,6 +42,9 @@ internal class IosAppHost(
     override fun shareText(text: String): Boolean = IosHostActions.shareText(text)
     override fun pickImportFile(onPicked: (PickedFile) -> Unit) = IosHostActions.pickImportFile(onPicked)
 
+    /** The build switch: `ErgoEnglishEnabled` in Info.plist, filled from `ERGO_ENGLISH_ENABLED` (project.yml). */
+    override val englishEnabled: Boolean = platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("ErgoEnglishEnabled") == "YES"
+
     override val speaker: Speaker by lazy { nl.ergobuddy.speech.CoachSpeaker(IosRecordedVoiceSpeaker(IosDeviceVoice())) }
     override val devices: DeviceManager by lazy { IosDeviceManager(RepositoryDeviceStore(data.devices)) }
 

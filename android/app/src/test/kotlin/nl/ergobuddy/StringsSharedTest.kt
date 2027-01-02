@@ -9,9 +9,15 @@ import org.junit.jupiter.api.Assertions.assertEquals
  * name, every other phone the English one: so `res/values` (the fallback) is English and `res/values-nl` Dutch, the other way round from `:shared`.
  */
 class StringsSharedTest {
-    private fun appName(path: String): String {
+    private fun appName(path: String, key: String = "app_name"): String {
         val xml = File(path).readText()
-        return Regex("""<string name="app_name">([^<]*)</string>""").find(xml)!!.groupValues[1]
+        return Regex("""<string name="$key"[^>]*>([^<]*)</string>""").find(xml)!!.groupValues[1]
+    }
+
+    @Test
+    fun theNameOfABuildWithoutEnglishIsTheDutchOne() {
+        assertEquals("Ergo-Buddy", appName("src/main/res/values/strings.xml", "app_name_dutch"))
+        assertEquals("Ergo-Buddy test", appName("src/debug/res/values/strings.xml", "app_name_dutch"))
     }
 
     @Test

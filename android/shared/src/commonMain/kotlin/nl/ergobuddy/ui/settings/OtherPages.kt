@@ -65,7 +65,7 @@ fun SettingsList(profileName: String?, onOpen: (SettingsPage) -> Unit) {
             }
         }
         Card(radius = 20.dp, padding = androidx.compose.foundation.layout.PaddingValues(vertical = 6.dp, horizontal = 16.dp)) {
-            for (p in settingsPages(LocalAccountAvailable.current)) {
+            for (p in settingsPages(LocalAccountAvailable.current, nl.ergobuddy.ui.components.LocalLanguageControl.current.available)) {
                 Row(Modifier.fillMaxWidth().height(54.dp).noIndicationClick { onOpen(p) }, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                     GlyphIcon(p.glyph(), 20.dp)
                     Txt(stringResource(p.label()), 16, Modifier.weight(1f), FontWeight.Medium)

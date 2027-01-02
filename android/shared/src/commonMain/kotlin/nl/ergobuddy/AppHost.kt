@@ -25,6 +25,12 @@ interface AppHost {
     /** The debug panel of the workout screen (tap the title line): steers the demo rower and plays the celebrations. Off in release builds. */
     val debugTools: Boolean get() = true
 
+    /**
+     * The app can be in English: on in debug builds, off in a release build until the English voice is recorded (`englishEnabled` in
+     * app/build.gradle.kts, `ERGO_ENGLISH_ENABLED` in iosApp/project.yml). Off: always Dutch, no "Taal" under Settings, and no choice is stored.
+     */
+    val englishEnabled: Boolean get() = false
+
     /** The language of the phone itself (BCP 47), which the language choice "phone language" follows; null when it cannot be told. */
     val phoneLanguageTag: String? get() = nl.ergobuddy.language.phoneLanguageTag()
 

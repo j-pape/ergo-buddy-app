@@ -45,6 +45,12 @@ class AppLanguageOnAndroidTest {
     }
 
     @Test
+    fun theNameOfABuildWithoutEnglishIsDutchOnEveryPhone() {
+        // the label of such a build (the appLabel placeholder in build.gradle.kts) is not translated
+        assertEquals("Ergo-Buddy test", app.getString(R.string.app_name_dutch))
+    }
+
+    @Test
     @Config(qualifiers = "nl-rBE")
     fun aDutchPhoneHasTheDutchName() {
         AppLanguage.use(Language.ENGLISH)

@@ -21,6 +21,14 @@ Het script:
 
 De games (Race, Slingshot, Bingo, Bergop, Schatduiken, Touwtrekken, Commando), de groepen en de schema's zitten er standaard in. `--no-games` en `--no-schedules` laten ze weg (`--race` mag nog, maar doet niets meer). Het script leest het resultaat uit de gebouwde APK en uit de bundle (`Games: ja`, `Groepen: ja`, `Schema's: ja` in de uitvoer) en stopt als APK en bundle het niet eens zijn of als het niet is wat de opties vroegen. Met `--public` stopt het ook als groepen, schema's of games ontbreken zonder dat je ze met een optie uitzette. Voor iOS staan dezelfde schakelaars als constanten in `MainViewController.kt`; `GamesEnabledInStoreBuildTest` laat de tests falen als ze uit staan.
 
+**Engels** (de app in het Engels, de naam ErgMate en Instellingen > Taal) staat in een release-build **uit** tot de opnames met de Engelse stem erin zitten; in debug-builds en tests staat het aan. Uit betekent: altijd Nederlands, geen regel Taal, overal de naam Ergo-Buddy en er wordt geen taalkeuze bewaard, zodat de eerste start van een versie mét Engels beslist (wie al een profiel heeft, blijft Nederlands). Het script meldt `Engels: ja/nee` in de uitvoer.
+
+Aanzetten:
+- Android, voor één bouw: `tools/release/build-release.sh --english` (of `-PenglishEnabled=true`);
+- Android, voortaan: in `android/app/build.gradle.kts` bij `englishEnabledRelease` de standaard op aan zetten (`!= "false"`), en in `build-release.sh` `ENGLISH=true`;
+- iPhone (ook TestFlight): in `iosApp/project.yml` bij `Release` `ERGO_ENGLISH_ENABLED: "YES"`;
+- de test `EnglishSwitchTest` legt vast dat het nu uit staat: pas hem in dezelfde pull request aan.
+
 R8 (krimpen en versluieren) staat standaard uit. `--minify` zet het aan, maar het is nog niet bewezen dat de app dat overleeft.
 
 Zijn de zinnen veranderd, dan moeten eerst de nieuwe clips gemaakt worden ([voice.md](voice.md)).

@@ -47,6 +47,7 @@ class MainActivity : ComponentActivity(), AppHost {
     override val groups: GroupController? get() = graph.groups
     override val usage: nl.ergobuddy.usage.UsageTracker? get() = graph.usage
     override val raceEnabled: Boolean = BuildConfig.RACE_ENABLED
+    override val englishEnabled: Boolean = BuildConfig.ENGLISH_ENABLED
 
     override fun keepScreenOn(on: Boolean) {
         if (on) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

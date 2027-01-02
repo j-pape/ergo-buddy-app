@@ -140,6 +140,44 @@ class LanguageAppTest : ViewModelTestBase() {
     }
 
     @Test
+    fun aBuildWithoutEnglishIsDutchOnEveryPhoneAndStoresNothing() {
+        for (withProfile in listOf(false, true)) {
+            val host = host("en-GB", withProfile).also { it.englishEnabled = false }
+            val vm = viewModel(host)
+            assertEquals(Language.DUTCH, vm.language.value)
+            assertNull(vm.languageChoice.value)
+            vm.setLanguage(LanguageChoice.ENGLISH)
+            vm.refreshLanguage()
+            assertEquals(Language.DUTCH, vm.language.value)
+            assertNull(host.data.languageMarker(), "the first start of a build with English decides")
+        }
+    }
+
+    @Test
+    fun theFirstStartWithEnglishDecidesAfterABuildWithout() {
+        val host = host("de-DE", withProfile = false).also { it.englishEnabled = false }
+        viewModel(host)
+        runBlocking { host.data.profile.save(profile) }
+        host.englishEnabled = true
+        assertEquals(LanguageChoice.DUTCH, viewModel(host).languageChoice.value, "who has a profile by then stays Dutch")
+    }
+
+    @Test
+    fun settingsHasTheLanguageOnlyInABuildWithEnglish() {
+        for (enabled in listOf(true, false)) {
+            val host = host("nl-NL", withProfile = true).also { it.englishEnabled = enabled }
+            val vm = viewModel(host)
+            vm.openSettings(null)
+            val ui = UiHarness { AppContent(vm, host) }
+            try {
+                ui.frames()
+                assertNotNull(ui.findText("Watt of split"))
+                assertEquals(enabled, ui.findText("Taal") != null)
+            } finally { ui.close() }
+        }
+    }
+
+    @Test
     fun theLanguageIsNotInTheExport() {
         val host = host("nl-NL", withProfile = true)
         viewModel(host).setLanguage(LanguageChoice.ENGLISH)

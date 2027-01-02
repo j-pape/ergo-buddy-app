@@ -122,7 +122,7 @@ fun AppContent(vm: AppViewModel, host: AppHost) {
         nl.ergobuddy.ui.components.LocalHeldState provides held,
         // static: a change recomposes the whole app (every text is read again) and keeps all state
         nl.ergobuddy.ui.components.LocalLanguage provides language,
-        nl.ergobuddy.ui.components.LocalLanguageControl provides nl.ergobuddy.ui.components.LanguageControl(languageChoice, vm::setLanguage),
+        nl.ergobuddy.ui.components.LocalLanguageControl provides nl.ergobuddy.ui.components.LanguageControl(languageChoice, vm::setLanguage, vm.englishEnabled),
         LocalPowerDisplay provides remember(powerDisplay) { PowerDisplayControl(powerDisplay, vm::setPowerDisplay) },
         LocalAccountAvailable provides (host.account != null),
         LocalAccountLinked provides (account?.value?.status?.state == AccountStatus.State.LINKED),
