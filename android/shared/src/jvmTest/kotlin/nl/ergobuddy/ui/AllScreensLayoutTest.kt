@@ -149,8 +149,12 @@ open class AllScreensLayoutTest : ViewModelTestBase() {
         }
     }
 
+    /** What is wrong with the words on a screen (everything a rower reads or hears read out); nothing to check in Dutch. */
+    protected open fun wording(label: String, texts: List<String>): List<String> = emptyList()
+
     private fun problems(label: String, p: Probe): List<String> {
         val out = ArrayList<String>()
+        out += wording(label, p.nodes().flatMap { listOfNotNull(p.text(it)) + it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() })
         for (n in p.nodes()) {
             val t = p.text(n)?.takeIf { it.isNotBlank() } ?: continue
             val lay = p.layout(n) ?: continue

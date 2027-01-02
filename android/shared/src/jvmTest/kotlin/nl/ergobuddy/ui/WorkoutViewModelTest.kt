@@ -128,6 +128,28 @@ class WorkoutViewModelTest : ViewModelTestBase() {
     }
 
     @Test
+    fun aWorkoutRowedInEnglishIsStoredInDutch() = runTest {
+        useTestMain()
+        val sink = RecordingSink()
+        nl.ergobuddy.language.AppLanguage.use(nl.ergobuddy.core.language.Language.ENGLISH)
+        val vm = track(WorkoutViewModel(
+            DemoWorkouts.pyramid, SilentSpeaker, { DemoErgometerSource(it, timeScale = 20.0).let { d -> WorkoutSources(d, null, d) } },
+            sessionSink = sink, sessionInfo = SessionInfo("pyramide-4x4", EffectiveFtp(200, estimated = true)),
+        ))
+        try {
+            advanceTimeBy(20_000)
+            vm.confirmStop()
+            advanceTimeBy(100)
+            val rec = sink.saved.single()
+            assertEquals("Pyramide 4×4", rec.workoutName)
+            assertEquals(DemoWorkouts.pyramid.blocks.take(rec.blocks.size).map { it.name }, rec.blocks.map { it.name })
+        } finally {
+            vm.viewModelScope.cancel()
+            nl.ergobuddy.language.AppLanguage.use(nl.ergobuddy.core.language.Language.DUTCH)
+        }
+    }
+
+    @Test
     fun stoppingBeforeAnythingWasRowedSavesNothing() = runTest {
         useTestMain()
         val sink = RecordingSink()
