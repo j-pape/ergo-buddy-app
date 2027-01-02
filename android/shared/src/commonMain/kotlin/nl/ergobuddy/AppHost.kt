@@ -26,7 +26,7 @@ interface AppHost {
     val debugTools: Boolean get() = true
 
     /**
-     * The app can be in English: on in debug builds, off in a release build until the English voice is recorded (`englishEnabled` in
+     * The app can be in English: on in every build unless its build switch turns it off (`englishEnabled` in
      * app/build.gradle.kts, `ERGO_ENGLISH_ENABLED` in iosApp/project.yml). Off: always Dutch, no "Taal" under Settings, and no choice is stored.
      */
     val englishEnabled: Boolean get() = false

@@ -2,6 +2,12 @@
 
 Voor gebruikers geschreven. Dit staat ook op de downloadpagina van ergo-buddy.nl: bij het uitgeven van een versie wordt het stuk met dat versienummer meegestuurd.
 
+## 0.8.0
+
+- De app is er nu ook in het Engels, onder de naam ErgMate. Kies je taal bij Instellingen.
+- De coach praat Engels als je Engels kiest, met een eigen stem. In het Nederlands blijft alles zoals het was.
+- Je oude trainingen zie je in de taal die je kiest. Namen die je zelf hebt bedacht, blijven zoals je ze schreef.
+
 ## 0.7.4
 
 - Na een workout zie je hoeveel energie je hebt opgewekt, met een vergelijking. Bijvoorbeeld: genoeg om 4 koppen thee te zetten.

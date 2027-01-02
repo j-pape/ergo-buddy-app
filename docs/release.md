@@ -21,15 +21,19 @@ Het script:
 
 De games (Race, Slingshot, Bingo, Bergop, Schatduiken, Touwtrekken, Commando), de groepen en de schema's zitten er standaard in. `--no-games` en `--no-schedules` laten ze weg (`--race` mag nog, maar doet niets meer). Het script leest het resultaat uit de gebouwde APK en uit de bundle (`Games: ja`, `Groepen: ja`, `Schema's: ja` in de uitvoer) en stopt als APK en bundle het niet eens zijn of als het niet is wat de opties vroegen. Met `--public` stopt het ook als groepen, schema's of games ontbreken zonder dat je ze met een optie uitzette. Voor iOS staan dezelfde schakelaars als constanten in `MainViewController.kt`; `GamesEnabledInStoreBuildTest` laat de tests falen als ze uit staan.
 
-**Engels** (de app in het Engels, de naam ErgMate en Instellingen > Taal) staat in een release-build **uit** tot de opnames met de Engelse stem erin zitten; in debug-builds en tests staat het aan. Uit betekent: altijd Nederlands, geen regel Taal, overal de naam Ergo-Buddy en er wordt geen taalkeuze bewaard, zodat de eerste start van een versie mét Engels beslist (wie al een profiel heeft, blijft Nederlands). Het script meldt `Engels: ja/nee` in de uitvoer.
+**Engels** (de app in het Engels, de naam ErgMate en Instellingen > Taal) zit vanaf 0.8.0 in elke build, ook in een release-build. Bij de eerste start van zo'n versie blijft wie al een profiel heeft Nederlands; een nieuwe installatie volgt de taal van de telefoon. Het script meldt `Engels: ja/nee` in de uitvoer.
 
-Met Engels aan hoort de **volledige** Engelse set erbij: `build-release.sh` (en elke release-build van Gradle) stopt als er een clip ontbreekt of een tekst niet klopt. Met Engels uit gaat er geen Engelse clip mee en zoekt het script er niet naar; staan ze toch in de app-map, dan stopt de release-build.
+Met Engels hoort de **volledige** Engelse set erbij (`~/.ergo-buddy-voice-en/`): `build-release.sh` (en elke release-build van Gradle) stopt als er een clip ontbreekt of een tekst niet klopt. Met Engels uit gaat er geen Engelse clip mee en zoekt het script er niet naar; staan ze toch in de app-map, dan stopt de release-build.
 
-Aanzetten:
-- Android, voor één bouw: `tools/release/build-release.sh --english` (of `-PenglishEnabled=true`);
-- Android, voortaan: in `android/app/build.gradle.kts` bij `englishEnabledRelease` de standaard op aan zetten (`!= "false"`), en in `build-release.sh` `ENGLISH=true`;
-- iPhone (ook TestFlight): in `iosApp/project.yml` bij `Release` `ERGO_ENGLISH_ENABLED: "YES"`;
-- de test `EnglishSwitchTest` legt vast dat het nu uit staat: pas hem in dezelfde pull request aan.
+Uitzetten (altijd Nederlands, geen regel Taal, overal de naam Ergo-Buddy, geen bewaarde taalkeuze):
+- Android, voor één bouw: `tools/release/build-release.sh --no-english` (of `-PenglishEnabled=false`);
+- Android, voortaan: in `android/app/build.gradle.kts` de standaard van `englishEnabledRelease`, en in `build-release.sh` `ENGLISH=false`;
+- iPhone (ook TestFlight): in `iosApp/project.yml` bij `Release` `ERGO_ENGLISH_ENABLED: "NO"`;
+- de test `EnglishSwitchTest` legt vast dat het aan staat: pas hem in dezelfde pull request aan.
+
+Wie Engels in een uitgegeven versie had en een build zonder krijgt, ziet de app weer in het Nederlands; de gegevens blijven.
+
+Schrijf bij elke nieuwe versie het stuk in `CHANGELOG.md` en in `CHANGELOG.en.md`; een test houdt de versies gelijk.
 
 R8 (krimpen en versluieren) staat standaard uit. `--minify` zet het aan, maar het is nog niet bewezen dat de app dat overleeft.
 

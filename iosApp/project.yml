@@ -11,7 +11,7 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.7.4"
+    MARKETING_VERSION: "0.8.0"
     CURRENT_PROJECT_VERSION: "1"
 targets:
   ErgoBuddy:
@@ -41,11 +41,11 @@ targets:
         ERGO_DEVELOPMENT_REGION_NO: nl
         ERGO_DEVELOPMENT_REGION: $(ERGO_DEVELOPMENT_REGION_$(ERGO_ENGLISH_ENABLED))
       configs:
-        # English (and the name ErgMate): on in debug builds, off in a release build until the English voice is recorded (docs/release.md)
+        # English (and the name ErgMate): on in debug and release builds; "NO" builds the Dutch-only app (docs/release.md)
         Debug:
           ERGO_ENGLISH_ENABLED: "YES"
         Release:
-          ERGO_ENGLISH_ENABLED: "NO"
+          ERGO_ENGLISH_ENABLED: "YES"
     preBuildScripts:
       - name: Build Kotlin framework (Gradle)
         basedOnDependencyAnalysis: false

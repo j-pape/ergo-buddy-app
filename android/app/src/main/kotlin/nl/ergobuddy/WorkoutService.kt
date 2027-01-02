@@ -45,8 +45,9 @@ class WorkoutService : Service() {
 
     private fun ensureChannel() {
         val nm = getSystemService(NotificationManager::class.java)
-        if (nm.getNotificationChannel(CHANNEL_ID) == null) {
-            val name = runBlocking { appString(Res.string.notif_channel) }
+        val name = runBlocking { appString(Res.string.notif_channel) }
+        // also when it exists: creating it again renames it to the language the app is in now
+        if (nm.getNotificationChannel(CHANNEL_ID)?.name?.toString() != name) {
             nm.createNotificationChannel(NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_LOW))
         }
     }
