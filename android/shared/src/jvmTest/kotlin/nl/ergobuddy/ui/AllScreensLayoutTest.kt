@@ -103,7 +103,11 @@ open class AllScreensLayoutTest : ViewModelTestBase() {
     @BeforeTest
     fun useTheLanguage() = AppLanguage.use(language)
 
-    private fun chosen(vm: AppViewModel) = vm.setLanguage(if (language == Language.DUTCH) LanguageChoice.DUTCH else LanguageChoice.ENGLISH)
+    private fun chosen(vm: AppViewModel) {
+        // first the decision of the first start, which runs on another thread here and would otherwise land on top of this choice
+        runBlocking { withTimeout(10_000) { vm.languageChoice.first { it != null } } }
+        vm.setLanguage(if (language == Language.DUTCH) LanguageChoice.DUTCH else LanguageChoice.ENGLISH)
+    }
 
     // many full-screen renders; on a busy machine they take more than the default 90 s
     override val watchdogMs: Long = 300_000L

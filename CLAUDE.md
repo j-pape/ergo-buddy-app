@@ -4,7 +4,7 @@ Ergo-Buddy is a training app for indoor rowing (ergometer), "Zwift without the 3
 
 ## Language
 - **English:** all code, identifiers, comments, test names, log messages, CI names, scripts, commit messages, pull requests.
-- **Dutch and English (British):** user-facing app texts (Compose Resources: `values/` is Dutch, `values-en/` English). A new or changed text goes in both, in the same pull request; so do the names and descriptions of built-in content (`ContentTexts` in `:core`) and the iOS `InfoPlist.strings`. Tests fail when a language misses one. Spoken coach lines live in the voice packs in `:core` (`VoicePack`, one per language; only Dutch has one so far, so the coach is silent in English).
+- **Dutch and English (British):** user-facing app texts (Compose Resources: `values/` is Dutch, `values-en/` English). A new or changed text goes in both, in the same pull request; so do the names and descriptions of built-in content (`ContentTexts` in `:core`) and the iOS `InfoPlist.strings`. Tests fail when a language misses one. Spoken coach lines live in the voice packs in `:core` (`DutchVoicePack`, `EnglishVoicePack`); a changed line changes `tools/voice/phrases.<language>.json` (export with `-PexportPhrases=true`). Only the Dutch clips are recorded so far: English is spoken by the phone's own voice.
 - **Dutch:** project documents (`docs/`, `PLAN.md`, `README.md`, `CHANGELOG.md`).
 - **Language in the app:** Dutch on a Dutch phone, English on every other, or what is chosen under Settings (`AppLanguage` sets the platform's locale; read texts outside composition with `appString`). Stored, synced, exported and sent names stay Dutch (`CanonicalNames`); translate only when showing or speaking. Names that a user wrote are never translated.
 

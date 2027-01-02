@@ -25,8 +25,7 @@ import nl.ergobuddy.core.command.CommandMood
 import nl.ergobuddy.core.command.CommandOrder
 import nl.ergobuddy.core.command.CommandOutcome
 import nl.ergobuddy.core.command.CommandRun
-import nl.ergobuddy.core.language.Language
-import nl.ergobuddy.core.voice.commandOrderText
+import nl.ergobuddy.core.voice.VoiceTemplates
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.ui.command.CommandMeterUi
 import nl.ergobuddy.ui.command.CommandPlayerUi
@@ -107,8 +106,8 @@ private data class Key(val lives: Int, val mood: CommandMood, val call: Int, val
 private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
     val run = input.run as CommandRun
     val texts = rememberTexts()
-    val language = LocalLanguage.current
-    var ui by remember { mutableStateOf(buildUi(run, crowd?.players?.invoke().orEmpty(), crowd, texts, language)) }
+    val voice = VoiceTemplates.of(LocalLanguage.current)
+    var ui by remember { mutableStateOf(buildUi(run, crowd?.players?.invoke().orEmpty(), crowd, texts, voice)) }
     LaunchedEffect(run) {
         var last: Key? = null
         while (true) {
@@ -117,7 +116,7 @@ private fun CommandGameScene(input: SceneInput, crowd: CommandCrowd?) {
             val key = keyOf(run, players)
             if (key != last) {
                 last = key
-                ui = buildUi(run, players, crowd, texts, language)
+                ui = buildUi(run, players, crowd, texts, voice)
             }
         }
     }
@@ -150,7 +149,7 @@ private fun since(run: CommandRun, mood: CommandMood): Long = when (mood) {
     else -> run.reactionAtMs
 }
 
-private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: CommandCrowd?, t: Texts, language: Language): CommandSceneUi {
+private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: CommandCrowd?, t: Texts, voice: VoiceTemplates): CommandSceneUi {
     val mood = moodOf(run)
     val state = run.engine.state()
     val call = run.call ?: run.reaction?.call
@@ -165,7 +164,7 @@ private fun buildUi(run: CommandRun, players: List<CommandPlayerUi>, crowd: Comm
     var sub = ""
     when (mood) {
         CommandMood.MEASURING -> words = t.measureWords
-        CommandMood.ORDER -> words = commandOrderText(language, CommandRun.word(call!!.order), call.withCommand).orEmpty()
+        CommandMood.ORDER -> words = voice.commandOrderLine(CommandRun.word(call!!.order), call.withCommand).orEmpty()
         CommandMood.DONE -> words = t.done
         CommandMood.HEARD -> words = t.heard
         CommandMood.FOOLED -> { words = t.fooled; sub = if (run.over) t.fooledSub else t.fooledSubAlive + " " + livesLine(run, t) }

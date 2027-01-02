@@ -24,6 +24,11 @@ internal class IosDeviceVoice(
 ) : Speaker {
     private val synthesizer = AVSpeechSynthesizer()
     private var pending = 0
+    private val voice: AVSpeechSynthesisVoice? by lazy {
+        val tags = VoicePack.of(language).deviceVoiceTags
+        tags.firstNotNullOfOrNull { AVSpeechSynthesisVoice.voiceWithLanguage(it) }
+            ?: AVSpeechSynthesisVoice.speechVoices().filterIsInstance<AVSpeechSynthesisVoice>().firstOrNull { it.language.startsWith(language.tag) && language != Language.CANONICAL }
+    }
 
     private val delegate = object : NSObject(), AVSpeechSynthesizerDelegateProtocol {
         @ObjCSignatureOverride
@@ -41,8 +46,10 @@ internal class IosDeviceVoice(
             synthesizer.stopSpeakingAtBoundary(AVSpeechBoundary.AVSpeechBoundaryImmediate)
             IosAudio.end()
         }
+        // without a voice iOS speaks with that of the phone's own language: fine for Dutch as before, not for English sentences
+        if (voice == null && language != Language.CANONICAL) return
         val u = AVSpeechUtterance.speechUtteranceWithString(utterance.text)
-        u.voice = AVSpeechSynthesisVoice.voiceWithLanguage(VoicePack.of(language).deviceVoiceTag)
+        u.voice = voice
         u.rate = (AVSpeechUtteranceDefaultSpeechRate * settings.rate).coerceIn(0.1f, 0.6f)
         u.pitchMultiplier = settings.pitch
         if (pending++ == 0) IosAudio.begin()

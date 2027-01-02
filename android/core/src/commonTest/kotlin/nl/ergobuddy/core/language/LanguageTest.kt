@@ -3,9 +3,6 @@ package nl.ergobuddy.core.language
 import nl.ergobuddy.core.climb.ClimbModel
 import nl.ergobuddy.core.energy.EnergyComparisons
 import nl.ergobuddy.core.ramp.RampProtocol
-import nl.ergobuddy.core.voice.CommandWord
-import nl.ergobuddy.core.voice.VoicePack
-import nl.ergobuddy.core.voice.commandOrderText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -101,16 +98,5 @@ class LanguageTest {
         assertEquals(322, ClimbModel.TOPS[0].metres)
         assertEquals(0, ClimbModel.topsPassed(321.0))
         assertEquals(ClimbModel.TOPS, ClimbModel.shownTops(Language.DUTCH))
-    }
-
-    @Test
-    fun theCoachHasNoEnglishYetButCommandoShowsItsOrders() {
-        assertTrue(VoicePack.isSpoken(Language.DUTCH))
-        assertFalse(VoicePack.isSpoken(Language.ENGLISH))
-        assertEquals("Command: quicker and harder!", commandOrderText(Language.ENGLISH, CommandWord.FASTER_AND_STRONGER, true))
-        assertEquals("Lighter!", commandOrderText(Language.ENGLISH, CommandWord.SOFTER, false))
-        assertEquals("Command: hold it there!", commandOrderText(Language.ENGLISH, CommandWord.HOLD, true))
-        assertNull(commandOrderText(Language.ENGLISH, CommandWord.STOP, false))
-        assertEquals("Commando: sneller!", commandOrderText(Language.DUTCH, CommandWord.FASTER, true))
     }
 }

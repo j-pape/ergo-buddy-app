@@ -30,7 +30,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import nl.ergobuddy.shared.resources.*
 import nl.ergobuddy.core.language.LanguageChoice
-import nl.ergobuddy.core.voice.VoicePack
 import org.jetbrains.compose.resources.StringResource
 import nl.ergobuddy.ui.devices.DemoDeviceRow
 import nl.ergobuddy.ui.devices.DeviceActions
@@ -99,7 +98,6 @@ fun LanguagePage(landscape: Boolean, onBack: () -> Unit) {
                 )
             }
             Muted(stringResource(Res.string.lang_phone_note), Modifier.padding(top = 4.dp), size = 13)
-            if (!VoicePack.isSpoken(LocalLanguage.current)) Muted(stringResource(Res.string.lang_coach_silent), Modifier.padding(top = 8.dp), size = 13)
         }
     }
 }

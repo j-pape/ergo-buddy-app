@@ -38,6 +38,18 @@ abstract class VoicePack {
     /** The voice of the phone that speaks when a clip is missing (BCP 47). */
     abstract val deviceVoiceTag: String
 
+    /** The voices of the phone that will do, the best first. Without any of them the Dutch coach uses the phone's default, the English one says nothing. */
+    open val deviceVoiceTags: List<String> get() = listOf(deviceVoiceTag)
+
+    /** The split times that are one clip (none where a split is said as its numbers). */
+    open val splitClips: List<Seg> get() = emptyList()
+
+    /** Further clips of a language, recorded besides those that every language has. */
+    open val extraClips: List<Seg> get() = emptyList()
+
+    /** Finishes a line that was put together from pieces, for a language that has to mark where its sentences end and begin. */
+    open fun sentences(segs: List<Seg>): List<Seg> = segs
+
     /** The number as words. */
     abstract fun numberWords(n: Int): String
 
@@ -162,15 +174,9 @@ abstract class VoicePack {
             }
         }.trim('_')
 
-        /**
-         * The packs there are. This is the one switch for the coach in a language: without a pack the coach is silent while the app is in it (see
-         * `CoachSpeaker`). The English coach adds its pack here.
-         */
-        private val packs: Map<Language, VoicePack> by lazy { mapOf(Language.DUTCH to DutchVoicePack) }
-
-        fun isSpoken(language: Language): Boolean = language in packs
-
-        /** The pack of a language the coach speaks; see [isSpoken]. */
-        fun of(language: Language): VoicePack = packs.getValue(language)
+        fun of(language: Language): VoicePack = when (language) {
+            Language.DUTCH -> DutchVoicePack
+            Language.ENGLISH -> EnglishVoicePack
+        }
     }
 }

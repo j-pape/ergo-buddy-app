@@ -25,7 +25,7 @@ class AndroidSpeaker(
     private val settings: SpeechSettings = SpeechSettings(),
     override val language: Language = Language.CANONICAL,
 ) : Speaker {
-    private val voiceTag = VoicePack.of(language).deviceVoiceTag
+    private val voiceTags = VoicePack.of(language).deviceVoiceTags
     private val audio = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val attributes = AudioAttributes.Builder()
         .setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE)
@@ -49,9 +49,10 @@ class AndroidSpeaker(
                 Log.w(TAG, "TextToSpeech could not start (status $status); no spoken motivation")
                 unavailable = true
             } else {
-                val result = engine.setLanguage(Locale.forLanguageTag(voiceTag))
-                if (result == TextToSpeech.LANG_MISSING_DATA || result == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    Log.w(TAG, "No $voiceTag voice available (result $result); no spoken motivation")
+                // the first that the phone has: for English a British voice, else another English one
+                val tag = voiceTags.firstOrNull { engine.setLanguage(Locale.forLanguageTag(it)) >= TextToSpeech.LANG_AVAILABLE }
+                if (tag == null) {
+                    Log.w(TAG, "No voice available for $voiceTags; no spoken motivation")
                     unavailable = true
                 } else {
                     engine.setAudioAttributes(attributes)

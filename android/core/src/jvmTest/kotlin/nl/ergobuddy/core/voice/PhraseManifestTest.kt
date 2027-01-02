@@ -7,12 +7,12 @@ import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Keeps tools/voice/phrases.nl.json (what the voice tooling records) in sync with the Kotlin template table.
+ * Keeps tools/voice/phrases.nl.json and phrases.en.json (what the voice tooling records) in sync with the Kotlin template tables.
  * Regenerate with: `gradle :core:jvmTest --tests '*PhraseManifestTest*' -PexportPhrases=true`.
  */
 class PhraseManifestTest {
-    private val file: File = listOf("../../tools/voice/phrases.nl.json", "/tools/voice/phrases.nl.json").map { File(it) }.firstOrNull { it.parentFile.isDirectory }
-        ?: error("tools/voice not found")
+    private fun file(language: Language): File = listOf("../../tools/voice", "/tools/voice").map { File(it) }.firstOrNull { it.isDirectory }
+        ?.resolve("phrases.${language.tag}.json") ?: error("tools/voice not found")
 
     private fun esc(s: String) = s.replace("\\", "\\\\").replace("\"", "\\\"")
 
@@ -23,10 +23,13 @@ class PhraseManifestTest {
     }
 
     @Test
-    fun phraseFileMatchesTheTemplateTable() {
-        val expected = render(VoiceTemplates.of(Language.DUTCH).requiredClips())
-        if (System.getProperty("ergobuddy.exportPhrases") == "true") file.writeText(expected)
-        assertEquals(expected, file.readText(), "phrases.nl.json is out of date: regenerate with -PexportPhrases=true")
-        assertTrue(expected.length > 10_000)
+    fun phraseFilesMatchTheTemplateTables() {
+        for (language in Language.entries) {
+            val file = file(language)
+            val expected = render(VoiceTemplates.of(language).requiredClips())
+            if (System.getProperty("ergobuddy.exportPhrases") == "true") file.writeText(expected)
+            assertEquals(expected, file.readText(), "${file.name} is out of date: regenerate with -PexportPhrases=true")
+            assertTrue(expected.length > 10_000)
+        }
     }
 }

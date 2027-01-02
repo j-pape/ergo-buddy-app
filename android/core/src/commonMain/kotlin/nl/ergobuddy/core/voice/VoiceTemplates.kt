@@ -48,7 +48,7 @@ fun interface ClipLibrary {
 
 /**
  * The spoken lines of the coach in one language: which line an event gets, how its slots are filled and which clips it is made of. The sentences and
- * words themselves are in the [VoicePack]. The list of clips to record ([requiredClips], for Dutch exported to tools/voice/phrases.nl.json) comes from
+ * words themselves are in the [VoicePack]. The list of clips to record ([requiredClips], exported to tools/voice/phrases.<language>.json) comes from
  * here as well.
  *
  * Block names of built-in workouts are said in the language of the pack (see [ContentNames]); tell which workout is rowed with `workoutId`.
@@ -158,7 +158,7 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
         if (block?.kind == BlockKind.REST && (event.type == MotivationType.HALFWAY || event.type == MotivationType.LAST_10_SECONDS)) return null
         var parts = list[(if (calm) calmVariant(event.type, variant) else variant).coerceIn(0, list.size - 1)]
 
-        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(shortStart(blocks, event.blockIndex, together, display, workoutId))
+        if (event.type == MotivationType.BLOCK_START && block?.shortCues == true) return Utterance(pack.sentences(shortStart(blocks, event.blockIndex, together, display, workoutId)))
         val inMeters = event.params["meters"] != null
         if (inMeters && event.type == MotivationType.LAST_10_SECONDS) return if (calm) null else Utterance(listOf(fixed(pack.lastMeters)))
         if (inMeters && event.type == MotivationType.NEXT_BLOCK_PREVIEW) parts = listOf(Part.Say(pack.previewMeters), Part.NextName)
@@ -194,7 +194,7 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
                 }
             }
         }
-        return Utterance(segs)
+        return Utterance(pack.sentences(segs))
     }
 
     /** The variant of a calm block: the plain one, or in a preview one of the two that do not cheer. */
@@ -223,7 +223,7 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
 
     /** The line for a ramp test cue ("Stap zeven, honderdvijftig watt."), or null when nothing is said (a step that is skipped by the voice). */
     fun composeRamp(cue: RampCue): Utterance? = when (cue) {
-        is RampCue.StepStart -> if (!cue.spoken) null else Utterance(pack.rampStep(cue.step, cue.watts))
+        is RampCue.StepStart -> if (!cue.spoken) null else Utterance(pack.sentences(pack.rampStep(cue.step, cue.watts)))
         RampCue.Warning -> line(pack.rampWarning)
         RampCue.Easier -> line(pack.rampEasier)
         is RampCue.RampEnded -> line(
@@ -334,6 +334,8 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
         for (n in 1..MAX_BLOCK_NUMBER) add(pack.blockNumber(n))
         for (n in 0..MAX_NUMBER) add(pack.numberSeg(n))
         for (m in 1..MAX_MINUTES) add(pack.minutes(m))
+        pack.splitClips.forEach(::add)
+        pack.extraClips.forEach(::add)
         for (s in 1..59) add(pack.seconds(s))
         (pack.strokeRateLow + pack.strokeRateHigh + pack.previewMeters + pack.lastMeters + pack.go).forEach { add(fixed(it)) }
         raceTexts().forEach { add(fixed(it)) }
@@ -362,8 +364,12 @@ class VoiceTemplates private constructor(val pack: VoicePack) {
         private val CALM_KINDS = setOf(BlockKind.REST, BlockKind.WARMUP, BlockKind.COOLDOWN)
 
         private val dutch by lazy { VoiceTemplates(DutchVoicePack) }
+        private val english by lazy { VoiceTemplates(EnglishVoicePack) }
 
-        /** The coach of [language]; only for a language that is spoken, see [VoicePack.isSpoken]. */
-        fun of(language: Language): VoiceTemplates = if (language == Language.DUTCH) dutch else VoiceTemplates(VoicePack.of(language))
+        /** The coach of [language]. */
+        fun of(language: Language): VoiceTemplates = when (language) {
+            Language.DUTCH -> dutch
+            Language.ENGLISH -> english
+        }
     }
 }
