@@ -95,7 +95,7 @@ fun GroupRoute(
     )
     val lobby = (state.step as? GroupStep.InLobby)?.lobby
     val display = nl.ergobuddy.ui.components.LocalPowerDisplay.current.display
-    val firstLines = remember(lobby?.preview, display) {
+    val firstLines = remember(lobby?.preview, display, host.speaker.language) {
         lobby?.preview?.let { VoiceTemplates.of(host.speaker.language).blockLines(it.blocks, 0, display, it.libraryId) }.orEmpty()
     }
     // a game's own screen counts down itself

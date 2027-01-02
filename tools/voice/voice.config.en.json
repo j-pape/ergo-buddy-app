@@ -1,0 +1,13 @@
+{
+  "engine": "azure",
+  "voice": "en-GB-HollieNeural",
+  "rate": "+0%",
+  "gapMs": 0,
+  "bitrate": "24k",
+  "outDir": "android/shared/src/commonMain/composeResources/files/voice/en",
+  "pronunciation": {
+    "mont": "mon",
+    "ventoux": "vontoo",
+    "blanc": "blon"
+  }
+}

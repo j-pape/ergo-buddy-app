@@ -10,8 +10,9 @@ import nl.ergobuddy.core.language.LanguageChoice
 import nl.ergobuddy.core.plan.PlanGoal
 import nl.ergobuddy.core.profile.UserProfile
 import nl.ergobuddy.core.session.SessionRecord
-import nl.ergobuddy.core.voice.Seg
 import nl.ergobuddy.core.voice.Utterance
+import nl.ergobuddy.core.voice.VoiceTemplates
+import nl.ergobuddy.speech.Speaker
 import nl.ergobuddy.shared.resources.Res
 import nl.ergobuddy.shared.resources.nav_history
 import nl.ergobuddy.shared.resources.notif_channel
@@ -19,7 +20,6 @@ import nl.ergobuddy.shared.resources.plan_chip_week
 import nl.ergobuddy.shared.resources.plan_chip_weeks
 import nl.ergobuddy.shared.resources.plan_subtitle
 import nl.ergobuddy.speech.CoachSpeaker
-import nl.ergobuddy.testing.RecordingSpeaker
 import nl.ergobuddy.testing.ViewModelTestBase
 import nl.ergobuddy.ui.AppContent
 import nl.ergobuddy.ui.TestHost
@@ -94,7 +94,6 @@ class LanguageAppTest : ViewModelTestBase() {
             assertNotNull(ui.findText("Language"), "the same page, now in English")
             assertNotNull(ui.findText("Settings"))
             assertNull(ui.findText("Instellingen"))
-            assertNotNull(ui.findText("The coach doesn't speak English yet and stays quiet."))
             vm.open(NavItem.DASHBOARD)
             ui.frames()
             assertNotNull(ui.findText("History"))
@@ -197,17 +196,29 @@ class LanguageAppTest : ViewModelTestBase() {
     }
 
     @Test
-    fun theCoachSaysNothingWhileTheAppIsEnglish() {
-        val voice = RecordingSpeaker()
-        var language = Language.ENGLISH
-        val coach = CoachSpeaker(voice) { language }
-        val line = Utterance(listOf(Seg(null, "Goed zo!")))
-        coach.speak(line, interrupt = false)
-        coach.countdownStarts(3_000)
-        assertEquals(emptyList<String>(), voice.said)
-        language = Language.DUTCH
-        coach.speak(line, interrupt = false)
-        assertEquals(listOf("Goed zo!"), voice.said)
+    fun theCoachSpeaksTheLanguageOfTheApp() {
+        var language = Language.DUTCH
+        val made = ArrayList<Language>()
+        val released = ArrayList<Language>()
+        val spoken = ArrayList<String>()
+        val coach = CoachSpeaker({ language }) { wanted ->
+            made += wanted
+            object : Speaker {
+                override val language = wanted
+                override fun speak(utterance: Utterance, interrupt: Boolean) { spoken += "${wanted.tag}: ${utterance.text}" }
+                override fun stop() = Unit
+                override fun release() { released += wanted }
+            }
+        }
+        coach.speak(VoiceTemplates.of(coach.language).countdown(3), interrupt = false)
+        language = Language.ENGLISH
+        coach.speak(VoiceTemplates.of(coach.language).countdown(3), interrupt = false)
+        coach.speak(VoiceTemplates.of(coach.language).countdown(2), interrupt = false)
+        assertEquals(listOf("nl: Drie.", "en: Three.", "en: Two."), spoken)
+        assertEquals(listOf(Language.DUTCH, Language.ENGLISH), made, "one voice per language, not one per sentence")
+        assertEquals(listOf(Language.DUTCH), released)
+        coach.release()
+        assertEquals(listOf(Language.DUTCH, Language.ENGLISH), released)
     }
 
     @Test

@@ -7,5 +7,4 @@
     <string name="lang_dutch">Nederlands</string>
     <string name="lang_english">English</string>
     <string name="lang_phone_note">A phone set to Dutch gets Dutch. Every other language gets English.</string>
-    <string name="lang_coach_silent">The coach doesn't speak English yet and stays quiet.</string>
 </resources>

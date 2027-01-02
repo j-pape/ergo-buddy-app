@@ -45,7 +45,7 @@ internal class IosAppHost(
     /** The build switch: `ErgoEnglishEnabled` in Info.plist, filled from `ERGO_ENGLISH_ENABLED` (project.yml). */
     override val englishEnabled: Boolean = platform.Foundation.NSBundle.mainBundle.objectForInfoDictionaryKey("ErgoEnglishEnabled") == "YES"
 
-    override val speaker: Speaker by lazy { nl.ergobuddy.speech.CoachSpeaker(IosRecordedVoiceSpeaker(IosDeviceVoice())) }
+    override val speaker: Speaker by lazy { nl.ergobuddy.speech.CoachSpeaker { language -> IosRecordedVoiceSpeaker(IosDeviceVoice(language = language)) } }
     override val devices: DeviceManager by lazy { IosDeviceManager(RepositoryDeviceStore(data.devices)) }
 
     override fun requestBlePermissions(onDone: () -> Unit) {

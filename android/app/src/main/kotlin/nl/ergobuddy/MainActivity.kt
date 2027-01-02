@@ -125,7 +125,7 @@ class MainActivity : ComponentActivity(), AppHost {
         false
     }
 
-    override val speaker: Speaker by lazy { CoachSpeaker(RecordedVoiceSpeaker(this, AndroidSpeaker(this))) }
+    override val speaker: Speaker by lazy { CoachSpeaker { language -> RecordedVoiceSpeaker(this, AndroidSpeaker(this, language = language)) } }
     private var workoutActive = false
     private var lastTitle = ""
     private var lastText = ""
