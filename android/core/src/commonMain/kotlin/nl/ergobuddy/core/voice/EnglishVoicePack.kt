@@ -13,6 +13,9 @@ import nl.ergobuddy.core.workout.TargetMetric
  * The English coach (British). The wording is the owner's approved one: do not rewrite it here. Built like [DutchVoicePack]: the source of the text for the
  * device voice, of the clip ids and of the list of clips to record (tools/voice/phrases.en.json). A split is one clip for the usual times, so that a sentence
  * with a split range has few joins.
+ *
+ * The pieces of a line are made into whole sentences ([sentences]): a duration, distance or split that ends one gets its full stop and, where there is one,
+ * a clip of its own that is recorded as the end of a sentence; what starts one gets its capital.
  */
 object EnglishVoicePack : VoicePack() {
     override val language = Language.ENGLISH
@@ -203,7 +206,56 @@ object EnglishVoicePack : VoicePack() {
     override val rampLinkLost = "The connection dropped. Your FTP may be higher."
     override val rampCooldown = "Now row easy and cool down."
 
-    override fun rampStep(step: Int, watts: Int) = listOf(fixed(rampStepWord), numberSeg(step), numberSeg(watts), fixed(POWER_UNIT_END))
+    /** "Step seven," is one clip for the steps a ramp test gets to. */
+    private val RECORDED_STEPS = 1..40
+
+    private fun stepSeg(step: Int) = Seg("rs_$step", "$rampStepWord ${numberWords(step)},")
+
+    override fun rampStep(step: Int, watts: Int): List<Seg> {
+        val head = if (step in RECORDED_STEPS) listOf(stepSeg(step)) else listOf(fixed(rampStepWord), numberSeg(step).let { it.copy(text = "${it.text},") })
+        return head + numberSeg(watts) + fixed(POWER_UNIT_END)
+    }
+
+    // ---- the ends of sentences
+
+    // what has a clip of its own for the end of a sentence; anything else that ends one is said with its ordinary clip
+    private val CLOSING_MINUTES = 1..15
+    private val CLOSING_SECONDS = (5..55 step 5).toList()
+    private val CLOSING_REST_SECONDS = listOf(15, 30, 45) // the "thirty" of "one minute thirty."
+
+    private fun closingId(id: String): String? {
+        val kind = id.substringBefore('_')
+        val n = id.substringAfter('_').toIntOrNull() ?: return null
+        return when {
+            kind == "sl" -> "slc_$n"
+            kind == "m" && n in CLOSING_MINUTES -> "mc_$n"
+            kind == "s" && n in CLOSING_SECONDS -> "sc_$n"
+            kind == "n" && n in CLOSING_REST_SECONDS -> "nc_$n"
+            kind == "d" -> "dc_$n"
+            else -> null
+        }
+    }
+
+    private fun closed(seg: Seg) = Seg(seg.id?.let { closingId(it) ?: it }, "${seg.text}.")
+
+    override val extraClips: List<Seg> by lazy {
+        RECORDED_SPLITS.map { closed(splitClip(it)) } + CLOSING_MINUTES.map { closed(minutes(it)) } + CLOSING_SECONDS.map { closed(seconds(it)) } +
+            CLOSING_REST_SECONDS.map { closed(numberSeg(it)) } + recordedDistances.map { closed(distance(it)) } + RECORDED_STEPS.map(::stepSeg)
+    }
+
+    private fun Char.endsSentence() = this == '.' || this == '!' || this == '?'
+
+    override fun sentences(segs: List<Seg>): List<Seg> {
+        // a piece without punctuation ends its sentence when nothing follows, or what follows starts a new one
+        val ended = segs.mapIndexed { i, seg ->
+            val last = seg.text.last()
+            val next = segs.getOrNull(i + 1)
+            if (!last.endsSentence() && last != ':' && last != ',' && (next == null || next.text.first().isUpperCase())) closed(seg) else seg
+        }
+        return ended.mapIndexed { i, seg ->
+            if (i == 0 || ended[i - 1].text.last().endsSentence()) seg.copy(text = seg.text.replaceFirstChar { it.uppercaseChar() }) else seg
+        }
+    }
 
     // ---- race
 

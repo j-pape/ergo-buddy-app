@@ -44,6 +44,12 @@ abstract class VoicePack {
     /** The split times that are one clip (none where a split is said as its numbers). */
     open val splitClips: List<Seg> get() = emptyList()
 
+    /** Further clips of a language, recorded besides those that every language has. */
+    open val extraClips: List<Seg> get() = emptyList()
+
+    /** Finishes a line that was put together from pieces, for a language that has to mark where its sentences end and begin. */
+    open fun sentences(segs: List<Seg>): List<Seg> = segs
+
     /** The number as words. */
     abstract fun numberWords(n: Int): String
 

@@ -81,10 +81,11 @@ class EnglishCoachTest {
             assertNotNull(en.clipsIn(library), "not recorded: ${en.text} ${en.segs}")
         }
         // one text per clip id
-        for ((en, _) in libraryLines()) for (seg in en?.segs.orEmpty()) seg.id?.let { id -> clips[id]?.let { assertEquals(it, seg.text, id) } }
+        // (a capital at the start of a sentence, and the full stop where a piece without a clip for the end of one ends it, change nothing to the recording)
+        for ((en, _) in libraryLines()) for (seg in en?.segs.orEmpty()) seg.id?.let { id -> clips[id]?.let { assertEquals(it.lowercase().trimEnd('.'), seg.text.lowercase().trimEnd('.'), id) } }
         assertTrue(clips.keys.all { Regex("[a-z0-9_]+").matches(it) })
         assertEquals(clips.size, clips.values.toSet().size, clips.entries.groupBy { it.value }.filter { it.value.size > 1 }.toString())
-        assertTrue(clips.size in 1300..1500, "clips ${clips.size}")
+        assertTrue(clips.size in 1400..1700, "clips ${clips.size}")
     }
 
     @Test
@@ -184,19 +185,19 @@ class EnglishCoachTest {
         val rest = block("Rust", 60, kind = BlockKind.REST)
         fun three(third: Block) = listOf(rest, rest, third)
         assertEquals(
-            "Block three, threshold. four minutes between two hundred and ten and two hundred and thirty watts. You've got this!",
+            "Block three, threshold. Four minutes between two hundred and ten and two hundred and thirty watts. You've got this!",
             say(MotivationType.BLOCK_START, 2, three(block("Drempel", 240, Target.Power(210, 230))), 2, id)?.text,
         )
         assertEquals(
-            "Here we go: Steady state. twenty minutes with your heart rate between one hundred and thirty and one hundred and forty beats per minute.",
+            "Here we go: Steady state. Twenty minutes with your heart rate between one hundred and thirty and one hundred and forty beats per minute.",
             say(MotivationType.BLOCK_START, 1, listOf(block("Duur", 1200, Target.HeartRate(130, 140))), 0, id)?.text,
         )
         assertEquals(
-            "Block two, tempo. six minutes with a split between one fifty and two oh four",
+            "Block two, tempo. Six minutes with a split between one fifty and two oh four.",
             say(MotivationType.BLOCK_START, 0, listOf(rest, block("Tempo", 360, Target.Split(110, 124))), 1, id)?.text,
         )
         val twelfth = List(11) { rest } + Block("Versnelling 1", BlockKind.INTERVAL, BlockDuration.Time(30), Target.StrokeRate(28, 28))
-        assertEquals("Block twelve, Pick-up one. thirty seconds at rate twenty-eight.", say(MotivationType.BLOCK_START, 0, twelfth, 11, id)?.text)
+        assertEquals("Block twelve, Pick-up one. Thirty seconds at rate twenty-eight.", say(MotivationType.BLOCK_START, 0, twelfth, 11, id)?.text)
         val next = listOf(block("Drempel", 240), rest)
         assertEquals("Halfway there. Looking strong!", say(MotivationType.HALFWAY, 0, next)?.text)
         assertEquals("Thirty seconds to go. Next up: Rest.", say(MotivationType.NEXT_BLOCK_PREVIEW, 0, next, workoutId = id, params = mapOf("next_block" to 1))?.text)
@@ -208,7 +209,7 @@ class EnglishCoachTest {
         assertEquals(listOf("Three.", "Two.", "One."), listOf(3, 2, 1).map { english.countdown(it).text })
         assertEquals("You're dropping below the step. Hang on!", english.composeRamp(RampCue.Warning)?.text)
         assertEquals("Lovely, you're right back in the zone!", say(MotivationType.BACK_IN_RANGE, 0, next)?.text)
-        assertEquals("Step seven one hundred and fifty watts.", english.composeRamp(RampCue.StepStart(7, 150, true))?.text)
+        assertEquals("Step seven, one hundred and fifty watts.", english.composeRamp(RampCue.StepStart(7, 150, true))?.text)
         assertEquals("The connection dropped. Your FTP may be higher.", english.composeRamp(RampCue.RampEnded(RampEndReason.LINK_LOST))?.text)
         assertEquals("Gotcha!", english.command(CommandCue.Fooled)?.text)
         assertEquals(
@@ -217,6 +218,37 @@ class EnglishCoachTest {
         )
         assertEquals("You lasted twenty-one orders.", english.command(CommandCue.Held(21))?.text)
         assertEquals("That's it, all done. Brilliant work!", say(MotivationType.WORKOUT_DONE, 1, next)?.text)
+    }
+
+    /** Every line the coach can say in a workout or ramp test: each sentence ends with its mark and the next one starts with a capital. */
+    @Test
+    fun everyPieceEndsAsASentence() {
+        val lines = libraryLines().mapNotNull { it.first } + (1..60).mapNotNull { english.composeRamp(RampCue.StepStart(it, 100 + 5 * it, true)) }
+        assertTrue(lines.size > 1000)
+        for (u in lines) {
+            val text = u.text
+            assertNull(Regex("""[.!?] \p{Ll}""").find(text), text)
+            assertNull(Regex("""[^.!?] You've got this!""").find(text), text)
+            assertTrue(text.last() in ".!?", text)
+        }
+    }
+
+    @Test
+    fun theEndOfASentenceHasItsOwnClip() {
+        val id = WorkoutLibrary.drempel3x8.id
+        val rest = block("Rust", 60, kind = BlockKind.REST)
+        val split = say(MotivationType.BLOCK_START, 2, listOf(rest, rest, block("Drempel", 480, Target.Split(113, 117))), 2, id)!!
+        assertEquals("Block three, threshold. Eight minutes with a split between one fifty-three and one fifty-seven. You've got this!", split.text)
+        assertEquals(listOf("sl_113", "t_and", "slc_117"), split.segs.map { it.id }.filter { it!!.startsWith("sl") || it == "t_and" })
+        val three = say(MotivationType.BLOCK_START, 0, listOf(rest, rest, block("Rust", 180, kind = BlockKind.REST)), 2, id)!!
+        assertEquals("Block three, rest. Three minutes.", three.text)
+        assertEquals("mc_3", three.segs.last().id)
+        val half = say(MotivationType.BLOCK_START, 0, listOf(block("Rust", 90, kind = BlockKind.REST)), 0, id)!!
+        assertEquals("Block one, rest. One minute thirty.", half.text)
+        assertEquals("rs_7", english.composeRamp(RampCue.StepStart(7, 150, true))!!.segs.first().id)
+        assertEquals("Step forty-one, four hundred watts.", english.composeRamp(RampCue.StepStart(41, 400, true))!!.text)
+        // the Dutch lines are as they were
+        assertEquals("Stap zeven honderdvijftig watt.", dutch.composeRamp(RampCue.StepStart(7, 150, true))!!.text)
     }
 
     @Test
