@@ -230,3 +230,9 @@ val checkIosLicences = tasks.register("checkIosLicences") {
 }
 // Run with the tests on Linux (a new iOS dependency without a licence fails there) and before the framework is built on a Mac.
 tasks.matching { it.name == "jvmTest" || it.name == "check" || it.name.startsWith("link") && it.name.contains("Framework") }.configureEach { dependsOn(checkIosLicences) }
+
+// Compose copies its resources into the Android assets without removing what is gone there: a voice clip that was taken out (English switched off for
+// this build) would stay in the APK. So the copy starts from an empty folder.
+tasks.matching { it.name.startsWith("copy") && it.name.endsWith("ComposeResourcesToAndroidAssets") }.configureEach {
+    doFirst { outputs.files.forEach { it.deleteRecursively() } }
+}
