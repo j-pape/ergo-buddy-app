@@ -48,7 +48,7 @@ jobs:
           [ "$EXACT_CACHE" = "true" ] || [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
           brew install ffmpeg
           if [ "$EXACT_CACHE" = "true" ]; then echo "voice cache: exact hit, the key is not passed to this step, so no Azure request is possible"; fi
-          node tools/voice/generate.mjs
+          node tools/voice/record.mjs nl
       # Saved right after the render and before any check: a check that fails later must never make the next run pay for the same clips again.
       - name: Save rendered voice clips
         if: steps.voice-cache.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
@@ -56,13 +56,50 @@ jobs:
         with:
           path: tools/voice/.cache
           key: voice-${{ hashFiles('tools/voice/phrases.nl.json', 'tools/voice/voice.config.json', 'tools/voice/generate.mjs') }}
+      # English only when the Release build has it (ERGO_ENGLISH_ENABLED in iosApp/project.yml). Off: nothing is restored, recorded or packaged.
+      - name: Is English switched on?
+        id: english
+        run: |
+          value=$(sh iosApp/tools/english-switch.sh)
+          echo "English: $value"
+          echo "enabled=$value" >> "$GITHUB_OUTPUT"
+      - name: Restore rendered English voice clips
+        if: steps.english.outputs.enabled == 'YES'
+        id: voice-cache-en
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache-en
+          key: en-voice-${{ hashFiles('tools/voice/phrases.en.json', 'tools/voice/voice.config.en.json', 'tools/voice/generate.mjs', 'tools/voice/record.mjs') }}
+          restore-keys: en-voice-
+      - name: Recorded English coach voice
+        if: steps.english.outputs.enabled == 'YES'
+        env:
+          AZURE_SPEECH_KEY: ${{ steps.voice-cache-en.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_KEY || '' }}
+          AZURE_SPEECH_REGION: ${{ steps.voice-cache-en.outputs.cache-hit != 'true' && secrets.AZURE_SPEECH_REGION || '' }}
+          EXACT_CACHE: ${{ steps.voice-cache-en.outputs.cache-hit }}
+        run: |
+          [ "$EXACT_CACHE" = "true" ] || [ -n "$AZURE_SPEECH_KEY" ] || { echo "Secret AZURE_SPEECH_KEY is missing"; exit 1; }
+          node tools/voice/record.mjs en
+      - name: Save rendered English voice clips
+        if: steps.english.outputs.enabled == 'YES' && steps.voice-cache-en.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: tools/voice/.cache-en
+          key: en-voice-${{ hashFiles('tools/voice/phrases.en.json', 'tools/voice/voice.config.en.json', 'tools/voice/generate.mjs', 'tools/voice/record.mjs') }}
       - name: Check the clips and convert them for iOS
+        env:
+          ENGLISH: ${{ steps.english.outputs.enabled }}
         run: |
           # the clips in the app folder must be exactly the set of the manifest, whatever came out of the cache
           node tools/voice/verify-clips.mjs
           # iOS cannot read Opus from Ogg: the same packets in a CAF container, checked clip by clip
           node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl
           node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/nl --verify
+          if [ "$ENGLISH" = YES ]; then
+            node tools/voice/verify-clips.mjs --lang en || { echo "English is switched on, but there is no complete English voice set (docs/voice.md)"; exit 1; }
+            node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/en
+            node iosApp/tools/voice-to-caf.mjs android/shared/src/commonMain/composeResources/files/voice/en --verify
+          fi
       - name: More memory for the release link of the framework (the default of 2 GB is for the Android build in a small container)
         run: |
           mkdir -p ~/.gradle
@@ -98,8 +135,16 @@ jobs:
           APP="$RUNNER_TEMP/app.xcarchive/Products/Applications/Ergo-Buddy.app"
           test -d "$APP/Frameworks/Shared.framework"
           clips=$(find ../android/shared/src/commonMain/composeResources/files/voice/nl -name '*.ogg' | wc -l)
-          packed=$(find "$APP" -name '*.caf' | wc -l)
+          packed=$(find "$APP" -path '*/files/voice/nl/*' -name '*.caf' | wc -l)
           [ "$packed" -eq "$clips" ] || { echo "the app holds $packed of $clips voice clips"; exit 1; }
+          english=$(find "$APP" -path '*/files/voice/en/*' | wc -l)
+          if [ "$(plutil -extract ErgoEnglishEnabled raw "$APP/Info.plist")" = YES ]; then
+            clips=$(find ../android/shared/src/commonMain/composeResources/files/voice/en -name '*.ogg' | wc -l)
+            packed=$(find "$APP" -path '*/files/voice/en/*' -name '*.caf' | wc -l)
+            [ "$clips" -gt 0 ] && [ "$packed" -eq "$clips" ] || { echo "the app holds $packed of $clips English voice clips"; exit 1; }
+          else
+            [ "$english" -eq 0 ] || { echo "English is off, but the app holds $english English voice files"; exit 1; }
+          fi
           codesign --force --sign - --timestamp=none "$APP/Frameworks/Shared.framework"
           codesign --force --sign - --timestamp=none --entitlements ErgoBuddy.entitlements "$APP"
       - name: Sign and upload

@@ -53,13 +53,14 @@ targets:
           cd "$SRCROOT/../android"
           ./gradlew :shared:embedAndSignAppleFrameworkForXcode
     postBuildScripts:
-      - name: Leave out the localised texts of a build without English
+      - name: Leave out the localised texts and the voice of a build without English
         basedOnDependencyAnalysis: false
         script: |
           if [ "$ERGO_ENGLISH_ENABLED" != "YES" ]; then
             for language in en nl; do
               rm -rf "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH/$language.lproj"
             done
+            find "$TARGET_BUILD_DIR/$UNLOCALIZED_RESOURCES_FOLDER_PATH" -type d -path '*/files/voice/en' -prune -exec rm -rf {} +
           fi
   # Only for the simulator proof in CI (.github/workflows/ios.yml): starts the app, walks through a few screens and writes screenshots. Not part of the app.
   ErgoBuddyUITests:

@@ -4,7 +4,7 @@ Een release wordt gebouwd op de eigen pc, vanuit een schone checkout van deze re
 
 ## Eenmalig
 1. Een eigen sleutel: `tools/release/create-keystore.sh` (komt in `~/.ergo-buddy-signing/`; bewaar een kopie). Voor Google Play eventueel een aparte uploadsleutel in `~/.ergo-buddy-upload/`, in dezelfde opzet.
-2. De stemclips (`*.ogg` en `manifest.json`) in `~/.ergo-buddy-voice/`, zie [voice.md](voice.md).
+2. De stemclips (`*.ogg` en `manifest.json`) in `~/.ergo-buddy-voice/`, en voor een build met Engels ook in `~/.ergo-buddy-voice-en/`, zie [voice.md](voice.md).
 
 ## Per release
 ```
@@ -22,6 +22,8 @@ Het script:
 De games (Race, Slingshot, Bingo, Bergop, Schatduiken, Touwtrekken, Commando), de groepen en de schema's zitten er standaard in. `--no-games` en `--no-schedules` laten ze weg (`--race` mag nog, maar doet niets meer). Het script leest het resultaat uit de gebouwde APK en uit de bundle (`Games: ja`, `Groepen: ja`, `Schema's: ja` in de uitvoer) en stopt als APK en bundle het niet eens zijn of als het niet is wat de opties vroegen. Met `--public` stopt het ook als groepen, schema's of games ontbreken zonder dat je ze met een optie uitzette. Voor iOS staan dezelfde schakelaars als constanten in `MainViewController.kt`; `GamesEnabledInStoreBuildTest` laat de tests falen als ze uit staan.
 
 **Engels** (de app in het Engels, de naam ErgMate en Instellingen > Taal) staat in een release-build **uit** tot de opnames met de Engelse stem erin zitten; in debug-builds en tests staat het aan. Uit betekent: altijd Nederlands, geen regel Taal, overal de naam Ergo-Buddy en er wordt geen taalkeuze bewaard, zodat de eerste start van een versie mét Engels beslist (wie al een profiel heeft, blijft Nederlands). Het script meldt `Engels: ja/nee` in de uitvoer.
+
+Met Engels aan hoort de **volledige** Engelse set erbij: `build-release.sh` (en elke release-build van Gradle) stopt als er een clip ontbreekt of een tekst niet klopt. Met Engels uit gaat er geen Engelse clip mee en zoekt het script er niet naar; staan ze toch in de app-map, dan stopt de release-build.
 
 Aanzetten:
 - Android, voor één bouw: `tools/release/build-release.sh --english` (of `-PenglishEnabled=true`);

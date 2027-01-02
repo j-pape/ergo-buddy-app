@@ -83,3 +83,10 @@ test('an extra clip and a phrase without a clip fail', () => {
   assert.match(r.stderr, /is not in the manifest/)
   assert.match(r.stderr, /has no clip in the manifest/)
 })
+
+test('--lang en checks against the English phrase list', () => {
+  const f = folder()
+  const result = spawnSync('node', [join(here, 'verify-clips.mjs'), '--lang', 'en', f.clips], { encoding: 'utf8', env: { ...process.env, PATH: f.bin + delimiter + process.env.PATH } })
+  assert.equal(result.status, 1)
+  assert.match(result.stderr, /has no clip in the manifest/)
+})

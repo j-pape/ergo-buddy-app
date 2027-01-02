@@ -36,13 +36,17 @@ jobs:
       - name: Stand-in voice clips (three tones, not the real voice) in CAF format
         run: |
           brew install ffmpeg
-          dir=android/shared/src/commonMain/composeResources/files/voice/nl
-          mkdir -p "$dir"
-          for id in a_een b_twee c_drie; do
-            ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=0.5" -ac 1 -ar 48000 -c:a libopus -b:a 24k "$dir/$id.ogg"
+          sh iosApp/tools/english-switch.sh
+          # both languages, also with English off: the check of the archive then shows that the English ones are left out
+          for language in nl en; do
+            dir=android/shared/src/commonMain/composeResources/files/voice/$language
+            mkdir -p "$dir"
+            for id in a_een b_twee c_drie; do
+              ffmpeg -loglevel error -f lavfi -i "sine=frequency=440:duration=0.5" -ac 1 -ar 48000 -c:a libopus -b:a 24k "$dir/$id.ogg"
+            done
+            node iosApp/tools/voice-to-caf.mjs "$dir"
+            node iosApp/tools/voice-to-caf.mjs "$dir" --verify
           done
-          node iosApp/tools/voice-to-caf.mjs "$dir"
-          node iosApp/tools/voice-to-caf.mjs "$dir" --verify
       - name: More memory for the release link of the framework (the default of 2 GB is for the Android build in a small container)
         run: |
           mkdir -p ~/.gradle
@@ -75,8 +79,16 @@ jobs:
           APP="$RUNNER_TEMP/app.xcarchive/Products/Applications/Ergo-Buddy.app"
           test -d "$APP/Frameworks/Shared.framework"
           clips=$(find ../android/shared/src/commonMain/composeResources/files/voice/nl -name '*.ogg' | wc -l)
-          packed=$(find "$APP" -name '*.caf' | wc -l)
+          packed=$(find "$APP" -path '*/files/voice/nl/*' -name '*.caf' | wc -l)
           [ "$packed" -eq "$clips" ] || { echo "the app holds $packed of $clips voice clips"; exit 1; }
+          english=$(find "$APP" -path '*/files/voice/en/*' | wc -l)
+          if [ "$(plutil -extract ErgoEnglishEnabled raw "$APP/Info.plist")" = YES ]; then
+            clips=$(find ../android/shared/src/commonMain/composeResources/files/voice/en -name '*.ogg' | wc -l)
+            packed=$(find "$APP" -path '*/files/voice/en/*' -name '*.caf' | wc -l)
+            [ "$clips" -gt 0 ] && [ "$packed" -eq "$clips" ] || { echo "the app holds $packed of $clips English voice clips"; exit 1; }
+          else
+            [ "$english" -eq 0 ] || { echo "English is off, but the app holds $english English voice files"; exit 1; }
+          fi
           codesign --force --sign - --timestamp=none "$APP/Frameworks/Shared.framework"
           codesign --force --sign - --timestamp=none --entitlements ErgoBuddy.entitlements "$APP"
           echo "--- what the archive says about itself"

@@ -7,10 +7,11 @@
 #   tools/release/build-release.sh --build 1             herbouw van dezelfde versienaam (versiecode +1; nodig als je dezelfde versie opnieuw uitgeeft)
 #   tools/release/build-release.sh --public              voor de store: faalt als de stemclips niet van Azure Speech komen (docs/voice.md)
 #   tools/release/build-release.sh --allow-dirty         proefbouw met niet-vastgelegde wijzigingen (alleen voor jezelf; het bestand krijgt -DIRTY en mag niet naar testers)
-#   tools/release/build-release.sh --clips <map>         map met de stemclips (*.ogg en manifest.json)
+#   tools/release/build-release.sh --clips <map>         map met de Nederlandse stemclips (*.ogg en manifest.json)
+#   tools/release/build-release.sh --clips-en <map>      map met de Engelse stemclips, alleen met --english
 #   tools/release/build-release.sh --no-schedules        zonder schema's (standaard zitten ze erin, vanaf 0.5.0)
 #   tools/release/build-release.sh --no-games            zonder de games (standaard zitten ze erin, vanaf 0.7.0); --race mag nog, maar doet niets meer
-#   tools/release/build-release.sh --english             met Engels (ErgMate, Instellingen > Taal); standaard uit tot de Engelse stem is opgenomen
+#   tools/release/build-release.sh --english             met Engels (ErgMate, Instellingen > Taal); standaard uit tot de Engelse stem is opgenomen; eist de volledige Engelse set
 #   tools/release/build-release.sh --minify              met R8 (krimpen en versluieren); nog niet bewezen veilig, zie docs/release.md
 #
 # Wat het controleert (en bij een fout stopt): pakketnaam, versienaam en -code, ondertekend met JOUW sleutel (niet met de debug-sleutel), niet
@@ -20,13 +21,14 @@
 # De stemclips staan niet in de repository. Hij haalt ze uit ~/.ergo-buddy-voice (of --clips <map>), zet ze alleen voor de bouw in de app en haalt ze
 # daarna weer weg. Staan ze al in de app-map (tools/voice/add-clips.sh), dan gebruikt hij die. Zonder clips, of met clips die niet bij de zinnenlijst
 # horen, stopt hij. Azure is hierbij niet nodig. Vraagt node en ffprobe.
-# Voor tests: ERGO_SIGNING_DIR=..., ERGO_UPLOAD_SIGNING_DIR=..., ERGO_CLIPS_DIR=... en ERGO_BUILD_CMD=pad/naar/ergo-build.sh.
+# Met --english komen de Engelse clips uit ~/.ergo-buddy-voice-en (of --clips-en <map>); zonder --english kijkt hij daar niet naar.
+# Voor tests: ERGO_SIGNING_DIR=..., ERGO_UPLOAD_SIGNING_DIR=..., ERGO_CLIPS_DIR=..., ERGO_CLIPS_EN_DIR=... en ERGO_BUILD_CMD=pad/naar/ergo-build.sh.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SIGNING="${ERGO_SIGNING_DIR:-$HOME/.ergo-buddy-signing}"
 UPLOAD="${ERGO_UPLOAD_SIGNING_DIR:-$HOME/.ergo-buddy-upload}"
 IMAGE="${ERGO_BUILD_IMAGE:-ergo-buddy-android-build}"
-VERSION=""; BUILD=0; SCHEDULES=true; GAMES=true; ENGLISH=false; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"
+VERSION=""; BUILD=0; SCHEDULES=true; GAMES=true; ENGLISH=false; PUBLIC=false; MINIFY=false; DIRTY_OK=false; CLIPS_GIVEN="${ERGO_CLIPS_DIR:-}"; CLIPS_EN_GIVEN="${ERGO_CLIPS_EN_DIR:-}"
 while [ $# -gt 0 ]; do
     case "$1" in
         --version) VERSION="$2"; shift 2 ;;
@@ -38,12 +40,28 @@ while [ $# -gt 0 ]; do
         --english) ENGLISH=true; shift ;;
         --race) shift ;; # the games are on by default; kept so that an old command line still works
         --clips) CLIPS_GIVEN="$2"; shift 2 ;;
+        --clips-en) CLIPS_EN_GIVEN="$2"; shift 2 ;;
         --allow-dirty) DIRTY_OK=true; shift ;;
         *) echo "Onbekende optie: $1" >&2; exit 2 ;;
     esac
 done
 VOICE="$ROOT/android/shared/src/commonMain/composeResources/files/voice"
 CLIPS="${CLIPS_GIVEN:-$HOME/.ergo-buddy-voice}"
+# English: only with --english, and then the whole set. Without it no English clip is looked for, and none may be in the app.
+LANGS="nl"; CLIPS_EN=""
+if $ENGLISH; then
+    LANGS="nl en"
+    if [ -e "$VOICE" ]; then
+        [ -z "$CLIPS_EN_GIVEN" ] || { echo "De clips staan al in de app ($VOICE); haal die map zelf weg of geef geen --clips-en." >&2; exit 1; }
+        [ -f "$VOICE/en/manifest.json" ] || { echo "Engels staat aan, maar er zijn geen Engelse stemclips in de app ($VOICE/en); niet gebouwd (docs/voice.md)." >&2; exit 1; }
+    else
+        CLIPS_EN="${CLIPS_EN_GIVEN:-$HOME/.ergo-buddy-voice-en}"
+        [ -f "$CLIPS_EN/manifest.json" ] || { echo "Engels staat aan, maar er zijn geen Engelse stemclips in $CLIPS_EN; niet gebouwd (docs/voice.md). Zet ze daar, of geef --clips-en <map>." >&2; exit 1; }
+        CLIPS_EN="$(cd "$CLIPS_EN" && pwd)"
+    fi
+else
+    [ ! -e "$VOICE/en" ] || { echo "Engels staat uit, maar er staan Engelse stemclips in de app; haal $VOICE/en weg of gebruik --english." >&2; exit 1; }
+fi
 if [ -e "$VOICE" ]; then
     [ -z "$CLIPS_GIVEN" ] || { echo "De clips staan al in de app ($VOICE); haal die map zelf weg of geef geen --clips." >&2; exit 1; }
     CLIPS=""
@@ -94,8 +112,13 @@ cp "$SIGNING"/keystore.properties "$SIGNING"/*.keystore "$SIGN_TMP/"
 "$ROOT/tools/release/check-keystore.sh" "$SIGN_TMP" >/dev/null || { echo "De sleutel in $SIGNING laat zich niet openen met keystore.properties (wachtwoord of bestand klopt niet); bouwen heeft geen zin." >&2; exit 1; }
 
 if [ -n "$CLIPS" ]; then ADDED_CLIPS=true; "$ROOT/tools/voice/add-clips.sh" "$CLIPS" >/dev/null; fi
-node "$ROOT/tools/voice/verify-clips.mjs" "$VOICE/nl" || { echo "De stemclips horen niet bij deze versie van de zinnen (docs/voice.md); niet gebouwd." >&2; exit 1; }
-CLIP_COUNT="$(find "$VOICE/nl" -name '*.ogg' | wc -l)"
+if [ -n "$CLIPS_EN" ]; then "$ROOT/tools/voice/add-clips.sh" "$CLIPS_EN" en >/dev/null; fi
+CLIP_COUNT=0; CLIPS_PER_LANGUAGE=""
+for language in $LANGS; do
+    node "$ROOT/tools/voice/verify-clips.mjs" --lang "$language" "$VOICE/$language" || { echo "De stemclips ($language) horen niet bij deze versie van de zinnen of zijn niet compleet (docs/voice.md); niet gebouwd." >&2; exit 1; }
+    count="$(find "$VOICE/$language" -name '*.ogg' | wc -l)"
+    CLIP_COUNT=$((CLIP_COUNT + count)); CLIPS_PER_LANGUAGE="$CLIPS_PER_LANGUAGE${CLIPS_PER_LANGUAGE:+ + }$count $language"
+done
 
 GRADLE_ARGS=("-PappVersion=$VERSION" "-PversionBuild=$BUILD" "-PschedulesEnabled=$SCHEDULES" "-PraceEnabled=$GAMES" "-PenglishEnabled=$ENGLISH")
 $PUBLIC && GRADLE_ARGS+=("-PpublicRelease=true")
@@ -131,7 +154,7 @@ APK_CLIPS="$(python3 -I -c 'import sys,zipfile; print(sum(1 for n in zipfile.Zip
 [ "$APK_CLIPS" = "$CLIP_COUNT" ] || { echo "FOUT: in de APK zitten $APK_CLIPS van de $CLIP_COUNT stemclips; deel dit bestand niet." >&2; exit 1; }
 AAB_CLIPS="$(sed -n 's/^ASSETS [0-9]* VOICE \([0-9]*\) .*/\1/p' <<<"$AAB_CHECK")"
 [ "$AAB_CLIPS" = "$CLIP_COUNT" ] || { echo "FOUT: uit de bundle krijgt een telefoon $AAB_CLIPS van de $CLIP_COUNT stemclips; upload hem niet." >&2; exit 1; }
-ENGINE="$(sed -n 's/.*"engine"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$VOICE/nl/manifest.json" | head -1)"
+ENGINE="$(for language in $LANGS; do echo "$(sed -n 's/.*"engine"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$VOICE/$language/manifest.json" | head -1)"; done | sort -u | paste -sd+)"
 ON_MAIN="nee (geen release voor anderen)"; ! git -C "$ROOT" merge-base --is-ancestor HEAD origin/main 2>/dev/null || ON_MAIN=ja
 pkg="$(sed -n 's/^PKG //p' <<<"$CHECK")"; GROUPS_IN="$(sed -n 's/^GROUPS //p' <<<"$CHECK")"; SCHEDULES_IN="$(sed -n 's/^SCHEDULES //p' <<<"$CHECK")"; GAMES_IN="$(sed -n 's/^GAMES //p' <<<"$CHECK")"; ENGLISH_IN="$(sed -n 's/^ENGLISH //p' <<<"$CHECK")"; PERMS="$(sed -n 's/^PERMS //p' <<<"$CHECK")"; CERT_SHA="$(sed -n 's/^CERT //p' <<<"$CHECK")"
 WANT_SCHEDULES="nee"; ! $SCHEDULES || WANT_SCHEDULES="ja"
@@ -171,7 +194,7 @@ echo "  Schema's:       $SCHEDULES_IN (van de website en via je account)"
 echo "  Games:          $GAMES_IN (Race, Slingshot, Bingo, Bergop, Schatduiken, Touwtrekken, Commando)"
 echo "  Engels:         $ENGLISH_IN$([ "$ENGLISH_IN" = ja ] && echo ' (ErgMate, Instellingen > Taal)' || echo ' (altijd Nederlands, naam Ergo-Buddy)')"
 echo "  Rechten:        $PERMS"
-echo "  Stemclips:      $CLIP_COUNT, van $ENGINE$([ "$ENGINE" = edge ] && echo ' (edge-tts: alleen voor een kleine groep testers, niet voor het publiek; docs/voice.md)')"
+echo "  Stemclips:      $CLIP_COUNT ($CLIPS_PER_LANGUAGE), van $ENGINE$([[ "$ENGINE" == *edge* ]] && echo ' (edge-tts: alleen voor een kleine groep testers, niet voor het publiek; docs/voice.md)')"
 echo "  Grootte:        $SIZE"
 echo "  SHA-256:        $SHA"
 echo "  Bestand:        $OUT"
