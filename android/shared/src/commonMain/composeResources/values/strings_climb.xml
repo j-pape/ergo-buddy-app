@@ -19,7 +19,7 @@
     <string name="climb_result_list">BEKLOMMEN (%1$s VAN 11)</string>
     <string name="gclimb_standing">STAND · %1$s ROEIERS (M)</string>
     <string name="gclimb_others">· · · %1$s anderen</string>
-    <string name="gclimb_others_one">· · · %1$s ander</string>
+    <string name="gclimb_others_one">· · · %1$s andere</string>
     <string name="gclimb_you">JIJ</string>
     <string name="gframe_hr_short">HART</string>
     <string name="gframe_split_short">SPLIT</string>

@@ -25,7 +25,7 @@
     <string name="board_title">STAND · %1$d ROEIERS</string>
     <string name="board_title_one">STAND · %1$d ROEIER</string>
     <string name="board_others">· · · %1$d anderen</string>
-    <string name="board_others_one">· · · %1$d ander</string>
+    <string name="board_others_one">· · · %1$d andere</string>
     <string name="board_done_title">Klaar! Je schatten: %1$s punten</string>
     <string name="board_provisional">Nog niet iedereen is klaar: de stand kan nog veranderen.</string>
     <string name="board_wait_starter">Wacht tot de starter nog een keer begint, of sla je spel op.</string>

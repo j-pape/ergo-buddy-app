@@ -34,7 +34,7 @@
     <string name="ko_bottom_fall">de onderste %1$d vallen af</string>
     <string name="ko_bottom_one_falls">de onderste valt af</string>
     <string name="ko_others">· · · %1$d anderen</string>
-    <string name="ko_others_one">· · · %1$d ander</string>
+    <string name="ko_others_one">· · · %1$d andere</string>
     <string name="ko_others_as_dots">de anderen als stipjes</string>
     <string name="ko_final_note">Wie over deze minuut gemiddeld de hoogste inzet heeft, wint.</string>
     <string name="ko_effort">INZET (60 S)</string>

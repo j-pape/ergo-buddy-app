@@ -721,7 +721,7 @@
     <string name="grp_standing_unit">% van alle werktijd in je doel</string>
     <string name="grp_show_all">Alle %1$d bekijken</string>
     <string name="grp_others">· · · %1$d anderen</string>
-    <string name="grp_others_one">· · · %1$d ander</string>
+    <string name="grp_others_one">· · · %1$d andere</string>
     <string name="grp_you_short">Jij</string>
     <string name="grp_moved">van %1$d naar %2$d</string>
     <string name="grp_rest_power">Rust · %1$s</string>

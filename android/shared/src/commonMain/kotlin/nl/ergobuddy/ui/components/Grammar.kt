@@ -10,12 +10,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ordinal(n: Int): String = ordinalText(n, LocalLanguage.current)
 
-/**
- * The sentence with [one] for exactly one of something in English ("1 round"). The Dutch screens keep the sentence they had for every count.
- */
+/** The sentence with [one] for exactly one of something ("1 round", "1 ronde"). */
 @Composable
 fun counted(count: Int, one: StringResource, many: StringResource, vararg args: Any): String =
-    stringResource(if (count == 1 && LocalLanguage.current == Language.ENGLISH) one else many, *args)
+    stringResource(if (count == 1) one else many, *args)
 
 /** A day or month in the middle of a sentence: Dutch writes it without a capital, English with one. */
 @Composable
