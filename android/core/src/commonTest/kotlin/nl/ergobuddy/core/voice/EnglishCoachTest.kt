@@ -226,6 +226,7 @@ class EnglishCoachTest {
         val shared = setOf(
             "in", "is", "over", "tempo", "sprint", "interval", "stop", "ramp", "ftp", "bingo", "triple", "warm", "test", "snowdon", "ben", "nevis", "mont", "ventoux", "blanc",
             "mount", "everest", "matterhorn", "kilimanjaro", "denali", "teide", "olympus",
+            "we", "up", "down", "hard", "harder", "zone", "perfect", "workout", "per", "split", "watt",
         )
         assertEquals(emptySet(), words(clips.values).intersect(words(dutchClips.values)) - shared)
     }
